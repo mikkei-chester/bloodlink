@@ -1,0 +1,10 @@
+
+// Override Bootstrap's Sass variables BEFORE importing
+$primary: #C0392B;
+$secondary: #0E7C7B;
+$danger: #D64545;
+$warning: #E0A030;
+$success: #3FA34D;
+
+
+@import "bootstrap/scss/bootstrap";
