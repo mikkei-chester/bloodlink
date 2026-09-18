@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'requester_id', 'organization_id', 'blood_type_needed', 'units_needed',
     'urgency', 'hospital_location', 'city', 'province', 'notes',
-    'status', 'expires_at',
+    'status', 'expires_at', 'document_path', 'priority_confirmed', 'confirmed_urgency',
 ])]
 class BloodRequest extends Model
 {
@@ -23,6 +23,7 @@ class BloodRequest extends Model
     {
         return [
             'expires_at' => 'datetime',
+            'priority_confirmed' => 'boolean',
         ];
     }
 
@@ -35,7 +36,7 @@ class BloodRequest extends Model
     }
 
     /**
-     * The organization this request was posted under (nullable — individual requests have none).
+     * The blood bank/organization this request targets — required.
      */
     public function organization(): BelongsTo
     {
@@ -56,5 +57,14 @@ class BloodRequest extends Model
     public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
+    }
+
+    /**
+     * The priority level to actually use for sorting/queueing —
+     * the blood bank's confirmed value if set, otherwise the requester's initial claim.
+     */
+    public function getEffectiveUrgencyAttribute(): string
+    {
+        return $this->confirmed_urgency ?? $this->urgency;
     }
 }

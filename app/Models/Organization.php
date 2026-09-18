@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'org_name', 'org_type', 'verification_status', 'verified_at', 'verified_by', 'document_path'])]
+#[Fillable(['user_id', 'org_name', 'org_type', 'verification_status', 'verified_at', 'verified_by', 'document_path', 'latitude', 'longitude'])]
 class Organization extends Model
 {
     /**
@@ -19,6 +19,8 @@ class Organization extends Model
     {
         return [
             'verified_at' => 'datetime',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
         ];
     }
 
@@ -44,5 +46,29 @@ class Organization extends Model
     public function bloodRequests(): HasMany
     {
         return $this->hasMany(BloodRequest::class);
+    }
+
+    /**
+     * This organization's blood stock, one row per blood type.
+     */
+    public function bloodStock(): HasMany
+    {
+        return $this->hasMany(BloodStock::class);
+    }
+
+    /**
+     * Donation drives this organization has posted.
+     */
+    public function donationDrives(): HasMany
+    {
+        return $this->hasMany(DonationDrive::class);
+    }
+
+    /**
+     * Only orgs that have completed admin verification.
+     */
+    public function scopeVerified($query)
+    {
+        return $query->where('verification_status', 'approved');
     }
 }
