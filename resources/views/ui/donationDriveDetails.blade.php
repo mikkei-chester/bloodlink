@@ -1,0 +1,275 @@
+<x-landingPage.sidebar heading="Donation Drive Details" subheading="Everything you need to know before you donate.">
+
+    @php
+        // Placeholder — replace with the real drive fetched by route model binding,
+        // e.g. Route::get('/donation-drives/{drive}', ...) and drop the `??` fallback.
+        // lat/lng here are real Cebu City Medical Center coordinates for the map demo —
+        // add a `lat`/`lng` pair to your donation_drives table (or geocode the address
+        // on save) once this is wired to real data.
+        $drive = $drive ?? [
+            'name' => 'Cebu City Medical Center Blood Drive',
+            'org' => 'Cebu City Medical Center',
+            'city' => 'Cebu City',
+            'address' => 'Osmeña Blvd, Cebu City, 6000 Cebu',
+            'lat' => 10.29785,
+            'lng' => 123.89285,
+            'date' => 'Dec 10, 2025',
+            'time' => '8:00 AM – 4:00 PM',
+            'distance' => 1.2,
+            'featured' => true,
+            'types' => ['A+','A-','B+','B-','O+','O-','AB+','AB-'],
+            'description' => "Join Cebu City Medical Center for a community blood drive supporting patients across the city's public hospitals. Walk-ins are welcome, but registering ahead helps us prepare and keeps your wait time short.",
+            'contact_phone' => '(032) 123 4567',
+            'contact_email' => 'bloodservices@ccmc.gov.ph',
+            'slots_total' => 60,
+            'slots_filled' => 38,
+        ];
+
+        $eligibility = [
+            'Aged 16–65 years old',
+            'Weigh at least 50 kg (110 lbs)',
+            'Feeling well and in good health',
+            'No tattoo or piercing in the last 12 months',
+            'Had a full meal within the last 4 hours',
+            'Not currently pregnant or breastfeeding',
+        ];
+
+        $bringList = [
+            'A valid government-issued ID',
+            'Your donor card, if you have one',
+            'A list of any medications you\'re taking',
+        ];
+
+        $slotsPct = $drive['slots_total'] > 0
+            ? min(100, round(($drive['slots_filled'] / $drive['slots_total']) * 100))
+            : 0;
+    @endphp
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+    <style>
+        .fdd { color: #1C1C1E; }
+
+        /* Back link */
+        .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: #6B6862; font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: 1rem; }
+        .fddd-back:hover { color: #7A231D; }
+
+        /* Hero card */
+        .fddd-hero { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; }
+        .fddd-hero-img { width: 100%; height: 190px; position: relative; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); display: flex; align-items: center; justify-content: center; }
+        .fddd-hero-img i { color: #fff; font-size: 3rem; opacity: .85; }
+        .fddd-hero-img .featured-tag { position: absolute; top: 12px; left: 12px; background: #C0362D; color: #fff; font-size: .7rem; font-weight: 700; padding: .2rem .55rem; border-radius: 5px; }
+        .fddd-hero-body { padding: 1.25rem 1.35rem; }
+        .fddd-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .fddd-hero-top h1 { font-size: 1.35rem; font-weight: 800; margin: 0; }
+        .fddd-hero-top .org { color: #6B6862; font-size: .85rem; margin-top: .25rem; }
+        .fddd-icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #EFEAE6; background: #fff; color: #6B6862; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .fddd-icon-btn:hover { background: #F7F4F1; color: #7A231D; }
+
+        /* Quick facts strip */
+        .fddd-facts { margin-top: 1.1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+        .fddd-fact { background: #F7F4F1; border-radius: 10px; padding: .7rem .8rem; }
+        .fddd-fact i { color: #A6322F; font-size: .95rem; }
+        .fddd-fact .label { color: #6B6862; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-top: .3rem; }
+        .fddd-fact .value { font-weight: 700; font-size: .85rem; margin-top: .1rem; }
+        @media (max-width: 575.98px) { .fddd-facts { grid-template-columns: 1fr 1fr; } }
+
+        /* Section panels */
+        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
+        .fdd-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
+        .fddd-section-text { color: #4A4744; font-size: .88rem; line-height: 1.6; margin-top: .8rem; }
+
+        .fdd-elig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+        .fdd-elig-list li { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; color: #4A4744; }
+        .fdd-elig-list i { color: #3E8E5A; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
+
+        .fdd-tags { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+        .fdd-tag { background: #FBE3E1; color: #A6322F; font-size: .74rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px; }
+
+        /* CTA banner — horizontal, sized for the wide left column */
+        .fddd-cta { background: #7A231D; border-radius: 16px; padding: 1.5rem 1.75rem; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 1.75rem; flex-wrap: wrap; }
+        .fddd-cta-info { flex: 1 1 260px; min-width: 0; }
+        .fddd-cta-info .fdd-panel-title { color: #fff; }
+        .fddd-cta-info p { color: rgba(255,255,255,.82); font-size: .85rem; margin: .4rem 0 0; max-width: 34rem; }
+        .fddd-progress-track { margin-top: 1rem; max-width: 320px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+        .fddd-progress-fill { height: 100%; background: #fff; border-radius: 999px; }
+        .fddd-progress-label { margin-top: .5rem; font-size: .74rem; color: rgba(255,255,255,.78); }
+        .fddd-cta-action { flex-shrink: 0; }
+        .fddd-btn-primary { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .75rem 1.85rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
+        .fddd-btn-primary:hover { background: #FDEDEF; }
+        @media (max-width: 575.98px) {
+            .fddd-cta { flex-direction: column; align-items: stretch; }
+            .fddd-progress-track { max-width: none; }
+            .fddd-btn-primary { width: 100%; }
+        }
+
+        /* Location / map panel */
+        .fddd-loc-row { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: #4A4744; margin-top: .85rem; }
+        .fddd-loc-row i { color: #A6322F; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
+        .fddd-map-wrap { margin-top: 1rem; height: 190px; border-radius: 10px; overflow: hidden; }
+        #fdddMap { height: 100%; width: 100%; }
+        .leaflet-popup-content .popup-title { font-weight: 700; font-size: .82rem; }
+
+        /* Requirements panel tabs (Eligibility / What to Bring) */
+        .fdd-panel-tabs { display: flex; gap: .4rem; margin-bottom: .9rem; }
+        .fdd-tab-btn { flex: 1; background: #F7F4F1; border: 1px solid #EFEAE6; color: #6B6862; border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
+        .fdd-tab-btn.active { background: #7A231D; border-color: #7A231D; color: #fff; }
+    </style>
+
+    <div class="fdd">
+
+        <a href="{{ url()->previous() }}" class="fddd-back"><i class="bi bi-chevron-left"></i> Back to results</a>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+
+                <!-- Hero: brief overview -->
+                <div class="fddd-hero mb-3">
+                    <div class="fddd-hero-img">
+                        @if($drive['featured'])
+                            <span class="featured-tag">Featured</span>
+                        @endif
+                        <i class="bi bi-hospital"></i>
+                    </div>
+                    <div class="fddd-hero-body">
+                        <div class="fddd-hero-top">
+                            <div>
+                                <h1>{{ $drive['name'] }}</h1>
+                                <div class="org"><i class="bi bi-building"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
+                            </div>
+                            <button type="button" class="fddd-icon-btn" title="Share"><i class="bi bi-share"></i></button>
+                        </div>
+
+                        <div class="fddd-facts">
+                            <div class="fddd-fact">
+                                <i class="bi bi-calendar3"></i>
+                                <div class="label">Date</div>
+                                <div class="value">{{ $drive['date'] }}</div>
+                            </div>
+                            <div class="fddd-fact">
+                                <i class="bi bi-clock"></i>
+                                <div class="label">Time</div>
+                                <div class="value">{{ $drive['time'] }}</div>
+                            </div>
+                            <div class="fddd-fact">
+                                <i class="bi bi-signpost-split"></i>
+                                <div class="label">Distance</div>
+                                <div class="value">{{ $drive['distance'] }} km away</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About: brief details of the drive -->
+                <div class="fdd-panel mb-3">
+                    <p class="fdd-panel-title"><i class="bi bi-info-circle text-primary"></i> About This Drive</p>
+                    <p class="fddd-section-text">{{ $drive['description'] }}</p>
+                </div>
+
+                <!-- Blood types needed -->
+                <div class="fdd-panel mb-3">
+                    <p class="fdd-panel-title"><i class="bi bi-droplet-fill text-primary"></i> Blood Types Needed</p>
+                    <div class="fdd-tags">
+                        @foreach ($drive['types'] as $type)
+                            <span class="fdd-tag">{{ $type }}</span>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- CTA -->
+                <div class="fddd-cta">
+                    <div class="fddd-cta-info">
+                        <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Ready to Donate?</p>
+                        <p>Reserve a slot so the team can plan ahead — walk-ins are welcome too.</p>
+                        <div class="fddd-progress-track"><div class="fddd-progress-fill" style="width: {{ $slotsPct }}%;"></div></div>
+                        <div class="fddd-progress-label">{{ $drive['slots_filled'] }} of {{ $drive['slots_total'] }} slots reserved</div>
+                    </div>
+                    <div class="fddd-cta-action">
+                        <button type="button" class="fddd-btn-primary">Register for This Drive</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-lg-4">
+
+                <!-- Location & map -->
+                <div class="fdd-panel mb-3">
+                    <p class="fdd-panel-title"><i class="bi bi-geo-alt text-primary"></i> Location &amp; Contact</p>
+                    <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
+                    <div class="fddd-loc-row"><i class="bi bi-pin-map-fill"></i> <span>{{ $drive['address'] }}</span></div>
+                    <div class="fddd-loc-row"><i class="bi bi-telephone-fill"></i> <span>{{ $drive['contact_phone'] }}</span></div>
+                    <div class="fddd-loc-row"><i class="bi bi-envelope-fill"></i> <span>{{ $drive['contact_email'] }}</span></div>
+                </div>
+
+                <!-- Eligibility / What to bring -->
+                <div class="fdd-panel">
+                    <div class="fdd-panel-tabs">
+                        <button type="button" class="fdd-tab-btn active" data-tab="elig" onclick="switchReqTab('elig')">
+                            <i class="bi bi-clipboard2-check"></i> Eligibility
+                        </button>
+                        <button type="button" class="fdd-tab-btn" data-tab="bring" onclick="switchReqTab('bring')">
+                            <i class="bi bi-bag-check"></i> What to Bring
+                        </button>
+                    </div>
+
+                    <ul class="fdd-elig-list" id="fddReqElig">
+                        @foreach ($eligibility as $item)
+                            <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
+                        @endforeach
+                    </ul>
+
+                    <ul class="fdd-elig-list" id="fddReqBring" style="display:none;">
+                        @foreach ($bringList as $item)
+                            <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
+                        @endforeach
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        window.switchReqTab = function (tab) {
+            document.getElementById('fddReqElig').style.display = tab === 'elig' ? '' : 'none';
+            document.getElementById('fddReqBring').style.display = tab === 'bring' ? '' : 'none';
+            document.querySelectorAll('.fdd-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tab);
+            });
+        };
+
+        (function () {
+            const lat = {{ $drive['lat'] }};
+            const lng = {{ $drive['lng'] }};
+
+            const map = L.map('fdddMap', {
+                zoomControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+            }).setView([lat, lng], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            }).addTo(map);
+
+            const driveIcon = L.divIcon({
+                className: '',
+                html: `<svg width="26" height="26" viewBox="0 0 24 24" fill="#C0362D"><path d="M12 2C7.6 2 4 5.6 4 10c0 6 8 12 8 12s8-6 8-12c0-4.4-3.6-8-8-8z"/></svg>`,
+                iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24],
+            });
+
+            L.marker([lat, lng], { icon: driveIcon })
+                .addTo(map)
+                .bindPopup(`<div class="popup-title">{{ addslashes($drive['name']) }}</div>`);
+        })();
+    </script>
+    @endpush
+</x-landingPage.sidebar>

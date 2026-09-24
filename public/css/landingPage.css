@@ -1,0 +1,629 @@
+/* ==========================================================================
+   LIFELINK — Shared Stylesheet
+   Loaded on every page. Change a value here and it updates the whole site.
+   ========================================================================== */
+
+:root {
+  --brand-primary: #A6322F;
+  --brand-primary-dark: #7E2624;
+  --brand-primary-light: #F6E4E3;
+  --brand-sidebar: #1C1C1E;
+  --brand-sidebar-hover: #2A2A2D;
+  --bg-page: #FAF3F1;
+  --bg-card: #FFFFFF;
+  --text-primary: #211B1A;
+  --text-secondary: #7A716F;
+  --text-muted: #A79D9B;
+  --border-color: #EEE1DF;
+
+  --status-urgent-bg: #FBE1E0;
+  --status-urgent-text: #A6322F;
+  --status-high-bg: #FCEBDD;
+  --status-high-text: #C06A2C;
+  --status-medium-bg: #FCF3D9;
+  --status-medium-text: #A98218;
+  --status-low-bg: #E3EFFB;
+  --status-low-text: #2C6BA6;
+  --status-success-bg: #E4F3E7;
+  --status-success-text: #2E7D42;
+  --status-pending-bg: #FCF3D9;
+  --status-pending-text: #A98218;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --sidebar-width: 240px;
+}
+
+body {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+}
+
+a { color: var(--brand-primary); text-decoration: none; }
+a:hover { color: var(--brand-primary-dark); }
+
+/* ---------- Layout shell ---------- */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: var(--brand-sidebar);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.5rem 1.5rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.sidebar-brand .brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-nav { flex: 1; }
+
+.sidebar-nav .nav-section-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7A7678;
+  padding: 1rem 0.75rem 0.35rem;
+}
+
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: #C9C5C4;
+  font-size: 0.9rem;
+  margin-bottom: 0.1rem;
+}
+
+.sidebar-nav a:hover {
+  background: var(--brand-sidebar-hover);
+  color: #fff;
+}
+
+.sidebar-nav a.active {
+  background: var(--brand-primary);
+  color: #fff;
+  font-weight: 500;
+}
+
+.sidebar-nav a.sub {
+  padding-left: 2.4rem;
+  font-size: 0.85rem;
+}
+
+.sidebar-footer {
+  border-top: 1px solid #313133;
+  padding-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sidebar-footer .avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #3A3A3D;
+  flex-shrink: 0;
+}
+
+.sidebar-footer .user-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.sidebar-footer .user-role {
+  font-size: 0.75rem;
+  color: #8C8788;
+}
+
+/* ---------- Top header (per page) ---------- */
+
+.page-header {
+  background: var(--brand-primary);
+  color: #fff;
+  padding: 1.75rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-header h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.page-header p {
+  margin: 0.2rem 0 0;
+  color: rgba(255,255,255,0.8);
+  font-size: 0.9rem;
+}
+
+.page-header .eyebrow {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.8);
+  margin: 0;
+}
+
+.page-content {
+  padding: 2rem;
+  flex: 1;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.stat-card .stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-card .stat-label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn-brand {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+.btn-brand:hover {
+  background: var(--brand-primary-dark);
+  border-color: var(--brand-primary-dark);
+  color: #fff;
+}
+
+.btn-outline-brand {
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary);
+  background: transparent;
+}
+
+.btn-outline-brand:hover {
+  background: var(--brand-primary-light);
+  color: var(--brand-primary-dark);
+}
+
+/* ---------- Status badges ---------- */
+
+.badge-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.badge-urgent   { background: var(--status-urgent-bg);   color: var(--status-urgent-text); }
+.badge-high     { background: var(--status-high-bg);     color: var(--status-high-text); }
+.badge-medium   { background: var(--status-medium-bg);   color: var(--status-medium-text); }
+.badge-low      { background: var(--status-low-bg);      color: var(--status-low-text); }
+.badge-success  { background: var(--status-success-bg);  color: var(--status-success-text); }
+.badge-pending  { background: var(--status-pending-bg);  color: var(--status-pending-text); }
+
+/* ---------- Request / donor list item ---------- */
+
+.list-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 0.9rem;
+}
+
+.list-item-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--status-urgent-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-primary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ---------- Forms ---------- */
+
+.form-label {
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.form-control, .form-select {
+  border-color: var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 0.2rem var(--brand-primary-light);
+}
+
+/* ---------- Utility ---------- */
+
+.text-brand { color: var(--brand-primary); }
+.bg-page { background: var(--bg-page); }
+.section-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 1rem; }
+
+@media (max-width: 767.98px) {
+  .sidebar { display: none; }
+}
+
+/* ==========================================================================
+   MARKETING SITE — landing page, login, signup
+   Shares brand tokens above; adds the extra tokens/components these public
+   pages need. Scoped with body.marketing / dedicated classes so nothing
+   here affects the dashboard app pages.
+   ========================================================================== */
+
+:root {
+  --brand-primary-900: #4b1a18;   /* darkest shade, used for gradients */
+  --cream: #FDF1EC;
+  --cream-soft: #FBE9E2;
+  --shadow-sm: 0 6px 16px -8px rgba(166, 50, 47, .18);
+  --shadow-md: 0 20px 36px -16px rgba(166, 50, 47, .28);
+  --shadow-lg: 0 30px 60px -20px rgba(166, 50, 47, .4);
+}
+
+body.marketing {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: var(--cream);
+  color: var(--text-primary);
+}
+
+body.marketing h1,
+body.marketing h2,
+body.marketing h3 { letter-spacing: -0.015em; }
+
+body.marketing a:focus-visible,
+body.marketing button:focus-visible,
+body.marketing input:focus-visible,
+body.marketing select:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* solid brand-color background utility (bg-brand), pairs with the existing
+   .btn-brand / .btn-outline-brand / .text-brand utilities above */
+.bg-brand { background-color: var(--brand-primary) !important; }
+
+body.marketing .btn { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, color .18s ease; }
+body.marketing .btn:hover { transform: translateY(-2px); }
+body.marketing .btn-brand { box-shadow: var(--shadow-sm); }
+body.marketing .btn-brand:hover { box-shadow: var(--shadow-md); }
+
+/* sticky navbar that reacts to scroll (landing page) */
+#mainNav { transition: box-shadow .25s ease, padding .25s ease; }
+#mainNav.nav-scrolled { box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); padding-top: .7rem !important; padding-bottom: .7rem !important; }
+
+/* scroll-reveal animation */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in-view { opacity: 1; transform: translateY(0); }
+
+/* hero circular medallion illustration */
+.medallion {
+  width: 22rem; height: 22rem; max-width: 100%;
+  box-shadow: 0 40px 80px -20px rgba(166,50,47,.55), 0 0 60px -10px rgba(166,50,47,.35);
+}
+
+/* hero stats strip — large white count-up numbers on a brand-colored band
+   (kept separate from the dashboard's .stat-card .stat-number) */
+.hero-stat-col { border-left: 1px solid rgba(255,255,255,.25); }
+.hero-stat-col:first-child { border-left: none; }
+@media (max-width: 767.98px) {
+  .hero-stat-col { border-left: none; border-top: 1px solid rgba(255,255,255,.25); }
+  .hero-stat-col:first-child { border-top: none; }
+}
+
+/* "Join the Movement" cards */
+.movement-card {
+  position: relative;
+  height: 24rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.movement-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+.movement-card svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.movement-card .overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(122,35,29,0) 35%, rgba(93,25,20,.85) 78%, rgba(78,19,15,.95) 100%);
+}
+.movement-card .card-copy { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.5rem; color: #fff; }
+.movement-card .learn-link {
+  color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.movement-card .learn-link svg.arrow { position: static; width: 14px; height: 14px; transition: transform .15s ease; }
+.movement-card:hover .learn-link svg.arrow { transform: translateX(4px); }
+
+/* dashed image placeholders used throughout the marketing pages */
+.img-placeholder {
+  background: repeating-linear-gradient(135deg, #efe6df, #efe6df 10px, #e9dcd2 10px, #e9dcd2 20px);
+  border: 2px dashed rgba(122,35,29,.25);
+  color: #a9968d;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.img-placeholder svg { opacity: .65; }
+.img-placeholder .ph-label { font-size: .78rem; font-weight: 600; letter-spacing: .03em; margin-top: .5rem; }
+
+/* Once a real photo is dropped into a placeholder box, add this modifier
+   class to the same element. It clips the photo to the container's
+   rounded corners and drops the dashed "empty" styling — the img itself
+   just needs a src, no width/height attributes or inline styles required. */
+.img-placeholder.has-photo {
+  background: none;
+  border: none;
+  overflow: hidden;
+  padding: 0;
+}
+.img-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* generic content-card hover polish (supply-pulse card, testimonial cards, CTA banner) */
+.content-card { box-shadow: var(--shadow-sm); transition: box-shadow .2s ease, transform .2s ease; }
+.content-card:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); }
+
+.process-icon { transition: transform .2s ease, box-shadow .2s ease; box-shadow: var(--shadow-sm); }
+.process-icon:hover { transform: translateY(-4px) scale(1.03); box-shadow: var(--shadow-md); }
+
+/* testimonial fade slider */
+.testimonial-slide { display: none; }
+.testimonial-slide.active { display: flex; animation: marketingFadeIn .5s ease; }
+@keyframes marketingFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.testi-dot {
+  width: 8px; height: 8px; border: none; padding: 0; background: #e6c9c4; border-radius: 50%;
+  transition: background .2s ease, transform .2s ease; cursor: pointer;
+}
+.testi-dot.active { background: var(--brand-primary); transform: scale(1.25); }
+
+/* back-to-top button */
+#backToTop {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1030;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--brand-primary-dark); color: #fff; border: none;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity .25s ease, transform .25s ease, visibility .25s ease, background .2s ease;
+}
+#backToTop.show { opacity: 1; visibility: visible; transform: translateY(0); }
+#backToTop:hover { background: var(--brand-primary-900); }
+
+/* ==========================================================================
+   AUTH PAGES — shared by login.html and signup.html
+   ========================================================================== */
+
+.auth-shell { min-height: 100vh; display: flex; }
+
+.auth-brand {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,.08), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(255,255,255,.06), transparent 45%),
+    linear-gradient(160deg, var(--brand-primary), var(--brand-primary-900));
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3rem;
+}
+.auth-brand .bg-shape { position: absolute; border-radius: 50%; background: rgba(255,255,255,.08); }
+
+.quote-card {
+  background: rgba(255,255,255,.1);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  backdrop-filter: blur(4px);
+}
+
+.perk-row { display: flex; align-items: flex-start; gap: .75rem; }
+.perk-icon {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+  background: rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.auth-form-panel { display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.5rem; }
+.auth-card { width: 100%; max-width: 460px; }
+
+body.marketing .auth-card .form-control,
+body.marketing .auth-card .form-select { border-radius: 10px; padding: .7rem .9rem; }
+body.marketing .auth-card .form-control:focus,
+body.marketing .auth-card .form-select:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 .2rem var(--brand-primary-light);
+}
+
+.input-icon-group { position: relative; }
+.input-icon-group input { padding-left: 2.6rem; }
+.input-icon-group svg { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #b09a90; }
+
+.toggle-password {
+  position: absolute; right: .7rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: #b09a90; padding: .2rem; display: flex;
+}
+.toggle-password:hover { color: var(--brand-primary); }
+
+.divider { display: flex; align-items: center; gap: 1rem; color: #a9968d; font-size: .82rem; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e9dcd2; }
+
+.social-btn {
+  border: 1px solid #e6d9d2; border-radius: 10px; background: #fff; padding: .6rem;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  font-weight: 600; font-size: .88rem; color: var(--text-primary);
+  transition: box-shadow .18s ease, transform .18s ease; width: 100%;
+}
+.social-btn:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+
+body.marketing .form-check-input:checked { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+
+.strength-bar { height: 5px; border-radius: 3px; background: #e9dcd2; overflow: hidden; flex: 1; }
+.strength-bar span { display: block; height: 100%; width: 0%; background: #d99a3a; transition: width .25s ease, background .25s ease; }
+
+@media (max-width: 991.98px) {
+  .auth-brand { display: none; }
+}
+
+/* ==========================================================================
+   FAQ PAGE — accordion styling (brand-colored, reuses tokens above)
+   ========================================================================== */
+
+.faq-accordion .accordion-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md) !important;
+  overflow: hidden;
+  margin-bottom: .75rem;
+}
+.faq-accordion .accordion-button {
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  padding: 1.1rem 1.25rem;
+}
+.faq-accordion .accordion-button:not(.collapsed) {
+  color: var(--brand-primary-dark);
+  background: var(--brand-primary-light);
+  box-shadow: none;
+}
+.faq-accordion .accordion-button:focus {
+  box-shadow: 0 0 0 .2rem var(--brand-primary-light);
+  border-color: var(--brand-primary);
+}
+.faq-accordion .accordion-button::after {
+  filter: sepia(60%) saturate(400%) hue-rotate(310deg) brightness(85%);
+}
+.faq-accordion .accordion-body {
+  color: var(--text-secondary);
+  padding: 0 1.25rem 1.1rem;
+  font-size: .92rem;
+  line-height: 1.6;
+}
+
+.faq-category-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--brand-primary);
+  font-weight: 700;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* ==========================================================================
+   ABOUT PAGE
+   Everything else on this page (hero eyebrow, mission layout, value icons,
+   impact stats, CTA) reuses classes already defined above — img-placeholder,
+   process-icon, content-card, hero-stat-col/number, faq-category-label, etc.
+   The only genuinely new thing this page needs is a larger placeholder
+   avatar size for the team grid.
+   ========================================================================== */
+
+.avatar-lg { width: 104px; height: 104px; }
+
+/* ==========================================================================
+   ROLE SELECTOR — donor / hospital / admin toggle on the login page
+   ========================================================================== */
+
+.role-switch {
+  display: inline-flex;
+  gap: .25rem;
+  padding: .25rem;
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.role-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: .82rem;
+  font-weight: 600;
+  padding: .45rem .85rem;
+  border-radius: calc(var(--radius-md) - 4px);
+  transition: background .18s ease, color .18s ease;
+}
+.role-btn:hover { color: var(--text-primary); }
+.role-btn.active {
+  background: var(--bg-card);
+  color: var(--brand-primary);
+  box-shadow: var(--shadow-sm);
+}

@@ -5,12 +5,22 @@ use App\Http\Controllers\BloodRequestController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OrganizationController;
 
+//landingPage file
 Route::get('/', function () {
-    return view('welcome');
+    return view('landingPage.home');
 });
 
+Route::get('/about', function () {
+    return view('landingPage.about');
+})->name('about');
+
+Route::get('/faq', function () {
+    return view('landingPage.faq');
+})->name('faq');
+
+
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    return view('ui.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -25,14 +35,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/organizations', [OrganizationController::class, 'adminIndex'])->name('organizations.admin-index');
 
     Route::prefix('ui')->name('ui.')->group(function () {
-    Route::view('/dashboard', 'ui.dashboard')->name('dashboard');
-    Route::view('/donate', 'ui.donate')->name('donate');
-    Route::view('/donation-history', 'ui.donation-history')->name('donation-history');
-    Route::view('/request-donation', 'ui.request-donation')->name('request-donation');
-    Route::view('/my-requests', 'ui.my-requests')->name('my-requests');
-    Route::view('/profile', 'ui.profile')->name('profile');
-    Route::view('/activity-log', 'ui.activity-log')->name('activity-log');
-});
+        Route::view('/dashboard', 'ui.dashboard')->name('dashboard');
+        Route::view('/donation-history', 'ui.donation-history')->name('donation-history');
+        Route::view('/request-donation', 'ui.request-donation')->name('request-donation');
+        Route::view('/my-requests', 'ui.my-requests')->name('my-requests');
+        Route::view('/profile', 'ui.profile')->name('profile');
+        Route::view('/activity-log', 'ui.activity-log')->name('activity-log');
+        Route::view('/findDonationDrive', 'ui.findDonationDrive')->name('findDonationDrive');
+        Route::view('/donationDriveDetails', 'ui.donationDriveDetails')->name('donationDriveDetails');
+        Route::view('/requestForm', 'ui.donationDriveDetails')->name('requestForm');
+    
+    });
 
 });
 
