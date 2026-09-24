@@ -1,4 +1,4 @@
-<x-layouts.sidebar heading="Donor's Profile" subheading="View and manage your personal information and donation details">
+<x-landingPage.sidebar heading="Donor's Profile" subheading="View and manage your personal information and donation details">
 
     <div class="card p-4 mb-3">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -41,4 +41,4 @@
             </div>
         </div>
     </div>
-</x-layouts.sidebar>
+</x-landingPage.sidebar>

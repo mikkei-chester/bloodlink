@@ -1,4 +1,4 @@
-<x-layouts.sidebar heading="Donation History" subheading="View your past donations and the lives you've helped">
+<x-landingPage.sidebar heading="Donation History" subheading="View your past donations and the lives you've helped">
 
     @php
         $history = [
@@ -38,4 +38,4 @@
             </div>
         </div>
     @endforeach
-</x-layouts.sidebar>
+</x-landingPage.sidebar>

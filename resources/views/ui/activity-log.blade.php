@@ -1,4 +1,4 @@
-<x-layouts.sidebar heading="Activity Log" subheading="Track your recent activities and account actions">
+<x-landingPage.sidebar heading="Activity Log" subheading="Track your recent activities and account actions">
 
     @php
         $activities = [
@@ -31,4 +31,4 @@
             </tbody>
         </table>
     </div>
-</x-layouts.sidebar>
+</x-landingPage.sidebar>
