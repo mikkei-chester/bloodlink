@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 
+use App\Models\AuditLog;
+
 class UserController extends Controller
 {
     public function index(Request $request)
@@ -43,6 +45,8 @@ class UserController extends Controller
 
         $user->update(['role' => $data['role']]);
 
+        AuditLog::record('Role Changed', "{$user->name} was changed to role: {$data['role']}.");
+
         return $request->wantsJson()
             ? response()->json(['ok' => true])
             : back()->with('success', 'Role updated.');
@@ -52,6 +56,8 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
         abort_if($user->id === auth()->id(), 403, 'You cannot delete your own account.');
+
+        AuditLog::record('User Deleted', "{$user->name} ({$user->email}) was removed.");
 
         $user->delete();
 

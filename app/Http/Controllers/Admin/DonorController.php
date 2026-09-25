@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
 
+use App\Models\AuditLog;
+
 class DonorController extends Controller
 {
     public function index(Request $request)
@@ -40,6 +42,8 @@ class DonorController extends Controller
             'verified_by'         => auth()->id(),
         ]);
 
+        AuditLog::record('Donor Verified', "{$donor->user->name}'s donor card was approved.");
+
         return back()->with('success', "{$donor->user->name} has been approved.");
     }
 
@@ -55,6 +59,8 @@ class DonorController extends Controller
             'verified_by'         => auth()->id(),
             'rejection_note'      => $data['note'] ?? null,
         ]);
+
+        AuditLog::record('Donor Rejected', "{$donor->user->name}'s donor card was rejected.");
 
         return back()->with('success', "{$donor->user->name} has been rejected.");
     }

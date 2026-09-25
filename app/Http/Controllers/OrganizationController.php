@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Organization;
 use Illuminate\Http\Request;
 use App\Models\BloodRequest;
+use App\Models\AuditLog;
 
 class OrganizationController extends Controller
 {
@@ -86,6 +87,8 @@ class OrganizationController extends Controller
             'verified_by' => auth()->id(),
         ]);
 
+        AuditLog::record('Organization Approved', "{$organization->org_name} was approved.");
+
         return back()->with('success', "{$organization->org_name} has been approved.");
     }
 
@@ -101,6 +104,8 @@ class OrganizationController extends Controller
             'verified_at' => now(),
             'verified_by' => auth()->id(),
         ]);
+
+        AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
     }
