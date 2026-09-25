@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\DonorProfile;
+use Illuminate\Http\Request;
+
+class DonorController extends Controller
+{
+    public function index(Request $request)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+
+        $donors = DonorProfile::with(['user', 'verifier'])
+            ->when($request->q, fn ($q, $v) =>
+                $q->whereHas('user', fn ($qq) =>
+                    $qq->where('name', 'like', "%{$v}%")
+                       ->orWhere('email', 'like', "%{$v}%")
+                ))
+            ->when($request->blood_type, fn ($q, $v) => $q->where('blood_type', $v))
+            ->when($request->status,     fn ($q, $v) => $q->where('verification_status', $v))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.donors.index', [
+            'donors'       => $donors,
+            'pendingCount' => DonorProfile::where('verification_status', 'pending')->count(),
+        ]);
+    }
+
+    public function approve(DonorProfile $donor)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+
+        $donor->update([
+            'verification_status' => 'approved',
+            'verified_at'         => now(),
+            'verified_by'         => auth()->id(),
+        ]);
+
+        return back()->with('success', "{$donor->user->name} has been approved.");
+    }
+
+    public function reject(Request $request, DonorProfile $donor)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+
+        $data = $request->validate(['note' => 'nullable|string|max:1000']);
+
+        $donor->update([
+            'verification_status' => 'rejected',
+            'verified_at'         => now(),
+            'verified_by'         => auth()->id(),
+            'rejection_note'      => $data['note'] ?? null,
+        ]);
+
+        return back()->with('success', "{$donor->user->name} has been rejected.");
+    }
+}

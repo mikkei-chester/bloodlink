@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Organization;
 use Illuminate\Http\Request;
+use App\Models\BloodRequest;
 
 class OrganizationController extends Controller
 {
@@ -51,14 +52,26 @@ class OrganizationController extends Controller
     /**
      * Admin: list all organizations awaiting review.
      */
-    public function adminIndex()
+
+    /**
+     * Admin: dashboard showing platform stats + verification queue.
+     */
+   public function adminIndex()
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
         $organizations = Organization::with('user')->latest()->get();
 
-        return view('organizations.admin-index', compact('organizations'));
-    }
+        $stats = [
+            'pending' => $organizations->where('verification_status', 'pending')->count(),
+            'approved' => $organizations->where('verification_status', 'approved')->count(),
+            'rejected' => $organizations->where('verification_status', 'rejected')->count(),
+            'total_requests' => BloodRequest::count(),
+            'awaiting_priority' => BloodRequest::where('priority_confirmed', false)->count(),
+        ];
+
+        return view('admin.organizations.index', compact('organizations', 'stats'));
+    }   
 
     /**
      * Admin: approve an organization.

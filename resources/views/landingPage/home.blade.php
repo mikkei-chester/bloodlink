@@ -566,5 +566,5 @@
 
     startAutoplay();
   </script>
-</x-landingPage.landingPageNav>
+</x-landingPage.navigationAndFooter>
  
