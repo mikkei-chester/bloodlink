@@ -535,6 +535,53 @@ body.marketing .form-check-input:checked { background-color: var(--brand-primary
 .strength-bar { height: 5px; border-radius: 3px; background: #e9dcd2; overflow: hidden; flex: 1; }
 .strength-bar span { display: block; height: 100%; width: 0%; background: #d99a3a; transition: width .25s ease, background .25s ease; }
 
+/* Portal switcher (donor/requester, organization, admin) on the login page */
+.auth-tabs {
+  display: flex;
+  gap: .35rem;
+  background: var(--cream-soft);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: .3rem;
+  margin-bottom: 1.75rem;
+}
+.auth-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: .8rem;
+  font-weight: 600;
+  padding: .55rem .5rem;
+  border-radius: 999px;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+  white-space: nowrap;
+}
+.auth-tab:hover { color: var(--brand-primary-dark); }
+.auth-tab.active { background: var(--brand-primary); color: #fff; box-shadow: var(--shadow-sm); }
+.auth-tab:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+@media (max-width: 380px) {
+  .auth-tab span { display: none; }
+  .auth-tab { padding: .6rem; }
+}
+
+.auth-note {
+  background: var(--cream-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: .85rem 1rem;
+  font-size: .82rem;
+  color: var(--text-secondary);
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+}
+.auth-note svg { color: var(--brand-primary); flex-shrink: 0; margin-top: .1rem; }
+
 @media (max-width: 991.98px) {
   .auth-brand { display: none; }
 }

@@ -11,22 +11,67 @@
     <style>
         :root { --sidebar-bg: #1C1C1E; --sidebar-hover: #2A2A2D; }
         body { background: #FAF3F1; }
-        .app-shell { display: flex; min-height: 100vh; }
+        .app-shell { display: flex; min-height: 100vh; align-items: flex-start; }
         .app-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-        .sidebar { width: 240px; flex-shrink: 0; background: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; padding: 1.5rem 1rem; }
-        .sidebar-brand { display: flex; align-items: center; gap: .6rem; padding: 0 .5rem 1rem; font-weight: 700; font-size: 1.15rem; color: #fff; }
+        /* ===== Sidebar: sticky, full height, footer always visible ===== */
+        .sidebar { width: 240px; flex-shrink: 0; background: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+        .sidebar-brand { display: flex; align-items: center; gap: .6rem; padding: 1.5rem 1.5rem 1rem; font-weight: 700; font-size: 1.15rem; color: #fff; }
         .sidebar-brand .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; }
         .sidebar-brand .admin-tag { font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; color: #C06A2C; background: rgba(192,106,44,.15); padding: 2px 8px; border-radius: 999px; margin-left: auto; }
-        .sidebar-nav { flex: 1; }
+        .sidebar-nav { flex: 1; overflow-y: auto; padding: 0 1rem .5rem; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
+        .sidebar-nav::-webkit-scrollbar { width: 5px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: #3A3A3D; border-radius: 999px; }
         .sidebar-nav .nav-section-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #7A7678; padding: 1rem .75rem .35rem; }
         .sidebar-nav a { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .55rem .75rem; border-radius: 6px; color: #C9C5C4; font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
         .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-nav a.active { background: var(--bs-primary); color: #fff; font-weight: 500; }
         .sidebar-nav a .nav-badge { background: #C06A2C; color: #fff; font-size: .68rem; padding: 1px 7px; border-radius: 999px; }
-        .sidebar-footer { border-top: 1px solid #313133; padding-top: 1rem; display: flex; align-items: center; gap: .65rem; }
-        .sidebar-footer .avatar { width: 36px; height: 36px; border-radius: 50%; background: #3A3A3D; flex-shrink: 0; }
-        .sidebar-footer .user-name { font-size: .85rem; font-weight: 500; color: #fff; line-height: 1.2; }
+        /* ===== Footer: pinned to bottom, never scrolls away ===== */
+        .sidebar-footer {
+            position: relative; cursor: pointer; border-radius: 10px; padding: .5rem; margin: 0 .5rem;
+            transition: background .15s ease;
+            border-top: 1px solid #313133; border-radius: 0;
+            padding-top: 1rem; flex-shrink: 0; background: var(--sidebar-bg);
+        }
+        .sidebar-footer:hover { background: var(--sidebar-hover); }
+        .sidebar-footer .profile-row { display: flex; align-items: center; gap: .65rem; }
+        .sidebar-footer .avatar { width: 36px; height: 36px; border-radius: 50%; background: #3A3A3D; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #C9C5C4; font-weight: 700; font-size: .9rem; }
+        .sidebar-footer .user-name { font-size: .85rem; font-weight: 500; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .sidebar-footer .user-role { font-size: .75rem; color: #8C8788; }
+        .sidebar-footer .chevron { margin-left: auto; color: #6E6A6C; font-size: .7rem; transition: transform .18s ease, color .15s ease; flex-shrink: 0; }
+        .sidebar-footer:hover .chevron { color: #A8A4A2; }
+        .sidebar-footer.open .chevron { transform: rotate(180deg); color: #fff; }
+
+        .sidebar-footer-menu {
+            position: absolute; left: .5rem; right: .5rem; bottom: calc(100% + 10px);
+            background: #242426; border: 1px solid rgba(255,255,255,.08); border-radius: 12px;
+            padding: .4rem; box-shadow: 0 16px 32px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.25);
+            z-index: 20; overflow: hidden; pointer-events: none;
+            opacity: 0; visibility: hidden; transform: translateY(6px) scale(.98);
+            transition: opacity .15s ease, transform .15s ease, visibility .15s;
+        }
+        .sidebar-footer-menu.show { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
+
+        .sidebar-footer-menu-label {
+            font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+            color: #6E6A6C; padding: .45rem .65rem .35rem;
+        }
+        .sidebar-footer-menu a {
+            display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left;
+            background: none; border: 0; color: #D9D6D5; font-size: .85rem; font-weight: 500;
+            padding: .5rem .6rem; border-radius: 8px; text-decoration: none;
+            transition: background .12s ease, color .12s ease;
+        }
+        .sidebar-footer-menu a .menu-icon {
+            width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+            background: rgba(255,255,255,.06); color: #A8A4A2;
+            display: flex; align-items: center; justify-content: center; font-size: .85rem;
+            transition: background .12s ease, color .12s ease;
+        }
+        .sidebar-footer-menu a:hover { background: var(--sidebar-hover); color: #fff; }
+        .sidebar-footer-menu a:hover .menu-icon { background: var(--bs-primary); color: #fff; }
+
+        .sidebar-logout { padding: .6rem .5rem .5rem; flex-shrink: 0; }
         .page-header { background: var(--bs-primary); color: #fff; padding: 1.75rem 2rem; display: flex; align-items: center; justify-content: space-between; }
         .page-header h1 { font-size: 1.6rem; font-weight: 600; margin: 0; }
         .page-header p, .page-header .eyebrow { margin: .2rem 0 0; color: rgba(255,255,255,.8); font-size: .9rem; }
@@ -85,34 +130,35 @@
                 </a>
             </nav>
 
-            <div class="sidebar-footer">
-                <div class="avatar"></div>
-                <div class="flex-grow-1">
-                    <div class="user-name">{{ auth()->user()->name ?? 'Admin' }}</div>
-                    <div class="user-role">Admin</div>
+            <!-- Footer: pinned, always visible -->
+            <div class="sidebar-footer" id="sidebarFooter">
+                <div class="profile-row">
+                    <div class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}</div>
+                    <div class="flex-grow-1" style="min-width:0;">
+                        <div class="user-name">{{ auth()->user()->name ?? 'Admin' }}</div>
+                        <div class="user-role">Admin</div>
+                    </div>
+                    <i class="bi bi-chevron-up chevron"></i>
+                </div>
+
+                <div class="sidebar-footer-menu" id="sidebarFooterMenu">
+                    <div class="sidebar-footer-menu-label">Account</div>
+                    <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
+                    <a href="#"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
                 </div>
             </div>
-            <form method="POST" action="{{ route('logout') }}" class="mt-3">
-                @csrf
-                <button type="submit" class="btn btn-primary btn-sm w-100">
-                    <i class="bi bi-box-arrow-right"></i> Log out
-                </button>
-            </form>
+
+            <div class="sidebar-logout">
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-box-arrow-right"></i> Log out
+                    </button>
+                </form>
+            </div>
         </aside>
 
         <div class="app-main">
-            <header class="page-header">
-                <div>
-                    @isset($eyebrow)
-                        <p class="eyebrow">{{ $eyebrow }}</p>
-                    @endisset
-                    <h1>{{ $heading ?? '' }}</h1>
-                    @isset($subheading)
-                        <p>{{ $subheading }}</p>
-                    @endisset
-                </div>
-                {{ $headerRight ?? '' }}
-            </header>
 
             <main class="page-content">
                 {{ $slot }}
@@ -121,6 +167,33 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const footer = document.getElementById('sidebarFooter');
+            const menu = document.getElementById('sidebarFooterMenu');
+            if (!footer || !menu) return;
+
+            footer.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = menu.classList.toggle('show');
+                footer.classList.toggle('open', isOpen);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!footer.contains(e.target)) {
+                    menu.classList.remove('show');
+                    footer.classList.remove('open');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    menu.classList.remove('show');
+                    footer.classList.remove('open');
+                }
+            });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>
