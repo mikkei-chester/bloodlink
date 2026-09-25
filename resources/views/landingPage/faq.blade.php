@@ -223,65 +223,6 @@
     </div>
   </section>
 
-  <!-- FOOTER -->
-  <footer class="bg-brand pt-5 pb-4">
-    <div class="container">
-      <div class="row g-4 pb-4">
-        <div class="col-md-4">
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <svg width="28" height="28" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-              <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-              <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-            </svg>
-            <span class="text-white fw-bold">LIFELINK</span>
-          </div>
-          <p class="text-white-50 small mb-0" style="max-width:26rem;">
-            LifeLink connects generous donors with hospitals in need, so patients get help faster and clinics stay stocked.
-          </p>
-        </div>
-
-        <div class="col-6 col-md-2">
-          <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Company</h3>
-          <ul class="list-unstyled d-flex flex-column gap-2">
-            <li><a href="about.html" class="text-white-50 small">About Us</a></li>
-            <li><a href="index.html#how-it-works" class="text-white-50 small">How It Works</a></li>
-            <li><a href="faq.html" class="text-white-50 small">FAQ</a></li>
-          </ul>
-        </div>
-
-        <div class="col-6 col-md-2">
-          <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Get Involved</h3>
-          <ul class="list-unstyled d-flex flex-column gap-2">
-            <li><a href="signup.html" class="text-white-50 small">Become a Donor</a></li>
-            <li><a href="#" class="text-white-50 small">Volunteer</a></li>
-            <li><a href="#" class="text-white-50 small">Partner With Us</a></li>
-          </ul>
-        </div>
-
-        <div class="col-md-4">
-          <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Stay Updated</h3>
-          <p class="text-white-50 small mb-3">Get news on drives and urgent supply needs.</p>
-          <div class="d-flex gap-2">
-            <input type="email" class="form-control form-control-sm rounded-2" placeholder="Your email" style="max-width:12rem;">
-            <button type="button" class="btn btn-light btn-sm fw-bold text-brand rounded-2">Subscribe</button>
-          </div>
-        </div>
-      </div>
-
-      <hr class="border-white-50 opacity-25">
-
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
-        <p class="text-white-50 small mb-0">© 2026 LifeLink. All rights reserved.</p>
-        <div class="d-flex gap-3">
-          <a href="#" class="text-white-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 22v-8h3l.5-4H13V7.5C13 6.4 13.4 6 14.6 6H16V2.2C15.6 2.1 14.4 2 13 2 9.9 2 8 3.9 8 7v3H5v4h3v8h5z"/></svg></a>
-          <a href="#" class="text-white-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22 5.9c-.7.3-1.5.6-2.3.7.8-.5 1.5-1.3 1.8-2.3-.8.5-1.7.8-2.6 1a4.1 4.1 0 0 0-7 3.7A11.6 11.6 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.3 5.5c-.6 0-1.3-.2-1.8-.5v.1c0 2 1.4 3.6 3.3 4a4 4 0 0 1-1.8.1 4.1 4.1 0 0 0 3.8 2.9A8.3 8.3 0 0 1 2 18.4a11.6 11.6 0 0 0 6.3 1.8c7.5 0 11.7-6.3 11.7-11.7v-.5c.8-.6 1.5-1.3 2-2.1z"/></svg></a>
-          <a href="#" class="text-white-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.2" fill="#7a231d"/><circle cx="17.2" cy="6.8" r="1.2" fill="#7a231d"/></svg></a>
-        </div>
-      </div>
-    </div>
-  </footer>
-
   <!-- BACK TO TOP -->
   <button id="backToTop" type="button" aria-label="Back to top">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>

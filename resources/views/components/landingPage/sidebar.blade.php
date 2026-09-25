@@ -32,6 +32,43 @@
         .sidebar-footer .avatar { width: 36px; height: 36px; border-radius: 50%; background: #3A3A3D; flex-shrink: 0; }
         .sidebar-footer .user-name { font-size: .85rem; font-weight: 500; color: #fff; line-height: 1.2; }
         .sidebar-footer .user-role { font-size: .75rem; color: #8C8788; }
+
+        /* Footer dropdown (Profile / Settings) */
+        .sidebar-footer { position: relative; cursor: pointer; border-radius: 10px; padding: .5rem; margin: 0 -.5rem; transition: background .15s ease; }
+        .sidebar-footer:hover { background: var(--sidebar-hover); }
+        .sidebar-footer .chevron { margin-left: auto; color: #6E6A6C; font-size: .7rem; transition: transform .18s ease, color .15s ease; flex-shrink: 0; }
+        .sidebar-footer:hover .chevron { color: #A8A4A2; }
+        .sidebar-footer.open .chevron { transform: rotate(180deg); color: #fff; }
+
+        .sidebar-footer-menu {
+            position: absolute; left: 0; right: 0; bottom: calc(100% + 10px);
+            background: #242426; border: 1px solid rgba(255,255,255,.08); border-radius: 12px;
+            padding: .4rem; box-shadow: 0 16px 32px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.25);
+            z-index: 20; overflow: hidden; pointer-events: none;
+            opacity: 0; visibility: hidden; transform: translateY(6px) scale(.98);
+            transition: opacity .15s ease, transform .15s ease, visibility .15s;
+        }
+        .sidebar-footer-menu.show { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
+
+        .sidebar-footer-menu-label {
+            font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+            color: #6E6A6C; padding: .45rem .65rem .35rem;
+        }
+        .sidebar-footer-menu a {
+            display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left;
+            background: none; border: 0; color: #D9D6D5; font-size: .85rem; font-weight: 500;
+            padding: .5rem .6rem; border-radius: 8px; text-decoration: none;
+            transition: background .12s ease, color .12s ease;
+        }
+        .sidebar-footer-menu a .menu-icon {
+            width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+            background: rgba(255,255,255,.06); color: #A8A4A2;
+            display: flex; align-items: center; justify-content: center; font-size: .85rem;
+            transition: background .12s ease, color .12s ease;
+        }
+        .sidebar-footer-menu a:hover { background: var(--sidebar-hover); color: #fff; }
+        .sidebar-footer-menu a:hover .menu-icon { background: var(--bs-primary); color: #fff; }
+
         .page-header { background: var(--bs-primary); color: #fff; padding: 1.75rem 2rem; display: flex; align-items: center; justify-content: space-between; }
         .page-header h1 { font-size: 1.6rem; font-weight: 600; margin: 0; }
         .page-header p, .page-header .eyebrow { margin: .2rem 0 0; color: rgba(255,255,255,.8); font-size: .9rem; }
@@ -87,22 +124,20 @@
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="bi bi-journal-text"></i> Activity Log
                 </a>
-
-                <a href="{{ route('ui.profile') }}" class="{{ request()->routeIs('ui.profile') ? 'active' : '' }}">
-                    <i class="bi bi-person-circle"></i> Profile
-                </a>
-
-                {{-- Not yet wired to a route — visual placeholder to match the reference nav. --}}
-                <a href="#">
-                    <i class="bi bi-gear"></i> Settings
-                </a>
             </nav>
 
-            <div class="sidebar-footer">
+            <div class="sidebar-footer" id="sidebarFooter">
                 <div class="avatar"></div>
                 <div class="flex-grow-1">
                     <div class="user-name">{{ auth()->user()->name ?? 'Guest' }}</div>
                     <div class="user-role text-capitalize">{{ auth()->user()->role ?? '' }}</div>
+                </div>
+                <i class="bi bi-chevron-up chevron"></i>
+
+                <div class="sidebar-footer-menu" id="sidebarFooterMenu">
+                    <div class="sidebar-footer-menu-label">Account</div>
+                    <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
+                    <a href="#"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
                 </div>
             </div>
             <form method="POST" action="{{ route('logout') }}" class="mt-3">
@@ -121,6 +156,33 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const footer = document.getElementById('sidebarFooter');
+            const menu = document.getElementById('sidebarFooterMenu');
+            if (!footer || !menu) return;
+
+            footer.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = menu.classList.toggle('show');
+                footer.classList.toggle('open', isOpen);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!footer.contains(e.target)) {
+                    menu.classList.remove('show');
+                    footer.classList.remove('open');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    menu.classList.remove('show');
+                    footer.classList.remove('open');
+                }
+            });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>
