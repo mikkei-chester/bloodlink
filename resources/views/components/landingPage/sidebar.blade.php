@@ -84,11 +84,6 @@
                     <i class="bi bi-clock-history"></i> Donation History
                 </a>
 
-                {{-- Not yet wired to a route — visual placeholder to match the reference nav. --}}
-                <a href="#">
-                    <i class="bi bi-journal-check"></i> Request History
-                </a>
-
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="bi bi-journal-text"></i> Activity Log
                 </a>
