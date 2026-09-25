@@ -4,9 +4,24 @@
         // Placeholder — replace with the authenticated user's real requests,
         // e.g. auth()->user()->bloodRequests()->latest()->get().
         $requests = [
-            ['id' => 'REQ-2026-1234-1234', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'needBy' => 'Aug 24, 2026', 'status' => 'Pending'],
-            ['id' => 'REQ-2026-1234-1235', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'needBy' => 'Aug 24, 2026', 'status' => 'Awaiting Stock'],
-            ['id' => 'REQ-2026-1234-1236', 'org' => 'Red Cross Chapter', 'city' => 'Davao City', 'needBy' => 'Aug 20, 2026', 'status' => 'Fulfilled'],
+            [
+                'id' => 'REQ-2026-1234-1234', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'phone' => '(084) 123 4567',
+                'needBy' => 'Aug 24, 2026', 'status' => 'Pending',
+                'type' => 'O+', 'units' => 2, 'hospital' => 'Davao Regional Hospital',
+                'reason' => 'Scheduled surgery', 'file' => 'doctors-request.pdf', 'filed' => 'Aug 18, 2026',
+            ],
+            [
+                'id' => 'REQ-2026-1234-1235', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'phone' => '(084) 123 4567',
+                'needBy' => 'Aug 24, 2026', 'status' => 'Awaiting Stock',
+                'type' => 'B-', 'units' => 1, 'hospital' => 'Davao Doctors Hospital',
+                'reason' => 'Treatment for anemia', 'file' => 'lab-order.jpg', 'filed' => 'Aug 17, 2026',
+            ],
+            [
+                'id' => 'REQ-2026-1234-1236', 'org' => 'Red Cross Chapter', 'city' => 'Davao City', 'phone' => '(082) 226 1234',
+                'needBy' => 'Aug 20, 2026', 'status' => 'Fulfilled',
+                'type' => 'A+', 'units' => 3, 'hospital' => 'Southern Philippines Medical Center',
+                'reason' => 'Accident / emergency transfusion', 'file' => 'medical-certificate.pdf', 'filed' => 'Aug 14, 2026',
+            ],
         ];
 
         $statusMeta = [
@@ -70,6 +85,54 @@
         .fdd-summary-row .k { color: #6B6862; display: flex; align-items: center; gap: .5rem; }
         .fdd-summary-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
         .fdd-summary-row .v { font-weight: 700; }
+
+        /* ---------- Request details modal ---------- */
+        .fdd-modal .modal-content { border: 0; border-radius: 16px; overflow: hidden; color: #1C1C1E; }
+        .fdd-modal .modal-header { border-bottom: 1px solid #F1EDE9; padding: 1.1rem 1.35rem; }
+        .fdd-modal .modal-title { font-weight: 700; font-size: 1.05rem; margin: 0; }
+        .fdd-modal .modal-body { padding: 1.35rem; }
+        .fdd-modal .modal-footer { border-top: 1px solid #F1EDE9; padding: 1rem 1.35rem; gap: .5rem; }
+
+        .fdd-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 700; font-size: .875rem; text-decoration: none; }
+        .fdd-btn-primary:hover { background: #611B16; color: #fff; }
+        .fdd-btn-secondary { background: #fff; border: 1px solid #E4E1DC; color: #4A4744; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 600; font-size: .875rem; }
+        .fdd-btn-secondary:hover { background: #F7F4F1; }
+
+        .fddr-head { display: flex; align-items: center; gap: .85rem; margin-bottom: 1.25rem; }
+        .fddr-head .icon { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+        .fddr-head .body { flex: 1; min-width: 0; }
+        .fddr-head .id { font-weight: 800; font-size: 1rem; word-break: break-all; }
+        .fddr-head .sub { color: #6B6862; font-size: .78rem; margin-top: .1rem; }
+
+        .fddr-block { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.1rem; }
+        .fddr-block + .fddr-block { margin-top: .85rem; }
+        .fddr-block-title { font-weight: 700; font-size: .9rem; display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; }
+        .fddr-block-title i { color: #A6322F; }
+
+        .fddr-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; font-size: .85rem; }
+        .fddr-row:last-child { border-bottom: 0; }
+        .fddr-row .k { color: #6B6862; flex-shrink: 0; }
+        .fddr-row .v { font-weight: 600; text-align: right; word-break: break-word; }
+        .fddr-tag { background: #FBE3E1; color: #A6322F; font-size: .78rem; font-weight: 700; padding: .12rem .65rem; border-radius: 999px; }
+
+        .fddr-facility { display: flex; align-items: center; gap: .75rem; }
+        .fddr-facility .fic { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+        .fddr-facility .name { font-weight: 700; font-size: .9rem; }
+        .fddr-facility .meta { color: #6B6862; font-size: .78rem; margin-top: .1rem; }
+
+        /* Progress timeline */
+        .fddr-tl { list-style: none; margin: .5rem 0 0; padding: 0; }
+        .fddr-tl li { position: relative; display: flex; gap: .75rem; padding-bottom: 1.1rem; }
+        .fddr-tl li:last-child { padding-bottom: 0; }
+        .fddr-tl li::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: #EFEAE6; }
+        .fddr-tl li:last-child::before { display: none; }
+        .fddr-tl li.done::before { background: #9BD3AE; }
+        .fddr-tl .dot { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; background: #F1EDE9; color: #9A968F; position: relative; z-index: 1; }
+        .fddr-tl li.done .dot { background: #DFF3E6; color: #2F7B4C; }
+        .fddr-tl li.current .dot { background: #7A231D; color: #fff; box-shadow: 0 0 0 4px rgba(122,35,29,.12); }
+        .fddr-tl strong { display: block; font-size: .85rem; }
+        .fddr-tl span { color: #6B6862; font-size: .78rem; }
+        .fddr-tl li.todo strong { color: #9A968F; }
     </style>
 
     <div class="fdd">
@@ -108,8 +171,7 @@
                                 <span class="fdd-status {{ $statusMeta[$req['status']]['class'] }}">
                                     <i class="bi {{ $statusMeta[$req['status']]['icon'] }}"></i> {{ $req['status'] }}
                                 </span>
-                                <a href="#" class="fdd-btn-outline-sm">View</a>
-                                {{-- TODO: link to route('donation-requests.show', $req['id']) once that view exists --}}
+                                <a href="#" class="fdd-btn-outline-sm" data-view-request data-index="{{ $loop->index }}">View</a>
                             </div>
                         </div>
                     @endforeach
@@ -135,6 +197,71 @@
 
     </div>
 
+    <!-- Request details modal (opens from "View") -->
+    <div class="modal fade fdd-modal" id="fddViewModal" tabindex="-1" aria-hidden="true" role="dialog" aria-labelledby="fddViewTitle">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <p class="modal-title" id="fddViewTitle"><i class="bi bi-clipboard2-pulse" style="color:#A6322F;"></i> Request Details</p>
+                    <button type="button" class="btn-close" data-fdd-close aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="fddr-head">
+                        <div class="icon"><i class="bi bi-droplet-fill"></i></div>
+                        <div class="body">
+                            <div class="id">Request #<span data-r="id"></span></div>
+                            <div class="sub">Filed on <span data-r="filed"></span></div>
+                        </div>
+                        <span class="fdd-status" id="fddViewStatus"></span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <div class="fddr-block">
+                                <div class="fddr-block-title"><i class="bi bi-droplet"></i> Blood needed</div>
+                                <div class="fddr-row"><span class="k">Blood type</span><span class="v"><span class="fddr-tag" data-r="type"></span></span></div>
+                                <div class="fddr-row"><span class="k">Units needed</span><span class="v"><span data-r="units"></span> unit(s)</span></div>
+                                <div class="fddr-row"><span class="k">Needed by</span><span class="v" data-r="needBy"></span></div>
+                                <div class="fddr-row"><span class="k">Hospital / location</span><span class="v" data-r="hospital"></span></div>
+                                <div class="fddr-row"><span class="k">Reason</span><span class="v" data-r="reason"></span></div>
+                                <div class="fddr-row"><span class="k">Proof document</span><span class="v"><i class="bi bi-paperclip"></i> <span data-r="file"></span></span></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <div class="fddr-block">
+                                <div class="fddr-block-title"><i class="bi bi-hospital"></i> Requested from</div>
+                                <div class="fddr-facility">
+                                    <div class="fic"><i class="bi bi-hospital"></i></div>
+                                    <div>
+                                        <div class="name" data-r="org"></div>
+                                        <div class="meta"><i class="bi bi-geo-alt"></i> <span data-r="city"></span></div>
+                                        <div class="meta"><i class="bi bi-telephone"></i> <span data-r="phone"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="fddr-block">
+                                <div class="fddr-block-title"><i class="bi bi-signpost-split"></i> Progress</div>
+                                <ul class="fddr-tl" id="fddViewTimeline"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="fdd-btn-secondary" data-fdd-close>Close</button>
+                    <a href="#" class="fdd-btn-primary" id="fddViewCall"><i class="bi bi-telephone"></i> Call facility</a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
     @push('scripts')
     <script>
         (function () {
@@ -156,6 +283,92 @@
                     });
                     emptyMsg.style.display = visible === 0 ? 'block' : 'none';
                 });
+            });
+
+            /* ================= Request details modal ================= */
+            const requests = @json($requests);
+            const statusMeta = @json($statusMeta);
+
+            const modalEl = document.getElementById('fddViewModal');
+            document.body.appendChild(modalEl); // avoids stacking-context problems inside the layout
+
+            const steps = [
+                ['Sent to blood bank', 'They check stock and review your document.'],
+                ['Stock confirmed', 'Fulfilled directly, or referred to the nearest facility with stock.'],
+                ['Coordinate pickup', 'Work with the facility to complete it.'],
+            ];
+            // Which step is done / current for each status.
+            const progress = {
+                'Pending':        ['current', 'todo', 'todo'],
+                'Awaiting Stock': ['done', 'current', 'todo'],
+                'Fulfilled':      ['done', 'done', 'done'],
+            };
+
+            function openModal() {
+                modalEl.classList.add('show');
+                modalEl.style.display = 'block';
+                modalEl.removeAttribute('aria-hidden');
+                document.body.classList.add('modal-open');
+                const backdrop = document.createElement('div');
+                backdrop.className = 'modal-backdrop fade show';
+                backdrop.id = 'fddViewBackdrop';
+                document.body.appendChild(backdrop);
+            }
+
+            function closeModal() {
+                modalEl.classList.remove('show');
+                modalEl.style.display = 'none';
+                modalEl.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('modal-open');
+                const b = document.getElementById('fddViewBackdrop');
+                if (b) b.remove();
+            }
+
+            function openDetails(i) {
+                const r = requests[i];
+                if (!r) return;
+
+                modalEl.querySelectorAll('[data-r]').forEach((el) => {
+                    const key = el.dataset.r;
+                    el.textContent = r[key] ?? '—';
+                });
+
+                const meta = statusMeta[r.status] || {};
+                const statusEl = document.getElementById('fddViewStatus');
+                statusEl.className = 'fdd-status ' + (meta.class || '');
+                statusEl.innerHTML = '<i class="bi ' + (meta.icon || '') + '"></i> ' + r.status;
+
+                const states = progress[r.status] || ['todo', 'todo', 'todo'];
+                document.getElementById('fddViewTimeline').innerHTML = steps.map((s, n) => `
+                    <li class="${states[n]}">
+                        <span class="dot">${states[n] === 'done' ? '<i class="bi bi-check-lg"></i>' : (n + 1)}</span>
+                        <div><strong>${s[0]}</strong><span>${s[1]}</span></div>
+                    </li>
+                `).join('');
+
+                const call = document.getElementById('fddViewCall');
+                if (r.phone) {
+                    call.href = 'tel:' + r.phone.replace(/[^\d+]/g, '');
+                    call.style.display = '';
+                } else {
+                    call.style.display = 'none';
+                }
+
+                openModal();
+            }
+
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-view-request]');
+                if (!btn) return;
+                e.preventDefault();
+                openDetails(parseInt(btn.dataset.index, 10));
+            });
+
+            // Close: X, Close button, backdrop click, Escape.
+            modalEl.querySelectorAll('[data-fdd-close]').forEach((btn) => btn.addEventListener('click', closeModal));
+            modalEl.addEventListener('mousedown', (e) => { if (e.target === modalEl) closeModal(); });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modalEl.classList.contains('show')) closeModal();
             });
         })();
     </script>

@@ -41,7 +41,7 @@
             padding: 2.1rem 2.25rem;
         }
         .ls-welcome .eyebrow { color: #F0B8AE; font-weight: 600; font-size: .95rem; }
-        .ls-welcome h2 { color: #fff; font-weight: 800; font-size: 1.85rem; margin: .15rem 0 .6rem; letter-spacing: -0.01em; }
+        .ls-welcome h2 { color: #fff; font-weight: 800; font-size: 2.75rem; margin: .15rem 0 .6rem; letter-spacing: -0.01em; }
         .ls-welcome p { color: rgba(255,255,255,.82); max-width: 32rem; margin: 0; }
         .ls-welcome .art { position: absolute; right: 1.75rem; top: 1.75rem; }
 
@@ -177,9 +177,15 @@
 
         <!-- Welcome banner -->
         <div class="ls-welcome mb-4">
-            <div class="eyebrow">Welcome back,</div>
-            <h2>{{ $donorName }}!</h2>
-            <p>Your kindness can help save lives. Thank you for being part of our blood donation community.</p>
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle border me-4" style="min-width: 100px; min-height:100px;"><img src="" alt=""></div>
+                <div>
+                    <div class="eyebrow">Welcome back,</div>
+                    <h2>{{ $donorName }}!</h2>
+                </div>
+            </div>
+            
+            
 
             <div class="art">
                 <div class="dropdown">
