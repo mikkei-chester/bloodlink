@@ -6,6 +6,7 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\AuditLogController;
 use Illuminate\Support\Facades\Route;
 
 // -------------------- Landing pages --------------------
@@ -47,7 +48,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/donors',        [DonorController::class, 'index'])->name('donors.index');
     Route::get('/users',         [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}',  [UserController::class, 'show'])->name('users.show');
-    Route::view('/audit-log',    'admin.audit.index')->name('audit.index');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
 
     // Organization actions
     Route::post('organizations/{organization}/approve', [OrganizationController::class, 'approve'])->name('organizations.approve');
