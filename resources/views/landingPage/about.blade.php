@@ -231,4 +231,4 @@
     }, { threshold: 0.4 });
     statEls.forEach(el => statObserver.observe(el));
   </script>
-</x-landingPage.landingPageNav>
+</x-landingPage.navigationAndFooter>
