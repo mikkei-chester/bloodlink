@@ -13,6 +13,34 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
 
+<style>
+  /* ===== Auth dropdowns — scoped to .auth-dd so nothing collides ===== */
+  .auth-dd .dropdown-toggle { display: inline-flex; align-items: center; gap: .45rem; }
+  .auth-dd .dropdown-toggle::after { vertical-align: .12em; }
+  .auth-dd .dropdown-menu {
+    border: 0; border-radius: .75rem; padding: .4rem; min-width: 15rem;
+    box-shadow: 0 12px 32px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.12);
+    margin-top: .5rem !important;
+  }
+  .auth-dd .dropdown-menu .dd-label {
+    font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em;
+    color: #9a8f8d; padding: .5rem .75rem .3rem;
+  }
+  .auth-dd .dropdown-item {
+    display: flex; align-items: center; gap: .65rem;
+    border-radius: .5rem; padding: .55rem .75rem;
+    font-size: .875rem; font-weight: 600; color: #3d3837;
+  }
+  .auth-dd .dropdown-item .dd-icon {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: #FAF3F1; color: #7a231d;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .auth-dd .dropdown-item .dd-sub { font-size: .72rem; font-weight: 500; color: #9a8f8d; }
+  .auth-dd .dropdown-item:active, .auth-dd .dropdown-item:hover { background: #FAF3F1; color: #7a231d; }
+  .auth-dd .dropdown-item:active .dd-icon, .auth-dd .dropdown-item:hover .dd-icon { background: #7a231d; color: #fff; }
+  .auth-dd .dropdown-divider { margin: .35rem .5rem; opacity: .12; }
+</style>
 </head>
 <body class="marketing">
 
@@ -33,19 +61,55 @@
       </button>
 
       <div class="collapse navbar-collapse" id="navContent">
-        <ul class="navbar-nav ms-auto align-items-md-center gap-md-4 gap-2 mt-3 mt-md-0">
+        <ul class="navbar-nav ms-auto align-items-md-center gap-md-3 gap-2 mt-3 mt-md-0">
+
           <li class="nav-item"><a href="{{ url('/') }}" class="nav-link text-white-50">Home</a></li>
           <li class="nav-item"><a href="{{ route('about') }}" class="nav-link text-white-50">About</a></li>
           <li class="nav-item"><a href="{{ route('faq') }}" class="nav-link text-white-50">FAQ</a></li>
-          <li class="nav-item">
-            <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm fw-semibold rounded-2 px-3">Log In</a>
+
+          {{-- ===== LOG IN dropdown: Donor/Requester, Organization, Admin ===== --}}
+          <li class="nav-item dropdown auth-dd">
+            <button type="button" class="btn btn-outline-light btn-sm fw-semibold rounded-2 px-3 dropdown-toggle" data-dd-toggle aria-expanded="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5Z"/></svg>
+              Log In
+            </button>
+            <ul class="dropdown-menu dropdown-menu-md-end">
+              <li class="dd-label">Log in as</li>
+              <li><a class="dropdown-item" href="{{ route('login') }}">
+                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg></span>
+                <span>Donor / Requester<span class="d-block dd-sub">Donate blood or request a donation</span></span>
+              </a></li>
+              <li><a class="dropdown-item" href="{{ route('login', ['portal' => 'organization']) }}">
+                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21V8l7-5 7 5v2h4v11h-6v-5h-4v5H3Zm4-9h2v2H7v-2Zm6 0h2v2h-2v-2Z"/></svg></span>
+                <span>Organization<span class="d-block dd-sub">Hospitals, blood banks & drives</span></span>
+              </a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ route('login', ['portal' => 'admin']) }}">
+                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13.5c-1.9 0-3.6-.9-4.8-2.3.9-1.6 2.7-2.7 4.8-2.7s3.9 1.1 4.8 2.7A6.6 6.6 0 0 1 12 19.5Z"/></svg></span>
+                <span>Admin<span class="d-block dd-sub">Platform management</span></span>
+              </a></li>
+            </ul>
           </li>
-          <li class="nav-item">
-            <a href="{{ route('register') }}" class="btn btn-light fw-bold rounded-2 d-inline-flex align-items-center gap-2">
+
+          {{-- ===== REGISTER dropdown: Donor/Requester, Organization ===== --}}
+          <li class="nav-item dropdown auth-dd">
+            <button type="button" class="btn btn-light btn-sm fw-bold rounded-2 px-3 dropdown-toggle d-inline-flex align-items-center gap-2" data-dd-toggle aria-expanded="false">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="#7a231d"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg>
-              Donate
-            </a>
+              Get Involved
+            </button>
+            <ul class="dropdown-menu dropdown-menu-md-end">
+              <li class="dd-label">Register as</li>
+              <li><a class="dropdown-item" href="{{ route('register') }}">
+                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg></span>
+                <span>Donor / Requester<span class="d-block dd-sub">Create a donor account</span></span>
+              </a></li>
+              <li><a class="dropdown-item" href="{{ Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : '#'  }}">
+                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21V8l7-5 7 5v2h4v11h-6v-5h-4v5H3Zm4-9h2v2H7v-2Zm6 0h2v2h-2v-2Z"/></svg></span>
+                <span>Organization<span class="d-block dd-sub">Partner as an organization</span></span>
+              </a></li>
+            </ul>
           </li>
+
         </ul>
       </div>
     </div>
@@ -74,22 +138,26 @@
         <div class="col-6 col-md-2">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Company</h3>
           <ul class="list-unstyled d-flex flex-column gap-2">
-            <li><a href="about.html" class="text-white-50 small">About Us</a></li>
-            <li><a href="index.html#how-it-works" class="text-white-50 small">How It Works</a></li>
-            <li><a href="faq.html" class="text-white-50 small">FAQ</a></li>
+            <li><a href="{{ route('about') }}" class="text-white-50 small">About Us</a></li>
+            <li><a href="{{ route('faq') }}" class="text-white-50 small">FAQ</a></li>
           </ul>
         </div>
 
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-md-3">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Get Involved</h3>
           <ul class="list-unstyled d-flex flex-column gap-2">
-            <li><a href="signup.html" class="text-white-50 small">Become a Donor</a></li>
-            <li><a href="#" class="text-white-50 small">Volunteer</a></li>
-            <li><a href="#" class="text-white-50 small">Partner With Us</a></li>
+            <li><a href="{{ route('register') }}" class="text-white-50 small">Become a Donor</a></li>
+            <li><a href="{{ Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : '#' }}" class="text-white-50 small">Register an Organization</a></li>
+          </ul>
+          <h3 class="text-white small fw-bold text-uppercase mt-4 mb-3" style="letter-spacing:.04em;">Log In</h3>
+          <ul class="list-unstyled d-flex flex-column gap-2">
+            <li><a href="{{ route('login') }}" class="text-white-50 small">Donor / Requester</a></li>
+            <li><a href="{{  route('login', ['portal' => 'organization']) }}" class="text-white-50 small">Organization</a></li>
+            <li><a href="{{  route('login', ['portal' => 'admin']) }}" class="text-white-50 small">Admin</a></li>
           </ul>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Stay Updated</h3>
           <p class="text-white-50 small mb-3">Get news on drives and urgent supply needs.</p>
           <div class="d-flex gap-2">
@@ -112,5 +180,51 @@
     </div>
   </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ===== Auth dropdowns: dependency-free, works even if Bootstrap JS fails to load =====
+  (function () {
+    function closeAll(except) {
+      document.querySelectorAll('.auth-dd .dropdown-menu.show').forEach(function (m) {
+        if (m !== except) m.classList.remove('show');
+      });
+      document.querySelectorAll('.auth-dd [data-dd-toggle]').forEach(function (b) {
+        if (b.nextElementSibling !== except) b.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.querySelectorAll('.auth-dd [data-dd-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var menu = btn.nextElementSibling; // the <ul class="dropdown-menu">
+        var isOpen = menu.classList.contains('show');
+        closeAll(menu);
+        menu.classList.toggle('show', !isOpen);
+        btn.setAttribute('aria-expanded', String(!isOpen));
+      });
+    });
+
+    // Close when clicking anywhere outside
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.auth-dd')) closeAll();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+
+    // Fallback for the mobile navbar toggler if Bootstrap JS is unavailable
+    if (typeof bootstrap === 'undefined') {
+      document.querySelectorAll('.navbar-toggler[data-bs-toggle="collapse"]').forEach(function (toggler) {
+        toggler.addEventListener('click', function () {
+          var target = document.querySelector(toggler.getAttribute('data-bs-target'));
+          if (target) target.classList.toggle('show');
+        });
+      });
+    }
+  })();
+</script>
 </body>
 </html>
