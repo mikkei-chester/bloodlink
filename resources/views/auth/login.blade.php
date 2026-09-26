@@ -257,7 +257,7 @@
                     </div>
                     <p class="text-center small text-secondary mb-0">
                         Want to list your facility?
-                        <a href="{{ Route::has('organization.register') ? route('organization.register') : '#' }}" class="fw-semibold text-brand">Register your organization</a>
+                        <a href="{{ Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : '#' }}" class="fw-semibold text-brand">Register your organization</a>
                     </p>
                 </form>
 

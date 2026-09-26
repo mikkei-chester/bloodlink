@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
+
 use Illuminate\Support\Facades\Route;
 
 // -------------------- Landing pages --------------------
@@ -62,5 +63,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::patch('users/{user}/role', [UserController::class, 'changeRole'])->name('users.role');
     Route::delete('users/{user}',     [UserController::class, 'destroy'])->name('users.destroy');
 });
+
+
 
 require __DIR__.'/auth.php';
