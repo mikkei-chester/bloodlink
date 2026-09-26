@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'org_name', 'org_type', 'verification_status', 'verified_at', 'verified_by', 'document_path', 'latitude', 'longitude'])]
+#[Fillable(['user_id', 'org_name', 'org_type', 'verification_status', 'verified_at', 'verified_by', 'document_path', 'latitude', 'longitude', 'phone', 'representative', 'position', 'description', 'has_blood_storage', 'facility_name', 'facility_address', 'facility_type', 'facility_contact', 'facility_person'])]
 class Organization extends Model
 {
     /**
@@ -21,6 +21,7 @@ class Organization extends Model
             'verified_at' => 'datetime',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'has_blood_storage' => 'boolean',
         ];
     }
 
