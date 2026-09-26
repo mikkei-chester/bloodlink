@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\OrganizationRegisteredUserController;
+use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+
 
 use Illuminate\Support\Facades\Route;
 
@@ -62,8 +65,24 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // User actions — no suspend, no status column on users
     Route::patch('users/{user}/role', [UserController::class, 'changeRole'])->name('users.role');
     Route::delete('users/{user}',     [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Organization actions
+    // Route::get('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
+    // Route::post('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'store']);
 });
 
+// --- PUBLIC ---
+Route::get('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
+Route::post('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'store']);
 
+
+    
+Route::middleware('auth')->prefix('organization')->name('organization.')->group(function () {
+    Route::get('/dashboard', [OrgDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/requests/{bloodRequest}/priority', [OrgDashboardController::class, 'confirmPriority'])->name('requests.priority');
+    Route::post('/stock', [OrgDashboardController::class, 'updateStock'])->name('stock.update');
+    Route::post('/drives', [OrgDashboardController::class, 'storeDrive'])->name('drives.store');
+    Route::post('/drives/{drive}/donations', [OrgDashboardController::class, 'logDonation'])->name('drives.log');
+});
 
 require __DIR__.'/auth.php';

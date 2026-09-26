@@ -143,6 +143,17 @@
 
                 <div class="wz-progress"><div id="wzProgressBar" style="width:33.33%;"></div></div>
 
+                @if ($errors->any())
+                    <div class="alert alert-danger">
+                        <strong>Please fix the following:</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <x-auth-session-status class="mb-4" :status="session('status')" />
 
                 <form id="orgRegForm" method="POST" action="{{ route('auth.registerOrganization') }}" enctype="multipart/form-data">
@@ -230,11 +241,51 @@
                         </label>
                         <x-input-error :messages="$errors->get('has_blood_storage')" class="mt-2" />
 
+                        <!-- Storage facility details (shown when "Yes" is selected) -->
+                        <div id="facilityFields" class="d-none">
+                            <p class="wz-section-title mt-4">Storage Facility Details</p>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="facility_name" class="form-label small fw-semibold">Facility Name <span class="text-danger">*</span></label>
+                                    <input id="facility_name" type="text" class="form-control" name="facility_name" value="{{ old('facility_name') }}" placeholder="Enter facility name">
+                                    <x-input-error :messages="$errors->get('facility_name')" class="mt-2" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="facility_type" class="form-label small fw-semibold">Facility Type <span class="text-danger">*</span></label>
+                                    <input id="facility_type" type="text" class="form-control" name="facility_type" value="{{ old('facility_type') }}" placeholder="e.g. Blood bank, Hospital laboratory">
+                                    <x-input-error :messages="$errors->get('facility_type')" class="mt-2" />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="facility_address" class="form-label small fw-semibold">Facility Address <span class="text-danger">*</span></label>
+                                <input id="facility_address" type="text" class="form-control" name="facility_address" value="{{ old('facility_address') }}" placeholder="Enter facility address">
+                                <x-input-error :messages="$errors->get('facility_address')" class="mt-2" />
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="facility_contact" class="form-label small fw-semibold">Facility Contact Number <span class="text-danger">*</span></label>
+                                    <input id="facility_contact" type="tel" class="form-control" name="facility_contact" value="{{ old('facility_contact') }}" placeholder="Enter contact number">
+                                    <x-input-error :messages="$errors->get('facility_contact')" class="mt-2" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="facility_person" class="form-label small fw-semibold">Responsible Person <span class="text-danger">*</span></label>
+                                    <input id="facility_person" type="text" class="form-control" name="facility_person" value="{{ old('facility_person') }}" placeholder="Enter full name">
+                                    <x-input-error :messages="$errors->get('facility_person')" class="mt-2" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Info note (shown when "No" is selected) -->
+                        <div id="noStorageNote" class="wz-callout wz-callout-blue d-none">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v5m0 3h.01"/></svg>
+                            <span>No problem — you can still organize donation drives using verified partner facilities.</span>
+                        </div>
+
                         <!-- Supporting documents -->
                         <div class="mt-4">
                             <label class="form-label small fw-semibold">Organization Verification Document</label>
                             <label class="wz-file">
-                                <input type="file" name="verification_document" accept=".pdf,.jpg,.jpeg,.png">
+                                <input type="file" name="verification_document" accept=".pdf,.jpg,.jpeg,.png" required>
                                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a63a2e" stroke-width="1.6" style="margin-bottom:.4rem;"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
                                 <div class="wz-file-name">Drag and drop file here, or click to upload</div>
                                 <div class="wz-file-hint">Max 10MB &bull; PDF, JPG, PNG</div>
@@ -437,9 +488,11 @@
             function syncStorage() {
                 const sel = form.querySelector('[name="has_blood_storage"]:checked');
                 const yes = sel && sel.value === 'yes';
-                facilityBox.classList.toggle('d-none', !yes);
-                noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
-                facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
+                if (facilityBox) {
+                    facilityBox.classList.toggle('d-none', !yes);
+                    facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
+                }
+                if (noNote) noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
             }
             form.querySelectorAll('[name="has_blood_storage"]').forEach(r => r.addEventListener('change', syncStorage));
             syncStorage();
@@ -490,6 +543,27 @@
                     btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
                 });
             });
+
+            /* ----- jump to the step with the actual validation error, if any ----- */
+            const stepFieldMap = {
+                1: ['name','type','phone','email','representative','position','description',
+                    'has_blood_storage','facility_name','facility_address','facility_type',
+                    'facility_contact','facility_person','verification_document'],
+                2: ['account_name','account_email','password','password_confirmation'],
+                3: ['terms'],
+            };
+            const errorFields = @json(array_keys($errors->getMessages()));
+            if (errorFields.length) {
+                let targetStep = 1;
+                outer:
+                for (const [step, fields] of Object.entries(stepFieldMap)) {
+                    for (const f of fields) {
+                        if (errorFields.includes(f)) { targetStep = +step; break outer; }
+                    }
+                }
+                showStep(targetStep);
+            }
+
         })();
     </script>
 
