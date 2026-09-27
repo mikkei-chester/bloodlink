@@ -136,4 +136,25 @@ class DashboardController extends Controller
 
         return back()->with('success', 'Donation logged.');
     }
+
+
+    public function searchDonors(Request $request)
+    {
+        $this->org(); // enforce the same auth/approval gate
+
+        $query = trim($request->get('q', ''));
+        if (strlen($query) < 2) {
+            return response()->json([]);
+        }
+
+        $donors = \App\Models\User::where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                ->orWhere('email', 'like', "%{$query}%");
+            })
+            ->limit(8)
+            ->get(['id', 'name', 'email']);
+
+        return response()->json($donors);
+    }
+
 }   

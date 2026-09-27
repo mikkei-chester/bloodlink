@@ -119,9 +119,23 @@
                 </a>
 
                 {{-- Not yet wired to a route — visual placeholder to match the reference nav. --}}
-                <a href="{{route('ui.findDonationDrive')}}">
+                <a href="{{ route('ui.findDonationDrive') }}">
                     <i class="bi bi-search"></i> Find Donation Drive
                 </a>
+
+                @if (!auth()->user()->donorProfile)
+                    <a href="{{ route('donors.create') }}">
+                        <i class="bi bi-droplet-half"></i> Become a Donor
+                    </a>
+                @elseif (auth()->user()->donorProfile->verification_status === 'pending')
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                        <i class="bi bi-hourglass-split"></i> Donor Card <span class="badge-status badge-pending ms-auto">Pending</span>
+                    </a>
+                @elseif (auth()->user()->donorProfile->verification_status === 'approved')
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                        <i class="bi bi-patch-check-fill text-success"></i> Verified Donor
+                    </a>
+                @endif
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
                     <i class="bi bi-droplet"></i> Request Blood

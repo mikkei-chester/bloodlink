@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+use App\Http\Controllers\DonorRegisteredUserController;
+
 
 
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,9 @@ Route::middleware('auth')->group(function () {
         Route::view('/donationDriveDetails', 'ui.donationDriveDetails')->name('donationDriveDetails');
         Route::view('/requestForm',          'ui.donationDriveDetails')->name('requestForm');
     });
+
+    Route::get('/become-donor', [DonorRegisteredUserController::class, 'create'])->name('donors.create');
+    Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->name('donors.store');
 });
 
 // -------------------- Admin routes --------------------
@@ -71,10 +76,18 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // Route::post('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'store']);
 });
 
-// --- PUBLIC ---
+// --- PUBLIC org reg ---
 Route::get('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
 Route::post('auth/registerOrganization', [OrganizationRegisteredUserController::class, 'store']);
 
+
+// --- PUBLIC donor reg ---
+// Route::get('/register/donor', [DonorRegisteredUserController::class, 'create'])->name('register.donor');
+// Route::post('/register/donor', [DonorRegisteredUserController::class, 'store']);
+
+Route::get('/donors/{donor}', function (\App\Models\DonorProfile $donor) {
+    return view('donors.show', compact('donor'));
+})->name('donors.show');
 
     
 Route::middleware('auth')->prefix('organization')->name('organization.')->group(function () {
@@ -83,6 +96,7 @@ Route::middleware('auth')->prefix('organization')->name('organization.')->group(
     Route::post('/stock', [OrgDashboardController::class, 'updateStock'])->name('stock.update');
     Route::post('/drives', [OrgDashboardController::class, 'storeDrive'])->name('drives.store');
     Route::post('/drives/{drive}/donations', [OrgDashboardController::class, 'logDonation'])->name('drives.log');
+    Route::get('/donors/search', [OrgDashboardController::class, 'searchDonors'])->name('donors.search');
 });
 
 require __DIR__.'/auth.php';
