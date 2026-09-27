@@ -8,6 +8,7 @@ use App\Models\BloodStock;
 use App\Models\DonationDrive;
 use App\Models\DriveDonation;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class DashboardController extends Controller
 {
@@ -55,6 +56,62 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function bloodRequests(Request $request)
+    {
+        $org = $this->org();
+
+        $filterStatus = $request->input('status', 'all');
+        $filterUrgency = $request->input('urgency', 'all');
+        $filterType = $request->input('blood_type', 'all');
+        $filterSearch = $request->input('search', '');
+
+        $query = BloodRequest::with('requester')
+            ->where('organization_id', $org->id);
+
+        $counts = [
+            'all'            => (clone $query)->count(),
+            'open'           => (clone $query)->where('status', 'open')->count(),
+            'awaiting_stock' => (clone $query)->where('status', 'awaiting_stock')->count(),
+            'fulfilled'      => (clone $query)->where('status', 'fulfilled')->count(),
+            'expired'        => (clone $query)->where('status', 'expired')->count(),
+        ];
+
+        if ($filterStatus !== 'all') {
+            $query->where('status', $filterStatus);
+        }
+
+        if ($filterUrgency !== 'all') {
+            $query->where(function ($q) use ($filterUrgency) {
+                $q->where(function ($sub) use ($filterUrgency) {
+                    $sub->where('priority_confirmed', true)
+                        ->where('confirmed_urgency', $filterUrgency);
+                })->orWhere(function ($sub) use ($filterUrgency) {
+                    $sub->where('priority_confirmed', false)
+                        ->where('urgency', $filterUrgency);
+                });
+            });
+        }
+
+        if ($filterType !== 'all') {
+            $query->where('blood_type_needed', $filterType);
+        }
+
+        if (!empty($filterSearch)) {
+            $query->whereHas('requester', function ($q) use ($filterSearch) {
+                $q->where('name', 'like', '%' . $filterSearch . '%');
+            });
+        }
+
+        $requests = $query->latest()->paginate(10);
+
+        return view('organization.blood-requests', [
+            'org'        => $org,
+            'requests'   => $requests,
+            'counts'     => $counts,
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
     public function confirmPriority(Request $request, BloodRequest $bloodRequest)
     {
         $org = $this->org();
@@ -70,6 +127,71 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('success', 'Priority confirmed.');
+    }
+
+    public function dispatchRequest(BloodRequest $bloodRequest)
+    {
+        $org = $this->org();
+        abort_unless($bloodRequest->organization_id === $org->id, 403);
+
+        if (!$bloodRequest->priority_confirmed) {
+            return back()->with('error', 'You must confirm priority before dispatching.');
+        }
+
+        $bloodRequest->update([
+            'status' => 'fulfilled',
+        ]);
+
+        BloodStock::where('organization_id', $org->id)
+            ->where('blood_type', $bloodRequest->blood_type_needed)
+            ->decrement('units_available', $bloodRequest->units_needed);
+
+        return back()->with('success', 'Blood request dispatched successfully.');
+    }
+
+    public function stock()
+    {
+        $org = $this->org();
+
+        $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
+
+        // Empty paginator so blood-stock.blade.php renders without throwing errors
+        $movements = new LengthAwarePaginator([], 0, 15);
+
+        $stats = [
+            'totalStock'    => $stock->sum('units_available'),
+            'expiringSoon'  => 0,
+            'unitsThisWeek' => 0,
+        ];
+
+        return view('organization.blood-stock', [
+            'org'        => $org,
+            'stock'      => $stock,
+            'movements'  => $movements,
+            'stats'      => $stats,
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    public function recordIntake(Request $request)
+    {
+        $org = $this->org();
+
+        $data = $request->validate([
+            'blood_type'   => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            'units'        => 'required|integer|min:1',
+            'source'       => 'nullable|string|in:drive,walk_in,transfer',
+            'reference_id' => 'nullable|string',
+            'expires_at'   => 'nullable|date|after:today',
+        ]);
+
+        $stock = BloodStock::firstOrCreate(
+            ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
+            ['units_available' => 0]
+        );
+        $stock->increment('units_available', $data['units']);
+
+        return back()->with('success', "Added {$data['units']} unit(s) of {$data['blood_type']} to stock.");
     }
 
     public function updateStock(Request $request)
@@ -125,7 +247,7 @@ class DashboardController extends Controller
 
         $data['drive_id'] = $drive->id;
 
-        $donation = DriveDonation::create($data);
+        DriveDonation::create($data);
 
         if ($data['attended']) {
             BloodStock::firstOrCreate(
@@ -137,10 +259,9 @@ class DashboardController extends Controller
         return back()->with('success', 'Donation logged.');
     }
 
-
     public function searchDonors(Request $request)
     {
-        $this->org(); // enforce the same auth/approval gate
+        $this->org();
 
         $query = trim($request->get('q', ''));
         if (strlen($query) < 2) {
@@ -157,4 +278,6 @@ class DashboardController extends Controller
         return response()->json($donors);
     }
 
-}   
+
+    
+}
