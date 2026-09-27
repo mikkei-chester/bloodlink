@@ -187,9 +187,11 @@
                         <label class="form-label small">Units</label>
                         <input type="number" name="units_donated" min="1" value="1" class="form-control form-control-sm" required>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label small">Donor User ID (optional)</label>
-                        <input type="number" name="donor_id" class="form-control form-control-sm" placeholder="Walk-in if blank">
+                    <div class="col-md-3 position-relative donor-search-wrap">
+                        <label class="form-label small">Donor (optional)</label>
+                        <input type="text" class="form-control form-control-sm donor-search-input" placeholder="Search name or email — leave blank for walk-in" autocomplete="off">
+                        <input type="hidden" name="donor_id" class="donor-id-hidden">
+                        <div class="donor-search-results list-group position-absolute w-100 d-none" style="z-index:50; max-height:180px; overflow-y:auto;"></div>
                     </div>
                     <div class="col-md-2">
                         <div class="form-check mt-4">
@@ -207,5 +209,51 @@
             <p class="text-secondary small">No drives posted yet.</p>
         @endforelse
     </div>
+
+
+<script>
+document.querySelectorAll('.donor-search-wrap').forEach(wrap => {
+    const input = wrap.querySelector('.donor-search-input');
+    const hidden = wrap.querySelector('.donor-id-hidden');
+    const results = wrap.querySelector('.donor-search-results');
+    let debounce;
+
+    input.addEventListener('input', () => {
+        hidden.value = ''; // clear selection when they type again
+        clearTimeout(debounce);
+        const q = input.value.trim();
+        if (q.length < 2) { results.classList.add('d-none'); return; }
+
+        debounce = setTimeout(() => {
+            fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)
+                .then(r => r.json())
+                .then(data => {
+                    results.innerHTML = '';
+                    if (!data.length) {
+                        results.classList.add('d-none');
+                        return;
+                    }
+                    data.forEach(donor => {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action small';
+                        item.textContent = `${donor.name} (${donor.email})`;
+                        item.addEventListener('click', () => {
+                            input.value = donor.name;
+                            hidden.value = donor.id;
+                            results.classList.add('d-none');
+                        });
+                        results.appendChild(item);
+                    });
+                    results.classList.remove('d-none');
+                });
+        }, 250);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!wrap.contains(e.target)) results.classList.add('d-none');
+    });
+});
+</script>
 
 </x-landingPage.orgSidebar>
