@@ -74,17 +74,20 @@
                 <a href="{{ route('organization.dashboard') }}" class="{{ request()->routeIs('organization.dashboard') ? 'active' : '' }}">
                     <span><i class="bi bi-grid-1x2"></i> Dashboard</span>
                 </a>
-                <a href="{{ route('organization.dashboard') }}#requests">
+                <a href="{{ route('organization.requests.index') }}#requests">
                     <span><i class="bi bi-clipboard2-pulse"></i> Blood Requests</span>
                     @if(($pendingRequestCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingRequestCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('organization.dashboard') }}#stock">
+                <a href="{{ route('organization.stock.index') }}#stock">
                     <span><i class="bi bi-droplet-half"></i> Blood Stock</span>
                 </a>
-                <a href="{{ route('organization.dashboard') }}#drives">
+                <a href="{{ route('organization.drives.index') }}#drives">
                     <span><i class="bi bi-megaphone"></i> Donation Drives</span>
+                </a>
+                <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
+                    <span><i class="bi bi-clipboard-data"></i> Reports</span>
                 </a>
 
                 <div class="nav-section-title">Other</div>

@@ -1,0 +1,290 @@
+<x-landingPage.orgSidebar heading="Drive Details" subheading="Full details for this donation drive, with donations recorded as they come in">
+
+    @php
+        $statusMeta = [
+            'upcoming'  => ['label' => 'Upcoming',  'badge' => 'fdo-badge-upcoming'],
+            'ongoing'   => ['label' => 'Ongoing',   'badge' => 'fdo-badge-ok'],
+            'completed' => ['label' => 'Completed', 'badge' => 'fdo-badge-done'],
+            'cancelled' => ['label' => 'Cancelled', 'badge' => 'fdo-badge-out'],
+        ];
+
+        $bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+        $drive = (object) [
+            'id'          => 1,
+            'title'       => 'Fiesta Week Blood Drive',
+            'description' => 'Annual community blood drive held during the town fiesta. Open to all walk-in donors ages 18–65. Bring a valid ID; light snacks provided after donation.',
+            'city'        => 'Municipal Plaza, Butuan City',
+            'date'        => \Carbon\Carbon::now()->subDays(14),
+            'start_time'  => '8:00 AM',
+            'end_time'    => '4:00 PM',
+            'status'      => 'completed',
+        ];
+
+        $donations = collect([
+            (object) ['id' => 1, 'blood_type' => 'O+',  'units_donated' => 1, 'donor_name' => 'Maria Santos',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(9, 15)],
+            (object) ['id' => 2, 'blood_type' => 'A+',  'units_donated' => 1, 'donor_name' => 'Jordan Reyes',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(9, 42)],
+            (object) ['id' => 3, 'blood_type' => 'O-',  'units_donated' => 1, 'donor_name' => 'Ana Cruz',      'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(10, 5)],
+            (object) ['id' => 4, 'blood_type' => 'B+',  'units_donated' => 1, 'donor_name' => 'Miguel Torres', 'attended' => false, 'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(10, 30)],
+            (object) ['id' => 5, 'blood_type' => 'AB+', 'units_donated' => 1, 'donor_name' => 'Liza Domingo',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(11, 0)],
+            (object) ['id' => 6, 'blood_type' => 'O+',  'units_donated' => 1, 'donor_name' => 'Carlo Mendoza', 'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(11, 20)],
+        ]);
+
+        $attendedDonations = $donations->where('attended', true);
+        $byType = $attendedDonations->groupBy('blood_type')->map->sum('units_donated');
+        $maxByType = max(1, $byType->max() ?? 0);
+
+        $stats = [
+            'unitsCollected'  => $attendedDonations->sum('units_donated'),
+            'donorsAttended'  => $attendedDonations->count(),
+            'noShows'         => $donations->where('attended', false)->count(),
+            'totalLogged'     => $donations->count(),
+        ];
+
+        $meta = $statusMeta[$drive->status] ?? ['label' => ucfirst($drive->status), 'badge' => 'fdo-badge-upcoming'];
+    @endphp
+
+    <style>
+        .fdo { color: #1C1C1E; }
+
+        /* ===== Banner ===== */
+        .fdo-banner { position: relative; overflow: hidden; background: linear-gradient(120deg, #7A231D 0%, #8E2A23 60%, #7A231D 100%); border-radius: 20px; padding: 2.25rem 2.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
+        .fdo-banner::before { content: ''; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.07); }
+        .fdo-banner::after { content: ''; position: absolute; right: 90px; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.05); }
+        .fdo-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: .4rem; position: relative; z-index: 1; }
+        .fdo-banner h1 { color: #fff; font-weight: 800; font-size: 2rem; margin: .3rem 0 .5rem; letter-spacing: -0.015em; position: relative; z-index: 1; display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+        .fdo-banner p { color: rgba(255,255,255,.78); font-size: .88rem; margin: 0; max-width: 34rem; position: relative; z-index: 1; }
+        .fdo-banner-meta { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin-top: .6rem; position: relative; z-index: 1; }
+        .fdo-banner-meta span { color: rgba(255,255,255,.85); font-size: .82rem; display: inline-flex; align-items: center; gap: .4rem; }
+        .fdo-banner-actions { display: flex; gap: .6rem; position: relative; z-index: 1; }
+        .fdo-btn-ghost { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px; padding: .65rem 1.2rem; font-weight: 700; font-size: .84rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-ghost:hover { background: rgba(255,255,255,.24); color: #fff; }
+        .fdo-btn-white { background: #fff; border: 0; color: #7A231D; border-radius: 10px; padding: .65rem 1.2rem; font-weight: 700; font-size: .84rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-white:hover { background: #FDEDEF; color: #7A231D; }
+
+        /* ===== KPI cards ===== */
+        .fdo-kpi { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.15rem 1.25rem; height: 100%; display: flex; align-items: flex-start; gap: .9rem; transition: box-shadow .15s ease, transform .15s ease; position: relative; overflow: hidden; }
+        .fdo-kpi:hover { box-shadow: 0 10px 24px rgba(28,28,30,.07); transform: translateY(-2px); }
+        .fdo-kpi .ic { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; color: #fff; }
+        .fdo-kpi .num { font-weight: 800; font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.01em; }
+        .fdo-kpi .lbl { font-weight: 700; font-size: .82rem; }
+        .fdo-kpi .sub { color: #9A968F; font-size: .74rem; margin-top: .1rem; }
+
+        /* ===== Panels ===== */
+        .fdo-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.35rem 1.5rem; }
+        .fdo-panel-title { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: .45rem; margin-bottom: 1rem; }
+        .fdo-panel-title i { color: #A6322F; }
+        .fdo-panel-sub { color: #9A968F; font-size: .76rem; font-weight: 500; }
+
+        /* ===== Blood type breakdown rows ===== */
+        .fdo-stock-row { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; }
+        .fdo-stock-row:last-child { border-bottom: 0; }
+        .fdo-stock-bt { width: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #C85A54, #A6322F); color: #fff; font-weight: 800; font-size: .8rem; }
+        .fdo-stock-bar { flex: 1; height: 9px; background: #F1EDE9; border-radius: 999px; overflow: hidden; min-width: 60px; }
+        .fdo-stock-bar .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C85A54, #A6322F); transition: width .4s ease; }
+        .fdo-stock-num { width: 30px; text-align: right; font-weight: 800; font-size: .88rem; flex-shrink: 0; }
+
+        /* ===== Buttons / inputs ===== */
+        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; cursor: not-allowed; opacity: .92; }
+        .fdo-input, .fdo-select { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .6rem .85rem; }
+        .fdo-input:focus, .fdo-select:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
+        .fdo-label { font-size: .72rem; font-weight: 700; color: #4A4744; margin-bottom: .3rem; }
+        .fdo-log-form { background: #FAF8F6; border: 1px solid #F1EDE9; border-radius: 12px; padding: 1rem 1.1rem; }
+        .quick-add { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .quick-add .chip-btn { border: 1px solid #E4E1DC; background: #fff; border-radius: 8px; font-weight: 800; font-size: .8rem; color: #A6322F; padding: .45rem .8rem; cursor: not-allowed; }
+
+        /* ===== Badges ===== */
+        .fdo-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+        .fdo-badge-upcoming { background: #FEF3D6; color: #92700F; }
+        .fdo-badge-ok { background: #DFF3E6; color: #2F7B4C; }
+        .fdo-badge-done { background: #E7E9EC; color: #4A4744; }
+        .fdo-badge-out { background: #FBE3E1; color: #A6322F; }
+        .fdo-badge-attended { background: #DFF3E6; color: #2F7B4C; }
+        .fdo-badge-noshow { background: #FBE3E1; color: #A6322F; }
+
+        /* ===== Table ===== */
+        .fdo-table-wrap { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; }
+        .fdo-table { width: 100%; margin-bottom: 0; font-size: .88rem; }
+        .fdo-table thead th { background: #FAF8F6; color: #9A968F; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .8rem 1rem; border-bottom: 1px solid #F1EDE9; white-space: nowrap; }
+        .fdo-table tbody td { padding: .8rem 1rem; border-bottom: 1px solid #F5F2EF; vertical-align: middle; }
+        .fdo-table tbody tr:last-child td { border-bottom: 0; }
+        .fdo-table tbody tr:hover { background: #FAF8F6; }
+
+        /* ===== Design-mode badge ===== */
+        .fdo-mock-tag { display: inline-flex; align-items: center; gap: .4rem; background: #FEF3D6; color: #92700F; font-size: .72rem; font-weight: 700; padding: .35rem .75rem; border-radius: 999px; margin-bottom: 1rem; }
+
+        @media (max-width: 575.98px) {
+            .fdo-banner { padding: 1.75rem 1.5rem; }
+        }
+    </style>
+
+    <div class="fdo">
+
+        <span class="fdo-mock-tag"><i class="bi bi-eye"></i> Design preview — sample data, no backend connected yet</span>
+
+        <!-- ===== Page banner ===== -->
+        <div class="fdo-banner">
+            <div>
+                <div class="eyebrow"><i class="bi bi-calendar-heart"></i> Blood Bank &middot; Drive Details &middot; {{ $drive->date->format('l, F j') }}</div>
+                <h1>{{ $drive->title }} <span class="fdo-badge {{ $meta['badge'] }}">{{ $meta['label'] }}</span></h1>
+                <p>{{ $drive->description }}</p>
+                <div class="fdo-banner-meta">
+                    <span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span>
+                    <span><i class="bi bi-calendar3"></i> {{ $drive->date->format('M j, Y') }}</span>
+                    <span><i class="bi bi-clock"></i> {{ $drive->start_time }}&ndash;{{ $drive->end_time }}</span>
+                </div>
+            </div>
+            <div class="fdo-banner-actions">
+                <a href="#" class="fdo-btn-ghost" onclick="return false;"><i class="bi bi-arrow-left"></i> Back to Reports</a>
+                <a href="#" class="fdo-btn-white" onclick="return false;"><i class="bi bi-download"></i> Export</a>
+            </div>
+        </div>
+
+        <!-- ===== KPI cards ===== -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="fdo-kpi">
+                    <div class="ic" style="background: linear-gradient(135deg,#6FBF8B,#2F7B4C);"><i class="bi bi-droplet-half"></i></div>
+                    <div>
+                        <div class="num">{{ $stats['unitsCollected'] }}</div>
+                        <div class="lbl">Units Collected</div>
+                        <div class="sub">from attended donors</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fdo-kpi">
+                    <div class="ic" style="background: linear-gradient(135deg,#5B8DD9,#2C5FA3);"><i class="bi bi-person-check-fill"></i></div>
+                    <div>
+                        <div class="num">{{ $stats['donorsAttended'] }}</div>
+                        <div class="lbl">Donors Attended</div>
+                        <div class="sub">confirmed on-site</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fdo-kpi">
+                    <div class="ic" style="background: linear-gradient(135deg,#E8B23A,#C98A0F);"><i class="bi bi-person-dash-fill"></i></div>
+                    <div>
+                        <div class="num">{{ $stats['noShows'] }}</div>
+                        <div class="lbl">No-Shows</div>
+                        <div class="sub">registered, didn't attend</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fdo-kpi">
+                    <div class="ic" style="background: linear-gradient(135deg,#C85A54,#A6322F);"><i class="bi bi-journal-text"></i></div>
+                    <div>
+                        <div class="num">{{ $stats['totalLogged'] }}</div>
+                        <div class="lbl">Total Logged</div>
+                        <div class="sub">all entries recorded</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Breakdown + Record form ===== -->
+        <div class="row g-4 mb-4">
+
+            <!-- Units by blood type -->
+            <div class="col-lg-7">
+                <div class="fdo-panel h-100">
+                    <p class="fdo-panel-title mb-3"><i class="bi bi-bar-chart-fill"></i> Units Collected by Blood Type</p>
+
+                    @foreach ($bloodTypes as $type)
+                        @php $units = (int) ($byType[$type] ?? 0); $pct = round($units / $maxByType * 100); @endphp
+                        <div class="fdo-stock-row">
+                            <span class="fdo-stock-bt">{{ $type }}</span>
+                            <div class="fdo-stock-bar"><div class="fill" style="width: {{ $pct }}%;"></div></div>
+                            <span class="fdo-stock-num">{{ $units }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Record a donation -->
+            <div class="col-lg-5">
+                <div class="fdo-panel h-100">
+                    <p class="fdo-panel-title"><i class="bi bi-plus-circle"></i> Record Donation <span class="fdo-panel-sub ms-1">— logged to this drive</span></p>
+
+                    <div class="fdo-log-form mb-4">
+                        <p class="fdo-panel-title" style="font-size:.8rem;margin-bottom:.6rem;"><i class="bi bi-lightning-charge-fill"></i> Quick add — one unit per type</p>
+                        <div class="quick-add">
+                            @foreach ($bloodTypes as $type)
+                                <button type="button" class="chip-btn" title="Design preview only">{{ $type }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <form onsubmit="return false;">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="fdo-label">Blood Type</label>
+                                <select class="fdo-select form-select">
+                                    @foreach ($bloodTypes as $type)
+                                        <option>{{ $type }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="fdo-label">Units Donated</label>
+                                <input type="number" min="1" value="1" class="fdo-input form-control">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fdo-label">Donor</label>
+                            <input type="text" class="fdo-input form-control" placeholder="Search donor by name or email">
+                        </div>
+                        <div class="mb-3">
+                            <label class="fdo-label">Attendance</label>
+                            <select class="fdo-select form-select">
+                                <option>Attended — donation completed</option>
+                                <option>No-show — registered but did not attend</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="fdo-btn-primary w-100 justify-content-center" title="Design preview only — not yet wired to a backend"><i class="bi bi-plus-lg"></i> Log Donation</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Recorded donations table ===== -->
+        <div class="fdo-table-wrap">
+            <div class="table-responsive">
+                <table class="fdo-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">Donor</th>
+                            <th>Blood Type</th>
+                            <th>Units</th>
+                            <th>Attendance</th>
+                            <th class="pe-3">Logged At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($donations as $donation)
+                            <tr>
+                                <td class="ps-3">{{ $donation->donor_name }}</td>
+                                <td><span class="fdo-stock-bt" style="width:38px;height:30px;font-size:.75rem;">{{ $donation->blood_type }}</span></td>
+                                <td>{{ $donation->units_donated }}</td>
+                                <td>
+                                    @if ($donation->attended)
+                                        <span class="fdo-badge fdo-badge-attended"><i class="bi bi-check-circle-fill"></i> Attended</span>
+                                    @else
+                                        <span class="fdo-badge fdo-badge-noshow"><i class="bi bi-x-circle-fill"></i> No-show</span>
+                                    @endif
+                                </td>
+                                <td class="pe-3 text-secondary small">{{ $donation->created_at->format('M j, g:i A') }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-secondary py-4">No donations recorded for this drive yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</x-landingPage.orgSidebar> 
