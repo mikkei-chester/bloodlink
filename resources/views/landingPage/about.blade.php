@@ -7,7 +7,7 @@
     </p>
     <h1 class="fw-bold display-6 mb-3 reveal">Built by people who believe every donor counts.</h1>
     <p class="text-secondary mx-auto reveal" style="max-width:600px;">
-      LifeLink started as a simple idea: make it easier for the right donor to find the right patient, at the right time. Today we connect thousands of donors with hospitals across the region.
+      BloodLink started as a simple idea: make it easier for the right donor to find the right patient, at the right time. Today we connect thousands of donors with hospitals across the region.
     </p>
   </section>
 
@@ -17,9 +17,8 @@
 
       <!-- image -->
       <div class="col-md-6 reveal">
-        <div class="img-placeholder rounded-4 d-flex flex-column align-items-center justify-content-center" style="height:100%; min-height:24rem;">
-          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M21 16l-5.5-5.5a2 2 0 0 0-2.8 0L4 19"/></svg>
-          <span class="ph-label">1000 × 1200</span>
+        <div class="img-placeholder has-photo rounded-4 d-flex flex-column align-items-center justify-content-center" style="height:100%; min-height:100%;">
+          <img src="{{ asset('imgs/lets-give-blood-together.webp') }}" alt="">
         </div>
       </div>
 
@@ -28,7 +27,7 @@
         <p class="text-brand fw-bold small mb-2" style="letter-spacing:.03em;">Our Mission</p>
         <h2 class="fw-bold mb-3" style="font-size:2.1rem; line-height:1.25;">Closing the gap between donors and the patients who need them.</h2>
         <p class="text-secondary mb-4">
-          Blood can't be manufactured — it only comes from generous donors. We built LifeLink so hospitals never have to scramble for supply, and so donors always know exactly where their gift is needed most.
+          Blood can't be manufactured — it only comes from generous donors. We built BloodLink so hospitals never have to scramble for supply, and so donors always know exactly where their gift is needed most.
         </p>
 
         <div class="d-flex flex-column gap-3">
@@ -116,7 +115,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M12 9c-4 0-7 3-7 7v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1c0-4-3-7-7-7z"/></svg>
       Meet the Team
     </p>
-    <h2 class="fw-bold text-center mb-5 reveal">The people behind LifeLink</h2>
+    <h2 class="fw-bold text-center mb-5 reveal">The people behind BloodLink</h2>
 
     <div class="row g-4 text-center">
       <div class="col-md-3 col-6 reveal">
@@ -124,7 +123,7 @@
           <div class="img-placeholder rounded-circle avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></svg>
           </div>
-          <h3 class="h6 fw-bold mb-1">Jeric Semillano</h3>
+          <h3 class="h6 fw-bold mb-1">Mike Chester Dumail</h3>
           <p class="text-brand small fw-semibold mb-0">Founder &amp; CEO</p>
         </div>
       </div>
@@ -133,7 +132,7 @@
           <div class="img-placeholder rounded-circle avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></svg>
           </div>
-          <h3 class="h6 fw-bold mb-1">Dr. Maya Tan</h3>
+          <h3 class="h6 fw-bold mb-1">Jeric Semillano</h3>
           <p class="text-brand small fw-semibold mb-0">Medical Director</p>
         </div>
       </div>
@@ -142,7 +141,7 @@
           <div class="img-placeholder rounded-circle avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></svg>
           </div>
-          <h3 class="h6 fw-bold mb-1">Carlos Rivera</h3>
+          <h3 class="h6 fw-bold mb-1">Shaniah Tiffany Painaga</h3>
           <p class="text-brand small fw-semibold mb-0">Head of Partnerships</p>
         </div>
       </div>
@@ -151,7 +150,7 @@
           <div class="img-placeholder rounded-circle avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></svg>
           </div>
-          <h3 class="h6 fw-bold mb-1">Aisha Bello</h3>
+          <h3 class="h6 fw-bold mb-1">Zhea Confesor</h3>
           <p class="text-brand small fw-semibold mb-0">Donor Experience Lead</p>
         </div>
       </div>
@@ -170,7 +169,7 @@
           <p class="text-white-50 small mb-0">Become a donor or partner with us to save more lives</p>
         </div>
       </div>
-      <a href="signup.html" class="btn btn-light fw-bold rounded-3 px-4 py-2 d-inline-flex align-items-center gap-2 text-brand">
+      <a href="{{route('register')}}" class="btn btn-light fw-bold rounded-3 px-4 py-2 d-inline-flex align-items-center gap-2 text-brand">
         Become a donor
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </a>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? 'LIFELINK Organization' }}</title>
+    <title>{{ $title ?? 'BLOODLINK Organization' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -66,7 +66,7 @@
         <aside class="sidebar">
             <div class="sidebar-brand">
                 <span class="brand-icon"><i class="bi bi-droplet-fill text-white"></i></span>
-                LIFELINK
+                BLOODLINK
                 <span class="admin-tag">Org</span>
             </div>
 

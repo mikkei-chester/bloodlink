@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="LifeLink connects generous blood donors with hospitals in need — register, donate, and help save lives.">
-<title>LifeLink — Donate Blood, Save Lives</title>
+<meta name="description" content="BloodLink connects generous blood donors with hospitals in need — register, donate, and help save lives.">
+<title>BloodLink — Donate Blood, Save Lives</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z' fill='%237a231d'/%3E%3Ccircle cx='17' cy='14.5' r='3.4' fill='%23fff'/%3E%3Cpath d='M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z' fill='%23fff'/%3E%3C/svg%3E">
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -53,7 +53,7 @@
           <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
           <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
         </svg>
-        <span>LIFELINK</span>
+        <span>BLOODLINK</span>
       </a>
 
       <button class="navbar-toggler bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#navContent" aria-controls="navContent" aria-label="Toggle navigation">
@@ -128,10 +128,10 @@
               <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
               <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
             </svg>
-            <span class="text-white fw-bold">LIFELINK</span>
+            <span class="text-white fw-bold">BLOODLINK</span>
           </div>
           <p class="text-white-50 small mb-0" style="max-width:26rem;">
-            LifeLink connects generous donors with hospitals in need, so patients get help faster and clinics stay stocked.
+            BloodLink connects generous donors with hospitals in need, so patients get help faster and clinics stay stocked.
           </p>
         </div>
 
@@ -170,7 +170,7 @@
       <hr class="border-white-50 opacity-25">
 
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
-        <p class="text-white-50 small mb-0">© 2026 LifeLink. All rights reserved.</p>
+        <p class="text-white-50 small mb-0">© 2026 BloodLink. All rights reserved.</p>
         <div class="d-flex gap-3">
           <a href="#" class="text-white-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 22v-8h3l.5-4H13V7.5C13 6.4 13.4 6 14.6 6H16V2.2C15.6 2.1 14.4 2 13 2 9.9 2 8 3.9 8 7v3H5v4h3v8h5z"/></svg></a>
           <a href="#" class="text-white-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22 5.9c-.7.3-1.5.6-2.3.7.8-.5 1.5-1.3 1.8-2.3-.8.5-1.7.8-2.6 1a4.1 4.1 0 0 0-7 3.7A11.6 11.6 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.3 5.5c-.6 0-1.3-.2-1.8-.5v.1c0 2 1.4 3.6 3.3 4a4 4 0 0 1-1.8.1 4.1 4.1 0 0 0 3.8 2.9A8.3 8.3 0 0 1 2 18.4a11.6 11.6 0 0 0 6.3 1.8c7.5 0 11.7-6.3 11.7-11.7v-.5c.8-.6 1.5-1.3 2-2.1z"/></svg></a>
