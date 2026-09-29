@@ -6,7 +6,7 @@
         <h1 class="display-4 fw-bold mb-0">Donate Blood</h1>
         <h1 class="display-4 fw-bold text-brand mb-4">Save lives.</h1>
         <p class="text-secondary mb-4 col-11 col-md-9 mx-auto mx-md-0">
-          LifeLink connects generous donors with hospitals in need. Your donation can bring hope and healing to those who need it most.
+          BloodLink connects generous donors with hospitals in need. Your donation can bring hope and healing to those who need it most.
         </p>
         <div class="d-flex gap-3 justify-content-center justify-content-md-start flex-wrap">
           <a href="{{ route('register') }}" class="btn btn-brand fw-bold px-4 py-3 rounded-3">Become a Donor</a>
@@ -251,7 +251,7 @@
 
       <!-- image -->
       <div class="col-md-6 reveal">
-        <div class="img-placeholder has-photo rounded-4" style="height:100%; min-height:26rem;">
+        <div class="img-placeholder has-photo rounded-4" style="height:100%; min-height:100%;">
           <img src="{{ asset('imgs/lets-give-blood-together.webp') }}" alt="Let's give blood together">
         </div>
       </div>
@@ -264,7 +264,7 @@
         </p>
         <h2 class="fw-bold mb-3" style="font-size:2.1rem; line-height:1.25;">Care that starts before the needle and lasts after you leave.</h2>
         <p class="text-secondary mb-4">
-          LifeLink is a donation platform built around safety, clarity, and follow-through — so donors feel prepared, patients get help faster, and clinics stay stocked.
+          BloodLink is a donation platform built around safety, clarity, and follow-through — so donors feel prepared, patients get help faster, and clinics stay stocked.
         </p>
 
         <div class="d-flex flex-column gap-3">
@@ -348,7 +348,7 @@
       <div class="testimonial-slide row g-4 justify-content-center mb-4">
         <div class="col-md-5">
           <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-            <div class="img-placeholder d-flex flex-column align-items-center justify-content-center" style="width:42%;">
+            <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
               <img src="{{ asset('imgs/positivity-puts-you-in-a-position-of-power.webp') }}" alt="">
             </div>
             <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
@@ -359,12 +359,12 @@
         </div>
         <div class="col-md-5">
           <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-            <div class="img-placeholder d-flex flex-column align-items-center justify-content-center" style="width:42%;">
+            <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
               <img src="{{ asset('imgs/portrait-of-a-smiling-young-businessman.webp') }}" alt="">
             </div>
             <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
               <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-              <p class="small mb-0 mt-2" style="opacity:.92;">My son needed blood after surgery. LifeLink's donors gave him a second chance at a normal childhood.</p>
+              <p class="small mb-0 mt-2" style="opacity:.92;">My son needed blood after surgery. BloodLink's donors gave him a second chance at a normal childhood.</p>
             </div>
           </div>
         </div>
@@ -384,7 +384,7 @@
         </div>
         <div class="col-md-5">
           <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-            <div class="img-placeholder d-flex flex-column align-items-center justify-content-center" style="width:42%;">
+            <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
               <img src="{{ asset('imgs/run-your-company-with-confidence.webp') }}" alt="">
             </div>
             <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
