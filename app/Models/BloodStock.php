@@ -6,13 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-// #[Fillable(['organization_id', 'blood_type', 'units_available'])]
+#[Fillable(['organization_id', 'blood_type', 'units_available'])]
 class BloodStock extends Model
 {
-
     protected $table = 'blood_stock';
-
-    #[Fillable(['organization_id', 'blood_type', 'units_available'])]
 
     /**
      * The organization this stock belongs to.
