@@ -357,6 +357,16 @@ body.marketing .btn:hover { transform: translateY(-2px); }
 body.marketing .btn-brand { box-shadow: var(--shadow-sm); }
 body.marketing .btn-brand:hover { box-shadow: var(--shadow-md); }
 
+.hero-section {
+  min-height: calc(100vh - 72px); /* 72px is standard Bootstrap navbar height */
+}
+
+/* Fix vertical centering alignment for row margins */
+.hero-section > .row {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 /* sticky navbar that reacts to scroll (landing page) */
 #mainNav { transition: box-shadow .25s ease, padding .25s ease; }
 #mainNav.nav-scrolled { box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); padding-top: .7rem !important; padding-bottom: .7rem !important; }
@@ -725,4 +735,648 @@ body.marketing .form-check-input:checked { background-color: var(--brand-primary
   background: var(--bg-card);
   color: var(--brand-primary);
   box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   HERO v2 — photo background + gradient veil, overlapping content & stats
+   Replaces the old .medallion hero and the separate stats band.
+   ========================================================================== */
+
+.hero-v2 {
+  position: relative;
+  isolation: isolate;                       /* keeps mix-blend-mode inside the hero */
+  min-height: calc(100vh - 72px);           /* 72px = navbar height */
+  min-height: calc(100svh - 72px);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 82% 45%, rgba(166, 50, 47, .20) 0%, rgba(166, 50, 47, 0) 70%),
+    radial-gradient(40% 50% at 0% 100%, rgba(166, 50, 47, .10) 0%, rgba(166, 50, 47, 0) 70%),
+    var(--cream);
+}
+
+/* --- photo layer ------------------------------------------------------- */
+.hero-v2__media {
+  position: absolute;
+  top: 0; right: 0;
+  bottom: 8.5rem;                            /* leave room so the stats panel overlaps the photo */
+  width: 68%;
+  z-index: -2;
+}
+.hero-v2__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  mix-blend-mode: multiply;                  /* photo's white backdrop melts into the cream page */
+  /* feather every edge so the photo never shows a hard seam against the page */
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, #000 5%, #000 88%, transparent 100%),
+    linear-gradient(90deg,  transparent 0%, #000 30%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, #000 5%, #000 88%, transparent 100%),
+    linear-gradient(90deg,  transparent 0%, #000 30%);
+  mask-composite: intersect;
+}
+
+@media (min-width: 992px) {
+  /* size the box to the photo's own aspect ratio so the feathered mask fades the
+     photo itself (the tube dissolving into the page), never an empty box edge */
+  .hero-v2__media { width: auto; max-width: 100%; aspect-ratio: 860 / 645; }
+  .hero-v2__media img { object-fit: fill; }
+}
+
+/* --- gradient veil: fades photo out behind the text and into the page --- */
+.hero-v2__veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg,
+      var(--cream) 0%,
+      rgba(253, 241, 236, .94) 30%,
+      rgba(253, 241, 236, .55) 48%,
+      rgba(253, 241, 236, 0) 70%),
+    linear-gradient(0deg,
+      var(--cream) 0%,
+      rgba(253, 241, 236, 0) 22%),
+    linear-gradient(180deg,
+      rgba(253, 241, 236, .7) 0%,
+      rgba(253, 241, 236, 0) 14%);
+}
+
+/* --- layout ------------------------------------------------------------- */
+.hero-v2__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: clamp(2.5rem, 7vh, 5rem);
+  padding-bottom: 2.25rem;
+}
+.hero-v2__content { max-width: 40rem; margin-block: auto; padding-block: 2rem 3rem; }
+
+/* --- copy --------------------------------------------------------------- */
+.hero-v2__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .4rem .9rem .4rem .75rem;
+  margin-bottom: 1.25rem;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--brand-primary-dark);
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-sm);
+}
+.hero-v2__pulse {
+  position: relative;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+}
+.hero-v2__pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  animation: heroPulse 1.8s ease-out infinite;
+}
+@keyframes heroPulse {
+  0%   { transform: scale(1);   opacity: .6; }
+  100% { transform: scale(3.2); opacity: 0;  }
+}
+
+.hero-v2__title {
+  font-size: clamp(2.6rem, 6.2vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.25rem;
+  color: var(--text-primary);
+}
+.hero-v2__lead {
+  max-width: 32rem;
+  margin: 0 auto 2rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+@media (min-width: 992px) { .hero-v2__lead { margin-left: 0; } }
+
+.hero-v2__btn-ghost {
+  background: rgba(255, 255, 255, .55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.hero-v2__trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.hero-v2__trust svg { color: var(--brand-primary); flex-shrink: 0; }
+
+/* --- floating supply alert --------------------------------------------- */
+.hero-v2__alert {
+  position: absolute;
+  z-index: 2;
+  top: 58%;
+  right: max(12rem, 25vw);   /* overlaps the bag's left edge */
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem 1rem .65rem .65rem;
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: heroFloat 5s ease-in-out infinite;
+}
+.hero-v2__alert-type {
+  display: grid;
+  place-items: center;
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-dark));
+}
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+/* --- stats panel -------------------------------------------------------- */
+.hero-v2__stats {
+  position: relative;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-dark) 60%, var(--brand-primary-900) 100%);
+  box-shadow: var(--shadow-lg);
+}
+.hero-v2__stat {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 1.5rem 1.5rem;
+  border-left: 1px solid rgba(255, 255, 255, .16);
+}
+.hero-v2__stat:first-child { border-left: none; }
+.hero-v2__stat-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+.hero-v2__stat-number {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;        /* stops digits jittering during count-up */
+}
+.hero-v2__stat-label {
+  margin: .2rem 0 0;
+  font-size: .8rem;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, .72);
+}
+
+/* --- responsive --------------------------------------------------------- */
+@media (max-width: 991.98px) {
+  /* photo becomes a band at the top; the veil fades it into the copy that overlaps its lower half */
+  .hero-v2__media { width: 100%; height: 21rem; bottom: auto; }
+  .hero-v2__media img {
+    object-fit: cover;
+    object-position: 82% center;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  }
+  .hero-v2__veil {
+    background: linear-gradient(180deg,
+      rgba(253, 241, 236, 0) 0,
+      rgba(253, 241, 236, 0) 9rem,
+      rgba(253, 241, 236, .88) 17rem,
+      var(--cream) 21rem);
+  }
+  .hero-v2__inner { padding-top: 11rem; }
+  .hero-v2__content { padding-block: 1rem 2rem; }
+}
+@media (max-width: 767.98px) {
+  .hero-v2__stat {
+    padding: 1.1rem 1rem;
+    gap: .7rem;
+    border-left: none;
+  }
+  .hero-v2__stat:nth-child(even)  { border-left: 1px solid rgba(255, 255, 255, .16); }
+  .hero-v2__stat:nth-child(n+3)   { border-top: 1px solid rgba(255, 255, 255, .16); }
+  .hero-v2__stat-icon { width: 38px; height: 38px; border-radius: 11px; }
+  .hero-v2__stat-icon svg { width: 18px; height: 18px; }
+}
+
+/* --- entrance animation ------------------------------------------------- */
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-v2__content > *,
+.hero-v2__stats {
+  opacity: 0;
+  animation: heroRise .7s cubic-bezier(.2, .7, .2, 1) forwards;
+}
+.hero-v2__content > :nth-child(1) { animation-delay: .05s; }
+.hero-v2__content > :nth-child(2) { animation-delay: .15s; }
+.hero-v2__content > :nth-child(3) { animation-delay: .25s; }
+.hero-v2__content > :nth-child(4) { animation-delay: .35s; }
+.hero-v2__content > :nth-child(5) { animation-delay: .45s; }
+.hero-v2__stats { animation-delay: .55s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-v2__content > *, .hero-v2__stats { animation: none; opacity: 1; }
+  .hero-v2__alert, .hero-v2__pulse::after { animation: none; }
+}
+
+/* ==========================================================================
+   SECTIONS v2 — "Join the Movement", "Why Donate" and "Testimonials"
+   Same recipe as HERO v2: cream page + brand glow, a photo that melts into the
+   page (multiply blend + feathered mask), a veil so copy stays readable, the
+   eyebrow pill, tight extra-bold titles and frosted-glass cards.
+   ========================================================================== */
+
+.sec-v2 {
+  position: relative;
+  isolation: isolate;                        /* keeps mix-blend-mode inside the section */
+  overflow: hidden;
+  padding-block: clamp(4rem, 9vw, 7rem);
+  background: var(--cream);
+}
+.sec-v2__inner { position: relative; }
+
+/* --- photo layer -------------------------------------------------------- */
+.sec-v2__media {
+  position: absolute; inset: 0; z-index: -2;
+  mix-blend-mode: multiply;                  /* on the wrapper (it's its own stacking context), so the photo's white backdrop melts into the cream */
+}
+.sec-v2__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  filter: brightness(1.16) contrast(1.05);   /* pushes the photo's slightly grey studio backdrop (and darker corners) to pure white, so multiply turns it into exactly the page's cream */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image:         linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+/* --- type --------------------------------------------------------------- */
+.sec-v2__title {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  text-wrap: balance;                        /* avoids one-word orphans on the second line */
+}
+.sec-v2__title--md { font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1.1; }
+.sec-v2__lead {
+  max-width: 32rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* --- frosted glass (same treatment as the hero's floating alert) -------- */
+.glass-card {
+  background: rgba(255, 255, 255, .82);
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.glass-chip {
+  position: absolute;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem 1rem .65rem .65rem;
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-align: left;
+  color: var(--text-primary);                /* it sits inside .img-placeholder, which would otherwise fade the text */
+  animation: heroFloat 5s ease-in-out infinite;
+}
+.glass-chip svg { opacity: 1; }
+.glass-chip__badge {
+  display: grid;
+  place-items: center;
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-dark));
+}
+
+/* ==========================================================================
+   1) JOIN THE MOVEMENT
+   ========================================================================== */
+.sec-v2--movement .sec-v2__media img { object-position: 55% center; }
+@media (min-width: 992px) {
+  /* the string leaves this photo ~75% of the way down; slide the photo so that exit lands on the section's
+     bottom edge and the string appears to carry on into the next section */
+  .sec-v2--movement .sec-v2__media img {
+    position: absolute; left: 0; bottom: 0;
+    height: auto; object-fit: fill;
+    transform: translateY(14.6%);
+  }
+}
+.sec-v2 .movement-card {
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-md);
+}
+.sec-v2 .movement-card .overlay {
+  background: linear-gradient(180deg,
+    rgba(75, 26, 24, 0) 30%,
+    rgba(75, 26, 24, .6) 62%,
+    rgba(75, 26, 24, .95) 100%);
+}
+.movement-card__tag {
+  position: absolute;
+  top: 1rem; left: 1rem;
+  z-index: 2;
+  padding: .3rem .7rem;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--brand-primary-dark);
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   2) WHY DONATE BLOOD
+   ========================================================================== */
+.sec-v2--why .sec-v2__media img { object-position: 50% bottom; }
+.supply-card__title {
+  margin-bottom: 1rem;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+.supply-card .progress { background: var(--brand-primary-light); border-radius: 999px; }
+.supply-card .progress-bar { border-radius: 999px; }
+
+.photo-frame {
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  outline: 1px solid rgba(255, 255, 255, .9);
+  outline-offset: -1px;
+}
+
+.help-icon {
+  display: grid;
+  place-items: center;
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  color: var(--brand-primary-dark);
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(255, 255, 255, .95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   3) TESTIMONIALS — original layout (centered heading, two cards per slide),
+   just with the string photo behind it. Cards / slider / dots use the original
+   markup and the original styles further up the file.
+   ========================================================================== */
+/* .sec-v2--testimonials { padding-top: clamp(14rem, 23vw, 21rem); }   room above the heading for the heart and the string that dips beneath it */
+.sec-v2--testimonials .sec-v2__media img {
+  position: absolute; top: 0; left: 0;
+  width: 100%; max-width: none; height: auto;
+  object-fit: fill;
+  transform: translateY(-33.5%);              /* lifts the heart above the heading; the string still runs left/right behind the cards */
+}
+@media (max-width: 767.98px) {
+  .sec-v2--testimonials .sec-v2__media img { width: 260%; left: -72%; }   /* zoom in so the heart stays a readable size on phones */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-chip { animation: none; }
+}
+
+/* ==========================================================================
+   ANNOUNCEMENT BAR — soft brand gradient, glass icon tile, white pill button
+   ========================================================================== */
+.announce-bar {
+  position: relative;
+  overflow: hidden;
+  padding-block: 1.1rem;
+  color: #fff;
+  background: linear-gradient(115deg, var(--brand-primary) 0%, var(--brand-primary-dark) 100%);
+}
+/* faint light sheen in the top-right corner, echoing the hero glow */
+.announce-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(45% 220% at 88% -20%, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+.announce-bar__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+.announce-bar__lead { display: flex; align-items: center; gap: 1rem; }
+
+.announce-bar__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .16);
+  border: 1px solid rgba(255, 255, 255, .3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.announce-bar__text { margin: 0; line-height: 1.3; }
+.announce-bar__text strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-wrap: balance;                        /* no one-word orphan line on phones */
+}
+.announce-bar__text span {
+  display: block;
+  margin-top: .1rem;
+  font-size: .875rem;
+  color: rgba(255, 255, 255, .82);
+}
+
+.announce-bar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem 1.25rem;
+  font-size: .875rem;
+  font-weight: 700;
+  color: var(--brand-primary-dark);
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.announce-bar__btn .arrow { transition: transform .2s ease; }
+.announce-bar__btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0, 0, 0, .24); }
+.announce-bar__btn:hover .arrow { transform: translateX(3px); }
+.announce-bar__btn:focus-visible { outline: 3px solid rgba(255, 255, 255, .6); outline-offset: 3px; }
+
+@media (max-width: 575.98px) {
+  .announce-bar__inner { justify-content: center; text-align: center; }
+  .announce-bar__lead { flex-direction: column; gap: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .announce-bar__btn, .announce-bar__btn .arrow { transition: none; }
+}
+
+/* ==========================================================================
+   HOW BLOOD DONATION WORKS — one brand-gradient panel, three steps
+   ========================================================================== */
+.how-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(1.75rem, 4vw, 3rem);
+  color: #fff;
+  border-radius: 2rem;
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-dark) 100%);
+  box-shadow: var(--shadow-lg);
+}
+/* light sheen in the corner (same glow language as the hero and announcement bar) */
+.how-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(50% 90% at 90% -10%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 70%);
+}
+.how-panel__mark {
+  position: absolute;
+  z-index: -1;
+  right: -5rem; bottom: -6rem;
+  width: 22rem; height: 22rem;
+  color: rgba(255, 255, 255, .06);
+}
+
+.how-panel__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0; padding: 0;
+  list-style: none;
+}
+.how-step {
+  position: relative;
+  padding: .5rem clamp(1rem, 2.5vw, 2.25rem);
+  text-align: center;
+}
+/* thin divider between steps */
+.how-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0; top: 8%; bottom: 8%;
+  width: 1px;
+  background: rgba(255, 255, 255, .2);
+}
+.how-step__label {
+  display: inline-block;
+  margin-bottom: 1.1rem;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .7);
+}
+.how-step__icon {
+  display: grid;
+  place-items: center;
+  width: 72px; height: 72px;
+  margin: 0 auto 1.25rem;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: transform .2s ease, background .2s ease;
+}
+.how-step:hover .how-step__icon { transform: translateY(-4px) scale(1.04); background: rgba(255, 255, 255, .22); }
+.how-step__title { margin: 0 0 .5rem; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.how-step__text { max-width: 230px; margin: 0 auto; font-size: .92rem; line-height: 1.6; color: rgba(255, 255, 255, .82); }
+
+/* arrow chip sitting on each divider */
+.how-step__arrow {
+  position: absolute;
+  z-index: 1;
+  top: 50%; right: 0;
+  transform: translate(50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  color: var(--brand-primary-dark);
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .2);
+}
+
+/* phones: steps stack, dividers turn horizontal, arrows point down */
+@media (max-width: 767.98px) {
+  .how-panel { border-radius: 1.5rem; }
+  .how-panel__mark { right: -3rem; bottom: -3.5rem; width: 13rem; height: 13rem; }
+  .how-panel__steps { grid-template-columns: 1fr; gap: 0; }
+  .how-step { padding: 2rem 1rem; }
+  .how-step:first-child { padding-top: .5rem; }
+  .how-step:last-child { padding-bottom: .5rem; }
+  .how-step:not(:last-child)::after { left: 8%; right: 8%; top: auto; bottom: 0; width: auto; height: 1px; }
+  .how-step__arrow { top: auto; right: auto; left: 50%; bottom: 0; transform: translate(-50%, 50%) rotate(90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-step__icon { transition: none; }
 }
