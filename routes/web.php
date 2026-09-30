@@ -67,8 +67,8 @@ Route::middleware('auth')->group(function () {
 
         Route::view('/dashboard', 'ui.dashboard')->name('dashboard');
         Route::view('/donation-history', 'ui.donation-history')->name('donation-history');
-        Route::view('/request-donation', 'ui.request-donation')->name('request-donation');
-        Route::view('/my-requests', 'ui.my-requests')->name('my-requests');
+        Route::get('/request-donation', [BloodRequestController::class, 'create'])->name('request-donation');
+        Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('my-requests');
         Route::view('/profile', 'ui.profile')->name('profile');
         Route::view('/activity-log', 'ui.activity-log')->name('activity-log');
         Route::view('/findDonationDrive', 'ui.findDonationDrive')->name('findDonationDrive');
@@ -166,8 +166,6 @@ Route::middleware('auth')->prefix('organization')->name('organization.')->group(
         Route::get('/blood-requests',[OrgDashboardController::class, 'bloodRequests'])->name('requests.index');
         Route::post('/requests/{bloodRequest}/priority',[OrgDashboardController::class, 'confirmPriority'])->name('requests.priority');
         Route::post('/requests/{bloodRequest}/dispatch', [OrgDashboardController::class, 'dispatchRequest'])->name('requests.dispatch');
-
-
         // --------------------
         // Blood Stock
         // --------------------
@@ -185,8 +183,9 @@ Route::middleware('auth')->prefix('organization')->name('organization.')->group(
         Route::post('/donation-drive',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
         Route::post('/donation-drive/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
 
-
-        //reports
+        // -------------------
+        // Reports
+        // -------------------
         Route::view('/drive-report', 'organization.donation-report')->name('drives.reports');
         Route::view('/donation-drive-show', 'organization.donation-drive-show')->name('drives.show');
         

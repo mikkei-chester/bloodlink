@@ -257,19 +257,16 @@
                                         </span>
                                     </td>
                                     <td class="pe-3">
-                                        @unless ($req->priority_confirmed)
-                                            <form method="POST" action="{{ route('organization.requests.priority', $req) }}" class="d-flex gap-2">
-                                                @csrf
-                                                <select name="confirmed_urgency" class="fdo-input-sm form-select form-select-sm">
-                                                    <option value="low" {{ $req->confirmed_urgency === 'low' ? 'selected' : '' }}>Low</option>
-                                                    <option value="medium" {{ $req->confirmed_urgency === 'medium' ? 'selected' : '' }}>Medium</option>
-                                                    <option value="critical" {{ $req->confirmed_urgency === 'critical' ? 'selected' : '' }}>Critical</option>
-                                                </select>
-                                                <button type="submit" class="fdo-btn-sm"><i class="bi bi-check-lg"></i> Confirm</button>
-                                            </form>
-                                        @else
-                                            <span class="fdo-panel-sub"><i class="bi bi-check2-all me-1"></i>Confirmed</span>
-                                        @endunless
+                                        <form method="POST" action="{{ route('organization.requests.priority', $req) }}" class="d-flex gap-2 mb-2">
+                                            @csrf
+                                            <select name="confirmed_urgency" class="form-select form-select-sm" style="width:auto;">
+                                                <option value="low" {{ $req->confirmed_urgency === 'low' ? 'selected' : '' }}>Low</option>
+                                                <option value="medium" {{ $req->confirmed_urgency === 'medium' ? 'selected' : '' }}>Medium</option>
+                                                <option value="critical" {{ $req->confirmed_urgency === 'critical' ? 'selected' : '' }}>Critical</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-brand">Confirm</button>
+                                        </form>
+
                                     </td>
                                 </tr>
                             @empty

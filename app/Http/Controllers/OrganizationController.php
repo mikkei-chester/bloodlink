@@ -37,6 +37,7 @@ class OrganizationController extends Controller
         $validated['verification_status'] = 'pending';
 
         $organization = Organization::create($validated);
+        
 
         return redirect()->route('organizations.show', $organization)
             ->with('success', 'Your organization has been submitted for verification.');

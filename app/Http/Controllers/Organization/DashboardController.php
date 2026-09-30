@@ -138,16 +138,28 @@ class DashboardController extends Controller
             return back()->with('error', 'You must confirm priority before dispatching.');
         }
 
-        $bloodRequest->update([
-            'status' => 'fulfilled',
-        ]);
+        if ($bloodRequest->status === 'fulfilled') {
+            return back()->with('error', 'This request has already been dispatched.');
+        }
 
-        BloodStock::where('organization_id', $org->id)
+        $stock = BloodStock::where('organization_id', $org->id)
             ->where('blood_type', $bloodRequest->blood_type_needed)
-            ->decrement('units_available', $bloodRequest->units_needed);
+            ->first();
 
-        return back()->with('success', 'Blood request dispatched successfully.');
+        $available = $stock->units_available ?? 0;
+
+        if ($available < $bloodRequest->units_needed) {
+            $bloodRequest->update(['status' => 'awaiting_stock']);
+
+            return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock. Available: {$available}, needed: {$bloodRequest->units_needed}. Request moved to Awaiting Stock.");
+        }
+
+        $stock->decrement('units_available', $bloodRequest->units_needed);
+        $bloodRequest->update(['status' => 'fulfilled']);
+
+        return back()->with('success', "Blood request dispatched — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted from stock.");
     }
+
 
     public function stock()
     {
