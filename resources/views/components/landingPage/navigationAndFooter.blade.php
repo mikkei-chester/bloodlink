@@ -10,7 +10,7 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
 
 </head>
@@ -56,6 +56,7 @@
         <ul class="nav-list">
 
           <li><a href="{{ url('/') }}" class="nav-link-x {{ request()->is('/') ? 'active' : '' }}">Home</a></li>
+          <li><a href="{{ route('find-drive') }}" class="nav-link-x {{ request()->routeIs('find-drive') ? 'active' : '' }}">Find Donation Drive</a></li>
           <li><a href="{{ route('about') }}" class="nav-link-x {{ request()->routeIs('about') ? 'active' : '' }}">About</a></li>
           <li><a href="{{ route('faq') }}" class="nav-link-x {{ request()->routeIs('faq') ? 'active' : '' }}">FAQ</a></li>
 

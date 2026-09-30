@@ -888,31 +888,75 @@ body.marketing .form-check-input:checked { background-color: var(--brand-primary
 }
 .hero-v2__trust svg { color: var(--brand-primary); flex-shrink: 0; }
 
-/* --- floating supply alert --------------------------------------------- */
+/* --- sticky-note supply alert ------------------------------------------ */
 .hero-v2__alert {
   position: absolute;
   z-index: 2;
-  top: 58%;
-  right: max(12rem, 25vw);   /* overlaps the bag's left edge */
-  align-items: center;
-  gap: .75rem;
-  padding: .65rem 1rem .65rem .65rem;
-  background: rgba(255, 255, 255, .85);
-  border: 1px solid rgba(255, 255, 255, .95);
-  border-radius: 1rem;
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: heroFloat 5s ease-in-out infinite;
+  top: 10%;
+  right: max(2rem, 0vw);   /* overlaps the bag's left edge */
+  width: 11rem;
+  padding: 1.6rem 1.1rem 1.25rem;
+  text-align: center;
+  font-family: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  color: #4a3b12;
+  /* paper: slightly darker sticky strip at the top, soft yellow fade below */
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .07) 0, rgba(0, 0, 0, 0) 16%),
+    linear-gradient(160deg, #fff59d 0%, #ffe873 100%);
+  border-radius: 2px 2px 3px 22px / 2px 2px 3px 14px;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, .12),
+    0 14px 22px -10px rgba(0, 0, 0, .45),
+    -2px 6px 12px -6px rgba(0, 0, 0, .25);
+  transform: rotate(-4deg);
+  transform-origin: 50% 0;   /* sways from the pin */
+  animation: stickySway 5s ease-in-out infinite;
+}
+.hero-v2__alert-pin {
+  position: absolute;
+  top: -9px; left: 50%;
+  width: 18px; height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9a94 0%, var(--brand-primary) 55%, var(--brand-primary-900) 100%);
+  box-shadow: 0 3px 5px rgba(0, 0, 0, .4);
+}
+.hero-v2__alert > span:not(.hero-v2__alert-pin) { display: block; }
+.hero-v2__alert-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
 }
 .hero-v2__alert-type {
-  display: grid;
+  display: grid !important;
   place-items: center;
-  width: 42px; height: 42px;
-  border-radius: 12px;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-dark));
+  width: 2rem; height: 2rem;
+  margin: .2rem auto .35rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-primary);
+  border: 3px solid currentColor;
+  border-radius: 52% 48% 50% 50% / 48% 52% 50% 50%;   /* hand-drawn circle */
+  transform: rotate(-6deg);
+}
+.hero-v2__alert-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.hero-v2__alert-text {
+  margin-top: .15rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #6b5a22;
+}
+@keyframes stickySway {
+  0%, 100% { transform: rotate(-4deg); }
+  50%      { transform: rotate(-1.5deg) translateY(-3px); }
 }
 @keyframes heroFloat {
   0%, 100% { transform: translateY(0); }
@@ -1597,3 +1641,78 @@ body.nav-locked { overflow: hidden; }
 
 .btn-subscribe { color: var(--nav-red); background: #fff; border: 1.5px solid #fff; }
 .btn-subscribe:hover { background: var(--nav-red-dark); color: #fff; border-color: #fff; }
+
+/* ==========================================================================
+   FIND A DONATION DRIVE — map finder section
+   Reuses existing pieces: .sec-v2, .glass-card, .photo-frame, .list-item,
+   .list-item-icon, .input-icon-group, .badge-status, .faq-chip, .faq-empty,
+   .faq-accordion, .help-icon and the heroPulse keyframes. Only what is
+   genuinely new for the finder lives below.
+   ========================================================================== */
+.sec-v2--finder {
+  background:
+    radial-gradient(45% 40% at 90% 12%, rgba(166, 50, 47, .12) 0%, rgba(166, 50, 47, 0) 70%),
+    radial-gradient(40% 35% at 5% 60%, rgba(166, 50, 47, .08) 0%, rgba(166, 50, 47, 0) 70%),
+    var(--cream);
+}
+
+.finder-search .form-control,
+.finder-search .form-select { border-radius: var(--radius-md); padding: .7rem .9rem; }
+.finder-search .input-icon-group .form-control { padding-left: 2.6rem; }
+
+.finder-map { height: 36rem; width: 100%; background: var(--cream-soft); font-family: inherit; }
+@media (max-width: 991.98px) { .finder-map { height: 26rem; } }
+
+/* results list */
+.finder-list { max-height: 36rem; overflow-y: auto; padding: .25rem .35rem .25rem .1rem; scrollbar-width: thin; scrollbar-color: #e6c9c4 transparent; }
+.finder-list .list-item { margin-bottom: .75rem; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease; }
+.finder-list .list-item:hover,
+.finder-list .list-item.is-active { border-color: var(--brand-primary); box-shadow: var(--shadow-sm); }
+.finder-list .list-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.finder-day { text-align: center; font-size: 1.3rem; line-height: 1; }
+.finder-day small { display: block; margin-top: .15rem; font-size: .65rem; font-weight: 700; }
+
+/* map pins (teardrop) and the visitor's own position */
+.drive-pin {
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  background: var(--brand-primary);
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: var(--shadow-md);
+  transition: transform .18s ease, background-color .18s ease;
+}
+.drive-pin::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+.leaflet-marker-icon:hover .drive-pin { background: var(--brand-primary-dark); transform: rotate(-45deg) scale(1.15); }
+
+.user-dot {
+  position: relative;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--status-low-text);
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-sm);
+}
+.user-dot::after {
+  content: "";
+  position: absolute; inset: -3px;
+  border-radius: 50%;
+  background: var(--status-low-text);
+  animation: heroPulse 1.8s ease-out infinite;
+}
+
+/* popup restyled to the brand */
+.finder-map .leaflet-popup-content-wrapper { padding: .2rem; border-radius: 1rem; box-shadow: var(--shadow-md); color: var(--text-primary); }
+.finder-map .leaflet-popup-content { margin: .85rem 1rem; }
+.finder-map .leaflet-popup-content p { margin-bottom: 0; }
+.finder-map .leaflet-popup-close-button { color: var(--text-muted); }
+.finder-map .leaflet-popup-close-button:hover { color: var(--brand-primary); }
+.finder-map .leaflet-control-attribution { font-size: .65rem; }
+
+/* login / sign-up prompt */
+.finder-modal__head { background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-900) 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .user-dot::after, .drive-pin { animation: none; transition: none; }
+}
