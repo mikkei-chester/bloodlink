@@ -1,5 +1,7 @@
 <x-guest-layout>
     <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <!-- ===== Wizard-specific styles (scoped so they don't clash with landingPage.css) ===== -->
     <style>
@@ -182,6 +184,30 @@
                                 </select>
                                 <x-input-error :messages="$errors->get('type')" class="mt-2" />
                             </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="city" class="form-label small fw-semibold">City <span class="text-danger">*</span></label>
+                                <input id="city" type="text" class="form-control" name="city" value="{{ old('city') }}" placeholder="e.g. Cebu City" required>
+                                <x-input-error :messages="$errors->get('city')" class="mt-2" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Pin Your Location <span class="text-danger">*</span></label>
+                            <div id="orgLocationMap" style="height: 320px; border-radius: 14px; border: 1.5px solid #e9dcda; overflow: hidden;"></div>
+                            <div class="form-text small mt-2">Click anywhere on the map to drop a pin at your organization's location. Search for a place first if it helps.</div>
+                            <div class="input-icon-group mt-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="text" id="orgMapSearch" class="form-control" placeholder="Search for a place or address...">
+                            </div>
+                            <input type="hidden" id="latitude" name="latitude" value="{{ old('latitude') }}" required>
+                            <input type="hidden" id="longitude" name="longitude" value="{{ old('longitude') }}" required>
+                            <div id="orgLatLngPreview" class="small text-secondary mt-2" style="display:none;">
+                                <i class="bi bi-geo-alt-fill" style="color:#7a231d;"></i> Pinned: <span id="orgLatLngText"></span>
+                            </div>
+                            <x-input-error :messages="$errors->get('latitude')" class="mt-2" />
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -424,147 +450,229 @@
 
     </div>
 
-    <script>
-        (function () {
-            const form       = document.getElementById('orgRegForm');
-            const steps      = [...form.querySelectorAll('.wz-step')];
-            const sideItems  = [...document.querySelectorAll('.wz-side-item')];
-            const chip       = document.getElementById('wzStepChip');
-            const title      = document.getElementById('wzStepTitle');
-            const sub        = document.getElementById('wzStepSub');
-            const bar        = document.getElementById('wzProgressBar');
-            const STEP_COUNT = 3;
 
-            const META = {
-                1: ['Organization Information', 'Let’s start by providing your organization’s basic information.'],
-                2: ['Account Information',       'Create the account to manage your organization on BloodLink.'],
-                3: ['Review & Submit',           'Please review your information before submitting.'],
-            };
-            const SIDE_ACTIVE = { 1: 1, 2: 2, 3: 3 }; // wizard page -> sidebar item
+    
 
-            let current = 1;
 
-            function showStep(n) {
-                current = n;
-                steps.forEach(s => s.classList.toggle('d-none', +s.dataset.step !== n));
-                chip.textContent  = `Step ${n} of ${STEP_COUNT}`;
-                title.textContent = META[n][0];
-                sub.textContent   = META[n][1];
-                bar.style.width   = (n / STEP_COUNT * 100) + '%';
-                sideItems.forEach(it => {
-                    const s = +it.dataset.side;
-                    it.classList.toggle('is-active', s === n);
-                    it.classList.toggle('is-done', s < n);
-                });
-                if (n === STEP_COUNT) buildReview();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
+ <script>
+    (function () {
+        const form       = document.getElementById('orgRegForm');
+        const steps      = [...form.querySelectorAll('.wz-step')];
+        const sideItems  = [...document.querySelectorAll('.wz-side-item')];
+        const chip       = document.getElementById('wzStepChip');
+        const title      = document.getElementById('wzStepTitle');
+        const sub        = document.getElementById('wzStepSub');
+        const bar        = document.getElementById('wzProgressBar');
+        const STEP_COUNT = 3;
 
-            function validateStep(n) {
-                const step = steps[n - 1];
-                const invalid = [...step.querySelectorAll('input, select, textarea')].find(el => !el.checkValidity());
-                if (invalid) { invalid.reportValidity(); invalid.focus(); return false; }
-                return true;
-            }
+        const META = {
+            1: ['Organization Information', 'Let’s start by providing your organization’s basic information.'],
+            2: ['Account Information',       'Create the account to manage your organization on BloodLink.'],
+            3: ['Review & Submit',           'Please review your information before submitting.'],
+        };
 
-            /* ----- navigation ----- */
-            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
-                const n = +btn.dataset.next;
-                if (n === 3) { // leaving account step: check passwords match
-                    const pw  = form.password.value;
-                    const pwc = form.password_confirmation.value;
-                    const msg = document.getElementById('pwMismatch');
-                    if (pw !== pwc) { msg.classList.remove('d-none'); form.password_confirmation.focus(); return; }
-                    msg.classList.add('d-none');
-                }
-                if (validateStep(n - 1)) showStep(n);
-            }));
-            form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
-            document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
+        let current = 1;
 
-            /* ----- blood storage toggle ----- */
-            const facilityBox = document.getElementById('facilityFields');
-            const noNote      = document.getElementById('noStorageNote');
-            function syncStorage() {
-                const sel = form.querySelector('[name="has_blood_storage"]:checked');
-                const yes = sel && sel.value === 'yes';
-                if (facilityBox) {
-                    facilityBox.classList.toggle('d-none', !yes);
-                    facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
-                }
-                if (noNote) noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
-            }
-            form.querySelectorAll('[name="has_blood_storage"]').forEach(r => r.addEventListener('change', syncStorage));
-            syncStorage();
-
-            /* ----- auto-fill account info from org info ----- */
-            let nameTouched  = false;
-            let emailTouched = false;
-            form.representative.addEventListener('input', () => { if (!nameTouched)  form.account_name.value  = form.representative.value; });
-            form.email.addEventListener('input',         () => { if (!emailTouched) form.account_email.value = form.email.value; });
-            form.account_name.addEventListener('input',  () => { nameTouched  = true; });
-            form.account_email.addEventListener('input', () => { emailTouched = true; });
-
-            /* ----- file upload labels ----- */
-            form.querySelectorAll('.wz-file input').forEach(inp => {
-                inp.addEventListener('change', () => {
-                    const nameEl = inp.closest('.wz-file').querySelector('.wz-file-name');
-                    nameEl.textContent = inp.files[0] ? inp.files[0].name : 'Drag and drop file here, or click to upload';
-                });
+        function showStep(n) {
+            current = n;
+            steps.forEach(s => s.classList.toggle('d-none', +s.dataset.step !== n));
+            chip.textContent  = `Step ${n} of ${STEP_COUNT}`;
+            title.textContent = META[n][0];
+            sub.textContent   = META[n][1];
+            bar.style.width   = (n / STEP_COUNT * 100) + '%';
+            sideItems.forEach(it => {
+                const s = +it.dataset.side;
+                it.classList.toggle('is-active', s === n);
+                it.classList.toggle('is-done', s < n);
             });
+            if (n === STEP_COUNT) buildReview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
 
-            /* ----- review builder ----- */
-            function buildReview() {
-                form.querySelectorAll('[data-review]').forEach(el => {
-                    const field = form.querySelector(`[name="${el.dataset.review}"]`);
-                    if (!field) return;
-                    let val;
-                    if (field.type === 'file')            val = field.files[0] ? field.files[0].name : 'Not attached';
-                    else if (field.type === 'password')   val = field.value ? '••••••••' : '—';
-                    else if (field.tagName === 'SELECT')  val = field.selectedOptions[0] && field.value ? field.selectedOptions[0].text : '—';
-                    else                                  val = field.value;
-                    el.textContent = val || '—';
-                });
-                const sel = form.querySelector('[name="has_blood_storage"]:checked');
-                const owns = sel && sel.value === 'yes';
-                document.getElementById('rvStorage').textContent = !sel ? '—' : (owns ? 'Yes — own storage' : 'No own storage');
-                document.getElementById('rvFacilityRows').classList.toggle('d-none', !owns);
-                document.getElementById('rvStorageBadge').innerHTML = owns
-                    ? '<span class="wz-badge wz-badge-amber">Pending Verification</span>'
-                    : '<span class="text-secondary">Not applicable</span>';
+        function validateStep(n) {
+            const step = steps[n - 1];
+
+            if (n === 1) {
+                const lat = document.getElementById('latitude').value;
+                const lng = document.getElementById('longitude').value;
+                if (!lat || !lng) {
+                    alert('Please click the map to pin your organization\'s location before continuing.');
+                    document.getElementById('orgLocationMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return false;
+                }
             }
 
-            /* ----- show/hide password ----- */
-            document.querySelectorAll('.toggle-password').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const input = btn.parentElement.querySelector('input');
-                    const show = input.type === 'password';
-                    input.type = show ? 'text' : 'password';
-                    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-                });
-            });
+            const invalid = [...step.querySelectorAll('input, select, textarea')].find(el => !el.checkValidity());
+            if (invalid) { invalid.reportValidity(); invalid.focus(); return false; }
+            return true;
+        }
 
-            /* ----- jump to the step with the actual validation error, if any ----- */
-            const stepFieldMap = {
-                1: ['name','type','phone','email','representative','position','description',
-                    'has_blood_storage','facility_name','facility_address','facility_type',
-                    'facility_contact','facility_person','verification_document'],
-                2: ['account_name','account_email','password','password_confirmation'],
-                3: ['terms'],
-            };
-            const errorFields = @json(array_keys($errors->getMessages()));
-            if (errorFields.length) {
-                let targetStep = 1;
-                outer:
-                for (const [step, fields] of Object.entries(stepFieldMap)) {
-                    for (const f of fields) {
-                        if (errorFields.includes(f)) { targetStep = +step; break outer; }
+        form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
+            const n = +btn.dataset.next;
+            if (n === 3) {
+                const pw  = form.password.value;
+                const pwc = form.password_confirmation.value;
+                const msg = document.getElementById('pwMismatch');
+                if (pw !== pwc) { msg.classList.remove('d-none'); form.password_confirmation.focus(); return; }
+                msg.classList.add('d-none');
+            }
+            if (validateStep(n - 1)) showStep(n);
+        }));
+        form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
+        document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
+
+        const facilityBox = document.getElementById('facilityFields');
+        const noNote      = document.getElementById('noStorageNote');
+        function syncStorage() {
+            const sel = form.querySelector('[name="has_blood_storage"]:checked');
+            const yes = sel && sel.value === 'yes';
+            if (facilityBox) {
+                facilityBox.classList.toggle('d-none', !yes);
+                facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
+            }
+            if (noNote) noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
+        }
+        form.querySelectorAll('[name="has_blood_storage"]').forEach(r => r.addEventListener('change', syncStorage));
+        syncStorage();
+
+        let nameTouched  = false;
+        let emailTouched = false;
+        form.representative.addEventListener('input', () => { if (!nameTouched)  form.account_name.value  = form.representative.value; });
+        form.email.addEventListener('input',         () => { if (!emailTouched) form.account_email.value = form.email.value; });
+        form.account_name.addEventListener('input',  () => { nameTouched  = true; });
+        form.account_email.addEventListener('input', () => { emailTouched = true; });
+
+        form.querySelectorAll('.wz-file input').forEach(inp => {
+            inp.addEventListener('change', () => {
+                const nameEl = inp.closest('.wz-file').querySelector('.wz-file-name');
+                nameEl.textContent = inp.files[0] ? inp.files[0].name : 'Drag and drop file here, or click to upload';
+            });
+        });
+
+        function buildReview() {
+            form.querySelectorAll('[data-review]').forEach(el => {
+                const field = form.querySelector(`[name="${el.dataset.review}"]`);
+                if (!field) return;
+                let val;
+                if (field.type === 'file')            val = field.files[0] ? field.files[0].name : 'Not attached';
+                else if (field.type === 'password')   val = field.value ? '••••••••' : '—';
+                else if (field.tagName === 'SELECT')  val = field.selectedOptions[0] && field.value ? field.selectedOptions[0].text : '—';
+                else                                  val = field.value;
+                el.textContent = val || '—';
+            });
+            const sel = form.querySelector('[name="has_blood_storage"]:checked');
+            const owns = sel && sel.value === 'yes';
+            document.getElementById('rvStorage').textContent = !sel ? '—' : (owns ? 'Yes — own storage' : 'No own storage');
+            document.getElementById('rvFacilityRows').classList.toggle('d-none', !owns);
+            document.getElementById('rvStorageBadge').innerHTML = owns
+                ? '<span class="wz-badge wz-badge-amber">Pending Verification</span>'
+                : '<span class="text-secondary">Not applicable</span>';
+        }
+
+        document.querySelectorAll('.toggle-password').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.parentElement.querySelector('input');
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        });
+
+        const stepFieldMap = {
+            1: ['name','type','phone','email','representative','position','description',
+                'has_blood_storage','facility_name','facility_address','facility_type',
+                'facility_contact','facility_person','verification_document'],
+            2: ['account_name','account_email','password','password_confirmation'],
+            3: ['terms'],
+        };
+        const errorFields = @json(array_keys($errors->getMessages()));
+        if (errorFields.length) {
+            let targetStep = 1;
+            outer:
+            for (const [step, fields] of Object.entries(stepFieldMap)) {
+                for (const f of fields) {
+                    if (errorFields.includes(f)) { targetStep = +step; break outer; }
+                }
+            }
+            showStep(targetStep);
+        }
+    })();
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+    (function () {
+        const defaultCenter = [10.3157, 123.8854];
+        const map = L.map('orgLocationMap').setView(defaultCenter, 12);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(map);
+
+        let marker = null;
+        const latInput = document.getElementById('latitude');
+        const lngInput = document.getElementById('longitude');
+        const preview = document.getElementById('orgLatLngPreview');
+        const previewText = document.getElementById('orgLatLngText');
+
+        function setPin(lat, lng) {
+            if (marker) {
+                marker.setLatLng([lat, lng]);
+            } else {
+                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                marker.on('dragend', () => {
+                    const pos = marker.getLatLng();
+                    updateCoords(pos.lat, pos.lng);
+                });
+            }
+            updateCoords(lat, lng);
+        }
+
+        function updateCoords(lat, lng) {
+            latInput.value = lat.toFixed(7);
+            lngInput.value = lng.toFixed(7);
+            previewText.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            preview.style.display = 'block';
+        }
+
+        map.on('click', (e) => {
+            setPin(e.latlng.lat, e.latlng.lng);
+        });
+
+        const oldLat = parseFloat(latInput.value);
+        const oldLng = parseFloat(lngInput.value);
+        if (!isNaN(oldLat) && !isNaN(oldLng)) {
+            map.setView([oldLat, oldLng], 15);
+            setPin(oldLat, oldLng);
+        }
+
+        const searchInput = document.getElementById('orgMapSearch');
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)
+                .then(r => r.json())
+                .then(results => {
+                    if (!results.length) {
+                        alert('No results found for that search. Try a different query or click the map directly.');
+                        return;
                     }
-                }
-                showStep(targetStep);
-            }
+                    const { lat, lon } = results[0];
+                    map.setView([parseFloat(lat), parseFloat(lon)], 15);
+                    setPin(parseFloat(lat), parseFloat(lon));
+                })
+                .catch(() => alert('Search failed. Please try clicking the map directly.'));
+        });
 
-        })();
-    </script>
+        document.querySelectorAll('[data-goto="1"], [data-back="1"]').forEach(btn => {
+            btn.addEventListener('click', () => setTimeout(() => map.invalidateSize(), 50));
+        });
+    })();
+</script>
 
 </x-guest-layout>

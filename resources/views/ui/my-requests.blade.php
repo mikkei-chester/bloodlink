@@ -1,39 +1,17 @@
 <x-landingPage.sidebar heading="My Requests" subheading="View and manage all the blood requests you've posted">
 
     @php
-        // Placeholder — replace with the authenticated user's real requests,
-        // e.g. auth()->user()->bloodRequests()->latest()->get().
-        $requests = [
-            [
-                'id' => 'REQ-2026-1234-1234', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'phone' => '(084) 123 4567',
-                'needBy' => 'Aug 24, 2026', 'status' => 'Pending',
-                'type' => 'O+', 'units' => 2, 'hospital' => 'Davao Regional Hospital',
-                'reason' => 'Scheduled surgery', 'file' => 'doctors-request.pdf', 'filed' => 'Aug 18, 2026',
-            ],
-            [
-                'id' => 'REQ-2026-1234-1235', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao', 'phone' => '(084) 123 4567',
-                'needBy' => 'Aug 24, 2026', 'status' => 'Awaiting Stock',
-                'type' => 'B-', 'units' => 1, 'hospital' => 'Davao Doctors Hospital',
-                'reason' => 'Treatment for anemia', 'file' => 'lab-order.jpg', 'filed' => 'Aug 17, 2026',
-            ],
-            [
-                'id' => 'REQ-2026-1234-1236', 'org' => 'Red Cross Chapter', 'city' => 'Davao City', 'phone' => '(082) 226 1234',
-                'needBy' => 'Aug 20, 2026', 'status' => 'Fulfilled',
-                'type' => 'A+', 'units' => 3, 'hospital' => 'Southern Philippines Medical Center',
-                'reason' => 'Accident / emergency transfusion', 'file' => 'medical-certificate.pdf', 'filed' => 'Aug 14, 2026',
-            ],
-        ];
-
         $statusMeta = [
             'Pending' => ['class' => 'fdd-status-pending', 'icon' => 'bi-hourglass-split'],
             'Awaiting Stock' => ['class' => 'fdd-status-awaiting', 'icon' => 'bi-box-seam'],
             'Fulfilled' => ['class' => 'fdd-status-fulfilled', 'icon' => 'bi-check-circle-fill'],
+            'Expired' => ['class' => 'fdd-status-expired', 'icon' => 'bi-x-circle-fill'],
         ];
 
         $counts = [
-            'Pending' => collect($requests)->where('status', 'Pending')->count(),
-            'Awaiting Stock' => collect($requests)->where('status', 'Awaiting Stock')->count(),
-            'Fulfilled' => collect($requests)->where('status', 'Fulfilled')->count(),
+            'Pending' => $requests->where('status', 'Pending')->count(),
+            'Awaiting Stock' => $requests->where('status', 'Awaiting Stock')->count(),
+            'Fulfilled' => $requests->where('status', 'Fulfilled')->count(),
         ];
     @endphp
 
@@ -68,6 +46,7 @@
         .fdd-status-pending { background: #FEF3D6; color: #92700F; }
         .fdd-status-awaiting { background: #DCEAFB; color: #2C5FA3; }
         .fdd-status-fulfilled { background: #DFF3E6; color: #2F7B4C; }
+        .fdd-status-expired { background: #F1EDE9; color: #6B6862; }
 
         .fdd-btn-outline-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .85rem; white-space: nowrap; text-decoration: none; }
         .fdd-btn-outline-sm:hover { background: #7A231D; color: #fff; }

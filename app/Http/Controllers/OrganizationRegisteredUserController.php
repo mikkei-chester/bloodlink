@@ -29,7 +29,6 @@ class OrganizationRegisteredUserController extends Controller
     // );
         
         $validated = $request->validate([
-            // Organization info
             'name' => 'required|string|max:255',
             'type' => 'required|in:hospital,clinic,blood_bank,ngo,other',
             'phone' => 'required|string|max:30',
@@ -37,8 +36,10 @@ class OrganizationRegisteredUserController extends Controller
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
+            'city' => 'required|string|max:255',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
 
-            // Blood storage (conditional)
             'has_blood_storage' => 'required|in:yes,no',
             'facility_name' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
             'facility_address' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
@@ -48,7 +49,6 @@ class OrganizationRegisteredUserController extends Controller
 
             'verification_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
 
-            // Account info
             'account_name' => 'required|string|max:255',
             'account_email' => 'required|email|max:255|unique:users,email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -81,6 +81,9 @@ class OrganizationRegisteredUserController extends Controller
                 'facility_person' => $validated['facility_person'] ?? null,
                 'document_path' => $documentPath,
                 'verification_status' => 'pending',
+                'city' => $validated['city'],
+                'latitude' => $validated['latitude'],
+                'longitude' => $validated['longitude'],
             ]);
 
             return [$user, $organization];
