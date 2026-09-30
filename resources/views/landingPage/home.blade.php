@@ -8,13 +8,13 @@
     </div>
     <div class="hero-v2__veil" aria-hidden="true"></div>
 
-    <!-- floating supply alert (desktop only) -->
-    <div class="hero-v2__alert d-none d-xl-flex" aria-hidden="true">
+    <!-- sticky-note supply alert (desktop only) -->
+    <div class="hero-v2__alert d-none d-xl-block" aria-hidden="true">
+      <span class="hero-v2__alert-pin"></span>
+      <span class="hero-v2__alert-eyebrow">Urgent!</span>
       <span class="hero-v2__alert-type">O−</span>
-      <span class="lh-sm">
-        <span class="d-block fw-bold small">Critical supply</span>
-        <span class="d-block text-secondary" style="font-size:.75rem;">Donors needed this week</span>
-      </span>
+      <span class="hero-v2__alert-title">Critical supply</span>
+      <span class="hero-v2__alert-text">Donors needed this week</span>
     </div>
 
     <div class="container hero-v2__inner">
@@ -23,7 +23,7 @@
       <div class="hero-v2__content text-center text-lg-start">
         <span class="hero-v2__eyebrow">
           <span class="hero-v2__pulse"></span>
-          Donors needed today
+          Help Replenish Blood Supplies
         </span>
 
         <h1 id="hero-title" class="hero-v2__title">
@@ -38,7 +38,7 @@
         <div class="d-flex gap-3 justify-content-center justify-content-lg-start flex-wrap mb-4">
           <a href="{{ route('register') }}" class="btn btn-brand fw-bold px-4 py-3 rounded-3">Become a Donor</a>
           <a href="#why-donate" class="btn btn-outline-brand hero-v2__btn-ghost fw-bold px-4 py-3 rounded-3 d-inline-flex align-items-center gap-2">
-            Learn more
+            Find Donation Drive
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </a>
         </div>
@@ -50,7 +50,7 @@
           </li>
           <li>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            10–15 minute process
+            Quick donation process
           </li>
           <li>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
