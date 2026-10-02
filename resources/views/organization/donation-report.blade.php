@@ -8,72 +8,6 @@
             'completed' => ['label' => 'Completed', 'badge' => 'fdo-badge-done'],
             'cancelled' => ['label' => 'Cancelled', 'badge' => 'fdo-badge-out'],
         ];
-
-        $drives = collect([
-            (object) [
-                'id' => 1,
-                'title' => 'Fiesta Week Blood Drive',
-                'city' => 'Municipal Plaza, Butuan City',
-                'date' => \Carbon\Carbon::now()->subDays(14),
-                'status' => 'completed',
-                'donors_attended' => 96,
-                'units_collected' => 104,
-            ],
-            (object) [
-                'id' => 2,
-                'title' => 'University Week Donation Drive',
-                'city' => 'State University Gymnasium',
-                'date' => \Carbon\Carbon::now()->subDays(1),
-                'status' => 'ongoing',
-                'donors_attended' => 74,
-                'units_collected' => 68,
-            ],
-            (object) [
-                'id' => 3,
-                'title' => 'Community Blood Drive — Barangay San Vicente',
-                'city' => 'Barangay Covered Court, San Vicente',
-                'date' => \Carbon\Carbon::now()->addDays(2),
-                'status' => 'upcoming',
-                'donors_attended' => 0,
-                'units_collected' => 0,
-            ],
-            (object) [
-                'id' => 4,
-                'title' => 'Corporate Partners Blood Drive',
-                'city' => 'Skyline Business Center, Lobby A',
-                'date' => \Carbon\Carbon::now()->subDays(30),
-                'status' => 'completed',
-                'donors_attended' => 58,
-                'units_collected' => 60,
-            ],
-            (object) [
-                'id' => 5,
-                'title' => 'Rainy Season Emergency Drive',
-                'city' => 'City Hall Grounds',
-                'date' => \Carbon\Carbon::now()->subDays(3),
-                'status' => 'cancelled',
-                'donors_attended' => 6,
-                'units_collected' => 4,
-            ],
-            (object) [
-                'id' => 6,
-                'title' => 'World Blood Donor Day Drive',
-                'city' => 'City Health Office Grounds',
-                'date' => \Carbon\Carbon::now()->subDays(60),
-                'status' => 'completed',
-                'donors_attended' => 142,
-                'units_collected' => 150,
-            ],
-        ]);
-
-        $completed = $drives->where('status', 'completed');
-
-        $stats = [
-            'totalDrives'      => $drives->count(),
-            'unitsCollected'   => $drives->sum('units_collected'),
-            'donorsReached'    => $drives->sum('donors_attended'),
-            'avgUnitsPerDrive' => $completed->count() > 0 ? round($completed->avg('units_collected')) : 0,
-        ];
     @endphp
 
     <style>
@@ -140,8 +74,6 @@
 
     <div class="fdo">
 
-        <span class="fdo-mock-tag"><i class="bi bi-eye"></i> Design preview — sample data, no backend connected yet</span>
-
         <!-- ===== Page banner ===== -->
         <div class="fdo-banner">
             <div>
@@ -150,7 +82,7 @@
                 <p>All drives your organization has posted, with outcomes as they're recorded — open any drive to view full details or log donations.</p>
             </div>
             <div class="fdo-banner-actions">
-                <a href="#" class="fdo-btn-white" onclick="return false;"><i class="bi bi-download"></i> Export</a>
+                <span class="fdo-btn-white" style="opacity:.5;cursor:not-allowed;" title="Coming soon"><i class="bi bi-download"></i> Export</span>
             </div>
         </div>
 
@@ -199,28 +131,35 @@
         </div>
 
         <!-- ===== Filters ===== -->
-        <div class="fdo-panel mb-3">
+        <form method="GET" action="{{ route('organization.drives.reports') }}" class="fdo-panel mb-3">
             <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="fdo-label d-block mb-1" style="font-size:.72rem;font-weight:700;color:#4A4744;">Status</label>
-                    <select class="fdo-select form-select" onchange="return false;">
-                        <option>All statuses</option>
-                        <option>Upcoming</option>
-                        <option>Ongoing</option>
-                        <option>Completed</option>
-                        <option>Cancelled</option>
+                <div class="col-md-3">
+                    <label class="fdo-label d-block mb-1">Status</label>
+                    <select name="status" class="fdo-select form-select">
+                        <option value="">All statuses</option>
+                        <option value="upcoming" {{ request('status') === 'upcoming' ? 'selected' : '' }}>Upcoming</option>
+                        <option value="ongoing" {{ request('status') === 'ongoing' ? 'selected' : '' }}>Ongoing</option>
+                        <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
+                        <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="fdo-label d-block mb-1" style="font-size:.72rem;font-weight:700;color:#4A4744;">Search</label>
-                    <input type="text" class="fdo-input form-control" placeholder="Search by drive title or city">
+                    <label class="fdo-label d-block mb-1">Search</label>
+                    <input type="text" name="search" class="fdo-input form-control" value="{{ request('search') }}" placeholder="Search by drive title or city">
                 </div>
-                <div class="col-md-4">
-                    <label class="fdo-label d-block mb-1" style="font-size:.72rem;font-weight:700;color:#4A4744;">Date Range</label>
-                    <input type="text" class="fdo-input form-control" placeholder="e.g. Jan 1 – Jan 31">
+                <div class="col-md-2">
+                    <label class="fdo-label d-block mb-1">From</label>
+                    <input type="date" name="from" class="fdo-input form-control" value="{{ request('from') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="fdo-label d-block mb-1">To</label>
+                    <input type="date" name="to" class="fdo-input form-control" value="{{ request('to') }}">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="fdo-btn-view w-100 justify-content-center">Go</button>
                 </div>
             </div>
-        </div>
+        </form>
 
         <!-- ===== Drives table ===== -->
         <div class="fdo-table-wrap">
@@ -249,7 +188,7 @@
                                 <td>{{ $drive->donors_attended }}</td>
                                 <td>{{ $drive->units_collected }}</td>
                                 <td class="pe-3 text-end">
-                                    <a href="{{route('organization.drives.show')}}" class="fdo-btn-view"><i class="bi bi-clipboard-check"></i> View Details / Record</a>
+                                    <a href="{{ route('organization.drives.show', $drive->id) }}" class="fdo-btn-view"><i class="bi bi-clipboard-check"></i> View Details / Record</a>
                                 </td>
                             </tr>
                         @empty

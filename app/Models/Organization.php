@@ -58,6 +58,22 @@ class Organization extends Model
     }
 
     /**
+     * Individual blood units held by this organization.
+     */
+    public function bloodUnits(): HasMany
+    {
+        return $this->hasMany(BloodUnit::class);
+    }
+
+    /**
+     * Stock intake/outtake movement log for this organization.
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
+    /**
      * Donation drives this organization has posted.
      */
     public function donationDrives(): HasMany

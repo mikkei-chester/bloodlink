@@ -1,30 +1,6 @@
 <x-landingPage.sidebar heading="Donation Drive Details" subheading="Everything you need to know before you donate.">
 
     @php
-        // Placeholder — replace with the real drive fetched by route model binding,
-        // e.g. Route::get('/donation-drives/{drive}', ...) and drop the `??` fallback.
-        // lat/lng here are real Cebu City Medical Center coordinates for the map demo —
-        // add a `lat`/`lng` pair to your donation_drives table (or geocode the address
-        // on save) once this is wired to real data.
-        $drive = $drive ?? [
-            'name' => 'Cebu City Medical Center Blood Drive',
-            'org' => 'Cebu City Medical Center',
-            'city' => 'Cebu City',
-            'address' => 'Osmeña Blvd, Cebu City, 6000 Cebu',
-            'lat' => 10.29785,
-            'lng' => 123.89285,
-            'date' => 'Dec 10, 2025',
-            'time' => '8:00 AM – 4:00 PM',
-            'distance' => 1.2,
-            'featured' => true,
-            'types' => ['A+','A-','B+','B-','O+','O-','AB+','AB-'],
-            'description' => "Join Cebu City Medical Center for a community blood drive supporting patients across the city's public hospitals. Walk-ins are welcome, but registering ahead helps us prepare and keeps your wait time short.",
-            'contact_phone' => '(032) 123 4567',
-            'contact_email' => 'bloodservices@ccmc.gov.ph',
-            'slots_total' => 60,
-            'slots_filled' => 38,
-        ];
-
         $eligibility = [
             'Aged 16–65 years old',
             'Weigh at least 50 kg (110 lbs)',
@@ -39,12 +15,9 @@
             'Your donor card, if you have one',
             'A list of any medications you\'re taking',
         ];
-
-        $slotsPct = $drive['slots_total'] > 0
-            ? min(100, round(($drive['slots_filled'] / $drive['slots_total']) * 100))
-            : 0;
     @endphp
 
+    
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
@@ -153,9 +126,9 @@
                                 <div class="value">{{ $drive['time'] }}</div>
                             </div>
                             <div class="fddd-fact">
-                                <i class="bi bi-signpost-split"></i>
-                                <div class="label">Distance</div>
-                                <div class="value">{{ $drive['distance'] }} km away</div>
+                                <i class="bi bi-geo-alt"></i>
+                                <div class="label">City</div>
+                                <div class="value">{{ $drive['city'] }}</div>
                             </div>
                         </div>
                     </div>
@@ -181,12 +154,10 @@
                 <div class="fddd-cta">
                     <div class="fddd-cta-info">
                         <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Ready to Donate?</p>
-                        <p>Reserve a slot so the team can plan ahead — walk-ins are welcome too.</p>
-                        <div class="fddd-progress-track"><div class="fddd-progress-fill" style="width: {{ $slotsPct }}%;"></div></div>
-                        <div class="fddd-progress-label">{{ $drive['slots_filled'] }} of {{ $drive['slots_total'] }} slots reserved</div>
+                        <p>Walk-ins are welcome at this drive. {{ $drive['donations_logged'] }} donation(s) logged so far.</p>
                     </div>
                     <div class="fddd-cta-action">
-                        <button type="button" class="fddd-btn-primary">Register for This Drive</button>
+                        <button type="button" class="fddd-btn-primary" disabled title="Sign-up coming soon">Sign-up Coming Soon</button>
                     </div>
                 </div>
 
@@ -200,7 +171,7 @@
                     <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
                     <div class="fddd-loc-row"><i class="bi bi-pin-map-fill"></i> <span>{{ $drive['address'] }}</span></div>
                     <div class="fddd-loc-row"><i class="bi bi-telephone-fill"></i> <span>{{ $drive['contact_phone'] }}</span></div>
-                    <div class="fddd-loc-row"><i class="bi bi-envelope-fill"></i> <span>{{ $drive['contact_email'] }}</span></div>
+                    
                 </div>
 
                 <!-- Eligibility / What to bring -->

@@ -7,41 +7,8 @@
             'completed' => ['label' => 'Completed', 'badge' => 'fdo-badge-done'],
             'cancelled' => ['label' => 'Cancelled', 'badge' => 'fdo-badge-out'],
         ];
-
-        $bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-
-        $drive = (object) [
-            'id'          => 1,
-            'title'       => 'Fiesta Week Blood Drive',
-            'description' => 'Annual community blood drive held during the town fiesta. Open to all walk-in donors ages 18–65. Bring a valid ID; light snacks provided after donation.',
-            'city'        => 'Municipal Plaza, Butuan City',
-            'date'        => \Carbon\Carbon::now()->subDays(14),
-            'start_time'  => '8:00 AM',
-            'end_time'    => '4:00 PM',
-            'status'      => 'completed',
-        ];
-
-        $donations = collect([
-            (object) ['id' => 1, 'blood_type' => 'O+',  'units_donated' => 1, 'donor_name' => 'Maria Santos',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(9, 15)],
-            (object) ['id' => 2, 'blood_type' => 'A+',  'units_donated' => 1, 'donor_name' => 'Jordan Reyes',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(9, 42)],
-            (object) ['id' => 3, 'blood_type' => 'O-',  'units_donated' => 1, 'donor_name' => 'Ana Cruz',      'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(10, 5)],
-            (object) ['id' => 4, 'blood_type' => 'B+',  'units_donated' => 1, 'donor_name' => 'Miguel Torres', 'attended' => false, 'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(10, 30)],
-            (object) ['id' => 5, 'blood_type' => 'AB+', 'units_donated' => 1, 'donor_name' => 'Liza Domingo',  'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(11, 0)],
-            (object) ['id' => 6, 'blood_type' => 'O+',  'units_donated' => 1, 'donor_name' => 'Carlo Mendoza', 'attended' => true,  'created_at' => \Carbon\Carbon::now()->subDays(14)->setTime(11, 20)],
-        ]);
-
-        $attendedDonations = $donations->where('attended', true);
-        $byType = $attendedDonations->groupBy('blood_type')->map->sum('units_donated');
         $maxByType = max(1, $byType->max() ?? 0);
-
-        $stats = [
-            'unitsCollected'  => $attendedDonations->sum('units_donated'),
-            'donorsAttended'  => $attendedDonations->count(),
-            'noShows'         => $donations->where('attended', false)->count(),
-            'totalLogged'     => $donations->count(),
-        ];
-
-        $meta = $statusMeta[$drive->status] ?? ['label' => ucfirst($drive->status), 'badge' => 'fdo-badge-upcoming'];
+        $meta = $statusMeta[$drive->status ?? 'upcoming'] ?? ['label' => 'Upcoming', 'badge' => 'fdo-badge-upcoming'];
     @endphp
 
     <style>
@@ -116,8 +83,6 @@
     </style>
 
     <div class="fdo">
-
-        <span class="fdo-mock-tag"><i class="bi bi-eye"></i> Design preview — sample data, no backend connected yet</span>
 
         <!-- ===== Page banner ===== -->
         <div class="fdo-banner">
@@ -202,42 +167,42 @@
                 <div class="fdo-panel h-100">
                     <p class="fdo-panel-title"><i class="bi bi-plus-circle"></i> Record Donation <span class="fdo-panel-sub ms-1">— logged to this drive</span></p>
 
-                    <div class="fdo-log-form mb-4">
-                        <p class="fdo-panel-title" style="font-size:.8rem;margin-bottom:.6rem;"><i class="bi bi-lightning-charge-fill"></i> Quick add — one unit per type</p>
-                        <div class="quick-add">
-                            @foreach ($bloodTypes as $type)
-                                <button type="button" class="chip-btn" title="Design preview only">{{ $type }}</button>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <form onsubmit="return false;">
+                    <form method="POST" action="{{ route('organization.drives.log', $drive) }}">
+                        @csrf
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="fdo-label">Blood Type</label>
-                                <select class="fdo-select form-select">
+                                <select name="blood_type" class="fdo-select form-select" required>
                                     @foreach ($bloodTypes as $type)
-                                        <option>{{ $type }}</option>
+                                        <option value="{{ $type }}">{{ $type }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="fdo-label">Units Donated</label>
-                                <input type="number" min="1" value="1" class="fdo-input form-control">
+                                <input type="number" name="units_donated" min="1" value="1" class="fdo-input form-control" required>
                             </div>
                         </div>
+                        <div class="mb-3 position-relative">
+                            <label class="fdo-label">Donor (optional — leave blank for walk-in)</label>
+                            <input type="text" id="donorSearchInput" class="fdo-input form-control" placeholder="Search by name or email..." autocomplete="off">
+                            <input type="hidden" name="donor_id" id="donorIdField">
+                            <div id="donorResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
+                            <div id="donorSelected" class="small text-success mt-1" style="display:none;"></div>
+                        </div>
                         <div class="mb-3">
-                            <label class="fdo-label">Donor</label>
-                            <input type="text" class="fdo-input form-control" placeholder="Search donor by name or email">
+                            <label class="fdo-label">Walk-in name (optional — only if they have no account)</label>
+                            <input type="text" name="walk_in_name" class="fdo-input form-control" placeholder="e.g. Maria Santos">
+                            <div class="form-text" style="font-size:.74rem;">Leave this blank if you selected a donor above.</div>
                         </div>
                         <div class="mb-3">
                             <label class="fdo-label">Attendance</label>
-                            <select class="fdo-select form-select">
-                                <option>Attended — donation completed</option>
-                                <option>No-show — registered but did not attend</option>
+                            <select name="attended" class="fdo-select form-select">
+                                <option value="1">Attended — donation completed</option>
+                                <option value="0">No-show — registered but did not attend</option>
                             </select>
                         </div>
-                        <button type="submit" class="fdo-btn-primary w-100 justify-content-center" title="Design preview only — not yet wired to a backend"><i class="bi bi-plus-lg"></i> Log Donation</button>
+                        <button type="submit" class="fdo-btn-primary w-100 justify-content-center"><i class="bi bi-plus-lg"></i> Log Donation</button>
                     </form>
                 </div>
             </div>
@@ -259,7 +224,7 @@
                     <tbody>
                         @forelse ($donations as $donation)
                             <tr>
-                                <td class="ps-3">{{ $donation->donor_name }}</td>
+                                <td class="ps-3">{{ $donation->donor->name ?? 'Walk-in' }}</td>
                                 <td><span class="fdo-stock-bt" style="width:38px;height:30px;font-size:.75rem;">{{ $donation->blood_type }}</span></td>
                                 <td>{{ $donation->units_donated }}</td>
                                 <td>
@@ -280,5 +245,64 @@
         </div>
 
     </div>
+
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('donorSearchInput');
+        const hiddenField = document.getElementById('donorIdField');
+        const results = document.getElementById('donorResults');
+        const selectedLabel = document.getElementById('donorSelected');
+        let debounce;
+
+        input.addEventListener('input', function () {
+            hiddenField.value = ''; // typing again clears any previous selection
+            selectedLabel.style.display = 'none';
+            clearTimeout(debounce);
+
+            const q = input.value.trim();
+            if (q.length < 2) {
+                results.style.display = 'none';
+                return;
+            }
+
+            debounce = setTimeout(() => {
+                fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)
+                    .then(res => res.json())
+                    .then(donors => {
+                        results.innerHTML = '';
+                        if (donors.length === 0) {
+                            results.style.display = 'none';
+                            return;
+                        }
+                        donors.forEach(donor => {
+                            const item = document.createElement('button');
+                            item.type = 'button';
+                            item.className = 'list-group-item list-group-item-action';
+                            item.textContent = `${donor.name} — ${donor.email}`;
+                            item.addEventListener('click', () => {
+                                hiddenField.value = donor.id;
+                                input.value = donor.name;
+                                selectedLabel.textContent = `Selected: ${donor.name}`;
+                                selectedLabel.style.display = 'block';
+                                results.style.display = 'none';
+                            });
+                            results.appendChild(item);
+                        });
+                        results.style.display = 'block';
+                    });
+            }, 300);
+        });
+
+        // Close the dropdown if clicking elsewhere
+        document.addEventListener('click', (e) => {
+            if (!results.contains(e.target) && e.target !== input) {
+                results.style.display = 'none';
+            }
+        });
+    });
+</script>
+@endpush
 
 </x-landingPage.orgSidebar>
