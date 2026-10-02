@@ -46,7 +46,7 @@
         .fdd-status-pending { background: #FEF3D6; color: #92700F; }
         .fdd-status-awaiting { background: #DCEAFB; color: #2C5FA3; }
         .fdd-status-fulfilled { background: #DFF3E6; color: #2F7B4C; }
-        .fdd-status-expired { background: #F1EDE9; color: #6B6862; }
+        .fdd-status-expired { background: #F1EDE9; color: #6B6862; } 
 
         .fdd-btn-outline-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .85rem; white-space: nowrap; text-decoration: none; }
         .fdd-btn-outline-sm:hover { background: #7A231D; color: #fff; }
@@ -123,8 +123,7 @@
                 <h1>My Requests</h1>
                 <p>View and manage all the blood requests you've posted.</p>
             </div>
-            <a href="{{route('ui.request-donation')}}" class="fdd-banner-new"><i class="bi bi-plus-lg"></i> New Request</a>
-            {{-- TODO: point this at your request-donation route, e.g. route('donation-requests.create') --}}
+            <a href="{{ route('requests.create') }}" class="fdd-banner-new"><i class="bi bi-plus-lg"></i> New Request</a>
         </div>
 
         <div class="row g-4">

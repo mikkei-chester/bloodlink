@@ -72,36 +72,39 @@ class BloodRequestController extends Controller
 
         BloodRequest::create($validated);
 
-        return redirect()->route('requests.index')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
+        return redirect()->route('ui.   my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
     }
 
 
     public function myRequests()
     {
-        $requests = auth()->user()->bloodRequests()
-            ->with('organization')
+        $requests = BloodRequest::with('organization')
+            ->where('requester_id', auth()->id())
             ->latest()
             ->get()
-            ->map(fn ($r) => [
-                'id' => 'REQ-' . str_pad($r->id, 6, '0', STR_PAD_LEFT),
-                'org' => $r->organization->org_name ?? '—',
-                'city' => $r->city,
-                'phone' => $r->organization->phone ?? null,
-                'needBy' => $r->expires_at ? $r->expires_at->format('M j, Y') : '—',
-                'status' => match ($r->status) {
+            ->map(function ($r) {
+                $statusMap = [
                     'open' => 'Pending',
                     'awaiting_stock' => 'Awaiting Stock',
                     'fulfilled' => 'Fulfilled',
                     'expired' => 'Expired',
-                    default => ucfirst($r->status),
-                },
-                'type' => $r->blood_type_needed,
-                'units' => $r->units_needed,
-                'hospital' => $r->hospital_location,
-                'reason' => $r->notes ?: '—',
-                'file' => $r->document_path ? basename($r->document_path) : '—',
-                'filed' => $r->created_at->format('M j, Y'),
-            ]);
+                ];
+
+                return [
+                    'id' => $r->id,
+                    'org' => $r->organization->org_name ?? 'Unknown',
+                    'city' => $r->city,
+                    'needBy' => $r->expires_at ? $r->expires_at->format('M j, Y') : '—',
+                    'status' => $statusMap[$r->status] ?? 'Pending',
+                    'phone' => $r->organization->phone ?? null,
+                    'type' => $r->blood_type_needed,
+                    'units' => $r->units_needed,
+                    'hospital' => $r->hospital_location,
+                    'reason' => $r->notes ?? '—',
+                    'file' => $r->document_path ? basename($r->document_path) : 'No file attached',
+                    'filed' => $r->created_at->format('M j, Y'),
+                ];
+            });
 
         return view('ui.my-requests', compact('requests'));
     }

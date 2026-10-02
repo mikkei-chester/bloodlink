@@ -217,11 +217,11 @@
             </div>
         </div>
 
-        <!-- ===== Requests ===== -->
+        <!-- ===== Requests (preview) ===== -->
         <div id="requests" class="mb-4">
             <div class="fdo-section">
                 <p class="fdo-section-title"><i class="bi bi-clipboard2-pulse"></i> Blood Requests Targeting You</p>
-                <span class="fdo-panel-sub">{{ $requests->total() }} total</span>
+                <a href="{{ route('organization.requests.index') }}" class="fdo-section-link">View all ({{ $requests->total() }}) →</a>
             </div>
             <div class="fdo-table-wrap">
                 <div class="table-responsive">
@@ -230,53 +230,34 @@
                             <tr>
                                 <th class="ps-3">Requester</th>
                                 <th>Type</th>
-                                <th>Units</th>
                                 <th>Status</th>
-                                <th>Priority</th>
-                                <th class="pe-3">Confirm Priority</th>
+                                <th class="pe-3">Priority</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($requests as $req)
+                            @forelse (collect($requests->items())->take(4) as $req)
                                 @php
                                     $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                     $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
                                 @endphp
                                 <tr>
-                                    <td class="ps-3">
-                                        <div class="fdo-rq-name">{{ $req->requester->name ?? '—' }}</div>
-                                    </td>
+                                    <td class="ps-3 fdo-rq-name">{{ $req->requester->name ?? '—' }}</td>
                                     <td><span class="fdo-bt-chip">{{ $req->blood_type_needed }}</span></td>
-                                    <td>{{ $req->units_needed }}</td>
                                     <td><span class="fdo-badge {{ $sb['class'] }}"><i class="bi {{ $sb['icon'] }}"></i> {{ ucfirst(str_replace('_', ' ', $req->status)) }}</span></td>
-                                    <td>
+                                    <td class="pe-3">
                                         <span class="fdo-urgency">
                                             <span class="udot" style="background: {{ $urgencyDot[$urgency] ?? '#9A968F' }};"></span>
                                             {{ ucfirst($urgency) }}
-                                            <span class="fdo-urgency-tag">({{ $req->priority_confirmed ? 'confirmed' : 'initial' }})</span>
                                         </span>
-                                    </td>
-                                    <td class="pe-3">
-                                        <form method="POST" action="{{ route('organization.requests.priority', $req) }}" class="d-flex gap-2 mb-2">
-                                            @csrf
-                                            <select name="confirmed_urgency" class="form-select form-select-sm" style="width:auto;">
-                                                <option value="low" {{ $req->confirmed_urgency === 'low' ? 'selected' : '' }}>Low</option>
-                                                <option value="medium" {{ $req->confirmed_urgency === 'medium' ? 'selected' : '' }}>Medium</option>
-                                                <option value="critical" {{ $req->confirmed_urgency === 'critical' ? 'selected' : '' }}>Critical</option>
-                                            </select>
-                                            <button type="submit" class="btn btn-sm btn-brand">Confirm</button>
-                                        </form>
-
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-secondary py-4">No requests yet.</td></tr>
+                                <tr><td colspan="4" class="text-center text-secondary py-4">No requests yet.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
-            <div class="mt-2 fdo-pagination">{{ $requests->links() }}</div>
         </div>
 
         <!-- ===== Stock + Drives side by side ===== -->
@@ -315,70 +296,28 @@
             <!-- Drives -->
             <div class="col-lg-7" id="drives">
                 <div class="fdo-panel h-100">
-                    <p class="fdo-panel-title">
-                        <i class="bi bi-megaphone"></i> Donation Drives
-                        <span class="fdo-panel-sub ms-1">— {{ $drives->count() }} posted</span>
-                    </p>
+                    <div class="fdo-section">   
+                        <p class="fdo-section-title"><i class="bi bi-megaphone"></i> Donation Drives</p>
+                        <a href="{{ route('organization.drives.index') }}" class="fdo-section-link">View all ({{ $drives->count() }}) →</a>
+                    </div>
 
-                    @forelse ($drives as $drive)
+                    @forelse ($drives->take(3) as $drive)
                         <div class="fdo-drive">
                             <div class="fdo-drive-date">
                                 <span class="m">{{ $drive->date->format('M') }}</span>
                                 <span class="d">{{ $drive->date->format('j') }}</span>
                             </div>
                             <div class="fdo-drive-body">
-                                <div class="fdo-drive-title">{{ $drive->title }}</div>
-                                <div class="fdo-drive-meta">
-                                    <span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span>
-                                    @if ($drive->start_time)
-                                        <span><i class="bi bi-clock"></i> {{ $drive->start_time }}–{{ $drive->end_time }}</span>
-                                    @endif
-                                </div>
-                                @if ($drive->description)
-                                    <p class="fdo-drive-desc">{{ $drive->description }}</p>
-                                @endif
-
-                                <div class="fdo-log-form">
-                                    <p class="fdo-panel-title" style="font-size:.8rem;margin-bottom:.6rem;"><i class="bi bi-journal-plus"></i> Log a donation</p>
-                                    <form method="POST" action="{{ route('organization.drives.log', $drive) }}" class="row g-2 align-items-end">
-                                        @csrf
-                                        <div class="col-4 col-md-3">
-                                            <label class="fdo-label">Type</label>
-                                            <select name="blood_type" class="fdo-input-sm form-select form-select-sm w-100" required>
-                                                @foreach ($bloodTypes as $type)
-                                                    <option value="{{ $type }}">{{ $type }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-4 col-md-2">
-                                            <label class="fdo-label">Units</label>
-                                            <input type="number" name="units_donated" min="1" value="1" class="fdo-input-sm form-control w-100" required>
-                                        </div>
-                                        <div class="col-4 col-md-3">
-                                            <label class="fdo-label">Donor ID</label>
-                                            <input type="number" name="donor_id" class="fdo-input-sm form-control w-100" placeholder="Walk-in">
-                                        </div>
-                                        <div class="col-6 col-md-2">
-                                            <div class="form-check" style="padding-top:.35rem;">
-                                                <input type="hidden" name="attended" value="0">
-                                                <input type="checkbox" name="attended" value="1" checked class="form-check-input" id="attended{{ $drive->id }}">
-                                                <label class="form-check-label small" for="attended{{ $drive->id }}">Attended</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-6 col-md-2">
-                                            <button type="submit" class="fdo-btn-sm w-100"><i class="bi bi-plus-lg"></i> Log</button>
-                                        </div>
-                                    </form>
-                                </div>
+                                <a href="{{ route('organization.drives.show', $drive) }}" class="fdo-drive-title text-decoration-none" style="color:inherit;">{{ $drive->title }}</a>
+                                <div class="fdo-drive-meta"><span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span></div>
                             </div>
                             <span class="fdo-badge fdo-badge-fulfilled fdo-drive-count"><i class="bi bi-droplet-fill"></i> {{ $drive->drive_donations_count }}</span>
                         </div>
                     @empty
-                        <p class="text-secondary small mb-0">No drives posted yet. Click "New Drive" to announce one.</p>
+                        <p class="text-secondary small mb-0">No drives posted yet.</p>
                     @endforelse
                 </div>
             </div>
-        </div>
 
     </div>
 

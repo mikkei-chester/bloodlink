@@ -233,7 +233,7 @@
                             @php
                                 $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                 $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                $daysLeft = max(0, $requestExpiryDays - $req->created_at->diffInDays(now()));
+                                $daysLeft = max(0, $requestExpiryDays - (int) floor($req->created_at->diffInDays(now())));
                                 $suggested = $suggestUrgency($req);
                                 $isCriticalRow = !$req->priority_confirmed && $req->status === 'open';
                             @endphp
@@ -241,8 +241,17 @@
                                 <td class="ps-3">
                                     <div class="fdo-rq-name">{{ $req->requester->name ?? '—' }}</div>
                                     <div class="fdo-rq-sub">
-                                        <i class="bi bi-telephone"></i> {{ $req->requester->phone ?? 'no contact' }}
+                                        @if ($req->requester->phone)
+                                            <i class="bi bi-telephone"></i> {{ $req->requester->phone }}
+                                        @else
+                                            <i class="bi bi-envelope"></i> {{ $req->requester->email }}
+                                        @endif
                                     </div>
+                                    @if ($req->document_path)
+                                        <a href="{{ route('organization.requests.document', $req) }}" target="_blank" class="fdo-rq-sub d-block mt-1" style="color:#2C5FA3;">
+                                            <i class="bi bi-file-earmark-text"></i> View proof document
+                                        </a>
+                                    @endif
                                 </td>
                                 <td><span class="fdo-bt-chip">{{ $req->blood_type_needed }}</span></td>
                                 <td>{{ $req->units_needed }}</td>

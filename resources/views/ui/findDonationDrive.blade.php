@@ -2,33 +2,7 @@
 
     @php
         // Placeholder data — replace with a real `drives` table query once one exists.
-        $drives = [
-            [
-                'name' => 'Cebu City Medical Center Blood Drive', 'org' => 'Cebu City Medical Center', 'city' => 'Cebu City',
-                'date' => 'Dec 10, 2025', 'time' => '8:00 AM – 4:00 PM',
-                'distance' => 1.2, 'featured' => true, 'types' => ['A+','A-','B+','B-','O+','O-','AB+','AB-'],
-            ],
-            [
-                'name' => 'Vicente Sotto Memorial Medical Center Drive', 'org' => 'VSMMC', 'city' => 'Cebu City',
-                'date' => 'Dec 12, 2025', 'time' => '9:00 AM – 3:00 PM',
-                'distance' => 2.8, 'featured' => false, 'types' => ['A+','B+','O+','AB+'],
-            ],
-            [
-                'name' => "Cebu Doctors' University Hospital Drive", 'org' => 'CDU Hospital', 'city' => 'Mandaue City',
-                'date' => 'Dec 15, 2025', 'time' => '8:00 AM – 2:00 PM',
-                'distance' => 3.6, 'featured' => false, 'types' => ['A+','A-','B+','B-','O+','O-'],
-            ],
-            [
-                'name' => 'Red Cross Cebu Chapter Mobile Drive', 'org' => 'Cebu Red Cross', 'city' => 'Cebu City',
-                'date' => 'Dec 18, 2025', 'time' => '8:00 AM – 4:00 PM',
-                'distance' => 4.5, 'featured' => false, 'types' => ['O+','O-','A+','B+'],
-            ],
-            [
-                'name' => 'Mandaue City Health Office Drive', 'org' => 'Mandaue City Health Office', 'city' => 'Mandaue City',
-                'date' => 'Dec 20, 2025', 'time' => '9:00 AM – 3:00 PM',
-                'distance' => 6.3, 'featured' => false, 'types' => ['A+','A-','B+','O+'],
-            ],
-        ];
+        
 
         $tips = [
             ['icon' => 'bi-cup-straw', 'text' => 'Drink plenty of water in the hours before you donate.'],
@@ -170,10 +144,10 @@
                     <span class="fdd-count" id="fddCount">Showing {{ count($drives) }} donation drives</span>
                     <div class="fdd-sort d-flex align-items-center gap-2">
                         <span class="fdd-count mb-0">Sort by</span>
-                        <select id="fddSort" onchange="applySort()">
+                        <!-- <select id="fddSort" onchange="applySort()">
                             <option value="closest">Closest</option>
                             <option value="soonest">Soonest</option>
-                        </select>
+                        </select> -->
                     </div>
                 </div>
 
@@ -183,7 +157,7 @@
                              data-index="{{ $i }}"
                              data-name="{{ strtolower($drive['name']) }}"
                              data-city="{{ $drive['city'] }}"
-                             data-distance="{{ $drive['distance'] }}"
+                             
                              data-types="{{ implode(',', $drive['types']) }}">
                             <div class="fdd-card-img">
                                 @if($drive['featured'])
@@ -202,8 +176,8 @@
                                 </div>
                             </div>
                             <div class="fdd-card-footer">
-                                <div class="dist"><i class="bi bi-geo-alt-fill"></i> {{ $drive['distance'] }} km</div>
-                                <a href="{{route('ui.donationDriveDetails')}}">
+                                <div class="dist"><i class="bi bi-geo-alt-fill"></i> {{ $drive['city'] }}</div>
+                                <a href="{{ route('ui.donationDriveDetails', $drive['id']) }}">
                                     <button type="button" class="fdd-btn-outline" onclick="">
                                         View Details <i class="bi bi-chevron-right"></i>
                                     </button>

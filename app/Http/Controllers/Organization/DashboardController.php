@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Organization;
 use App\Http\Controllers\Controller;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
+use App\Models\BloodUnit;
 use App\Models\DonationDrive;
 use App\Models\DriveDonation;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -53,6 +55,91 @@ class DashboardController extends Controller
             'drives' => $drives,
             'stats' => $stats,
             'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    public function driveIndex()
+    {
+        $org = $this->org();
+
+        $drives = DonationDrive::where('organization_id', $org->id)
+            ->withCount('driveDonations')
+            ->orderBy('date', 'desc')
+            ->get();
+
+        return view('organization.donation-drive', [
+            'org' => $org,
+            'drives' => $drives,
+        ]);
+    }
+
+    public function driveShow(DonationDrive $drive)
+    {
+        $org = $this->org();
+        abort_unless($drive->organization_id === $org->id, 403);
+
+        $donations = $drive->driveDonations()->with('donor')->latest()->get();
+        $attended = $donations->where('attended', true);
+        $byType = $attended->groupBy('blood_type')->map->sum('units_donated');
+
+        $stats = [
+            'unitsCollected' => $attended->sum('units_donated'),
+            'donorsAttended' => $attended->count(),
+            'noShows' => $donations->where('attended', false)->count(),
+            'totalLogged' => $donations->count(),
+        ];
+
+        return view('organization.donation-drive-show', [
+            'org' => $org,
+            'drive' => $drive,
+            'donations' => $donations,
+            'byType' => $byType,
+            'stats' => $stats,
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    public function driveReports(Request $request)
+    {
+        $org = $this->org();
+
+        $query = DonationDrive::where('organization_id', $org->id)
+            ->withCount(['driveDonations as donors_attended' => fn ($q) => $q->where('attended', true)])
+            ->withSum(['driveDonations as units_collected' => fn ($q) => $q->where('attended', true)], 'units_donated');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('title', 'like', '%' . $request->search . '%')
+                ->orWhere('city', 'like', '%' . $request->search . '%');
+            });
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('date', '>=', $request->from);
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('date', '<=', $request->to);
+        }
+
+        $drives = $query->orderBy('date', 'desc')->get();
+
+        $completedCount = $drives->where('status', 'completed')->count();
+
+        $stats = [
+            'totalDrives' => $drives->count(),
+            'unitsCollected' => $drives->sum('units_collected'),
+            'donorsReached' => $drives->sum('donors_attended'),
+            'avgUnitsPerDrive' => $completedCount > 0
+                ? round($drives->where('status', 'completed')->sum('units_collected') / $completedCount)
+                : 0,
+        ];
+
+        return view('organization.donation-report', [
+            'org' => $org,
+            'drives' => $drives,
+            'stats' => $stats,
         ]);
     }
 
@@ -167,21 +254,35 @@ class DashboardController extends Controller
 
         $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
 
-        // Empty paginator so blood-stock.blade.php renders without throwing errors
-        $movements = new LengthAwarePaginator([], 0, 15);
+        $movements = StockMovement::with('actor')
+            ->where('organization_id', $org->id)
+            ->latest()
+            ->paginate(15);
+
+        $expiringUnits = BloodUnit::with('donor')
+            ->where('organization_id', $org->id)
+            ->where('status', 'available')
+            ->whereBetween('expires_at', [now()->toDateString(), now()->addDays(7)->toDateString()])
+            ->orderBy('expires_at')
+            ->orderBy('created_at')
+            ->get();
 
         $stats = [
             'totalStock'    => $stock->sum('units_available'),
-            'expiringSoon'  => 0,
-            'unitsThisWeek' => 0,
+            'expiringSoon'  => $expiringUnits->count(),
+            'unitsThisWeek' => (int) StockMovement::where('organization_id', $org->id)
+                ->where('type', 'INTAKE')
+                ->where('created_at', '>=', now()->startOfWeek())
+                ->sum('change'),
         ];
 
         return view('organization.blood-stock', [
-            'org'        => $org,
-            'stock'      => $stock,
-            'movements'  => $movements,
-            'stats'      => $stats,
-            'bloodTypes' => $this->bloodTypes,
+            'org'           => $org,
+            'stock'         => $stock,
+            'movements'     => $movements,
+            'expiringUnits' => $expiringUnits,
+            'stats'         => $stats,
+            'bloodTypes'    => $this->bloodTypes,
         ]);
     }
 
@@ -191,19 +292,215 @@ class DashboardController extends Controller
 
         $data = $request->validate([
             'blood_type'   => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units'        => 'required|integer|min:1',
+            'units'        => 'required|integer|min:1|max:100',
             'source'       => 'nullable|string|in:drive,walk_in,transfer',
-            'reference_id' => 'nullable|string',
+            'reference_id' => 'nullable|integer',
             'expires_at'   => 'nullable|date|after:today',
         ]);
 
-        $stock = BloodStock::firstOrCreate(
-            ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-            ['units_available' => 0]
-        );
-        $stock->increment('units_available', $data['units']);
+        $source = $data['source'] ?? 'walk_in';
+        $expiresAt = $data['expires_at'] ?? now()->addDays(42)->toDateString();
+        $units = (int) $data['units'];
 
-        return back()->with('success', "Added {$data['units']} unit(s) of {$data['blood_type']} to stock.");
+        // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
+        $donorId = null;
+        $reference = null;
+        if (! empty($data['reference_id'])) {
+            $reference = (string) $data['reference_id'];
+            if (\App\Models\User::whereKey($data['reference_id'])->exists()) {
+                $donorId = (int) $data['reference_id'];
+            }
+        }
+
+        DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units) {
+            for ($i = 0; $i < $units; $i++) {
+                BloodUnit::create([
+                    'organization_id' => $org->id,
+                    'blood_type'      => $data['blood_type'],
+                    'source'          => $source,
+                    'donor_id'        => $donorId,
+                    'expires_at'      => $expiresAt,
+                    'status'          => 'available',
+                ]);
+            }
+
+            $stock = BloodStock::firstOrCreate(
+                ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
+                ['units_available' => 0]
+            );
+            $stock->increment('units_available', $units);
+
+            StockMovement::create([
+                'organization_id' => $org->id,
+                'blood_type'      => $data['blood_type'],
+                'type'            => 'INTAKE',
+                'change'          => $units,
+                'user_id'         => auth()->id(),
+                'reference'       => $reference
+                    ?? ($source === 'drive' ? 'donation drive' : str_replace('_', ' ', $source)),
+            ]);
+        });
+
+        return back()->with('success', "Added {$units} unit(s) of {$data['blood_type']} to stock.");
+    }
+
+    public function recordDispatch(Request $request)
+    {
+        $org = $this->org();
+
+        $data = $request->validate([
+            'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            'units'      => 'required|integer|min:1|max:100',
+            'reason'     => 'required|in:hospital_order,expired_discarded,transfer',
+            'request_id' => 'nullable|integer',
+        ]);
+
+        $units = (int) $data['units'];
+        $movementType = $data['reason'] === 'expired_discarded' ? 'DISCARD' : 'DISPATCH';
+        $unitStatus = $data['reason'] === 'expired_discarded' ? 'expired' : 'used';
+
+        $reasonLabels = [
+            'hospital_order'     => 'Hospital Order',
+            'expired_discarded'  => 'Expired/Discarded',
+            'transfer'           => 'Transfer',
+        ];
+        $reasonLabel = $reasonLabels[$data['reason']];
+
+        $reference = $reasonLabel;
+        if (! empty($data['request_id'])) {
+            $bloodRequest = BloodRequest::where('organization_id', $org->id)
+                ->whereKey($data['request_id'])
+                ->first();
+
+            if (! $bloodRequest) {
+                return back()
+                    ->withInput()
+                    ->with('error', "Blood request #{$data['request_id']} was not found for your organization.")
+                    ->with('stock_tab', 'dispatch');
+            }
+
+            $reference = "{$reasonLabel} · req:#{$bloodRequest->id}";
+        }
+
+        try {
+            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
+                // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+                $batch = BloodUnit::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->where('status', 'available')
+                    ->whereDate('expires_at', '>=', now()->toDateString())
+                    ->orderBy('expires_at')
+                    ->orderBy('created_at')
+                    ->lockForUpdate()
+                    ->limit($units)
+                    ->get();
+
+                if ($batch->count() < $units) {
+                    throw new \RuntimeException(
+                        "Not enough non-expired {$data['blood_type']} stock. Available: {$batch->count()}, requested: {$units}."
+                    );
+                }
+
+                BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => $unitStatus]);
+
+                $stock = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock || $stock->units_available < $units) {
+                    throw new \RuntimeException(
+                        "Stock count for {$data['blood_type']} is out of sync or too low."
+                    );
+                }
+
+                $stock->decrement('units_available', $units);
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type'      => $data['blood_type'],
+                    'type'            => $movementType,
+                    'change'          => -$units,
+                    'user_id'         => auth()->id(),
+                    'reference'       => $reference,
+                ]);
+            });
+        } catch (\RuntimeException $e) {
+            return back()
+                ->withInput()
+                ->with('error', $e->getMessage())
+                ->with('stock_tab', 'dispatch');
+        }
+
+        return back()
+            ->with('success', "Logged {$movementType}: {$units} unit(s) of {$data['blood_type']} ({$reasonLabel}).")
+            ->with('stock_tab', 'dispatch');
+    }
+
+    public function recordUnitAction(Request $request, BloodUnit $unit)
+    {
+        $org = $this->org();
+        abort_unless($unit->organization_id === $org->id, 403);
+
+        $data = $request->validate([
+            'action' => 'required|in:discard,priority_dispatch',
+        ]);
+
+        if ($unit->status !== 'available') {
+            return back()
+                ->with('error', "Unit #{$unit->id} is no longer available.")
+                ->with('open_expiring_panel', true);
+        }
+
+        $isDiscard = $data['action'] === 'discard';
+        $movementType = $isDiscard ? 'DISCARD' : 'DISPATCH';
+        $unitStatus = $isDiscard ? 'expired' : 'used';
+        $reference = $isDiscard ? 'Expired/Discarded' : 'Priority Dispatch';
+
+        try {
+            DB::transaction(function () use ($org, $unit, $movementType, $unitStatus, $reference) {
+                $locked = BloodUnit::whereKey($unit->id)
+                    ->where('status', 'available')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked) {
+                    throw new \RuntimeException("Unit #{$unit->id} is no longer available.");
+                }
+
+                $locked->update(['status' => $unitStatus]);
+
+                $stock = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $locked->blood_type)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock || $stock->units_available < 1) {
+                    throw new \RuntimeException("Stock count for {$locked->blood_type} is out of sync or too low.");
+                }
+
+                $stock->decrement('units_available');
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type'      => $locked->blood_type,
+                    'type'            => $movementType,
+                    'change'          => -1,
+                    'user_id'         => auth()->id(),
+                    'reference'       => "{$reference} · unit:#{$locked->id}",
+                ]);
+            });
+        } catch (\RuntimeException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->with('open_expiring_panel', true);
+        }
+
+        $label = $isDiscard ? 'Discarded' : 'Priority dispatched';
+
+        return back()
+            ->with('success', "{$label} 1 unit of {$unit->blood_type} (unit #{$unit->id}).")
+            ->with('open_expiring_panel', true);
     }
 
     public function updateStock(Request $request)
@@ -254,11 +551,11 @@ class DashboardController extends Controller
             'blood_type'    => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units_donated' => 'required|integer|min:1',
             'donor_id'      => 'nullable|exists:users,id',
+            'walk_in_name'  => 'nullable|string|max:255',
             'attended'      => 'required|boolean',
         ]);
 
         $data['drive_id'] = $drive->id;
-
         DriveDonation::create($data);
 
         if ($data['attended']) {
@@ -266,6 +563,20 @@ class DashboardController extends Controller
                 ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
                 ['units_available' => 0]
             )->increment('units_available', $data['units_donated']);
+
+            if (!empty($data['donor_id'])) {
+                \App\Models\DonorProfile::updateOrCreate(
+                    ['user_id' => $data['donor_id']],
+                    [
+                        'blood_type'          => $data['blood_type'],
+                        'verification_status' => 'approved',
+                        'verified_at'         => now(),
+                        'verified_by'         => auth()->id(),
+                        'last_donation_date'  => $drive->date,
+                        'is_available'        => true,
+                    ]
+                );
+            }
         }
 
         return back()->with('success', 'Donation logged.');
@@ -290,6 +601,15 @@ class DashboardController extends Controller
         return response()->json($donors);
     }
 
+
+    public function viewRequestDocument(BloodRequest $bloodRequest)
+    {
+        $org = $this->org();
+        abort_unless($bloodRequest->organization_id === $org->id, 403);
+        abort_unless($bloodRequest->document_path, 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($bloodRequest->document_path);
+    }
 
     
 }
