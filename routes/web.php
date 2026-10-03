@@ -188,6 +188,7 @@ Route::middleware('auth')->prefix('organization')->name('organization.')->group(
         Route::get('/donation-drive', [OrgDashboardController::class, 'driveIndex'])->name('drives.index');
         Route::post('/donation-drive',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
         Route::post('/donation-drive/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
+        Route::post('/donation-drive/{drive}/status', [OrgDashboardController::class, 'updateDriveStatus'])->name('drives.status');
 
         // -------------------
         // Reports
