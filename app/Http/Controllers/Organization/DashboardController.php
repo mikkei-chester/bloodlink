@@ -612,4 +612,19 @@ class DashboardController extends Controller
     }
 
     
+    public function updateDriveStatus(Request $request, DonationDrive $drive)
+    {
+        $org = $this->org();
+        abort_unless($drive->organization_id === $org->id, 403);
+
+        $data = $request->validate([
+            'status' => 'required|in:upcoming,ongoing,completed,cancelled',
+        ]);
+
+        $drive->update($data);
+
+        return back()->with('success', 'Drive status updated.');
+    }
+
+
 }
