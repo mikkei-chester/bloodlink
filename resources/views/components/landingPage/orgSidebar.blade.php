@@ -82,12 +82,18 @@
                 </a>
                 <a href="{{ route('organization.stock.index') }}#stock">
                     <span><i class="bi bi-droplet-half"></i> Blood Stock</span>
+                    @if(($lowStockCount ?? 0) > 0)
+                        <span class="nav-badge">{{ $lowStockCount }}</span>
+                    @endif
                 </a>
                 <a href="{{ route('organization.drives.index') }}#drives">
                     <span><i class="bi bi-megaphone"></i> Donation Drives</span>
                 </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
                     <span><i class="bi bi-clipboard-data"></i> Reports</span>
+                </a>
+                <a href="{{ route('organization.audit.index') }}" class="{{ request()->routeIs('organization.audit.*') ? 'active' : '' }}">
+                    <span><i class="bi bi-journal-text"></i> Activity Log</span>
                 </a>
 
                 <div class="nav-section-title">Other</div>
@@ -109,7 +115,7 @@
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
-                    <a href="#"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
+                    <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
                 </div>
             </div>
 

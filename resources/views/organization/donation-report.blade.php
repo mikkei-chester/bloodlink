@@ -158,6 +158,13 @@
                 <div class="col-md-1">
                     <button type="submit" class="fdo-btn-view w-100 justify-content-center">Go</button>
                 </div>
+                @if (request()->hasAny(['status', 'search', 'from', 'to']))
+                    <div class="col-12">
+                        <a href="{{ route('organization.drives.reports') }}" class="small text-secondary text-decoration-none">
+                            <i class="bi bi-x-circle"></i> Clear filters
+                        </a>
+                    </div>
+                @endif
             </div>
         </form>
 

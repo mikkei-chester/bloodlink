@@ -18,12 +18,6 @@
             ['name' => "Cebu Doctors' University Hospital", 'lat' => 10.31449, 'lng' => 123.89196, 'distance' => '3.6 km', 'date' => 'Dec 15, 2025', 'time' => '8:00 AM – 2:00 PM'],
         ];
 
-        $recentActivity = [
-            ['icon' => 'check', 'title' => 'You completed a donation', 'subtitle' => 'Cebu City Medical Center', 'meta' => 'Dec 10, 2025', 'time' => '2h ago'],
-            ['icon' => 'drop',  'title' => 'A new donation drive is available', 'subtitle' => 'SM City Davao', 'meta' => 'Dec 15, 2025', 'time' => '5h ago'],
-            ['icon' => 'users', 'title' => 'You reached a new milestone', 'subtitle' => $stats['total_donations'] . ' total donations', 'meta' => null, 'time' => '1 day ago'],
-            ['icon' => 'star',  'title' => 'Your donor status is now Active', 'subtitle' => 'Thank you for your continued support!', 'meta' => null, 'time' => '1 day ago'],
-        ];
     @endphp
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -197,13 +191,15 @@
                     </button>
                     <div class="dropdown-menu dropdown-menu-end ls-notif-menu">
                         <div class="ls-notif-menu-title">Notifications</div>
-                        @foreach(array_slice($recentActivity, 0, 3) as $activity)
+                        @forelse ($recentActivity as $activity)
                             <a href="#" class="ls-notif-item">
-                                <div class="ls-notif-item-title">{{ $activity['title'] }}</div>
-                                <div class="ls-notif-item-sub">{{ $activity['subtitle'] }}</div>
-                                <div class="ls-notif-item-time">{{ $activity['time'] }}</div>
+                                <div class="ls-notif-item-title">{{ $activity->data['title'] }}</div>
+                                <div class="ls-notif-item-sub">{{ $activity->data['subtitle'] }}</div>
+                                <div class="ls-notif-item-time">{{ $activity->created_at->diffForHumans() }}</div>
                             </a>
-                        @endforeach
+                        @empty
+                            <div class="ls-notif-item-sub px-2">No recent activity.</div>
+                        @endforelse
                         <a href="#" class="ls-notif-view-all">View all activity</a>
                     </div>
                 </div>

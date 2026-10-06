@@ -9,7 +9,6 @@
         ];
 
         $urgencyDot = ['low' => '#2F7B4C', 'medium' => '#E0A030', 'critical' => '#A6322F'];
-        $requestExpiryDays = 30;
 
         $filterStatus = request('status', 'all');
         $filterUrgency = request('urgency', 'all');
@@ -72,6 +71,8 @@
         .fdo-btn-primary:hover { background: #611B16; color: #fff; }
         .fdo-btn-sm { background: #7A231D; border: 0; color: #fff; border-radius: 8px; font-size: .76rem; font-weight: 700; padding: .4rem .9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .3rem; }
         .fdo-btn-sm:hover { background: #611B16; color: #fff; }
+        .fdo-btn-sm-muted { background: #C9C4BD; }
+        .fdo-btn-sm-muted:hover { background: #B8B3AC; }
         .fdo-btn-sm:disabled { background: #C9C4BD; cursor: not-allowed; }
         .fdo-btn-outline-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .76rem; font-weight: 600; padding: .4rem .9rem; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: .3rem; }
         .fdo-btn-outline-sm:hover { background: #7A231D; color: #fff; }
@@ -137,10 +138,10 @@
             <div>
                 <div class="eyebrow"><i class="bi bi-clipboard2-pulse"></i> Blood Requests &middot; {{ now()->format('l, F j') }}</div>
                 <h1>Incoming Requests</h1>
-                <p>Confirm priority, monitor stock coverage, and dispatch units — requests auto-expire after {{ $requestExpiryDays }} days.</p>
+                <p>Confirm priority, monitor stock coverage, and dispatch units — each request expires on the date the requester specified.</p>
             </div>
             <div class="fdo-banner-actions">
-                <a href="{{ route('organization.dashboard') }}#stock" class="fdo-btn-ghost"><i class="bi bi-box-seam"></i> Check Stock</a>
+                <a href="{{ route('organization.stock.index') }}" class="fdo-btn-ghost"><i class="bi bi-box-seam"></i> Check Stock</a>
             </div>
         </div>
 
@@ -233,13 +234,17 @@
                             @php
                                 $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                 $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                $daysLeft = max(0, $requestExpiryDays - (int) floor($req->created_at->diffInDays(now())));
+                                $daysLeft = $req->expires_at ? now()->startOfDay()->diffInDays($req->expires_at->startOfDay(), false) : null;
                                 $suggested = $suggestUrgency($req);
                                 $isCriticalRow = !$req->priority_confirmed && $req->status === 'open';
                             @endphp
                             <tr class="{{ $isCriticalRow ? 'row-critical' : '' }}">
                                 <td class="ps-3">
-                                    <div class="fdo-rq-name">{{ $req->requester->name ?? '—' }}</div>
+                                    <div class="fdo-rq-name">
+                                        <a href="{{ route('organization.requests.show', $req) }}" style="color: #1C1C1E; text-decoration: none; font-weight: 700;">
+                                            {{ $req->requester->name ?? '—' }}
+                                        </a>
+                                    </div>
                                     <div class="fdo-rq-sub">
                                         @if ($req->requester->phone)
                                             <i class="bi bi-telephone"></i> {{ $req->requester->phone }}
@@ -247,6 +252,9 @@
                                             <i class="bi bi-envelope"></i> {{ $req->requester->email }}
                                         @endif
                                     </div>
+                                    <a href="{{ route('organization.requests.show', $req) }}" class="fdo-rq-sub d-block mt-1" style="color:#7A231D;">
+                                        <i class="bi bi-eye"></i> View full details
+                                    </a>
                                     @if ($req->document_path)
                                         <a href="{{ route('organization.requests.document', $req) }}" target="_blank" class="fdo-rq-sub d-block mt-1" style="color:#2C5FA3;">
                                             <i class="bi bi-file-earmark-text"></i> View proof document
@@ -272,13 +280,17 @@
                                     @endunless
                                 </td>
                                 <td>
-                                    <div class="fdo-days-left {{ $daysLeft <= 5 && $req->status === 'open' ? 'urgent' : '' }}">
+                                    <div class="fdo-days-left {{ $daysLeft !== null && $daysLeft <= 5 && $req->status === 'open' ? 'urgent' : '' }}">
                                         <i class="bi bi-calendar3"></i>
                                         @if ($req->status === 'expired')
-                                            expired {{ $req->created_at->addDays($requestExpiryDays)->format('M j') }}
+                                            expired {{ $req->expires_at ? $req->expires_at->format('M j') : $req->created_at->format('M j') }}
                                         @else
                                             {{ $req->created_at->format('M j') }}
-                                            &middot; {{ $daysLeft }}d left
+                                            @if ($daysLeft !== null)
+                                                &middot; {{ $daysLeft }}d left
+                                            @else
+                                                &middot; no deadline set
+                                            @endif
                                         @endif
                                     </div>
                                 </td>
@@ -296,15 +308,51 @@
                                         </form>
                                     {{-- Step 2: dispatch (only after priority confirmed) --}}
                                     @elseif ($req->status === 'open')
-                                        <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}">
-                                            @csrf
-                                            <button type="submit" class="fdo-btn-sm"
-                                                    title="Release units (oldest batch first)">
-                                                <i class="bi bi-box-arrow-up"></i> Dispatch
-                                            </button>
-                                        </form>
+                                        <div class="d-flex flex-column gap-2">
+                                            <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}">
+                                                @csrf
+                                                <button type="submit" class="fdo-btn-sm"
+                                                        title="Release units (oldest batch first)">
+                                                    <i class="bi bi-box-arrow-up"></i> Dispatch
+                                                </button>
+                                            </form>
+                                            @if ($daysLeft !== null && $daysLeft < 0)
+                                                <form method="POST" action="{{ route('organization.requests.expire', $req) }}">
+                                                    @csrf
+                                                    <button type="submit" class="fdo-btn-outline-sm"
+                                                            title="Mark this request as expired">
+                                                        <i class="bi bi-x-circle"></i> Mark Expired
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     @elseif ($req->status === 'awaiting_stock')
-                                        <span class="fdo-panel-sub"><i class="bi bi-hourglass-split me-1"></i>Queued</span>
+                                        @php
+                                            $availableNow = $stockByType[$req->blood_type_needed] ?? 0;
+                                            $canRetry = $availableNow >= $req->units_needed;
+                                        @endphp
+                                        <div class="d-flex flex-column gap-2">
+                                            <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}">
+                                                @csrf
+                                                <button type="submit" class="fdo-btn-sm {{ $canRetry ? '' : 'fdo-btn-sm-muted' }}" title="Try dispatching again">
+                                                    <i class="bi bi-arrow-repeat"></i> Retry Dispatch
+                                                </button>
+                                                @if ($canRetry)
+                                                    <div class="text-success small mt-1"><i class="bi bi-check-circle-fill"></i> Stock available now</div>
+                                                @else
+                                                    <div class="fdo-panel-sub mt-1">{{ $availableNow }}/{{ $req->units_needed }} {{ $req->blood_type_needed }} in stock</div>
+                                                @endif
+                                            </form>
+                                            @if ($daysLeft !== null && $daysLeft < 0)
+                                                <form method="POST" action="{{ route('organization.requests.expire', $req) }}">
+                                                    @csrf
+                                                    <button type="submit" class="fdo-btn-outline-sm"
+                                                            title="Mark this request as expired">
+                                                        <i class="bi bi-x-circle"></i> Mark Expired
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     @else
                                         <span class="fdo-panel-sub">—</span>
                                     @endunless
