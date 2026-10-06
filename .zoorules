@@ -1,0 +1,15 @@
+# Database Architecture & Information Management Standards
+
+## Core Theoretical Principles
+- Information Lifecycle Management (ILM): Design tables and workflows to support data creation, access, retention, archiving, and disposition.
+- Normalization (3NF): Ensure tables are normalized to 3 Third Normal Form (3NF) to prevent insertion, update, and deletion anomalies:
+  * 1NF: Single-valued/atomic attributes, primary key defined, no repeating groups.
+  * 2NF: No partial dependencies (all non-keys depend on the full primary key).
+  * 3NF: No transitive dependencies (no non-key attribute depends on another non-key).
+- Relational Integrity:
+  * Entity Integrity: Every table must have a unique, non-null Primary Key (PK).
+  * Referential Integrity: Foreign Keys (FK) must reference valid Primary Keys or be explicitly NULL.
+
+## Advanced Data Modeling Constructs
+- Relationship Types: Express 1:1, 1:M, and M:N relationships clearly.
+- Extended Constructs (EERD): Support Supertypes/Subtypes, Subtype Discriminators, Inheritance, and completeness/disjoint constraints where necessary.

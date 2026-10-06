@@ -1,5 +1,8 @@
 <x-landingPage.orgSidebar heading="Organization Dashboard" subheading="Manage requests, stock, and donation drives">
 
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
     @php
         $statMeta = [
             'pendingRequests'   => ['label' => 'Awaiting Priority', 'sub' => 'Needs your confirmation', 'icon' => 'bi-hourglass-split', 'gradient' => 'linear-gradient(135deg,#E8B23A,#C98A0F)'],
@@ -195,6 +198,16 @@
                         </div>
                     </div>
                     <div class="mb-3">
+                        <label class="form-label small fw-semibold">Pin This Drive's Location (optional)</label>
+                        <div id="driveLocationMap" style="height: 280px; border-radius: 12px; border: 1px solid #EFEAE6; overflow: hidden;"></div>
+                        <div class="form-text small mt-2">Click the map to set this drive's exact location. Leave unpinned to default to your organization's registered address.</div>
+                        <input type="hidden" name="latitude" id="driveLatitude">
+                        <input type="hidden" name="longitude" id="driveLongitude">
+                        <div id="driveLatLngPreview" class="small text-secondary mt-2" style="display:none;">
+                            <i class="bi bi-geo-alt-fill" style="color:#7a231d;"></i> Pinned: <span id="driveLatLngText"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
                         <label class="fdo-label">Description</label>
                         <textarea name="description" class="fdo-input form-control" rows="2" placeholder="Optional details about the drive..."></textarea>
                     </div>
@@ -320,5 +333,64 @@
             </div>
 
     </div>
+
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+<script>
+    (function () {
+        const mapEl = document.getElementById('driveLocationMap');
+        if (!mapEl) return;
+
+        const orgLat = {{ $org->latitude ?? 10.3157 }};
+        const orgLng = {{ $org->longitude ?? 123.8854 }};
+
+        const map = L.map('driveLocationMap').setView([orgLat, orgLng], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(map);
+
+        let marker = null;
+        const latInput = document.getElementById('driveLatitude');
+        const lngInput = document.getElementById('driveLongitude');
+        const preview = document.getElementById('driveLatLngPreview');
+        const previewText = document.getElementById('driveLatLngText');
+
+        function setPin(lat, lng) {
+            if (marker) {
+                marker.setLatLng([lat, lng]);
+            } else {
+                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                marker.on('dragend', () => {
+                    const pos = marker.getLatLng();
+                    updateCoords(pos.lat, pos.lng);
+                });
+            }
+            updateCoords(lat, lng);
+        }
+
+        function updateCoords(lat, lng) {
+            latInput.value = lat.toFixed(7);
+            lngInput.value = lng.toFixed(7);
+            previewText.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            preview.style.display = 'block';
+        }
+
+        map.on('click', (e) => setPin(e.latlng.lat, e.latlng.lng));
+
+        // The form sits inside a Bootstrap collapse (starts hidden) — Leaflet
+        // sizes itself incorrectly if initialized while hidden, so fix it
+        // once the collapse actually opens.
+        const collapseEl = document.getElementById('newDriveForm');
+        if (collapseEl) {
+            collapseEl.addEventListener('shown.bs.collapse', () => map.invalidateSize());
+        }
+    })();
+</script>
+
 
 </x-landingPage.orgSidebar>

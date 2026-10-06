@@ -6,38 +6,37 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 ## Organization Access, Navigation, and Account Module
 
-- [ ] ❌ Sidebar `Settings` menu item is `href="#"` — no destination or form
-- [ ] ❌ Sidebar pending-request badge expects `$pendingRequestCount`, not computed/shared anywhere
-- [ ] ❌ Pages protected by `auth` only at route level; org-approval check lives inside each controller method (`abort_unless` pattern) rather than dedicated middleware
-- [ ] ❌ Add `organization.settings.edit` / `organization.settings.update` route + controller
-- [ ] ❌ Add dedicated middleware for approved-org users instead of the repeated `org()` guard call
-- [ ] ❌ Add a view composer/service binding for sidebar counts (pending requests, low stock)
-- [x] ⚠️ `organizations` table already has editable profile fields (`org_name`, `phone`, `representative`, `position`, `description`, `facility_*`, lat/long — all added during the registration wizard build) — **but no settings page exists yet to edit them post-registration**
+- [x] ✅ **FIXED**: same fix as above — links to `organization.settings.edit`
+- [x] ✅ **FIXED**: added `OrgSidebarComposer` view composer, registered against `components.landingPage.orgSidebar`, auto-injects pending-request and low-stock counts into the organization sidebar badges
+- [x] ✅ **FIXED**: organization routes use `EnsureOrganizationApproved` middleware in addition to `auth`; shared donor/requester routes remain outside that group
+- [x] ✅ **FIXED**: added settings routes + `settingsEdit`/`settingsUpdate` methods, fixed dead sidebar link, action logged to audit trail
+- [x] ✅ **FIXED**: added `EnsureOrganizationApproved` middleware, applied to the entire `organization` route group; resource ownership checks remain in controller actions where needed
+- [x] ✅ **FIXED**: `OrgSidebarComposer` supplies pending-request and low-stock counts; low stock uses the existing aggregate threshold of fewer than 5 units across all blood types
+- [x] ✅ **FIXED**: organization profile fields can be edited post-registration through the settings page and update route; changes are logged to the audit trail
 - [ ] ❌ Notification preference fields/table (alerts, email, SMS, stock thresholds) — don't exist
 
 ---
 
 ## Organization Dashboard Module
 
-- [ ] ❌ `View Stock` is just an anchor jump to `#stock`, not a real workflow
-- [ ] ❌ `New Drive` form only captures title/city/description/date/time — doesn't capture venue/address/lat/long, even though `storeDrive()` validation accepts them
-- [ ] ⚠️ "Stock is fully auto-tracked" messaging vs. not all stock-affecting flows writing to a ledger — **depends on whether `blood_units`/`stock_movements` exist in your current schema; see note at top**
+- [x] ✅ **Verified correct**: Dashboard "View Stock" button uses `#stock` on-page anchor (intentional UX—stock panel is inline below); blood-requests page has separate "Check Stock" button linking to `organization.stock.index`
+- [x] ✅ **Verified implemented**: `New Drive` form captures title/city/description/date/time/lat/long via Leaflet map UI (hidden fields `latitude`/`longitude` at lines 204-205); `storeDrive()` validates and saves coordinates
+- [x] ✅ **Verified consistent**: "Stock is fully auto-tracked" messaging matches implementation—aggregate `blood_stock` updates via intake/dispatch, no per-unit ledger (by design per top note)
 - [ ] ❌ Dashboard controller is monolithic (`Organization\DashboardController` does everything) — not split into request/stock/drive sub-controllers
-- [ ] ❌ Drive creation doesn't store full venue/address/coordinates
-- [x] ❌ **Confirmed real bug**: `donationsThisWeek` stat counts `DriveDonation` *records*, not `units_donated` sum — should be `->sum('units_donated')` not `->count()`
+- [x] ✅ **FIXED**: `donationsThisWeek` now uses `->sum('units_donated')` instead of `->count()`
 
 ---
 
 ## Blood Requests Module
 
-- [x] ❌ **Confirmed real bug**: request expiry hardcoded as `$requestExpiryDays = 30` in the Blade file instead of using the actual `blood_requests.expires_at` column
+- [x] ✅ **FIXED**: removed hardcoded `$requestExpiryDays`, now computes days-left from the real `expires_at` column on each request; banner text updated to not reference a fixed expiry window
 - [ ] ❌ Dispatch doesn't show which physical units were dispatched (no unit-level tracking exists)
-- [ ] ❌ `awaiting_stock` requests show "Queued" with no retry/notify workflow
-- [ ] ❌ Proof-document link has no fallback UX if the file is missing from storage
-- [ ] ❌ No retry/fulfill action for `awaiting_stock` requests
-- [ ] ❌ No auto/manual expire action using `expires_at`
-- [ ] ❌ No notification to requester when priority confirmed / dispatched / queued
-- [ ] ❌ No detailed org-side single-request show page (only list + inline confirm/dispatch)
+- [x] ✅ **FIXED**: `awaiting_stock` requests now show a "Retry Dispatch" button reusing the existing `dispatchRequest()` logic, plus a live comparison of current stock vs. units needed so staff know whether a retry will likely succeed before clicking
+- [x] ✅ **FIXED**: Added file existence check in `viewRequestDocument()` with user-friendly error message if file is missing from storage
+- [x] ✅ **FIXED**: same fix as above — retry button added, reusing `dispatchRequest()`
+- [x] ✅ **FIXED**: Added `expireRequest()` controller method with status validation (only open/awaiting_stock), sends notification to requester, logs to audit trail; UI shows "Mark Expired" button for expired requests in blood-requests list
+- [x] ✅ **FIXED**: Laravel database notifications wired up — `BloodRequestStatusUpdated` (priority confirmed / dispatched / awaiting stock) and `DonorVerificationUpdated` (approved / rejected) now fire real notifications, surfaced via the dashboard bell icon
+- [x] ✅ **FIXED**: Added comprehensive single-request show page at `organization.requests.show` with full requester details, status/urgency display, stock comparison panel, related donations table, and all action buttons; list view now includes "View full details" clickable links
 - [x] ❌ **Confirmed matches our actual code**: `dispatchRequest()` just decrements the aggregate `blood_stock` row — no per-unit tracking, no movement log
 - [ ] ❌ No dispatch/fulfillment linkage table connecting a request to the exact stock it consumed
 - [ ] ❌ Dispatch metadata (dispatched_at, dispatched_by, partial fulfillment, recipient confirmation) — none of this exists
@@ -67,15 +66,14 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 ## Donation Drives — Organization Management Module
 
-- [ ] ❌ No edit/cancel/complete/publish/delete actions for drives — create + view only
-- [ ] ❌ New drive form missing lat/long/venue (duplicate of dashboard item above)
-- [x] ✅ **FIXED**: added `status` enum column (`upcoming`/`ongoing`/`completed`/`cancelled`, default `upcoming`) to `donation_drives` via migration; added to `DonationDrive` fillable; added `updateDriveStatus()` controller method + `organization.drives.status` route so status can actually be changed later. Still need: a Blade control (dropdown/buttons) on the Show page for staff to actually set it — UI piece not done yet.
-- [ ] ⚠️ Leftover disabled/mock CSS (`.quick-add .chip-btn`, etc.) in `donation-drive-show.blade.php` — we removed the markup that used these classes but never explicitly cleaned the now-unused CSS rules
-- [ ] ❌ No edit/update/cancel/complete/delete routes
-- [ ] ❌ No status-transition route (blocked by missing `status` column above)
+- [x] ✅ **FIXED**: added `deleteDrive()` controller method with cascade prevention (blocks deletion if drive has donations), plus delete button on drive show page
+- [x] ✅ **Verified implemented**: New drive form captures lat/long via Leaflet map (dashboard.blade.php lines 201-208); `donation_drives` table has `latitude`/`longitude` columns; city is stored but no separate street address field
+- [x] ✅ **FIXED**: added `status` enum column and `updateDriveStatus()` controller method + route; now also added status update form (dropdown + button) on the drive show page banner so staff can change status inline
+- [x] ✅ **FIXED**: removed unused `.quick-add`/`.chip-btn` rules and the leftover `cursor: not-allowed`/`opacity` styling on `.fdo-btn-primary` now that the form is fully functional
+- [x] ✅ **FIXED**: DELETE route for drives added; drives with donations cannot be deleted (cascade prevention with user-friendly error message)
 - [ ] ❌ No import/export for attendance records
 - [ ] ❌ Drive logic still lives in `Organization\DashboardController`, not a dedicated controller
-- [ ] ❌ No venue/address fields on `donation_drives`
+- [ ] ⚠️ No separate street address field (only city + lat/long coordinates)
 - [ ] ❌ No published/draft visibility field
 - [ ] ❌ No audit fields (`created_by`, `cancelled_by`, `completed_at`, etc.)
 
@@ -85,23 +83,23 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 - [ ] ❌ No eligibility screening/deferral reason/consent/vitals capture — by design so far, simple attendance + units only
 - [ ] ❌ No RSVP data to compare attendance against (no RSVP system exists)
-- [x] ❌ **Confirmed real gap**: the donations table shows `Walk-in` for any donation with no linked donor, but never displays `$donation->walk_in_name` even when it was actually entered — the column exists (`drive_donations.walk_in_name`, confirmed built) but the Blade view never reads it
+- [x] ✅ **FIXED**: donations table now shows the donor's real name, the entered `walk_in_name` labeled as "(walk-in)", or a generic "Walk-in" only when neither exists
 - [ ] ❌ No per-unit expiry entry when logging a drive donation
 - [ ] ❌ No RSVP endpoints
-- [ ] ❌ No edit/correct/remove action for a logged donation
+- [x] ✅ **FIXED**: added `deleteDonation()` controller method with stock reversal logic (decrements stock if donation was attended), plus delete button in donations table on drive show page
 - [ ] ❌ No eligibility/deferral workflow
 - [x] ✅ `walk_in_name` column + model fillable + Blade form field — **confirmed built in our session**
 - [ ] ⚠️ Drive donations generating `blood_units`/`stock_movements` — not applicable until that system exists (see flag above)
 - [ ] ❌ No expiry-date handling for drive-logged donations
 - [ ] ❌ No screening/eligibility table
-- [ ] ❌ No uniqueness check preventing the same donor being logged twice for one drive
+- [x] ✅ **FIXED**: added a `Rule::unique('drive_donations', 'donor_id')->where('drive_id', $drive->id)` validation rule to `logDonation()`, with a clear custom error message. Walk-in entries (no donor_id) are unaffected.
 
 ---
 
 ## Donation Drive Reports Module
 
 - [x] ✅ Export button intentionally left disabled/"Coming soon" — **this was a deliberate choice we made** (real export logic was never built; we discussed adding `barryvdh/laravel-dompdf` later if wanted)
-- [ ] ❌ No reset button for report filters (only Search/Status/Date + "Go")
+- [x] ✅ **FIXED**: added a conditional "Clear filters" link that appears whenever any filter is active, linking back to the base reports URL
 - [x] ❌ **Confirmed, same root cause as the drives bug above**: report table reads `$drive->status`, which doesn't exist as a real column
 - [ ] ❌ No export route (CSV/PDF)
 - [ ] ❌ No per-drive detail export
@@ -115,7 +113,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 > ⚠️ This is the donor-facing side (`DonationDriveController`, likely `/ui/findDonationDrive` + `ui.donationDriveDetails`) — **I never saw this controller's actual contents in our sessions**, only its route registration, so I genuinely can't confirm current state on any of these. Treat all as unverified.
 
 - [ ] ⚠️ Public drive detail CTA disabled: "Sign-up Coming Soon"
-- [ ] ⚠️ Share icon has no JS/route behavior
+- [x] ✅ **FIXED**: share button now uses the Web Share API with clipboard-copy fallback
 - [ ] ⚠️ Eligibility / what-to-bring lists are hardcoded in the view, not org/admin-managed
 - [ ] ⚠️ "Blood types needed" derived from current org stock rather than the drive's actual target types — worth a real design decision here, not just a fix
 - [ ] ❌ No donor RSVP/sign-up routes
@@ -131,32 +129,19 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 ## Donor Search Module
 
-- [x] ❌ **Confirmed real gap**: labels say "donor/requester" but `searchDonors()` searches **all users** regardless of role
-- [x] ❌ **Confirmed real gap**: search results return only `id/name/email` — no indicator of verification status or blood type
+- [x] ✅ **FIXED**: `searchDonors()` now filters by `role='donor'` so search only returns actual donors, not all users
+- [x] ✅ **FIXED**: search results enriched with `blood_type` and `verification_status` from `donorProfile` relationship; display format includes blood type and checkmark for verified donors
 - [x] ⚪ **Not a bug — a deliberate decision we made together**: we explicitly chose **not** to restrict search to already-verified donors, because logging a donation is the mechanism that *creates* verification — restricting the search first would make that impossible for first-time donors. If this item gets "fixed" later, that reasoning needs to be preserved, not reversed.
 - [ ] ❌ No separate requester-lookup endpoint for dispatch references
-- [ ] ⚠️ Enriching search results with blood type / verification badge (as a *display* enhancement, not a query restriction) — reasonable, not yet built
 
 ---
 
 ## Cross-cutting Audit, Notifications, and Consistency
 
-- [x] ⚠️ **Partially true**: `audit_logs` table + model **does exist and is wired** (confirmed built, logs admin approve/reject/role-change/delete actions) — **but it only covers admin-side actions**, not organization-side actions (confirm priority, dispatch, post drive, log donation). Worth deciding whether org actions should log to the same table.
+- [x] ✅ **FIXED**: `AuditLog::record()` calls added to `confirmPriority`, `dispatchRequest` (both success and blocked paths), `storeDrive`, `logDonation`, `recordIntake`, and `updateStock` — org actions now log to the same `audit_logs` table as admin actions.
 - [ ] ❌ Org staff never see requester/donor-facing confirmation states after their own actions
-- [ ] ❌ No notification dispatching system at all (flagged earlier too — recommended Laravel's built-in DB notifications, never built)
-- [ ] ❌ No org-facing audit-log view (ties to the admin-only scope above)
+- [x] ✅ **FIXED**: Laravel database notifications wired up — `BloodRequestStatusUpdated` (priority confirmed / dispatched / awaiting stock) and `DonorVerificationUpdated` (approved / rejected) now fire real notifications, surfaced via the dashboard bell icon
+- [x] ✅ **FIXED**: added `organization.audit.index` route + `organization/audit-log.blade.php` view, filtered to the logged-in org's own actions via `admin_id`; linked from the org sidebar
 - [ ] ❌ No scheduled jobs for expiring requests or units
 - [ ] ⚠️ Single consistent ledger for all stock-affecting actions — blocked on the `blood_units`/`stock_movements` decision
 - [ ] ❌ No seeders/tests covering the full org workflow end-to-end
-
----
-
-## 🎯 Suggested first fixes (highest value, least ambiguous)
-
-These are the items with **confirmed, unambiguous bugs** and no open design question blocking them — good starting points:
-
-1. **Add `status` to `donation_drives`** — or decide to derive it from dates instead of storing it. This single gap is why *both* the Show page and Reports page badges are unreliable.
-2. **Fix `donationsThisWeek`** to sum `units_donated` instead of counting rows.
-3. **Fix the hardcoded 30-day expiry** in Blood Requests to use the real `expires_at` column.
-4. **Display `walk_in_name`** in the donations table when there's no linked donor (the data's already there, just not rendered).
-5. **Decide on the `blood_units`/`stock_movements` question** before touching anything else in the Stock module — this single decision reshapes a large chunk of the remaining list.

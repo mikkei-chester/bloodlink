@@ -114,7 +114,7 @@
             </div>
 
             <nav class="sidebar-nav">
-                <a href="{{ route('ui.dashboard') }}" class="{{ request()->routeIs('ui.dashboard') ? 'active' : '' }}">
+                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
 

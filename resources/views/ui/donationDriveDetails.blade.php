@@ -111,7 +111,7 @@
                                 <h1>{{ $drive['name'] }}</h1>
                                 <div class="org"><i class="bi bi-building"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
                             </div>
-                            <button type="button" class="fddd-icon-btn" title="Share"><i class="bi bi-share"></i></button>
+                            <button type="button" class="fddd-icon-btn" id="fdddShareBtn" title="Share"><i class="bi bi-share"></i></button>
                         </div>
 
                         <div class="fddd-facts">
@@ -241,6 +241,25 @@
                 .addTo(map)
                 .bindPopup(`<div class="popup-title">{{ addslashes($drive['name']) }}</div>`);
         })();
+
+        document.getElementById('fdddShareBtn')?.addEventListener('click', async () => {
+            const shareData = {
+                title: '{{ addslashes($drive['name']) }}',
+                text: 'Check out this blood donation drive on BloodLink.',
+                url: window.location.href,
+            };
+
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                } catch (e) {
+                    // user cancelled share — no action needed
+                }
+            } else {
+                navigator.clipboard.writeText(window.location.href);
+                alert('Link copied to clipboard!');
+            }
+        });
     </script>
     @endpush
 </x-landingPage.sidebar>

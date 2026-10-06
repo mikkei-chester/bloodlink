@@ -9,23 +9,20 @@ use App\Models\BloodUnit;
 use App\Models\DonationDrive;
 use App\Models\DriveDonation;
 use App\Models\StockMovement;
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
     protected $bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-    protected function org()
-    {
-        $org = auth()->user()->organization;
-        abort_unless($org && $org->verification_status === 'approved', 403);
-        return $org;
-    }
+    
 
     public function index()
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $requests = BloodRequest::with('requester')
             ->where('organization_id', $org->id)
@@ -44,8 +41,8 @@ class DashboardController extends Controller
             'upcomingDrives' => DonationDrive::where('organization_id', $org->id)
                 ->where('date', '>=', now()->toDateString())->count(),
             'donationsThisWeek' => DriveDonation::whereHas('drive', fn ($q) =>
-                    $q->where('organization_id', $org->id))
-                ->where('created_at', '>=', now()->subWeek())->count(),
+                $q->where('organization_id', $org->id))
+            ->where('created_at', '>=', now()->subWeek())->sum('units_donated'),
         ];
 
         return view('organization.dashboard', [
@@ -60,7 +57,7 @@ class DashboardController extends Controller
 
     public function driveIndex()
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $drives = DonationDrive::where('organization_id', $org->id)
             ->withCount('driveDonations')
@@ -75,7 +72,7 @@ class DashboardController extends Controller
 
     public function driveShow(DonationDrive $drive)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
 
         $donations = $drive->driveDonations()->with('donor')->latest()->get();
@@ -101,7 +98,7 @@ class DashboardController extends Controller
 
     public function driveReports(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $query = DonationDrive::where('organization_id', $org->id)
             ->withCount(['driveDonations as donors_attended' => fn ($q) => $q->where('attended', true)])
@@ -145,7 +142,7 @@ class DashboardController extends Controller
 
     public function bloodRequests(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $filterStatus = $request->input('status', 'all');
         $filterUrgency = $request->input('urgency', 'all');
@@ -191,17 +188,36 @@ class DashboardController extends Controller
 
         $requests = $query->latest()->paginate(10);
 
+        $stockByType = BloodStock::where('organization_id', $org->id)
+            ->pluck('units_available', 'blood_type');
+
         return view('organization.blood-requests', [
             'org'        => $org,
             'requests'   => $requests,
             'counts'     => $counts,
             'bloodTypes' => $this->bloodTypes,
+            'stockByType' => $stockByType,
         ]);
+    }
+
+    public function showRequest(BloodRequest $bloodRequest)
+    {
+        $org = auth()->user()->organization;
+        abort_unless($bloodRequest->organization_id === $org->id, 403);
+
+        $bloodRequest->load('requester', 'donations');
+        
+        // Calculate current stock for comparison
+        $currentStock = BloodStock::where('organization_id', $org->id)
+            ->where('blood_type', $bloodRequest->blood_type_needed)
+            ->first();
+
+        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock'));
     }
 
     public function confirmPriority(Request $request, BloodRequest $bloodRequest)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
         $data = $request->validate([
@@ -213,12 +229,22 @@ class DashboardController extends Controller
             'priority_confirmed' => true,
         ]);
 
+        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+            $bloodRequest, 'priority_confirmed', $data['confirmed_urgency']
+        ));
+
+$bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+    $bloodRequest, 'priority_confirmed', $data['confirmed_urgency']
+));
+
+        AuditLog::record('Priority Confirmed', "Request #{$bloodRequest->id} ({$bloodRequest->blood_type_needed}) set to {$data['confirmed_urgency']}.");
+
         return back()->with('success', 'Priority confirmed.');
     }
 
     public function dispatchRequest(BloodRequest $bloodRequest)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
         if (!$bloodRequest->priority_confirmed) {
@@ -238,19 +264,55 @@ class DashboardController extends Controller
         if ($available < $bloodRequest->units_needed) {
             $bloodRequest->update(['status' => 'awaiting_stock']);
 
-            return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock. Available: {$available}, needed: {$bloodRequest->units_needed}. Request moved to Awaiting Stock.");
+            $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+                $bloodRequest, 'awaiting_stock'
+            ));
+
+            AuditLog::record('Dispatch Blocked', "Request #{$bloodRequest->id} blocked — insufficient {$bloodRequest->blood_type_needed} stock (had {$available}, needed {$bloodRequest->units_needed}).");
+
+            return back()->with('error', "...");
         }
 
         $stock->decrement('units_available', $bloodRequest->units_needed);
         $bloodRequest->update(['status' => 'fulfilled']);
 
+        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+            $bloodRequest, 'dispatched'
+        ));
+
+        AuditLog::record('Request Dispatched', "Request #{$bloodRequest->id} fulfilled — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted.");
+
         return back()->with('success', "Blood request dispatched — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted from stock.");
+    }
+
+    public function expireRequest(BloodRequest $bloodRequest)
+    {
+        $org = auth()->user()->organization;
+        abort_unless($bloodRequest->organization_id === $org->id, 403);
+
+        if ($bloodRequest->status === 'expired') {
+            return back()->with('error', 'This request is already marked as expired.');
+        }
+
+        if (!in_array($bloodRequest->status, ['open', 'awaiting_stock'])) {
+            return back()->with('error', 'Only open or awaiting stock requests can be manually expired.');
+        }
+
+        $bloodRequest->update(['status' => 'expired']);
+
+        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+            $bloodRequest, 'expired'
+        ));
+
+        AuditLog::record('Request Expired', "Request #{$bloodRequest->id} manually marked as expired.");
+
+        return back()->with('success', 'Blood request marked as expired.');
     }
 
 
     public function stock()
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
 
@@ -288,7 +350,7 @@ class DashboardController extends Controller
 
     public function recordIntake(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $data = $request->validate([
             'blood_type'   => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
@@ -328,7 +390,9 @@ class DashboardController extends Controller
                 ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
                 ['units_available' => 0]
             );
-            $stock->increment('units_available', $units);
+            $stock->increment('units_available', $data['units']);
+
+            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . ($data['source'] ?? 'manual entry') . ".");
 
             StockMovement::create([
                 'organization_id' => $org->id,
@@ -346,7 +410,7 @@ class DashboardController extends Controller
 
     public function recordDispatch(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $data = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
@@ -439,7 +503,7 @@ class DashboardController extends Controller
 
     public function recordUnitAction(Request $request, BloodUnit $unit)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($unit->organization_id === $org->id, 403);
 
         $data = $request->validate([
@@ -505,7 +569,7 @@ class DashboardController extends Controller
 
     public function updateStock(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $data = $request->validate([
             'blood_type'      => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
@@ -517,12 +581,14 @@ class DashboardController extends Controller
             ['units_available' => $data['units_available']]
         );
 
+        AuditLog::record('Stock Manually Adjusted', "Set {$data['blood_type']} stock to {$data['units_available']} units.");
+
         return back()->with('success', 'Stock updated.');
     }
 
     public function storeDrive(Request $request)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
 
         $data = $request->validate([
             'title'       => 'required|string|max:255',
@@ -536,27 +602,38 @@ class DashboardController extends Controller
         ]);
 
         $data['organization_id'] = $org->id;
+        $drive = DonationDrive::create($data);
 
-        DonationDrive::create($data);
+        AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
 
         return back()->with('success', 'Donation drive posted.');
     }
 
     public function logDonation(Request $request, DonationDrive $drive)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
 
         $data = $request->validate([
             'blood_type'    => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units_donated' => 'required|integer|min:1',
-            'donor_id'      => 'nullable|exists:users,id',
-            'walk_in_name'  => 'nullable|string|max:255',
+            'donor_id'      => [
+                'nullable',
+                'exists:users,id',
+                Rule::unique('drive_donations', 'donor_id')->where('drive_id', $drive->id),
+            ],
             'attended'      => 'required|boolean',
+            'walk_in_name'  => 'nullable|string|max:255',
+        ], [
+            'donor_id.unique' => 'This donor has already been logged for this drive.',
         ]);
 
         $data['drive_id'] = $drive->id;
-        DriveDonation::create($data);
+        $donation = DriveDonation::create($data);
+
+        $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
+        AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
+
 
         if ($data['attended']) {
             BloodStock::firstOrCreate(
@@ -582,6 +659,54 @@ class DashboardController extends Controller
         return back()->with('success', 'Donation logged.');
     }
 
+    public function deleteDonation(DriveDonation $donation)
+    {
+        $org = auth()->user()->organization;
+        $drive = $donation->drive;
+        abort_unless($drive->organization_id === $org->id, 403);
+
+        // If donation was marked attended, reverse the stock increment
+        if ($donation->attended) {
+            $stockEntry = BloodStock::where('organization_id', $org->id)
+                ->where('blood_type', $donation->blood_type)
+                ->first();
+            
+            if ($stockEntry && $stockEntry->units_available >= $donation->units_donated) {
+                $stockEntry->decrement('units_available', $donation->units_donated);
+            }
+        }
+
+        $donorLabel = $donation->donor_id
+            ? ($donation->donor->name ?? "donor #{$donation->donor_id}")
+            : ($donation->walk_in_name ?? 'walk-in');
+
+        AuditLog::record('Donation Removed', "Deleted {$donation->units_donated} unit(s) of {$donation->blood_type} from {$donorLabel} at drive \"{$drive->title}\".");
+
+        $donation->delete();
+
+        return back()->with('success', 'Donation record removed and stock adjusted.');
+    }
+
+    public function deleteDrive(DonationDrive $drive)
+    {
+        $org = auth()->user()->organization;
+        abort_unless($drive->organization_id === $org->id, 403);
+
+        // Check if drive has donations
+        $donationCount = $drive->driveDonations()->count();
+        
+        if ($donationCount > 0) {
+            return back()->with('error', "Cannot delete drive with {$donationCount} donation record(s). Remove donations first.");
+        }
+
+        $title = $drive->title;
+        AuditLog::record('Drive Deleted', "Deleted donation drive \"{$title}\" ({$drive->city}, {$drive->date->format('M j, Y')}).");
+
+        $drive->delete();
+
+        return redirect()->route('organization.drives.index')->with('success', 'Drive deleted successfully.');
+    }
+
     public function searchDonors(Request $request)
     {
         $this->org();
@@ -591,22 +716,42 @@ class DashboardController extends Controller
             return response()->json([]);
         }
 
-        $donors = \App\Models\User::where(function ($q) use ($query) {
+        $donors = \App\Models\User::where('role', 'donor')
+            ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
                 ->orWhere('email', 'like', "%{$query}%");
             })
+            ->with('donorProfile:user_id,blood_type,verification_status')
             ->limit(8)
             ->get(['id', 'name', 'email']);
 
-        return response()->json($donors);
+        // Enrich results with blood type and verification badge
+        $enriched = $donors->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'blood_type' => $user->donorProfile->blood_type ?? 'Unknown',
+                'verification_status' => $user->donorProfile->verification_status ?? 'unverified',
+                'display' => $user->name . ' (' . ($user->donorProfile->blood_type ?? 'Unknown') . ')' .
+                            ($user->donorProfile && $user->donorProfile->verification_status === 'approved' ? ' ✓' : ''),
+            ];
+        });
+
+        return response()->json($enriched);
     }
 
 
     public function viewRequestDocument(BloodRequest $bloodRequest)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
         abort_unless($bloodRequest->document_path, 404);
+
+        // Check if file exists before attempting to serve it
+        if (!\Illuminate\Support\Facades\Storage::disk('local')->exists($bloodRequest->document_path)) {
+            return back()->with('error', 'The requested document file is missing from storage. The file may have been moved or deleted.');
+        }
 
         return \Illuminate\Support\Facades\Storage::disk('local')->response($bloodRequest->document_path);
     }
@@ -614,7 +759,7 @@ class DashboardController extends Controller
     
     public function updateDriveStatus(Request $request, DonationDrive $drive)
     {
-        $org = $this->org();
+        $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
 
         $data = $request->validate([
@@ -624,6 +769,52 @@ class DashboardController extends Controller
         $drive->update($data);
 
         return back()->with('success', 'Drive status updated.');
+    }
+
+
+    public function auditLog()
+    {
+        $org = auth()->user()->organization;
+
+        $logs = AuditLog::where('admin_id', auth()->id())
+            ->latest()
+            ->paginate(20);
+
+        return view('organization.audit-log', compact('org', 'logs'));
+    }
+
+
+
+    public function settingsEdit()
+    {
+        $org = auth()->user()->organization;
+
+        return view('organization.settings', compact('org'));
+    }
+
+    public function settingsUpdate(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $data = $request->validate([
+            'org_name' => 'required|string|max:255',
+            'phone' => 'required|string|max:30',
+            'representative' => 'required|string|max:255',
+            'position' => 'required|string|max:255',
+            'description' => 'nullable|string|max:2000',
+            'city' => 'required|string|max:255',
+            'facility_name' => 'nullable|string|max:255',
+            'facility_address' => 'nullable|string|max:255',
+            'facility_type' => 'nullable|string|max:255',
+            'facility_contact' => 'nullable|string|max:255',
+            'facility_person' => 'nullable|string|max:255',
+        ]);
+
+        $org->update($data);
+
+        AuditLog::record('Organization Settings Updated', "{$org->org_name} updated their profile information.");
+
+        return back()->with('success', 'Your organization details have been updated.');
     }
 
 

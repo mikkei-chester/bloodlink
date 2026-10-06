@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -27,12 +28,33 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        $user = $request->user();
 
         if ($request->portal === 'organization') {
+            $organization = $user->organization;
+
+            if (! $organization) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => 'This account is not linked to an organization.',
+                ]);
+            }
+
+            if ($organization->verification_status !== 'approved') {
+                return redirect()->route('organizations.show', $organization);
+            }
+
             return redirect()->route('organization.dashboard');
         }
 
         if ($request->portal === 'admin') {
+            if ($user->role !== 'admin') {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => 'This account does not have administrator access.',
+                ]);
+            }
+
             return redirect()->route('admin.dashboard');
         }
 

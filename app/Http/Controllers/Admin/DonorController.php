@@ -44,6 +44,8 @@ class DonorController extends Controller
 
         AuditLog::record('Donor Verified', "{$donor->user->name}'s donor card was approved.");
 
+        $donor->user->notify(new \App\Notifications\DonorVerificationUpdated($donor, 'approved'));
+
         return back()->with('success', "{$donor->user->name} has been approved.");
     }
 
@@ -61,6 +63,8 @@ class DonorController extends Controller
         ]);
 
         AuditLog::record('Donor Rejected', "{$donor->user->name}'s donor card was rejected.");
+
+        $donor->user->notify(new \App\Notifications\DonorVerificationUpdated($donor, 'rejected'));
 
         return back()->with('success', "{$donor->user->name} has been rejected.");
     }

@@ -49,13 +49,11 @@
         .fdo-stock-num { width: 30px; text-align: right; font-weight: 800; font-size: .88rem; flex-shrink: 0; }
 
         /* ===== Buttons / inputs ===== */
-        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; cursor: not-allowed; opacity: .92; }
+        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
         .fdo-input, .fdo-select { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .6rem .85rem; }
         .fdo-input:focus, .fdo-select:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
         .fdo-label { font-size: .72rem; font-weight: 700; color: #4A4744; margin-bottom: .3rem; }
         .fdo-log-form { background: #FAF8F6; border: 1px solid #F1EDE9; border-radius: 12px; padding: 1rem 1.1rem; }
-        .quick-add { display: flex; gap: .5rem; flex-wrap: wrap; }
-        .quick-add .chip-btn { border: 1px solid #E4E1DC; background: #fff; border-radius: 8px; font-weight: 800; font-size: .8rem; color: #A6322F; padding: .45rem .8rem; cursor: not-allowed; }
 
         /* ===== Badges ===== */
         .fdo-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
@@ -96,6 +94,26 @@
                     <span><i class="bi bi-calendar3"></i> {{ $drive->date->format('M j, Y') }}</span>
                     <span><i class="bi bi-clock"></i> {{ $drive->start_time }}&ndash;{{ $drive->end_time }}</span>
                 </div>
+            </div>
+            <div style="position: relative; z-index: 1;">
+                <form method="POST" action="{{ route('organization.drives.status', $drive) }}" class="d-inline">
+                    @csrf
+                    <label class="fdo-label" style="color: rgba(255,255,255,.78); margin-bottom: .4rem;">Update Status</label>
+                    <div class="d-flex gap-2 align-items-center">
+                        <select name="status" class="fdo-select form-select" style="width: auto; background: rgba(255,255,255,.95);">
+                            <option value="upcoming" {{ $drive->status === 'upcoming' ? 'selected' : '' }}>Upcoming</option>
+                            <option value="ongoing" {{ $drive->status === 'ongoing' ? 'selected' : '' }}>Ongoing</option>
+                            <option value="completed" {{ $drive->status === 'completed' ? 'selected' : '' }}>Completed</option>
+                            <option value="cancelled" {{ $drive->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                        </select>
+                        <button type="submit" class="fdo-btn-white" style="white-space: nowrap;"><i class="bi bi-check-lg"></i> Update</button>
+                    </div>
+                </form>
+                <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="d-inline mt-3" onsubmit="return confirm('Delete this drive? This cannot be undone. Drives with donations cannot be deleted.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-light" style="font-size: .8rem; padding: .4rem .8rem;"><i class="bi bi-trash"></i> Delete Drive</button>
+                </form>
             </div>
         </div>
 
@@ -218,13 +236,22 @@
                             <th>Blood Type</th>
                             <th>Units</th>
                             <th>Attendance</th>
-                            <th class="pe-3">Logged At</th>
+                            <th>Logged At</th>
+                            <th class="pe-3">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($donations as $donation)
                             <tr>
-                                <td class="ps-3">{{ $donation->donor->name ?? 'Walk-in' }}</td>
+                                <td class="ps-3">
+                                    @if ($donation->donor)
+                                        {{ $donation->donor->name }}
+                                    @elseif ($donation->walk_in_name)
+                                        {{ $donation->walk_in_name }} <span class="text-secondary small">(walk-in)</span>
+                                    @else
+                                        <span class="text-secondary">Walk-in</span>
+                                    @endif
+                                </td>
                                 <td><span class="fdo-stock-bt" style="width:38px;height:30px;font-size:.75rem;">{{ $donation->blood_type }}</span></td>
                                 <td>{{ $donation->units_donated }}</td>
                                 <td>
@@ -234,10 +261,17 @@
                                         <span class="fdo-badge fdo-badge-noshow"><i class="bi bi-x-circle-fill"></i> No-show</span>
                                     @endif
                                 </td>
-                                <td class="pe-3 text-secondary small">{{ $donation->created_at->format('M j, g:i A') }}</td>
+                                <td class="text-secondary small">{{ $donation->created_at->format('M j, g:i A') }}</td>
+                                <td class="pe-3">
+                                    <form method="POST" action="{{ route('organization.drives.donations.destroy', [$drive, $donation]) }}" class="d-inline" onsubmit="return confirm('Remove this donation record? Stock will be adjusted if it was attended.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete donation"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-secondary py-4">No donations recorded for this drive yet.</td></tr>
+                            <tr><td colspan="6" class="text-center text-secondary py-4">No donations recorded for this drive yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

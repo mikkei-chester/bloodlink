@@ -1,0 +1,33 @@
+<?php
+
+namespace App\View\Components\Composers;
+
+use App\Models\BloodRequest;
+use App\Models\BloodStock;
+use Illuminate\View\View;
+
+class OrgSidebarComposer
+{
+    public function compose(View $view)
+    {
+        $org = auth()->check() ? auth()->user()->organization : null;
+        $bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+        $stock = $org
+            ? BloodStock::where('organization_id', $org->id)
+                ->whereIn('blood_type', $bloodTypes)
+                ->pluck('units_available', 'blood_type')
+            : collect();
+
+        $view->with([
+            'pendingRequestCount' => $org
+                ? BloodRequest::where('organization_id', $org->id)
+                    ->where('priority_confirmed', false)
+                    ->count()
+                : 0,
+            'lowStockCount' => collect($bloodTypes)
+                ->filter(fn ($type) => (int) ($stock[$type] ?? 0) < 5)
+                ->count(),
+        ]);
+    }
+}

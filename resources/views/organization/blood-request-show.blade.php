@@ -1,0 +1,265 @@
+<x-landingPage.orgSidebar heading="Blood Request Details" subheading="View complete information about this blood request">
+
+    @php
+        $statusBadges = [
+            'open'           => ['class' => 'fdo-badge-open', 'icon' => 'bi-inbox', 'label' => 'Open'],
+            'awaiting_stock' => ['class' => 'fdo-badge-awaiting', 'icon' => 'bi-box-seam', 'label' => 'Awaiting Stock'],
+            'fulfilled'      => ['class' => 'fdo-badge-fulfilled', 'icon' => 'bi-check-circle-fill', 'label' => 'Fulfilled'],
+            'expired'        => ['class' => 'fdo-badge-expired', 'icon' => 'bi-clock-history', 'label' => 'Expired'],
+        ];
+
+        $urgencyColors = ['low' => '#2F7B4C', 'medium' => '#E0A030', 'critical' => '#A6322F'];
+        $status = $bloodRequest->status;
+        $badge = $statusBadges[$status] ?? ['class' => '', 'icon' => '', 'label' => ucfirst($status)];
+
+        $effectiveUrgency = $bloodRequest->priority_confirmed 
+            ? $bloodRequest->confirmed_urgency 
+            : $bloodRequest->urgency;
+
+        $daysLeft = $bloodRequest->expires_at 
+            ? now()->diffInDays($bloodRequest->expires_at, false) 
+            : null;
+    @endphp
+
+    <style>
+        .fdo { color: #1C1C1E; }
+
+        /* Back link */
+        .fdo-back { display: inline-flex; align-items: center; gap: .4rem; color: #7A231D; font-weight: 600; font-size: .88rem; margin-bottom: 1.25rem; text-decoration: none; }
+        .fdo-back:hover { color: #611B16; }
+
+        /* Alerts */
+        .fdo-alert { border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .55rem; }
+        .fdo-alert-success { background: #DFF3E6; color: #2F7B4C; }
+        .fdo-alert-danger { background: #FBE3E1; color: #A6322F; }
+        .fdo-alert-warning { background: #FEF3D6; color: #92700F; }
+
+        /* Main panel */
+        .fdo-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.75rem 2rem; margin-bottom: 1.5rem; }
+        .fdo-panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid #EFEAE6; }
+        .fdo-panel-title { font-size: 1.5rem; font-weight: 800; color: #1C1C1E; margin: 0; }
+
+        /* Badges */
+        .fdo-badge-open { background: #FEF3D6; color: #92700F; border: 1px solid #FADB93; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+        .fdo-badge-awaiting { background: #E4F2FD; color: #2C5FA3; border: 1px solid #B3D8F7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+        .fdo-badge-fulfilled { background: #DFF3E6; color: #2F7B4C; border: 1px solid #A6D9B7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+        .fdo-badge-expired { background: #F1EDE9; color: #6B6862; border: 1px solid #D9D3CC; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+
+        /* Info grid */
+        .fdo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+        .fdo-info-item { display: flex; flex-direction: column; gap: .4rem; }
+        .fdo-info-label { font-size: .74rem; font-weight: 700; color: #6B6862; text-transform: uppercase; letter-spacing: .05em; }
+        .fdo-info-value { font-size: 1rem; font-weight: 700; color: #1C1C1E; }
+        .fdo-urgency-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; }
+
+        /* Buttons */
+        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-primary:hover { background: #611B16; color: #fff; }
+        .fdo-btn-outline { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-outline:hover { background: #7A231D; color: #fff; }
+        .fdo-btn-secondary { background: #5B8DD9; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-secondary:hover { background: #4A7BC8; color: #fff; }
+        .fdo-actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #EFEAE6; }
+
+        /* Section */
+        .fdo-section { margin-top: 1.5rem; }
+        .fdo-section-title { font-size: 1rem; font-weight: 800; color: #1C1C1E; margin-bottom: 1rem; }
+        .fdo-text { font-size: .88rem; color: #4A4744; line-height: 1.6; }
+        .fdo-stock-compare { background: #F9F7F5; border: 1px solid #EFEAE6; border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+        .fdo-stock-item { display: flex; flex-direction: column; }
+        .fdo-stock-label { font-size: .72rem; font-weight: 700; color: #6B6862; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .3rem; }
+        .fdo-stock-value { font-size: 1.35rem; font-weight: 800; color: #1C1C1E; }
+        .fdo-stock-arrow { font-size: 1.5rem; color: #B8B3AC; }
+
+        /* Donations table */
+        .fdo-table { width: 100%; border-collapse: collapse; margin-top: .75rem; }
+        .fdo-table thead th { text-align: left; font-size: .74rem; font-weight: 700; color: #6B6862; text-transform: uppercase; letter-spacing: .05em; padding: .65rem .85rem; border-bottom: 2px solid #EFEAE6; }
+        .fdo-table tbody td { font-size: .88rem; color: #4A4744; padding: .85rem .85rem; border-bottom: 1px solid #F1EDE9; }
+        .fdo-empty { text-align: center; padding: 2rem; color: #B8B3AC; font-size: .88rem; }
+    </style>
+
+    <a href="{{ route('organization.requests.index') }}" class="fdo-back">
+        <i class="bi bi-arrow-left"></i> Back to Requests List
+    </a>
+
+    @if (session('success'))
+        <div class="fdo-alert fdo-alert-success">
+            <i class="bi bi-check-circle-fill"></i>
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="fdo-alert fdo-alert-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="fdo-panel">
+        <div class="fdo-panel-header">
+            <h2 class="fdo-panel-title">Request #{{ $bloodRequest->id }}</h2>
+            <span class="{{ $badge['class'] }}">
+                <i class="bi {{ $badge['icon'] }}"></i>
+                {{ $badge['label'] }}
+            </span>
+        </div>
+
+        <div class="fdo-info-grid">
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Blood Type Needed</span>
+                <span class="fdo-info-value">{{ $bloodRequest->blood_type_needed }}</span>
+            </div>
+
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Units Needed</span>
+                <span class="fdo-info-value">{{ $bloodRequest->units_needed }} units</span>
+            </div>
+
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Urgency</span>
+                <span class="fdo-info-value">
+                    <span class="fdo-urgency-dot" style="background: {{ $urgencyColors[$effectiveUrgency] ?? '#B8B3AC' }};"></span>
+                    {{ ucfirst($effectiveUrgency) }}
+                    @if($bloodRequest->priority_confirmed)
+                        <i class="bi bi-check-circle-fill" style="color: #2F7B4C; font-size: .82rem;" title="Priority confirmed by staff"></i>
+                    @endif
+                </span>
+            </div>
+
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Requester</span>
+                <span class="fdo-info-value">{{ $bloodRequest->requester->name }}</span>
+            </div>
+
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Contact</span>
+                <span class="fdo-info-value">{{ $bloodRequest->requester->email }}</span>
+            </div>
+
+            <div class="fdo-info-item">
+                <span class="fdo-info-label">Requested On</span>
+                <span class="fdo-info-value">{{ $bloodRequest->created_at->format('M d, Y') }}</span>
+            </div>
+
+            @if($bloodRequest->expires_at)
+                <div class="fdo-info-item">
+                    <span class="fdo-info-label">Expires On</span>
+                    <span class="fdo-info-value" style="color: {{ $daysLeft < 0 ? '#A6322F' : ($daysLeft <= 2 ? '#E0A030' : '#2F7B4C') }};">
+                        {{ $bloodRequest->expires_at->format('M d, Y') }}
+                        @if($daysLeft !== null)
+                            ({{ $daysLeft >= 0 ? $daysLeft . ' days left' : abs($daysLeft) . ' days overdue' }})
+                        @endif
+                    </span>
+                </div>
+            @endif
+        </div>
+
+        @if($bloodRequest->reason)
+            <div class="fdo-section">
+                <h3 class="fdo-section-title">Reason for Request</h3>
+                <p class="fdo-text">{{ $bloodRequest->reason }}</p>
+            </div>
+        @endif
+
+        @if($status === 'open' || $status === 'awaiting_stock')
+            <div class="fdo-section">
+                <h3 class="fdo-section-title">Current Stock Availability</h3>
+                <div class="fdo-stock-compare">
+                    <div class="fdo-stock-item">
+                        <span class="fdo-stock-label">Requested</span>
+                        <span class="fdo-stock-value">{{ $bloodRequest->units_needed }}</span>
+                    </div>
+                    <span class="fdo-stock-arrow"><i class="bi bi-arrow-right"></i></span>
+                    <div class="fdo-stock-item">
+                        <span class="fdo-stock-label">Available in Stock</span>
+                        <span class="fdo-stock-value" style="color: {{ ($currentStock->units_available ?? 0) >= $bloodRequest->units_needed ? '#2F7B4C' : '#A6322F' }};">
+                            {{ $currentStock->units_available ?? 0 }}
+                        </span>
+                    </div>
+                </div>
+                @if(($currentStock->units_available ?? 0) < $bloodRequest->units_needed)
+                    <div class="fdo-alert fdo-alert-warning" style="margin-top: 1rem; margin-bottom: 0;">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Insufficient stock to fulfill this request. Need {{ $bloodRequest->units_needed - ($currentStock->units_available ?? 0) }} more units.
+                    </div>
+                @endif
+            </div>
+        @endif
+
+        @if($bloodRequest->document_path)
+            <div class="fdo-section">
+                <h3 class="fdo-section-title">Supporting Document</h3>
+                <a href="{{ route('organization.requests.document', $bloodRequest) }}" class="fdo-btn-secondary" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> View Document
+                </a>
+            </div>
+        @endif
+
+        <div class="fdo-actions">
+            @if($status === 'open' && !$bloodRequest->priority_confirmed)
+                <form method="POST" action="{{ route('organization.requests.priority', $bloodRequest) }}">
+                    @csrf
+                    <input type="hidden" name="confirmed_urgency" value="{{ $bloodRequest->urgency }}">
+                    <button type="submit" class="fdo-btn-primary">
+                        <i class="bi bi-check-circle"></i> Confirm Priority
+                    </button>
+                </form>
+            @endif
+
+            @if($status === 'open' && $bloodRequest->priority_confirmed)
+                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
+                    @csrf
+                    <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
+                        <i class="bi bi-box-arrow-up"></i> Dispatch Units
+                    </button>
+                </form>
+            @endif
+
+            @if($status === 'awaiting_stock')
+                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
+                    @csrf
+                    <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
+                        <i class="bi bi-arrow-clockwise"></i> Retry Dispatch
+                    </button>
+                </form>
+            @endif
+
+            @if(($status === 'open' || $status === 'awaiting_stock') && $daysLeft !== null && $daysLeft < 0)
+                <form method="POST" action="{{ route('organization.requests.expire', $bloodRequest) }}">
+                    @csrf
+                    <button type="submit" class="fdo-btn-outline">
+                        <i class="bi bi-x-circle"></i> Mark as Expired
+                    </button>
+                </form>
+            @endif
+        </div>
+    </div>
+
+    @if($bloodRequest->donations->count() > 0)
+        <div class="fdo-panel">
+            <h3 class="fdo-section-title">Related Donations ({{ $bloodRequest->donations->count() }})</h3>
+            <table class="fdo-table">
+                <thead>
+                    <tr>
+                        <th>Donor</th>
+                        <th>Blood Type</th>
+                        <th>Units</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($bloodRequest->donations as $donation)
+                        <tr>
+                            <td>{{ $donation->donor->name }}</td>
+                            <td>{{ $donation->blood_type }}</td>
+                            <td>{{ $donation->units }} units</td>
+                            <td>{{ $donation->created_at->format('M d, Y') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+</x-landingPage.orgSidebar>

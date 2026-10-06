@@ -209,3 +209,38 @@ Scope scanned:
 - Ensure all stock-affecting actions write to the same ledger (`blood_units` + `stock_movements`) and keep `blood_stock` as a derived or consistently updated aggregate.
 - Add audit logs for approval, stock movement, request dispatch, drive changes, and donation corrections.
 - Add tests/seeders that cover the full organization workflow: create drive, donor signs up, organization logs donation, stock unit created, request dispatched FIFO, movement logged, request fulfilled.
+
+
+
+### Fix Login routes
+The login and registration routing in this Laravel project is broken. I don't have the exact error message in front of me right now, so your first job is to find it, not guess at it.
+
+Context you need
+
+This project has a 3-portal login system: donor/requester, organization, and admin all log in through the same form, with a hidden portal field distinguishing them, likely handled in a custom AuthenticatedSessionController or similar. Registration has two separate flows:
+
+Normal donor/requester registration (Breeze's default, possibly customized)
+A multi-step organization registration wizard at auth/registerOrganization, handled by OrganizationRegisteredUserController, which creates both a User and an Organization row together
+Step 1 — Reproduce and identify the actual error
+
+Before changing anything:
+
+Open routes/web.php and routes/auth.php and list every route related to login and registration — note each route's name, URI, and controller/closure.
+Check for duplicate or conflicting route names — e.g. two different routes both trying to use the name login, or a route defined twice with different handlers.
+Check every Blade file that calls route('login'), route('register'), route('auth.registerOrganization'), or similar — confirm each of those route names actually exists and matches what's registered. A common failure mode here: a Blade file references a route name that was renamed or removed when the 3-portal system or the org registration wizard was added, but not every reference was updated.
+Check the portal hidden field handling in the login form/controller — confirm the post-login redirect logic (wherever it decides "donor goes to /dashboard, org goes to /organization/dashboard, admin goes to /admin") references real, currently-existing route names.
+Try actually hitting /login and /register (and the org registration flow) yourself if you can run the dev server, and capture the literal error Laravel shows (exact exception class, file, and line — not a paraphrase).
+Step 2 — Report before fixing
+
+Tell me exactly what's broken and where (route name, file, line) before you start changing code. If there are multiple distinct issues, list all of them first rather than fixing one and assuming that's the whole problem.
+
+Step 3 — Fix
+
+Once confirmed, fix each issue. Keep these constraints in mind:
+
+Don't rename working route names just for tidiness — only fix what's actually broken, to avoid introducing new breakage elsewhere that references the names you'd be changing.
+If the 3-portal redirect logic is the issue, make sure all three destinations (donor dashboard, organization dashboard, admin dashboard) are tested, not just the one that happened to be reported broken.
+If this touches the same area as the EnsureOrganizationApproved middleware or the recent dashboard/sidebar fix from earlier in this session, double check your fix here doesn't reintroduce that 403 issue for non-org accounts.
+After fixing, re-verify: donor registration → login → correct dashboard; organization registration (multi-step wizard) → login → correct dashboard or pending-verification status page; admin login → correct dashboard.
+
+Report back with a summary of what was actually broken and what you changed.

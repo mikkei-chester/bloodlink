@@ -1,0 +1,249 @@
+@startuml User_Supertype_Subtype_Hierarchy
+
+' ============================================================================
+' PlantUML Class Diagram: User Supertype/Subtype Hierarchy
+' ============================================================================
+' This diagram represents the Enhanced Entity Relationship (EERD) hierarchy
+' from the BloodLink database schema, showing:
+'   - USER as Supertype
+'   - DONOR, REQUESTER, ADMIN as Subtypes
+'   - Disjoint (d) constraint (mutually exclusive roles)
+'   - Partial completeness (users may exist without full categorization)
+' ============================================================================
+
+!define SUPERTYPE_COLOR #E8F4F8
+!define SUBTYPE_COLOR #FFF4E6
+!define DISCRIMINATOR_COLOR #FFE6E6
+
+skinparam class {
+    BackgroundColor<<supertype>> SUPERTYPE_COLOR
+    BackgroundColor<<subtype>> SUBTYPE_COLOR
+    BackgroundColor<<discriminator>> DISCRIMINATOR_COLOR
+    BorderColor #2C3E50
+    ArrowColor #34495E
+    FontSize 12
+}
+
+skinparam note {
+    BackgroundColor #FFFFCC
+    BorderColor #999999
+}
+
+' ============================================================================
+' SUPERTYPE: User
+' ============================================================================
+class User <<supertype>> {
+    ' Primary Key
+    + id : bigint <<PK>>
+    
+    ' Shared Attributes (stored in users table)
+    + name : string
+    + email : string <<UK>>
+    + password : string
+    + phone : string
+    + city : string
+    + province : string
+    
+    ' Discriminator
+    + role : enum <<discriminator>>
+    
+    ' Timestamps
+    + email_verified_at : timestamp
+    + remember_token : string
+    + created_at : timestamp
+    + updated_at : timestamp
+}
+
+note right of User::role
+  **Discriminator Values:**
+  • 'donor'
+  • 'requester'
+  • 'admin'
+  
+  **Constraint Type:**
+  Disjoint (d) - mutually exclusive
+  Partial (|) - optional categorization
+end note
+
+' ============================================================================
+' DISJOINT CONSTRAINT CIRCLE
+' ============================================================================
+circle "(d)" as disjoint_constraint #FFE6E6
+note bottom of disjoint_constraint
+  **Disjoint Constraint**
+  A user can have only ONE role
+  at a time (mutually exclusive)
+end note
+
+' ============================================================================
+' SUBTYPE: Donor
+' ============================================================================
+class DonorProfile <<subtype>> {
+    ' Primary Key & Foreign Key to Supertype
+    + id : bigint <<PK>>
+    + user_id : bigint <<FK>> <<UK>>
+    
+    ' Unique Attributes (stored in donor_profiles table)
+    + blood_type : enum
+    + last_donation_date : date
+    + is_available : boolean
+    + verification_status : enum
+    + id_document_path : string
+    + verified_at : timestamp
+    + verified_by : bigint <<FK>>
+    + rejection_note : text
+    
+    ' Timestamps
+    + created_at : timestamp
+    + updated_at : timestamp
+}
+
+note right of DonorProfile
+  **Blood Type Values:**
+  A+, A-, B+, B-, AB+, AB-, O+, O-
+  
+  **Verification Status:**
+  • pending
+  • approved
+  • rejected
+  
+  **Behavioral Capabilities:**
+  • Create Responses
+  • Create Donations
+  • Attend Donation Drives
+end note
+
+' ============================================================================
+' SUBTYPE: Requester (Organization)
+' ============================================================================
+class Organization <<subtype>> {
+    ' Primary Key & Foreign Key to Supertype
+    + id : bigint <<PK>>
+    + user_id : bigint <<FK>> <<UK>>
+    
+    ' Unique Attributes (stored in organizations table)
+    + org_name : string
+    + org_type : enum
+    + representative : string
+    + position : string
+    + description : text
+    + document_path : string
+    + latitude : decimal
+    + longitude : decimal
+    + city : string
+    
+    ' Blood Storage Facility Attributes
+    + has_blood_storage : boolean
+    + facility_name : string
+    + facility_address : string
+    + facility_type : enum
+    + facility_contact : string
+    + facility_person : string
+    
+    ' Verification
+    + verification_status : enum
+    + verified_at : timestamp
+    + verified_by : bigint <<FK>>
+    
+    ' Timestamps
+    + created_at : timestamp
+    + updated_at : timestamp
+}
+
+note right of Organization
+  **Organization Types:**
+  • hospital
+  • clinic
+  • blood_bank
+  • ngo
+  • government
+  
+  **Facility Types:**
+  • blood_bank
+  • storage_center
+  • collection_center
+  
+  **Behavioral Capabilities:**
+  • Create Blood Requests
+  • Organize Donation Drives
+  • Manage Blood Stock
+  • Track Blood Units
+  • Log Stock Movements
+end note
+
+' ============================================================================
+' SUBTYPE: Admin
+' ============================================================================
+class Admin <<subtype>> {
+    ' No dedicated table - uses User attributes only
+    ' Represented conceptually for completeness
+    
+    ' Inherited from User supertype
+    ' + id : bigint <<PK>>
+    ' + name, email, password, etc.
+    ' + role = 'admin'
+}
+
+note right of Admin
+  **No Dedicated Profile Table**
+  Admin uses only shared attributes
+  from the User supertype
+  
+  **Behavioral Capabilities:**
+  • Verify Donor Profiles
+  • Verify Organizations
+  • Create Audit Logs
+  • System-wide elevated permissions
+  
+  **Note:**
+  This is a conceptual subtype with
+  no additional attributes beyond
+  those in the User table
+end note
+
+' ============================================================================
+' GENERALIZATION RELATIONSHIPS (Supertype → Subtypes)
+' ============================================================================
+User <|-- disjoint_constraint
+disjoint_constraint <|-- DonorProfile : "role = 'donor'"
+disjoint_constraint <|-- Organization : "role = 'requester'"
+disjoint_constraint <|-- Admin : "role = 'admin'"
+
+' ============================================================================
+' LEGEND
+' ============================================================================
+legend right
+  **EERD Notation:**
+  
+  **Supertype/Subtype Representation:**
+  User ⊃{|, $d$} (Donor, Requester, Admin)
+  
+  **Completeness Constraint:**
+  | = Partial (users may exist without categorization)
+  ‖ = Total (all users must be categorized)
+  
+  **Disjoint Constraint:**
+  (d) = Disjoint - mutually exclusive roles
+  (o) = Overlapping - can have multiple roles
+  
+  **Color Legend:**
+  • Light Blue = Supertype
+  • Light Orange = Subtype
+  • Light Red = Discriminator/Constraint
+  
+  **Key Symbols:**
+  PK = Primary Key
+  FK = Foreign Key
+  UK = Unique Key
+endlegend
+
+' ============================================================================
+' FOOTER METADATA
+' ============================================================================
+center footer
+  BloodLink Database Schema - User Hierarchy EERD
+  Generated: 2026-10-05 | Constraint: Disjoint (d), Partial (|)
+  Source: database/migrations/* | Models: app/Models/*
+end footer
+
+@enduml
