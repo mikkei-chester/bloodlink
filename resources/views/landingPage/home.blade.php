@@ -1,6 +1,58 @@
 <x-landingPage.navigationAndFooter>
+  <!-- HOME-ONLY BLOOD BAG LOADING SCREEN -->
+  <div id="bloodlinkLoader" class="bloodbag-loader" role="status" aria-live="polite" aria-label="Preparing BloodLink">
+    <div class="bloodbag-loader__skeleton" aria-hidden="true">
+      <span class="skeleton-bar skeleton-bar--wide"></span><span class="skeleton-bar skeleton-bar--short"></span>
+      <span class="skeleton-card skeleton-card--one"></span><span class="skeleton-card skeleton-card--two"></span><span class="skeleton-card skeleton-card--three"></span>
+    </div>
+    <div class="bloodbag-loader__scene">
+      <div class="bloodbag-loader__brand"><span class="bloodbag-loader__brand-mark">+</span> BLOODLINK</div>
+      <div class="bloodbag-loader__bag-wrap">
+        <svg class="bloodbag-loader__bag" viewBox="0 0 160 230" fill="none" aria-hidden="true">
+          <defs><clipPath id="bloodBagClip"><path d="M35 42h90l8 18v127c0 12-8 20-20 20H47c-12 0-20-8-20-20V60l8-18Z"/></clipPath></defs>
+          <path class="bloodbag-loader__tube" d="M80 8v34M66 8h28"/>
+          <path class="bloodbag-loader__outline" d="M35 42h90l8 18v127c0 12-8 20-20 20H47c-12 0-20-8-20-20V60l8-18Z"/>
+          <g clip-path="url(#bloodBagClip)"><rect class="bloodbag-loader__liquid" x="20" y="77" width="120" height="130"/><path class="bloodbag-loader__wave" d="M18 77c22-9 36 8 61-1 24-9 39 8 63-1v20H18Z"/></g>
+          <path class="bloodbag-loader__label-line" d="M48 82h64M48 93h38"/>
+          <circle class="bloodbag-loader__pulse" cx="80" cy="135" r="22"/><path class="bloodbag-loader__pulse-mark" d="M80 121v28M66 135h28"/>
+        </svg>
+        <span class="bloodbag-loader__particle bloodbag-loader__particle--one"></span><span class="bloodbag-loader__particle bloodbag-loader__particle--two"></span><span class="bloodbag-loader__particle bloodbag-loader__particle--three"></span>
+      </div>
+      <p class="bloodbag-loader__label">Preparing care for someone who needs it<span class="bloodbag-loader__dots">…</span></p>
+      <div class="bloodbag-loader__progress"><span></span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var loader = document.getElementById('bloodlinkLoader');
+      var loaderKey = 'bloodlinkHomeLoaderSeen';
+      var alreadySeen = false;
+
+      try {
+        alreadySeen = window.sessionStorage.getItem(loaderKey) === '1';
+        if (!alreadySeen) window.sessionStorage.setItem(loaderKey, '1');
+      } catch (e) {
+        // If storage is unavailable, the loader still works normally for this visit.
+      }
+
+      if (alreadySeen) {
+        if (loader) loader.remove();
+        return;
+      }
+
+      function dismissHomeLoader() {
+        if (!loader) return;
+        loader.classList.add('is-done');
+        window.setTimeout(function () { if (loader) loader.remove(); }, 700);
+      }
+      // Let the complete fill-and-pulse sequence finish before fading away.
+      window.setTimeout(dismissHomeLoader, 6300); // 5.8s animation + a brief hold
+      window.setTimeout(dismissHomeLoader, 8500); // safety fallback for stalled pages
+
+    })();
+  </script>
   <!-- HERO -->
-  <section class="hero-v2" aria-labelledby="hero-title">
+  <section class="hero-v2 hero-v3" aria-labelledby="hero-title">
 
     <!-- background photo + gradient overlays -->
     <div class="hero-v2__media" aria-hidden="true">
@@ -57,10 +109,15 @@
             Safe &amp; guided
           </li>
         </ul>
+
+        <div class="hero-v3__proof" aria-label="BloodLink community impact">
+          <div class="hero-v3__proof-avatars" aria-hidden="true"><span>MS</span><span>JR</span><span>AK</span><span>+</span></div>
+          <span><strong>Join 1,000+ local volunteers</strong><small>Showing up for the people who need us</small></span>
+        </div>
       </div>
 
-      <!-- stats (overlaps the photo) -->
-      <div id="stats" class="hero-v2__stats">
+      <!-- impact statistics -->
+      <div id="stats" class="hero-v2__stats hero-v3__stats">
         <div class="row g-0 text-white">
           <div class="col-6 col-md-3 hero-v2__stat">
             <span class="hero-v2__stat-icon">
@@ -105,7 +162,7 @@
   </section>
 
   <!-- JOIN THE MOVEMENT -->
-  <section id="movement" class="sec-v2 sec-v2--movement" aria-labelledby="movement-title">
+  <section id="movement" class="sec-v2 sec-v2--movement movement-v3" aria-labelledby="movement-title">
 
     <!-- background photo (the string; left uncovered so it connects section to section) -->
     <div class="sec-v2__media" aria-hidden="true">
@@ -127,7 +184,7 @@
       <div class="row g-4">
         <!-- Give Blood -->
         <div class="col-md-4 reveal">
-          <div class="movement-card">
+          <div class="movement-card movement-v3__card">
             <div class="img-placeholder has-photo position-absolute top-0 start-0 w-100 h-100">
               <img src="{{ asset('imgs/portrait-smiling-young-man-giving-260nw-2159253047.jpg') }}" alt="Smiling donor giving blood">
             </div>
@@ -146,7 +203,7 @@
 
         <!-- Raise Awareness -->
         <div class="col-md-4 reveal">
-          <div class="movement-card">
+          <div class="movement-card movement-v3__card">
             <div class="img-placeholder has-photo position-absolute top-0 start-0 w-100 h-100">
               <img src="{{ asset('imgs/volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp') }}" alt="Volunteers campaigning for blood donation">
             </div>
@@ -165,7 +222,7 @@
 
         <!-- Volunteer -->
         <div class="col-md-4 reveal">
-          <div class="movement-card">
+          <div class="movement-card movement-v3__card">
             <div class="img-placeholder has-photo position-absolute top-0 start-0 w-100 h-100">
               <img src="{{ asset('imgs/patient-smiling-doctor-nurse-working-background-portrait-senior-clinic-49895184.webp') }}" alt="Patient with a smiling doctor and nurse">
             </div>
@@ -186,7 +243,7 @@
   </section>
 
   <!-- WHY DONATE BLOOD -->
-  <section id="why-donate" class="sec-v2 sec-v2--why" aria-labelledby="why-donate-title">
+  <section id="why-donate" class="sec-v2 sec-v2--why why-v3" aria-labelledby="why-donate-title">
 
     <!-- background photo (the string; left uncovered so it connects section to section) -->
     <div class="sec-v2__media" aria-hidden="true">
@@ -284,7 +341,7 @@
   </section>
 
   <!-- ANNOUNCEMENT BAR -->
-  <div class="announce-bar">
+  <div class="announce-bar announce-v3">
     <div class="container announce-bar__inner">
       <div class="announce-bar__lead">
         <span class="announce-bar__icon" aria-hidden="true">
@@ -303,7 +360,7 @@
   </div>
 
   <!-- ABOUT US -->
-  <section id="about" class="container py-5 my-4">
+  <section id="about" class="container py-5 my-4 about-v3">
     <div class="row g-5 align-items-center">
 
       <!-- image -->
@@ -325,17 +382,17 @@
         </p>
 
         <div class="d-flex flex-column gap-3">
-          <div class="ps-3" style="border-left:3px solid var(--brand-primary);">
-            <h3 class="h6 fw-bold mb-1">Screened and Guided</h3>
-            <p class="text-secondary small mb-0">Eligibility checks and prep tips before every appointment.</p>
+          <div class="about-v3__feature">
+            <span class="about-v3__feature-number">01</span>
+            <div><h3 class="h6 fw-bold mb-1">Safe by design</h3><p class="text-secondary small mb-0">Eligibility checks and prep tips before every appointment.</p></div>
           </div>
-          <div class="ps-3" style="border-left:3px solid var(--brand-primary);">
-            <h3 class="h6 fw-bold mb-1">Screened and Guided</h3>
-            <p class="text-secondary small mb-0">Eligibility checks and prep tips before every appointment.</p>
+          <div class="about-v3__feature">
+            <span class="about-v3__feature-number">02</span>
+            <div><h3 class="h6 fw-bold mb-1">Clear at every step</h3><p class="text-secondary small mb-0">Simple guidance so you always know what comes next.</p></div>
           </div>
-          <div class="ps-3" style="border-left:3px solid var(--brand-primary);">
-            <h3 class="h6 fw-bold mb-1">Screened and Guided</h3>
-            <p class="text-secondary small mb-0">Eligibility checks and prep tips before every appointment.</p>
+          <div class="about-v3__feature">
+            <span class="about-v3__feature-number">03</span>
+            <div><h3 class="h6 fw-bold mb-1">Connected care</h3><p class="text-secondary small mb-0">One platform linking donors, drives, and hospitals.</p></div>
           </div>
         </div>
       </div>
@@ -344,7 +401,7 @@
   </section>
 
   <!-- HOW BLOOD DONATION WORKS -->
-  <section id="how-it-works" class="container py-5 my-4" aria-labelledby="how-title">
+  <section id="how-it-works" class="container py-5 my-4 how-v3" aria-labelledby="how-title">
     <div class="text-center mb-5 reveal">
       <span class="hero-v2__eyebrow">
         <span class="hero-v2__pulse"></span>
@@ -389,119 +446,97 @@
   </section>
 
   <!-- TESTIMONIALS -->
-  <section id="testimonials" class="sec-v2 sec-v2--testimonials" aria-labelledby="testimonials-title">
-
-    <!-- background photo (the string; left uncovered so it connects section to section) -->
+  <section id="testimonials" class="sec-v2 sec-v2--testimonials testimonials-v3" aria-labelledby="testimonials-title">
     <div class="sec-v2__media" aria-hidden="true">
       <img src="{{ asset('imgs/section3.png') }}" alt="" width="1285" height="832" loading="lazy" decoding="async">
     </div>
 
     <div class="container sec-v2__inner">
-      <div class="text-center mb-5 reveal">
-        <h2 id="testimonials-title" class="sec-v2__title sec-v2__title--md mb-0">Lives You Can <span class="text-brand">in Touch</span></h2>
-      </div>
-
-      <div id="testimonialSlider">
-        <div class="testimonial-slide active row g-4 justify-content-center mb-4">
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                 <img src="{{ asset('imgs/portrait-of-smiling-woman-patient-looking-on-webcam-sitting-on-chair-in-waiting-room-of-stomatological-clinic-stomatologist-assistant-typing-on-pc-in-dental-office-while-doctor-working-in-background.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">The blood that I received really saved me. I'm grateful for every donor who made this possible for my family.</p>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                <img src="{{ asset('imgs/patient-smiling-doctor-nurse-working-background-portrait-senior-clinic-49895184.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">The blood that I received really saved me. I'm grateful for every donor who made this possible for my family.</p>
-              </div>
-            </div>
-          </div>
+      <div class="row align-items-end g-4 mb-5 reveal">
+        <div class="col-lg-7">
+          <span class="section-kicker"><span class="section-kicker__dot"></span>Real stories, real impact</span>
+          <h2 id="testimonials-title" class="sec-v2__title sec-v2__title--md mb-0 mt-3">A little kindness can leave a <span class="text-brand">lasting mark.</span></h2>
         </div>
-
-        <div class="testimonial-slide row g-4 justify-content-center mb-4">
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                <img src="{{ asset('imgs/positivity-puts-you-in-a-position-of-power.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">Waiting on a transfusion was terrifying. Knowing a stranger's donation was on the way made all the difference.</p>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                <img src="{{ asset('imgs/portrait-of-a-smiling-young-businessman.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">My son needed blood after surgery. BloodLink's donors gave him a second chance at a normal childhood.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-slide row g-4 justify-content-center mb-4">
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                <img src="{{ asset('imgs/its-a-good-day-to-make-some-smart-connections.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">Donating felt like such a small act, but hearing it helped save a life made it feel enormous.</p>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-5">
-            <div class="d-flex rounded-4 overflow-hidden content-card" style="height:15rem;">
-              <div class="img-placeholder has-photo d-flex flex-column align-items-center justify-content-center" style="width:42%;">
-                <img src="{{ asset('imgs/run-your-company-with-confidence.webp') }}" alt="">
-              </div>
-              <div class="bg-brand text-white p-4 position-relative" style="width:58%;">
-                <span class="d-block fw-bold" style="font-size:2.6rem; line-height:1; color:rgba(255,255,255,.35);">&ldquo;</span>
-                <p class="small mb-0 mt-2" style="opacity:.92;">The clinic staff and the whole process were reassuring from check-in to recovery. I'll be back to donate again.</p>
-              </div>
-            </div>
-          </div>
+        <div class="col-lg-5">
+          <p class="sec-v2__lead mb-0">Behind every donation is a person, a family, and a moment that changed because someone chose to show up.</p>
         </div>
       </div>
 
-      <div id="testiDots" class="d-flex justify-content-center gap-2">
-        <button type="button" class="testi-dot active" data-slide="0" aria-label="Show testimonial 1"></button>
-        <button type="button" class="testi-dot" data-slide="1" aria-label="Show testimonial 2"></button>
-        <button type="button" class="testi-dot" data-slide="2" aria-label="Show testimonial 3"></button>
+      <div id="testimonialSlider" class="testimonial-v3__slider">
+        @php
+          $testimonials = [
+            ['img' => 'portrait-of-smiling-woman-patient-looking-on-webcam-sitting-on-chair-in-waiting-room-of-stomatological-clinic-stomatologist-assistant-typing-on-pc-in-dental-office-while-doctor-working-in-background.webp', 'quote' => 'The blood I received gave my family more time together. I will never forget the donors who made that possible.', 'name' => 'Maria Santos', 'role' => 'Patient & mother', 'tag' => 'Recipient story'],
+            ['img' => 'patient-smiling-doctor-nurse-working-background-portrait-senior-clinic-49895184.webp', 'quote' => 'When a patient needs blood, every minute matters. BloodLink helps our team find support when it matters most.', 'name' => 'Dr. Andre Reyes', 'role' => 'Hospital partner', 'tag' => 'Care team story'],
+            ['img' => 'positivity-puts-you-in-a-position-of-power.webp', 'quote' => 'Donating felt simple, but knowing it could help someone through their hardest day made it mean everything.', 'name' => 'Leah Morgan', 'role' => 'First-time donor', 'tag' => 'Donor story'],
+            ['img' => 'portrait-of-a-smiling-young-businessman.webp', 'quote' => 'After my son’s surgery, a stranger’s generosity gave him a second chance. That gift stays with us every day.', 'name' => 'Daniel Cruz', 'role' => 'Parent & recipient', 'tag' => 'Family story'],
+            ['img' => 'its-a-good-day-to-make-some-smart-connections.webp', 'quote' => 'The whole process was calm, clear, and reassuring. I left feeling proud—and ready to come back.', 'name' => 'Nina Patel', 'role' => 'Returning donor', 'tag' => 'Donor story'],
+            ['img' => 'run-your-company-with-confidence.webp', 'quote' => 'Our clinic can plan with more confidence because generous donors keep hope moving from one person to the next.', 'name' => 'Elena Walsh', 'role' => 'Clinic coordinator', 'tag' => 'Partner story'],
+          ];
+        @endphp
+
+        @foreach (array_chunk($testimonials, 2) as $slideIndex => $slide)
+          <div class="testimonial-slide {{ $slideIndex === 0 ? 'active' : '' }} row g-4 mb-4">
+            @foreach ($slide as $testimonial)
+              <div class="col-lg-6">
+                <article class="testimonial-v3__card content-card">
+                  <div class="testimonial-v3__photo img-placeholder has-photo">
+                    <img src="{{ asset('imgs/'.$testimonial['img']) }}" alt="{{ strip_tags($testimonial['name']) }}">
+                    <span class="testimonial-v3__tag">{{ $testimonial['tag'] }}</span>
+                  </div>
+                  <div class="testimonial-v3__body">
+                    <span class="testimonial-v3__quote-mark" aria-hidden="true">&ldquo;</span>
+                    <p class="testimonial-v3__quote">{{ $testimonial['quote'] }}</p>
+                    <div class="testimonial-v3__person">
+                      <span class="testimonial-v3__avatar">{{ substr(strip_tags($testimonial['name']), 0, 1) }}</span>
+                      <span><strong>{{ $testimonial['name'] }}</strong><small>{{ $testimonial['role'] }}</small></span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            @endforeach
+          </div>
+        @endforeach
+      </div>
+
+      <div class="testimonial-v3__controls">
+        <p class="small text-secondary mb-0"><span class="text-brand fw-bold">6 voices</span> from our donor community</p>
+        <div id="testiDots" class="d-flex align-items-center gap-2" aria-label="Testimonial slides">
+          <button type="button" class="testi-dot active" data-slide="0" aria-label="Show testimonial slide 1"></button>
+          <button type="button" class="testi-dot" data-slide="1" aria-label="Show testimonial slide 2"></button>
+          <button type="button" class="testi-dot" data-slide="2" aria-label="Show testimonial slide 3"></button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- BE A HERO CTA -->
+  <!-- BECOME A DONOR CTA -->
   <section class="container pb-5 mb-3">
-    <div class="bg-brand rounded-4 p-4 p-md-5 d-flex align-items-center justify-content-between flex-wrap gap-4 reveal content-card">
-      <div class="d-flex align-items-center gap-3">
-        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width:56px; height:56px; background:rgba(255,255,255,.25);">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z" opacity=".9"/><path d="M12 8c-1.6 2.2-3 4.2-3 6a3 3 0 0 0 6 0c0-1.8-1.4-3.8-3-6Z" fill="#7a231d"/></svg>
+    <div class="donor-cta reveal content-card">
+      <div class="donor-cta__glow" aria-hidden="true"></div>
+      <div class="row align-items-center g-4 position-relative">
+        <div class="col-lg-7">
+          <span class="donor-cta__eyebrow">Your next hour could change someone’s next year</span>
+          <h2 class="donor-cta__title">Make your kindness <span>count.</span></h2>
+          <p class="donor-cta__copy">Register as a donor today and we’ll help you find a safe, convenient way to give. No pressure—just a simple step toward a stronger community.</p>
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <a href="{{ route('register') }}" class="btn btn-light fw-bold rounded-3 px-4 py-3 d-inline-flex align-items-center gap-2 text-brand">
+              Become a donor
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <span class="donor-cta__note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 1 1-2.4-5.7"/><polyline points="20 4 20 10 14 10"/></svg> Takes about 2 minutes</span>
+          </div>
         </div>
-        <div>
-          <h2 class="h4 fw-bold text-white mb-1">Be a hero Today</h2>
-          <p class="text-white-50 small mb-0">Your blood can bring hope, healing, and life</p>
+        <div class="col-lg-5">
+          <div class="donor-cta__proof">
+            <div class="donor-cta__proof-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg></div>
+            <div><strong>One donation can help up to 3 people.</strong><span>Your time, multiplied.</span></div>
+          </div>
+          <div class="donor-cta__mini-stats">
+            <span><strong>25k+</strong> donations</span>
+            <span><strong>120</strong> blood drives</span>
+          </div>
         </div>
       </div>
-      <a href="{{ route('register') }}" class="btn btn-light fw-bold rounded-3 px-4 py-2 d-inline-flex align-items-center gap-2 text-brand">
-        Become a donor
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-      </a>
     </div>
   </section>
 

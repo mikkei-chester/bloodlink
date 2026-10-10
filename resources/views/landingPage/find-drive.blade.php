@@ -12,18 +12,23 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 
-<section id="find-drive" class="sec-v2 sec-v2--finder" aria-labelledby="find-drive-title">
+<section id="find-drive" class="sec-v2 sec-v2--finder finder-v3" aria-labelledby="find-drive-title">
   <div class="container sec-v2__inner">
 
     <!-- heading -->
-    <div class="text-center mx-auto mb-5" style="max-width:40rem;">
-      <span class="hero-v2__eyebrow"><span class="hero-v2__pulse"></span>No account needed to look</span>
-      <h2 id="find-drive-title" class="sec-v2__title mb-3">Find a donation drive <span class="text-brand">near you</span></h2>
-      <p class="sec-v2__lead mx-auto mb-0">Search your city or share your location. We’ll pin the closest drives that still have open slots.</p>
+    <div class="finder-v3__intro finder-v3__hero-heading text-center mx-auto mb-5">
+      <div class="finder-v3__hero-image" aria-hidden="true">
+        <img src="{{ asset('imgs/section3.png') }}" alt="" loading="lazy" decoding="async">
+      </div>
+      <div class="finder-v3__hero-content">
+        <span class="hero-v2__eyebrow"><span class="hero-v2__pulse"></span>Explore drives with ease</span>
+      <h2 id="find-drive-title" class="sec-v2__title mb-3">Find your next chance to <span class="text-brand">give back.</span></h2>
+      <p class="sec-v2__lead mx-auto mb-0">Search your city or share your location. We’ll surface welcoming local drives with open slots and the blood types needed most.</p>
+      </div>
     </div>
 
     <!-- search -->
-    <form id="driveSearch" class="glass-card finder-search p-3 p-md-4 mb-4" role="search" autocomplete="off">
+    <form id="driveSearch" class="glass-card finder-search finder-v3__search p-3 p-md-4 mb-4" role="search" autocomplete="off">
       <div class="row g-3 align-items-end">
         <div class="col-lg-5">
           <label for="fQuery" class="form-label">City or address</label>
@@ -63,22 +68,23 @@
     </form>
 
     <!-- map + results -->
-    <div class="row g-4 mb-5">
+    <div class="row g-4 mb-5 finder-v3__workspace">
       <div class="col-lg-8">
-        <div class="photo-frame overflow-hidden">
+        <div class="photo-frame finder-v3__map-frame overflow-hidden">
           <div id="driveMap" class="finder-map" role="application" aria-label="Map of blood donation drives"></div>
         </div>
       </div>
       <div class="col-lg-4">
+        <div class="finder-v3__list-head"><span>Upcoming drives</span><small>Tap a drive to locate it</small></div>
         <div id="driveList" class="finder-list" aria-label="Drive results"></div>
       </div>
     </div>
 
     <!-- how to use -->
-    <div class="text-center mb-4">
+    <div class="text-center mb-4 finder-v3__section-heading">
       <h3 class="sec-v2__title sec-v2__title--md mb-0">Booking a drive takes four steps</h3>
     </div>
-    <div class="row g-4 mb-5">
+    <div class="row g-4 mb-5 finder-v3__workspace">
       @foreach ([
         ['Search your area','Type a city or tap Near me. The map jumps to the closest drives.','<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>'],
         ['Tap a pin','Hover or tap any pin to see the date, time, address, open slots and the blood types needed.','<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
@@ -86,7 +92,7 @@
         ['Book your slot','Log in or create a free account to reserve a time. It takes about a minute.','<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/>'],
       ] as $i => [$title, $text, $icon])
         <div class="col-sm-6 col-lg-3">
-          <div class="glass-card content-card p-4 h-100">
+          <div class="glass-card content-card finder-v3__step-card p-4 h-100">
             <span class="help-icon mb-3"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $icon !!}</svg></span>
             <p class="faq-category-label mb-1">Step {{ $i + 1 }}</p>
             <h4 class="h6 fw-bold mb-2">{{ $title }}</h4>
@@ -97,13 +103,13 @@
     </div>
 
     <!-- checklist -->
-    <div class="row g-4 mb-5">
+    <div class="row g-4 mb-5 finder-v3__workspace">
       @foreach ([
         'Before you donate' => ['Eat a healthy meal and drink extra water','Sleep at least 6 hours the night before','Wear a top with sleeves that roll above the elbow','Bring a valid government ID','Skip alcohol for 24 hours'],
         'You can usually donate if you' => ['Are 16–65 years old (16–17 needs guardian consent)','Weigh at least 50 kg (110 lb)','Feel well today, with no fever or cold','Haven’t donated whole blood in the last 3 months','Haven’t had a tattoo or piercing in the last 6 months'],
       ] as $heading => $items)
         <div class="col-md-6">
-          <div class="glass-card p-4 h-100">
+          <div class="glass-card finder-v3__check-card p-4 h-100">
             <h4 class="h5 fw-bold mb-3">{{ $heading }}</h4>
             <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
               @foreach ($items as $item)
@@ -116,7 +122,7 @@
     </div>
 
     <!-- faq -->
-    <div class="mx-auto" style="max-width:46rem;">
+    <div class="mx-auto finder-v3__faq" style="max-width:46rem;">
       <div class="accordion faq-accordion" id="finderFaq">
         @foreach ([
           ['Do I need an account to search?','No. Anyone can browse drives and open pin details. You only need an account when you book a slot.'],
@@ -138,7 +144,7 @@
 <!-- login / sign-up prompt -->
 <div class="modal fade" id="bookModal" tabindex="-1" aria-labelledby="bookModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 rounded-4 overflow-hidden">
+    <div class="modal-content finder-v3__modal border-0 rounded-4 overflow-hidden">
       <div class="finder-modal__head text-white text-center p-4 position-relative">
         <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
         <span class="help-icon mx-auto mb-3 text-white" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);">
