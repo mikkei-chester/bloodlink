@@ -753,7 +753,7 @@ Limit: MySQL cannot enforce this rule across tables. It is enforced in the appli
 
 ## Batch 30: member-side interface fixes
 
-Commit: BATCH30HASH, 2026-10-14, on branch `fix/member-ui-polish`. Requested by the owner from screenshots of the donor and requester pages.
+Commit `7d76977`, 2026-10-14, on branch `fix/member-ui-polish`. Requested by the owner from screenshots of the donor and requester pages.
 
 | Request | What changed | Files |
 |---|---|---|
