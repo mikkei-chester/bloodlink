@@ -580,7 +580,7 @@ Left as is: other marketing copy and testimonials on the landing pages are uncha
 
 ## Batch 24: times shown in Philippine time
 
-Commit: BATCH25HASH, 2026-10-13. Raised during the activity-log work; owner chose "display in Philippine time".
+Commit `215e5c2`, 2026-10-13. Raised during the activity-log work; owner chose "display in Philippine time".
 
 | What was wrong | What changed | Files |
 |---|---|---|
