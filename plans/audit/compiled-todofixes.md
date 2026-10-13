@@ -520,7 +520,7 @@ Checked (writes inside a rolled-back transaction; 10 users, 1 admin, 4 drive don
 
 ## Batch 21: first admin, and tests that run
 
-Commit: BATCH22HASH, 2026-10-13. Items A12, B9, B15, D14.
+Commit `72ca6ff`, 2026-10-13. Items A12, B9, B15, D14.
 
 | Item | Decision | What changed | Files |
 |---|---|---|---|
