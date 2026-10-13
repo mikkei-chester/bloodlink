@@ -82,13 +82,14 @@ class DemoSeeder extends Seeder
         $requester = $account('Demo Requester', 'requester@bloodlink.demo', ['city' => 'Davao City', 'phone' => '0917 555 0199']);
 
         // ---- Stock, through the ledger: units, counter and movement together
-        $intake = function (string $type, int $units, int $expiresInDays, string $source = 'walk_in', ?int $donorId = null, string $reference = 'demo intake') use ($org, $orgUser) {
+        $intake = function (string $type, int $units, int $expiresInDays, string $source = 'walk_in', ?int $donorId = null, string $reference = 'demo intake', ?int $driveDonationId = null, ?int $driveId = null) use ($org, $orgUser) {
             for ($i = 0; $i < $units; $i++) {
                 BloodUnit::create([
                     'organization_id' => $org->id,
                     'blood_type' => $type,
                     'source' => $source,
                     'donor_id' => $donorId,
+                    'drive_donation_id' => $driveDonationId,
                     'expires_at' => now()->localDate()->addDays($expiresInDays)->toDateString(),
                     'status' => 'available',
                 ]);
@@ -105,6 +106,7 @@ class DemoSeeder extends Seeder
                 'type' => 'INTAKE',
                 'change' => $units,
                 'user_id' => $orgUser->id,
+                'drive_id' => $driveId,
                 'reference' => $reference,
             ]);
         };
@@ -130,7 +132,7 @@ class DemoSeeder extends Seeder
         ]);
 
         foreach ([[$donors[0], 'O+'], [$donors[1], 'A+']] as [$donor, $type]) {
-            DriveDonation::create([
+            $driveDonation = DriveDonation::create([
                 'drive_id' => $past->id,
                 'donor_id' => $donor->id,
                 'blood_type' => $type,
@@ -138,7 +140,7 @@ class DemoSeeder extends Seeder
                 'attended' => true,
             ]);
 
-            $intake($type, 1, 35, 'drive', $donor->id, "donation drive · drive:#{$past->id}");
+            $intake($type, 1, 35, 'drive', $donor->id, "donation drive · drive:#{$past->id}", $driveDonation->id, $past->id);
             $donor->donorProfile->update(['last_donation_date' => $past->date]);
         }
 

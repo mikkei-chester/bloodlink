@@ -182,7 +182,10 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('fulfilled', $request->fresh()->status);
         $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
         $this->assertSame(1, $this->counter($org, 'O+'));
-        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISPATCH', 'change' => -2]);
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISPATCH', 'change' => -2, 'blood_request_id' => $request->id]);
+        $this->assertSame(2, BloodUnit::where('dispatched_request_id', $request->id)->where('status', 'used')->count());
+        $this->assertNotNull($request->fresh()->dispatched_at);
+        $this->assertSame($org->user_id, $request->fresh()->dispatched_by);
         $this->assertSame(1, $request->requester->notifications()->where('data->title', 'like', '%priority%')->count());
     }
 
@@ -234,6 +237,8 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('B+', $donor->donorProfile->blood_type);
 
         $donation = DriveDonation::firstOrFail();
+        $this->assertSame(2, BloodUnit::where('drive_donation_id', $donation->id)->count());
+        $this->assertDatabaseHas('stock_movements', ['type' => 'INTAKE', 'drive_id' => $drive->id]);
         $this->actingAs($org->user)->delete("/organization/donation-drive/{$drive->id}/donations/{$donation->id}");
 
         $this->assertDatabaseCount('drive_donations', 0);
@@ -313,6 +318,8 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseHas('donations', ['donor_id' => $donor->id, 'blood_request_id' => $request->id, 'blood_type' => 'O+', 'units' => 2]);
         $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
         $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertSame(2, BloodUnit::where('donation_id', Donation::firstOrFail()->id)->count());
+        $this->assertDatabaseHas('stock_movements', ['type' => 'INTAKE', 'blood_request_id' => $request->id]);
         $this->assertSame('approved', $donor->donorProfile->fresh()->verification_status);
         $this->assertSame('open', $request->fresh()->status);
 
@@ -427,6 +434,26 @@ class BloodLinkWorkflowTest extends TestCase
     }
 
     // ---- Keeping history ----
+
+    public function test_deleting_a_donor_keeps_their_response_to_a_request(): void
+    {
+        $request = $this->bloodRequest($this->organization());
+        $donor = $this->donor();
+        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->delete("/admin/users/{$donor->id}");
+
+        $this->assertDatabaseCount('responses', 1);
+        $this->assertNull(Response::firstOrFail()->donor_id);
+        $this->actingAs($request->organization->user)->get("/organization/requests/{$request->id}")->assertOk()->assertSee('Account deleted');
+    }
+
+    public function test_new_accounts_default_to_the_requester_role(): void
+    {
+        $id = \Illuminate\Support\Facades\DB::table('users')->insertGetId(['name' => 'Raw Insert', 'email' => 'raw@example.test', 'password' => 'x']);
+
+        $this->assertSame('requester', User::findOrFail($id)->role);
+    }
 
     public function test_deleting_a_user_keeps_their_blood_requests(): void
     {
