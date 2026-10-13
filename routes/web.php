@@ -36,7 +36,7 @@ Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name
 // ============================================================
 
 Route::get('/dashboard', [UserDashboardController::class, 'index'])
-    ->middleware('auth')->name('dashboard');
+    ->middleware(['auth', 'member'])->name('dashboard');
 
 
 // ============================================================
@@ -55,6 +55,28 @@ Route::middleware('auth')->group(function () {
 
 
     // --------------------
+    // Organizations
+    // --------------------
+
+    Route::resource('organizations', OrganizationController::class)->only(['show']);
+
+
+    // --------------------
+    // Donor Card (owner or admin)
+    // --------------------
+
+    Route::get('/donors/{donor}', [DonorRegisteredUserController::class, 'show'])->name('donors.show');
+});
+
+
+// ============================================================
+// MEMBER ROUTES (donor and requester pages)
+// Admin and organization accounts are sent to their own portal.
+// ============================================================
+
+Route::middleware(['auth', 'member'])->group(function () {
+
+    // --------------------
     // Blood Requests
     // --------------------
 
@@ -62,12 +84,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->name('requests.respond');
     Route::delete('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'withdraw'])->name('requests.withdraw');
 
-
-    // --------------------
-    // Organizations
-    // --------------------
-
-    Route::resource('organizations', OrganizationController::class)->only(['show']);
 
 
     // --------------------
@@ -92,7 +108,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/become-donor', [DonorRegisteredUserController::class, 'create'])->name('donors.create');
     Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->name('donors.store');
-    Route::get('/donors/{donor}', [DonorRegisteredUserController::class, 'show'])->name('donors.show');
 });
 
 

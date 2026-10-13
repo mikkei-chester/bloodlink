@@ -668,6 +668,10 @@ class DashboardController extends Controller
             'donor_id.unique' => 'This donor has already been logged for this drive.',
         ]);
 
+        if (! empty($data['donor_id']) && ! \App\Models\User::find($data['donor_id'])->isMember()) {
+            return back()->withInput()->withErrors(['donor_id' => 'Admin and organization accounts cannot be logged as donors.']);
+        }
+
         $data['drive_id'] = $drive->id;
 
         DB::transaction(function () use ($org, $drive, $data) {
@@ -840,8 +844,10 @@ class DashboardController extends Controller
 
         // A donor is anyone with a donor profile, but first-time donors have none yet
         // (logging their donation creates it), so search every personal account and
-        // list the ones that already have a profile first. Organization accounts are left out.
+        // list the ones that already have a profile first. Only members can donate, so admin and
+        // organization accounts are left out.
         $donors = \App\Models\User::select('id', 'name', 'email')
+            ->where('role', '!=', 'admin')
             ->whereDoesntHave('organization')
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")

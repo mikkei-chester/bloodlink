@@ -124,6 +124,121 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('admin', $admin->fresh()->role);
     }
 
+    // ---- Account types: admin, organization account, member ----
+
+    public function test_admin_and_organization_accounts_are_kept_out_of_the_member_pages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization();
+        $pending = $this->organization('pending');
+
+        foreach (['/dashboard', '/requests', '/become-donor', '/ui/my-requests', '/ui/request-donation', '/ui/donation-history', '/ui/activity-log'] as $page) {
+            $this->actingAs($admin)->get($page)->assertRedirect(route('admin.dashboard'));
+            $this->actingAs($org->user)->get($page)->assertRedirect(route('organization.dashboard'));
+        }
+
+        $this->actingAs($pending->user)->get('/dashboard')->assertRedirect(route('organizations.show', $pending));
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk();
+    }
+
+    public function test_an_organization_account_cannot_post_a_request_or_submit_a_donor_card(): void
+    {
+        Storage::fake('local');
+        $org = $this->organization();
+        $other = $this->organization();
+
+        $this->actingAs($org->user)->post('/requests', [
+            'organization_id' => $other->id,
+            'blood_type_needed' => 'A+',
+            'units_needed' => 1,
+            'urgency' => 'low',
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
+        ])->assertRedirect(route('organization.dashboard'));
+
+        $this->actingAs($org->user)->post('/become-donor', [
+            'blood_type' => 'O+',
+            'id_document' => UploadedFile::fake()->create('card.pdf', 20, 'application/pdf'),
+        ])->assertRedirect(route('organization.dashboard'));
+
+        $this->assertDatabaseCount('blood_requests', 0);
+        $this->assertDatabaseCount('donor_profiles', 0);
+    }
+
+    public function test_the_donor_login_tab_turns_away_admin_and_organization_accounts(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization();
+
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => $org->user->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'admin'])->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_only_a_plain_member_can_be_made_an_administrator(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $donor = $this->donor();
+        $orgUser = $this->organization()->user;
+        $member = User::factory()->create();
+
+        $this->actingAs($admin)->patch("/admin/users/{$donor->id}/role", ['role' => 'admin']);
+        $this->actingAs($admin)->patch("/admin/users/{$orgUser->id}/role", ['role' => 'admin']);
+        $this->actingAs($admin)->patch("/admin/users/{$member->id}/role", ['role' => 'admin']);
+
+        $this->assertNotSame('admin', $donor->fresh()->role);
+        $this->assertNotSame('admin', $orgUser->fresh()->role);
+        $this->assertSame('admin', $member->fresh()->role);
+
+        $this->artisan('bloodlink:make-admin', ['email' => $donor->email])->assertFailed();
+        $this->assertNotSame('admin', $donor->fresh()->role);
+    }
+
+    public function test_an_admin_or_organization_account_cannot_be_logged_as_a_donor(): void
+    {
+        $org = $this->organization();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id,
+            'title' => 'Community Drive',
+            'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(),
+            'status' => 'ongoing',
+        ]);
+
+        foreach ([$admin, $this->organization()->user] as $notAMember) {
+            $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+                'blood_type' => 'B+',
+                'units_donated' => 1,
+                'attended' => 1,
+                'donor_id' => $notAMember->id,
+            ])->assertSessionHasErrors('donor_id');
+        }
+
+        $this->assertDatabaseCount('drive_donations', 0);
+        $this->assertDatabaseCount('donor_profiles', 0);
+
+        $found = $this->actingAs($org->user)->getJson('/organization/donors/search?q=' . urlencode($admin->name))->json();
+        $this->assertNotContains($admin->id, array_column($found, 'id'));
+    }
+
+    public function test_account_settings_open_in_each_portal_and_the_last_admin_cannot_delete_themselves(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/profile')->assertOk()->assertSee('Audit Log');
+        $this->actingAs($this->organization()->user)->get('/profile')->assertOk()->assertSee('Blood Stock');
+        $this->actingAs(User::factory()->create())->get('/profile')->assertOk()->assertSee('Help a Request');
+
+        $this->actingAs($admin)->delete('/profile', ['password' => 'password']);
+        $this->assertNotNull($admin->fresh());
+    }
+
     // ---- Posting a request ----
 
     public function test_a_request_can_be_posted_to_an_approved_organization(): void

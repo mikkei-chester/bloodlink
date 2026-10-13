@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'org.approved' => \App\Http\Middleware\EnsureOrganizationApproved::class,
+            'member' => \App\Http\Middleware\EnsureMemberAccount::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Account Settings" subheading="Update your account details, change your password, or delete your account">
+<x-dynamic-component :component="$layout" heading="Account Settings" subheading="Update your account details, change your password, or delete your account">
 
     <style>
         .fda-banner { background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; }
@@ -94,7 +94,7 @@
     <!-- Delete account -->
     <div class="fda-panel" style="border-color:#F3C9C5;">
         <h2><i class="bi bi-exclamation-triangle-fill"></i> Delete account</h2>
-        <p class="hint">This permanently removes your account, your donor card and any organization you manage. Blood requests and donations you made are kept without your name. This cannot be undone.</p>
+        <p class="hint">This permanently removes your account, along with your donor card or the organization you manage, if you have one. Blood requests and donations are kept without your name. This cannot be undone.</p>
 
         <form method="POST" action="{{ route('profile.destroy') }}" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
             @csrf
@@ -110,4 +110,4 @@
         </form>
     </div>
 
-</x-landingPage.sidebar>
+</x-dynamic-component>
