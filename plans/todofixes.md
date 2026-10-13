@@ -54,7 +54,8 @@ Order of work: A first (features that error on normal use), then B. Read section
   - Done 2026-10-13: `OrganizationController::show` allows only the organization's own user or an admin. File: `app/Http/Controllers/OrganizationController.php`. Checked: another user gets 403, owner and admin get 200.
 - [x] **B4. Stored XSS through organization and drive names.** Values are interpolated raw into Leaflet popup HTML: `resources/views/ui/request-donation.blade.php:408-410` (`${f.name}`, `${f.address}`, `${f.city}`), `resources/views/ui/dashboard.blade.php:395` (`${drive.name}`), and `resources/views/ui/donationDriveDetails.blade.php:242,247` (`addslashes()` inside a template literal). An organization account can run script in donors' browsers. Fix: escape before inserting, or build the popup with `textContent`.
   - Done 2026-10-13: popup text is escaped with a small `esc()` helper in the three views; the drive title is emitted with `@json`, not `addslashes()`. Files: `ui/request-donation.blade.php`, `ui/dashboard.blade.php`, `ui/donationDriveDetails.blade.php`. Checked: a drive title containing a backtick, `${...}` and an `<img onerror>` tag (held in memory, not saved) is emitted as an escaped JSON string and passed through `esc()`; needs a look at the maps in the browser.
-- [ ] **B5. `dispatchRequest` is not safe under concurrent use and ignores expiry.** `OrgDC:245-286` reads stock, checks it, and decrements with no transaction or lock, so two dispatches can both pass the check. Only `fulfilled` is rejected (`:254`); an `expired` request with confirmed priority can still be dispatched or flipped back to `awaiting_stock`. `expires_at` is never checked.
+- [x] **B5. `dispatchRequest` is not safe under concurrent use and ignores expiry.** `OrgDC:245-286` reads stock, checks it, and decrements with no transaction or lock, so two dispatches can both pass the check. Only `fulfilled` is rejected (`:254`); an `expired` request with confirmed priority can still be dispatched or flipped back to `awaiting_stock`. `expires_at` is never checked.
+  - Done 2026-10-13: `dispatchRequest` runs in a transaction that locks the request row and then the stock row, and refuses a request whose status is `expired`. File: `OrgDC`. Checked in a rolled-back transaction: short stock sets `awaiting_stock`; dispatch deducts once; a second dispatch and an expired request are both refused with stock unchanged. Not added: a check on the `expires_at` date itself, so an overdue request that has not been marked expired can still be dispatched. That is a policy choice for the owner.
 - [ ] **B6. The donor role is never set correctly.** Depends on E2.
   - Self-registration always sets `role => 'requester'`, even with a donor card (`RegisteredUserController.php:47`).
   - `/become-donor` and `logDonation` create or approve a donor profile without touching the role.
@@ -120,11 +121,14 @@ All sixteen are real. Corrections and what each needs:
 
 ### Notifications and audit
 
-- [ ] **C11.** `confirmPriority` notifies the requester twice (`OrgDC:232-234` and the mis-indented copy at `:236-238`). It also has no status check, so priority can be re-confirmed on closed requests.
-- [ ] **C12.** `app/Notifications/BloodRequestStatusUpdated.php:23-27` has no message for `expired`; the requester sees a generic "was updated".
+- [x] **C11.** `confirmPriority` notifies the requester twice (`OrgDC:232-234` and the mis-indented copy at `:236-238`). It also has no status check, so priority can be re-confirmed on closed requests.
+  - Done 2026-10-13: removed the duplicate notification; priority can be confirmed on `open` requests only. File: `OrgDC`. Checked in a rolled-back transaction: one notification added per confirmation; an expired request is refused.
+- [x] **C12.** `app/Notifications/BloodRequestStatusUpdated.php:23-27` has no message for `expired`; the requester sees a generic "was updated".
+  - Done 2026-10-13: added the `expired` message ("Your request has expired and was closed."). File: `app/Notifications/BloodRequestStatusUpdated.php`. Checked by building the notification. The icon still falls through to the default.
 - [ ] **C13.** State-changing actions with no `AuditLog::record()` (convention): `recordDispatch`, `recordUnitAction`, `updateDriveStatus` in `OrgDC`; `BloodRequestController::store`; `OrganizationController::store`; `DonorRegisteredUserController::store`; both registration controllers (they log in only after writing, so `admin_id` needs handling).
 - [ ] **C14.** `resources/views/ui/dashboard.blade.php:180-181` reads `$activity->data['title']` and `['subtitle']` with no fallback; a notification without those keys is a 500 on the dashboard.
-- [ ] **C15.** Pending badges count closed requests: `OrgDC:38-39` and `app/View/Components/Composers/OrgSidebarComposer.php:24-26` count `priority_confirmed = false` whatever the status.
+- [x] **C15.** Pending badges count closed requests: `OrgDC:38-39` and `app/View/Components/Composers/OrgSidebarComposer.php:24-26` count `priority_confirmed = false` whatever the status.
+  - Done 2026-10-13: both counts now require `status = open`. Files: `OrgDC`, `app/View/Components/Composers/OrgSidebarComposer.php`. Checked in a rolled-back transaction: the sidebar count is 3 while a request is expired and unconfirmed, 4 once it is open. `OrganizationController::adminIndex:72` has the same fault and is not changed.
 - [ ] **C16.** `resources/views/components/landingPage/adminSidebar.blade.php:110-118` expects `$pendingOrgCount` / `$pendingDonorCount`; nothing supplies them, so the badges never show. Fix: a composer like `OrgSidebarComposer`.
 
 ### Feedback the user never sees
@@ -139,7 +143,8 @@ All sixteen are real. Corrections and what each needs:
 
 - [ ] **C20.** `diffInDays()` without `(int) floor()` (convention): `organization/blood-request-show.blade.php:20` (shows e.g. "4.62 days left"), `app/Http/Controllers/DashboardController.php:35` (shown at `ui/dashboard.blade.php:221`), `organization/blood-requests.blade.php:237` (also shows "-3d left" when overdue), `organization/blood-stock.blade.php:623` (cast but not floored).
 - [ ] **C21.** Drive times print as raw `08:00:00–17:00:00` (no cast on `DonationDrive.start_time/end_time`): `organization/donation-drive-show.blade.php:95`, `ui/dashboard`, `ui/findDonationDrive`, `ui/donationDriveDetails`.
-- [ ] **C22.** `resources/views/organization/blood-request-show.blade.php:213,222` disables Dispatch when stock is short, while the list page allows it. That click is what moves a request to `awaiting_stock`, so the two pages behave differently.
+- [x] **C22.** `resources/views/organization/blood-request-show.blade.php:213,222` disables Dispatch when stock is short, while the list page allows it. That click is what moves a request to `awaiting_stock`, so the two pages behave differently.
+  - Done 2026-10-13: Dispatch on the detail page is no longer disabled when stock is short, matching the list page; clicking it moves the request to `awaiting_stock`. Retry Dispatch stays disabled while stock is short. File: `resources/views/organization/blood-request-show.blade.php`. Checked: `view:cache` passes; needs a click in the browser.
 - [ ] **C23.** `resources/views/ui/my-requests.blade.php` has no count, tab or progress mapping for `expired`; expired requests appear only under "All".
 - [ ] **C24.** `resources/views/organization/blood-requests.blade.php:169` outputs a `style="..."` string through `{{ }}`, so it is escaped and the style is lost.
 - [ ] **C25.** `resources/views/ui/findDonationDrive.blade.php`: the date filter (`:129-134`) is never read by `applyFilters()`; search matches only the drive name although the placeholder promises location and hospital; `applySort()` references a select that is commented out.
@@ -215,7 +220,7 @@ Noticed while fixing other items. Not fixed.
 - `OrganizationController::create` and `::store` (`:15-44`) are now unrouted dead code after A5, and `create` still names a view that does not exist.
 - `BloodRequestController.php:112-113` has a stale comment about placeholder `show/edit/update/destroy` methods.
 - Nothing in the app links to `/requests` (`requests.index`); it is reachable only by typing the URL (see E5).
-- When a dispatch is blocked for low stock, the error shown to staff is literally `"..."` (`OrgDC:273`).
+- When a dispatch is blocked for low stock, the error shown to staff is literally `"..."` (`OrgDC:273`). Fixed 2026-10-13 with B5: the message now states the units on hand and needed.
 - The "Expiring" button on the stock page does nothing: its inline script runs before the drawer markup exists (`blood-stock.blade.php:525-530` vs `:611-618`). Moving the script into `@push('scripts')` (D4) would fix it.
 - `php artisan test` fails 23 of 25 on this machine with "could not find driver": the PHP install has no `pdo_sqlite`. That fails before the migration problem in A12 is even reached, so A12 needs the driver enabled (or a MySQL test database) as well.
 - No auth view and no guest layout loads the bootstrap-icons stylesheet, although the auth pages use `bi bi-*` icons throughout. If icons are missing on login/register, this is why (not checked in a browser).

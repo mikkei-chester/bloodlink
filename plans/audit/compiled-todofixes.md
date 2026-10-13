@@ -118,3 +118,31 @@ Checked (real requests through the app, read-only):
 - No `Storage::url` or `addslashes` remains in `app`, `resources` or `routes`.
 - A drive title of ``Drive `${alert(1)}` <img src=x onerror=alert(2)> O'Neil`` (in memory only) is emitted as `"Drive `${alert(1)}` \u003Cimg ... \u003E O\u0027Neil"` and passed to `esc()`.
 - Browser: the admin document links open the PDF; the three maps still show their popups.
+
+---
+
+## Batch 6: request handling
+
+Commit: BATCH6HASH, 2026-10-13. Items B5, C11, C12, C15, C22, plus one item from "Found while working".
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B5 | `dispatchRequest` read stock, checked it and deducted it with no transaction or lock, so two dispatches could both pass. A request already marked `expired` could still be dispatched. | The whole action runs in a transaction that locks the request row, then the stock row. A request with status `expired` is refused. | `OrgDC` |
+| C11 | Confirming priority notified the requester twice, and worked on closed requests. | Duplicate removed; only `open` requests can be confirmed. | `OrgDC` |
+| C12 | The `expired` notification had no message and showed "Your blood request was updated." | Added "Your request has expired and was closed." | `app/Notifications/BloodRequestStatusUpdated.php` |
+| C15 | The "pending requests" stat and sidebar badge counted expired, unconfirmed requests. | Both counts require `status = open`. | `OrgDC`, `app/View/Components/Composers/OrgSidebarComposer.php` |
+| C22 | Dispatch was disabled on the detail page when stock was short, but clickable on the list page. That click is what moves a request to `awaiting_stock`. | The Dispatch button is always clickable on the detail page. Retry Dispatch is unchanged. | `resources/views/organization/blood-request-show.blade.php` |
+| Found | A blocked dispatch showed staff the literal message `"..."`. | The message states the blood type, units on hand and units needed. | `OrgDC` |
+
+Checked (rolled-back transaction; request statuses, stock 11, notifications 0 and audit 20 identical before and after):
+
+- Confirm priority on an expired request: "Priority can only be confirmed on open requests."
+- Confirm priority on an open request: "Priority confirmed."; notifications added: 1.
+- Sidebar pending count: 3 while a request is expired and unconfirmed, 4 once it is open.
+- Dispatch with 0 in stock: "Not enough A+ stock to dispatch (have 0, need 1). The request is now awaiting stock."; status `awaiting_stock`.
+- Dispatch with 2 in stock: dispatched; status `fulfilled`; 1 left.
+- Dispatch again: "This request has already been dispatched."; still 1 left.
+- Dispatch an expired request: "This request has expired and can no longer be dispatched."; status and stock unchanged.
+- Not tested: two dispatches at the same moment. The locking is in place but was not exercised with concurrent requests.
+
+Left as is: the `expires_at` date is not checked, so an overdue request that nobody has marked expired can still be dispatched. `OrganizationController::adminIndex` still counts closed requests as awaiting priority.
