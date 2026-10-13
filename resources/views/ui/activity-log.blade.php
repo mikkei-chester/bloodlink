@@ -1,19 +1,6 @@
 <x-landingPage.sidebar heading="Activity Log" subheading="Track your recent activities and account actions">
 
-    @php
-        // Placeholder — replace with the authenticated user's real activity log,
-        // e.g. auth()->user()->activities()->latest()->get().
-        $activities = [
-            ['icon' => 'box-arrow-in-right', 'label' => 'Logged In', 'desc' => 'You logged in to your account', 'type' => 'account', 'color' => 'success', 'when' => 'Aug 19, 2026 · 8:49 AM'],
-            ['icon' => 'file-earmark-plus', 'label' => 'Donation Request Posted', 'desc' => 'You posted a new donation request to Cebu City Medical Center', 'type' => 'request', 'color' => 'primary', 'when' => 'Aug 18, 2026 · 3:12 PM'],
-            ['icon' => 'pencil-square', 'label' => 'Profile Updated', 'desc' => 'You updated your profile information', 'type' => 'account', 'color' => 'warning', 'when' => 'Aug 17, 2026 · 11:05 AM'],
-            ['icon' => 'droplet-fill', 'label' => 'Donation Completed', 'desc' => 'You completed a blood donation at Vicente Sotto Memorial Medical Center', 'type' => 'donation', 'color' => 'success', 'when' => 'Aug 12, 2026 · 9:30 AM'],
-            ['icon' => 'box-arrow-right', 'label' => 'Logged Out', 'desc' => 'You logged out of your account', 'type' => 'account', 'color' => 'muted', 'when' => 'Aug 11, 2026 · 6:40 PM'],
-        ];
-
-        $typeLabels = ['all' => 'All', 'account' => 'Account', 'request' => 'Requests', 'donation' => 'Donations'];
-        $counts = collect($activities)->countBy('type');
-    @endphp
+    {{-- Data is provided by ActivityLogController --}}
 
     <style>
         .fdd { color: #1C1C1E; }
@@ -87,7 +74,7 @@
                     </tr>
                 </thead>
                 <tbody id="fddLogList">
-                    @foreach ($activities as $a)
+                    @forelse ($activities as $a)
                         <tr data-type="{{ $a['type'] }}">
                             <td>
                                 <div class="fdd-log-activity">
@@ -98,7 +85,14 @@
                             <td class="desc">{{ $a['desc'] }}</td>
                             <td class="when">{{ $a['when'] }}</td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="3" class="text-center py-4" style="color:#9A968F;">
+                                <i class="bi bi-inbox" style="font-size:2rem; opacity:.3;"></i>
+                                <p class="small mb-0 mt-2">No activity recorded yet.</p>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
 

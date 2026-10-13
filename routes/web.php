@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BloodRequestController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\DashboardController as UserDashboardController;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
@@ -74,7 +75,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/request-donation', [BloodRequestController::class, 'create'])->name('request-donation');
         Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('my-requests');
         Route::view('/profile', 'ui.profile')->name('profile');
-        Route::view('/activity-log', 'ui.activity-log')->name('activity-log');
+        Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
         Route::get('/findDonationDrive', [DonationDriveController::class, 'index'])->name('findDonationDrive');
         Route::get('/donation-drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
         Route::view('/requestForm', 'ui.donationDriveDetails')->name('requestForm');
