@@ -71,7 +71,7 @@
               <li class="dd-label">Log in as</li>
               <li><a class="dropdown-item" href="{{ route('login') }}">
                 <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg></span>
-                <span>Donor / Requester<span class="d-block dd-sub">Donate blood or request a donation</span></span>
+                <span>Donor / Requester<span class="d-block dd-sub">Donate or request blood</span></span>
               </a></li>
               <li><a class="dropdown-item" href="{{ route('login', ['portal' => 'organization']) }}">
                 <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21V8l7-5 7 5v2h4v11h-6v-5h-4v5H3Zm4-9h2v2H7v-2Zm6 0h2v2h-2v-2Z"/></svg></span>
