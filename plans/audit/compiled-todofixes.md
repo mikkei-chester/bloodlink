@@ -123,7 +123,7 @@ Checked (real requests through the app, read-only):
 
 ## Batch 6: request handling
 
-Commit: BATCH6HASH, 2026-10-13. Items B5, C11, C12, C15, C22, plus one item from "Found while working".
+Commit `4789dc2`, 2026-10-13. Items B5, C11, C12, C15, C22, plus one item from "Found while working".
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
