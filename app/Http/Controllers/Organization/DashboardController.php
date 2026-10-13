@@ -751,14 +751,21 @@ class DashboardController extends Controller
             return response()->json([]);
         }
 
-        $donors = \App\Models\User::where('role', 'donor')
+        // A donor is anyone with a donor profile, but first-time donors have none yet
+        // (logging their donation creates it), so search every personal account and
+        // list the ones that already have a profile first. Organization accounts are left out.
+        $donors = \App\Models\User::select('id', 'name', 'email')
+            ->whereDoesntHave('organization')
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
                 ->orWhere('email', 'like', "%{$query}%");
             })
             ->with('donorProfile:user_id,blood_type,verification_status')
+            ->withCount('donorProfile')
+            ->orderByDesc('donor_profile_count')
+            ->orderBy('name')
             ->limit(8)
-            ->get(['id', 'name', 'email']);
+            ->get();
 
         // Enrich results with blood type and verification badge
         $enriched = $donors->map(function ($user) {

@@ -56,6 +56,7 @@ class OrganizationRegisteredUserController extends Controller
                 'name' => $validated['account_name'],
                 'email' => $validated['account_email'],
                 'password' => Hash::make($validated['password']),
+                'role' => 'requester',
             ]);
 
             $organization = Organization::create([
