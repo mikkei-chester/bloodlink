@@ -55,14 +55,14 @@ Route::middleware('auth')->group(function () {
     // Blood Requests
     // --------------------
 
-    Route::resource('requests', BloodRequestController::class);
+    Route::resource('requests', BloodRequestController::class)->only(['index', 'create', 'store']);
 
 
     // --------------------
     // Organizations
     // --------------------
 
-    Route::resource('organizations', OrganizationController::class)->only(['create', 'store', 'show']);
+    Route::resource('organizations', OrganizationController::class)->only(['show']);
 
 
     // --------------------
@@ -78,7 +78,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
         Route::get('/findDonationDrive', [DonationDriveController::class, 'index'])->name('findDonationDrive');
         Route::get('/donation-drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
-        Route::view('/requestForm', 'ui.donationDriveDetails')->name('requestForm');
     });
 
 

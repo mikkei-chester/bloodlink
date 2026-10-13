@@ -34,13 +34,9 @@
                             </div>
 
                             <h2 class="h4">{{ $request->blood_type_needed }} needed</h2>
-                            <p class="text-muted small mb-3">
+                            <p class="text-muted small mb-0">
                                 {{ $request->hospital_location }} &middot; {{ $request->city }} &middot; {{ $request->units_needed }} unit(s)
                             </p>
-
-                            <a href="{{ route('requests.show', $request) }}" class="btn btn-outline-primary w-100">
-                                View details
-                            </a>
                         </div>
                     </div>
                 </div>

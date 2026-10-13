@@ -16,12 +16,18 @@ Order of work: A first (features that error on normal use), then B. Read section
 
 ## A. Broken right now (errors on normal use)
 
-- [ ] **A1. Posting a blood request ends in a 500.** `app/Http/Controllers/BloodRequestController.php:75` redirects to `route('ui.   my-requests')` (three spaces in the name). The request and its document are already saved, so each retry creates a duplicate. Fix: `ui.my-requests`.
-- [ ] **A2. Donor search always fails.** `OrgDC:712` calls `$this->org()`, which is not defined anywhere. Every `GET /organization/donors/search` is a 500, so the donor picker on the drive page and the stock intake form never returns results, and staff cannot link a registered donor to a donation.
-- [ ] **A3. Deleting a drive donation always fails.** The route is `/donation-drive/{drive}/donations/{donation}` (`routes/web.php:197`) but the method is `deleteDonation(DriveDonation $donation)` (`OrgDC:662`). Laravel passes `{drive}` first, so the method receives a string where it expects a `DriveDonation`. Fix: add `DonationDrive $drive` as the first parameter (and check the donation belongs to that drive).
-- [ ] **A4. `Route::resource('requests', ...)` registers four actions that do not exist.** `routes/web.php:58`. `BloodRequestController` has only `index`, `create`, `store`, `myRequests`. `show`, `edit`, `update`, `destroy` are 500s, and `resources/views/requests/index.blade.php:41` links to `requests.show`. Fix: add `->only([...])` and either build `show` or remove the link.
-- [ ] **A5. `/organizations/create` has no view.** `app/Http/Controllers/OrganizationController.php:17` returns `organizations.create`; only `organizations/show.blade.php` exists. `store` (`:23-44`) is still reachable by POST and does not check whether the user already has an organization. Fix: remove `create`/`store` from the route (registration goes through `auth/registerOrganization`) or build the view and add the guard.
-- [ ] **A6. `/ui/requestForm` always errors.** `routes/web.php:81` is a `Route::view` onto `ui.donationDriveDetails`, which needs `$drive`. Nothing links to it. Fix: delete the route.
+- [x] **A1. Posting a blood request ends in a 500.** `app/Http/Controllers/BloodRequestController.php:75` redirects to `route('ui.   my-requests')` (three spaces in the name). The request and its document are already saved, so each retry creates a duplicate. Fix: `ui.my-requests`.
+  - Done 2026-10-13: redirect now uses `ui.my-requests`. File: `app/Http/Controllers/BloodRequestController.php`. Checked: the name resolves to `/ui/my-requests`; submit in the browser still to be confirmed.
+- [x] **A2. Donor search always fails.** `OrgDC:712` calls `$this->org()`, which is not defined anywhere. Every `GET /organization/donors/search` is a 500, so the donor picker on the drive page and the stock intake form never returns results, and staff cannot link a registered donor to a donation.
+  - Done 2026-10-13: removed the undefined `$this->org()` call. File: `OrgDC`. Checked: a read-only call returned HTTP 200 with results. Who the search returns is still open (B6 / E2).
+- [x] **A3. Deleting a drive donation always fails.** The route is `/donation-drive/{drive}/donations/{donation}` (`routes/web.php:197`) but the method is `deleteDonation(DriveDonation $donation)` (`OrgDC:662`). Laravel passes `{drive}` first, so the method receives a string where it expects a `DriveDonation`. Fix: add `DonationDrive $drive` as the first parameter (and check the donation belongs to that drive).
+  - Done 2026-10-13: signature is now `deleteDonation(DonationDrive $drive, DriveDonation $donation)`, with a 404 if the donation is not from that drive. File: `OrgDC`. Checked: method parameters match the route's `drive, donation`; the delete click still to be confirmed in the browser.
+- [x] **A4. `Route::resource('requests', ...)` registers four actions that do not exist.** `routes/web.php:58`. `BloodRequestController` has only `index`, `create`, `store`, `myRequests`. `show`, `edit`, `update`, `destroy` are 500s, and `resources/views/requests/index.blade.php:41` links to `requests.show`. Fix: add `->only([...])` and either build `show` or remove the link.
+  - Done 2026-10-13: resource limited to `index`, `create`, `store`; the "View details" link removed. Files: `routes/web.php`, `resources/views/requests/index.blade.php`. Checked with `route:list`.
+- [x] **A5. `/organizations/create` has no view.** `app/Http/Controllers/OrganizationController.php:17` returns `organizations.create`; only `organizations/show.blade.php` exists. `store` (`:23-44`) is still reachable by POST and does not check whether the user already has an organization. Fix: remove `create`/`store` from the route (registration goes through `auth/registerOrganization`) or build the view and add the guard.
+  - Done 2026-10-13: `organizations` resource limited to `show`, so `/organizations/create` and `POST /organizations` no longer exist. File: `routes/web.php`. Checked with `route:list`. The controller methods are left in place (see Found while working).
+- [x] **A6. `/ui/requestForm` always errors.** `routes/web.php:81` is a `Route::view` onto `ui.donationDriveDetails`, which needs `$drive`. Nothing links to it. Fix: delete the route.
+  - Done 2026-10-13: route deleted. File: `routes/web.php`. Checked with `route:list`.
 - [ ] **A7. Registering an organization as "Clinic" is a 500.** The form offers it (`resources/views/auth/registerOrganization.blade.php:180`) and validation accepts it (`app/Http/Controllers/OrganizationRegisteredUserController.php:33`), but the `organizations.org_type` enum is only `hospital, blood_bank, ngo, other`. The document is stored (`:59`) before the insert fails, so it is left orphaned. Fix: remove `clinic` from both, or add it to the enum with a new migration.
 - [ ] **A8. Registering with an ID document but no blood type is a 500.** `app/Http/Controllers/Auth/RegisteredUserController.php:36` makes `blood_type` nullable, `:40` creates a donor profile whenever a file is attached, and `donor_profiles.blood_type` is NOT NULL. Fix: `required_with:id_document`.
 - [ ] **A9. `/confirm-password` errors.** `resources/views/auth/confirm-password.blade.php` is a copy of `reset-password.blade.php` and reads `$request->route('token')` (`:44`) and `$request->email` (`:51`); the controller passes no `$request`.
@@ -62,6 +68,27 @@ Order of work: A first (features that error on normal use), then B. Read section
 ---
 
 ## C. Wrong or fake data shown, and convention violations
+
+### Triage notes for C1-C16 (2026-10-13, read against the code; nothing fixed yet)
+
+All sixteen are real. Corrections and what each needs:
+
+- **C1:** confirmed. The only real source is `drive_donations` for the logged-in donor; type, volume, batch, coordinator and certificate have no source. Waits on E4.
+- **C2:** confirmed. Blood type (from `donorProfile`) and the "Verified Donor" badge are mechanical; the donation list and the eligibility date wait on E4.
+- **C3:** confirmed. Real drives can come from `donation_drives`; "slots" has no source (capacity is out of scope) and nothing reads `?drive=`. Not blocked by E4.
+- **C4:** line numbers moved. "Supply pulse" is now `home.blade.php:264-278`, counters `:127-154`, plus a hardcoded "Urgent! O- Critical" note at `:64-70`. `about.blade.php:93-105` is as cited. Volunteers and Years of Impact have no data source. Needs a decision (live, remove, or label as illustrative).
+- **C5:** the query is wrong, but no view reads `fulfilled` or `pending`, so nothing visible is broken. Fix is deleting `DashboardController.php:24-25`.
+- **C6:** confirmed. After the fix the card and map popup show the organization name where the drive title shows now.
+- **C7:** confirmed. `notes` is the right column. The donations table can never render today because nothing writes `donations`; that part waits on E4.
+- **C8:** confirmed. `Admin/DonorController::reject` already accepts and saves `note`; only the form field is missing. The "Unverified" badge at `:146-147` is equally unreachable.
+- **C9:** partly wrong. The register form has no city or province input; only `phone` is dropped there. `ui/profile` drops `phone`, `city` and `blood_type` (blood type lives on `donor_profiles`). No live form collects `province`. The organization `email` needs a decision (remove the input or add a column).
+- **C10:** confirmed. The controller sets `'Verified'` at `BloodRequestController.php:41`; the three view lines compare with `'Open Now'`.
+- **C11:** confirmed (`OrgDC:232-234` and `:236-238`). The list page also offers the form on expired, unconfirmed requests.
+- **C12:** confirmed. `expired` is the only event with no message; it also gets the default icon.
+- **C13:** confirmed for all eight. In the two registration controllers the call must come after `Auth::login`, because `audit_logs.admin_id` is NOT NULL.
+- **C14:** latent. Both notification classes always set `title` and `subtitle`, so current code cannot trigger the 500.
+- **C15:** confirmed. Only `expired` unconfirmed requests are miscounted. `OrganizationController::adminIndex:72` has the same fault.
+- **C16:** confirmed. Six admin views use the sidebar; the fix follows `OrgSidebarComposer` (one new composer, one line in `AppServiceProvider`).
 
 ### Hardcoded data (convention: no placeholder arrays, pages with data use a controller)
 
@@ -163,3 +190,16 @@ Recorded in `TODOaudit.md` as decided or deferred, so not repeated above:
 - Hardcoded eligibility and what-to-bring lists; "blood types needed" derived from organization stock.
 - Free-number transfer and request reference fields on the stock forms; intake walk-in name not stored.
 - No RSVP, drive capacity, export, or scheduled expiry jobs.
+
+---
+
+## Found while working
+
+Noticed while fixing other items. Not fixed.
+
+- `OrganizationController::create` and `::store` (`:15-44`) are now unrouted dead code after A5, and `create` still names a view that does not exist.
+- `BloodRequestController.php:112-113` has a stale comment about placeholder `show/edit/update/destroy` methods.
+- Nothing in the app links to `/requests` (`requests.index`); it is reachable only by typing the URL (see E5).
+- When a dispatch is blocked for low stock, the error shown to staff is literally `"..."` (`OrgDC:273`).
+- The "Expiring" button on the stock page does nothing: its inline script runs before the drawer markup exists (`blood-stock.blade.php:525-530` vs `:611-618`). Moving the script into `@push('scripts')` (D4) would fix it.
+- `php artisan test` fails 23 of 25 on this machine with "could not find driver": the PHP install has no `pdo_sqlite`. That fails before the migration problem in A12 is even reached, so A12 needs the driver enabled (or a MySQL test database) as well.

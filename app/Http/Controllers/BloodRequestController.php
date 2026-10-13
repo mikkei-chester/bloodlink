@@ -72,7 +72,7 @@ class BloodRequestController extends Controller
 
         BloodRequest::create($validated);
 
-        return redirect()->route('ui.   my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
+        return redirect()->route('ui.my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
     }
 
 
