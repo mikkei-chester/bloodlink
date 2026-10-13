@@ -57,6 +57,20 @@
             <div class="alert alert-success">{{ session('success') }}</div>
         @endif
 
+        @if (session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div id="newDriveForm" class="collapse mb-4">
             <div class="fdo-panel">
                 <p class="fdo-panel-title"><i class="bi bi-calendar-plus"></i> Post a New Drive</p>
