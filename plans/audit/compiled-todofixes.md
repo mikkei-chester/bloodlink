@@ -351,7 +351,7 @@ Left as is: times are shown in UTC, 8 hours behind Philippine time (see "Found w
 
 ## Batch 15: who counts as a donor
 
-Commit: BATCH15HASH, 2026-10-13. Item B6 (decision E2), part of D9.
+Commit `13c11ad`, 2026-10-13. Item B6 (decision E2), part of D9.
 
 | What was wrong | What changed | Files |
 |---|---|---|
