@@ -1,8 +1,6 @@
 <x-landingPage.sidebar heading="Find a Donation Drive" subheading="Discover upcoming blood donation drives near you and help save lives in your community.">
 
     @php
-        // Placeholder data — replace with a real `drives` table query once one exists.
-        
 
         $tips = [
             ['icon' => 'bi-cup-straw', 'text' => 'Drink plenty of water in the hours before you donate.'],

@@ -422,6 +422,7 @@
             </div>
         </div>
 
+        @push('scripts')
         <script>
             (function () {
                 const tabs = document.querySelectorAll('[data-stock-tab]');
@@ -573,6 +574,7 @@
                 @endif
             })();
         </script>
+        @endpush
 
         <!-- ===== Recent movements ===== -->
         <div id="movements" class="mb-2">

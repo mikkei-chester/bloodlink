@@ -271,3 +271,28 @@ Checked (rolled-back transaction; 20 audit rows and 10 users before and after):
 - Not exercised: the audit entries on the two stock-page actions and on organization registration.
 
 Left as is: `OrganizationController::store` has no audit call; it is no longer routed. Ordinary users' actions (posting a request, registering) now show on the admin audit page.
+
+---
+
+## Batch 12: layout and assets
+
+Commit: BATCH12HASH, 2026-10-13. Items C30, C31, D4, D12, part of D13.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C30 | Home, About and FAQ each loaded the Bootstrap bundle a second time on top of the layout's copy. | The page copies are removed. The FAQ deep-link code waits for `DOMContentLoaded`, since the layout's bundle loads after it. | `resources/views/landingPage/home.blade.php`, `about.blade.php`, `faq.blade.php` |
+| C31 | The organization Settings "Save Changes" button used `btn-brand`, a class the organization layout never loads, so it rendered unstyled. | Uses `btn-primary`. | `resources/views/organization/settings.blade.php` |
+| D4 | Two organization pages had their scripts inline in the page body. On the stock page the script ran before the "Expiring" drawer existed, so the button did nothing. | Both scripts moved into `@push('scripts')`. | `resources/views/organization/dashboard.blade.php`, `organization/blood-stock.blade.php` |
+| D12 | The public drive finder loaded Leaflet from a different CDN with no integrity hash; Chart.js was loaded on every donor and organization page though only the admin dashboard uses it. | Leaflet tags match the rest of the app; Chart.js removed from the donor and organization sidebars. | `resources/views/landingPage/find-drive.blade.php`, `components/landingPage/sidebar.blade.php`, `components/landingPage/orgSidebar.blade.php` |
+| D13 (part) | Organization sidebar links carried stale `#anchors` and never highlighted; two stale comments. | Anchors removed, active state added, comments removed. | `components/landingPage/orgSidebar.blade.php`, `components/landingPage/sidebar.blade.php`, `ui/findDonationDrive.blade.php` |
+
+Checked (pages rendered through the app):
+
+- `/`, `/about`, `/faq`, `/find-drive`: HTTP 200, Bootstrap bundle loaded exactly once each.
+- `/organization/blood-stock`: the script that looks up the drawer now comes after the drawer markup; Chart.js not loaded; the active sidebar link is "Blood Stock".
+- `/organization/dashboard`: HTTP 200; the Leaflet script comes after the map element.
+- `/organization/settings`: button class `btn btn-primary fw-bold mt-2`.
+- `/admin`: HTTP 200, Chart.js still loaded.
+- Browser: the FAQ accordion and `/faq#...` links; the New Drive map on the organization dashboard; the "Expiring" button on the stock page.
+
+Left as is: the auth and landing layouts have no `@stack('scripts')`, so their pages still carry inline scripts.

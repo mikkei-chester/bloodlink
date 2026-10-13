@@ -74,19 +74,19 @@
                 <a href="{{ route('organization.dashboard') }}" class="{{ request()->routeIs('organization.dashboard') ? 'active' : '' }}">
                     <span><i class="bi bi-grid-1x2"></i> Dashboard</span>
                 </a>
-                <a href="{{ route('organization.requests.index') }}#requests">
+                <a href="{{ route('organization.requests.index') }}" class="{{ request()->routeIs('organization.requests.*') ? 'active' : '' }}">
                     <span><i class="bi bi-clipboard2-pulse"></i> Blood Requests</span>
                     @if(($pendingRequestCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingRequestCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('organization.stock.index') }}#stock">
+                <a href="{{ route('organization.stock.index') }}" class="{{ request()->routeIs('organization.stock.*') ? 'active' : '' }}">
                     <span><i class="bi bi-droplet-half"></i> Blood Stock</span>
                     @if(($lowStockCount ?? 0) > 0)
                         <span class="nav-badge">{{ $lowStockCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('organization.drives.index') }}#drives">
+                <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.show') ? 'active' : '' }}">
                     <span><i class="bi bi-megaphone"></i> Donation Drives</span>
                 </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
@@ -136,7 +136,6 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
         (function () {
             const footer = document.getElementById('sidebarFooter');

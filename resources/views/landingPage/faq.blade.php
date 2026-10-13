@@ -122,7 +122,6 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>
   </button>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -170,11 +169,13 @@
     clearBtn.addEventListener('click', reset);
     document.getElementById('faqReset').addEventListener('click', reset);
 
-    // Deep link: /faq#donate2 opens that question
-    const target = location.hash && document.querySelector(location.hash + '.accordion-collapse');
-    if (target) {
-      bootstrap.Collapse.getOrCreateInstance(target).show();
-      target.closest('.faq-item').scrollIntoView({ block: 'center' });
-    }
+    // Deep link: /faq#donate2 opens that question (runs once the layout's Bootstrap bundle has loaded)
+    document.addEventListener('DOMContentLoaded', () => {
+      const target = location.hash && document.querySelector(location.hash + '.accordion-collapse');
+      if (target) {
+        bootstrap.Collapse.getOrCreateInstance(target).show();
+        target.closest('.faq-item').scrollIntoView({ block: 'center' });
+      }
+    });
   </script>
 </x-landingPage.navigationAndFooter>
