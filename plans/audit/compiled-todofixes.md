@@ -992,3 +992,5 @@ Worth knowing:
 - Agreement to the terms is checked but not stored (no date of acceptance is kept).
 - Existing accounts keep their passwords; the rule applies when a password is set or changed.
 - Organization registration got the password rule and the working links, nothing else.
+
+Follow-up, same day: a taken email was only caught when the whole form was submitted at step 4. Step 1 now asks the server (`POST /register/check-email`, limited to 20 a minute) when Next is pressed, and stops there with a message and a link to log in. If the check cannot be made, the form carries on and the final submit still refuses the duplicate. Checked in headless Edge by filling step 1 with an existing email and pressing Next; 71 tests pass.

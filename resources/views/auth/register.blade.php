@@ -138,6 +138,10 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
                                 <input id="email" type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autocomplete="username">
                             </div>
+                            <div id="emailTaken" class="small text-danger mt-1 d-none" role="alert">
+                                An account with this email already exists.
+                                <a href="{{ route('login') }}" class="fw-semibold text-brand">Log in instead</a>, or use a different email.
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -328,7 +332,30 @@
                 return true;
             }
 
-            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
+            // Step 1 asks the server whether the email is free before moving on.
+            const emailInput = document.getElementById('email');
+            const emailTaken = document.getElementById('emailTaken');
+            emailInput.addEventListener('input', () => emailTaken.classList.add('d-none'));
+
+            async function emailIsFree() {
+                try {
+                    const res = await fetch(@json(route('register.check-email')), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value,
+                        },
+                        body: JSON.stringify({ email: emailInput.value }),
+                    });
+                    if (!res.ok) return true; // could not ask; the final submit still checks
+                    return (await res.json()).available;
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', async () => {
                 const n = +btn.dataset.next;
                 if (n === 4) {
                     const pw = form.password.value;
@@ -339,10 +366,21 @@
                     msg.classList.add('d-none');
                 }
                 const currentStep = +steps.find(s => !s.classList.contains('d-none')).dataset.step;
-                if (validateStep(currentStep)) {
-                    maxReached = Math.max(maxReached, n);
-                    showStep(n);
+                if (!validateStep(currentStep)) return;
+
+                if (currentStep === 1) {
+                    btn.disabled = true;
+                    const free = await emailIsFree();
+                    btn.disabled = false;
+                    if (!free) {
+                        emailTaken.classList.remove('d-none');
+                        emailInput.focus();
+                        return;
+                    }
                 }
+
+                maxReached = Math.max(maxReached, n);
+                showStep(n);
             }));
             form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
             document.querySelectorAll('.wz-edit[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));

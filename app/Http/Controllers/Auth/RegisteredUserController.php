@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +22,19 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         return view('auth.register');
+    }
+
+    /**
+     * Step 1 of the form asks this before moving on, so a taken email is caught straight away
+     * and not three steps later. The full check still runs in store().
+     */
+    public function checkEmail(Request $request): JsonResponse
+    {
+        $email = strtolower(trim((string) $request->input('email')));
+
+        return response()->json([
+            'available' => $email !== '' && ! User::where('email', $email)->exists(),
+        ]);
     }
 
     /**

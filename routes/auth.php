@@ -17,6 +17,11 @@ Route::middleware('guest')->group(function () {
 
     Route::post('register', [RegisteredUserController::class, 'store']);
 
+    // Asked by step 1 of the form. Limited so it cannot be used to test long lists of addresses.
+    Route::post('register/check-email', [RegisteredUserController::class, 'checkEmail'])
+        ->middleware('throttle:20,1')
+        ->name('register.check-email');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
