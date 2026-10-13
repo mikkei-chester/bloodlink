@@ -40,9 +40,15 @@
         return;
       }
 
+      // Hero animations + stat counters wait for this to be removed
+      var root = document.documentElement;
+      root.classList.add('is-loading');
+
       function dismissHomeLoader() {
-        if (!loader) return;
+        if (!loader || loader.classList.contains('is-done')) return;
         loader.classList.add('is-done');
+        root.classList.remove('is-loading');
+        document.dispatchEvent(new Event('loader:done'));
         window.setTimeout(function () { if (loader) loader.remove(); }, 700);
       }
       // Let the complete fill-and-pulse sequence finish before fading away.
@@ -89,7 +95,7 @@
 
         <div class="d-flex gap-3 justify-content-center justify-content-lg-start flex-wrap mb-4">
           <a href="{{ route('register') }}" class="btn btn-brand fw-bold px-4 py-3 rounded-3">Become a Donor</a>
-          <a href="#why-donate" class="btn btn-outline-brand hero-v2__btn-ghost fw-bold px-4 py-3 rounded-3 d-inline-flex align-items-center gap-2">
+          <a href="{{ route('find-drive') }}" class="btn btn-outline-brand hero-v2__btn-ghost fw-bold px-4 py-3 rounded-3 d-inline-flex align-items-center gap-2">
             Find Donation Drive
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </a>
@@ -551,16 +557,12 @@
   
   
   
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // 1. Sticky nav shadow on scroll
-    const nav = document.getElementById('mainNav');
+    // 1. Back-to-top button (the nav shadow is handled by the layout's script)
     const backToTop = document.getElementById('backToTop');
     window.addEventListener('scroll', () => {
-      const scrolled = window.scrollY > 24;
-      nav.classList.toggle('nav-scrolled', scrolled);
       backToTop.classList.toggle('show', window.scrollY > 500);
-    });
+    }, { passive: true });
 
     backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
@@ -599,7 +601,12 @@
         }
       });
     }, { threshold: 0.4 });
-    statEls.forEach(el => statObserver.observe(el));
+    const startStats = () => statEls.forEach(el => statObserver.observe(el));
+    if (document.documentElement.classList.contains('is-loading')) {
+      document.addEventListener('loader:done', startStats, { once: true });
+    } else {
+      startStats();
+    }
 
     // 4. Testimonial slider
     const slides = document.querySelectorAll('.testimonial-slide');

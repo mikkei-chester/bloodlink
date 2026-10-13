@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 
 </head>
 <body class="marketing">
@@ -114,7 +115,7 @@
   <footer class="bg-brand pt-5 pb-4">
     <div class="container">
       <div class="row g-4 pb-4">
-        <div class="col-md-4">
+        <div class="col-12 col-lg-4">
           <div class="d-flex align-items-center gap-2 mb-3">
             <svg width="28" height="28" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
@@ -128,7 +129,7 @@
           </p>
         </div>
 
-        <div class="col-6 col-md-2">
+        <div class="col-6 col-lg-2">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Company</h3>
           <ul class="list-unstyled d-flex flex-column gap-2">
             <li><a href="{{ route('about') }}" class="footer-link small">About Us</a></li>
@@ -136,7 +137,7 @@
           </ul>
         </div>
 
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-lg-3">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Get Involved</h3>
           <ul class="list-unstyled d-flex flex-column gap-2">
             <li><a href="{{ route('register') }}" class="footer-link small">Become a Donor</a></li>
@@ -150,11 +151,11 @@
           </ul>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-12 col-lg-3">
           <h3 class="text-white small fw-bold text-uppercase mb-3" style="letter-spacing:.04em;">Stay Updated</h3>
           <p class="text-white-50 small mb-3">Get news on drives and urgent supply needs.</p>
           <div class="d-flex gap-2">
-            <input type="email" class="form-control form-control-sm rounded-2" placeholder="Your email" style="max-width:12rem;">
+            <input type="email" class="form-control form-control-sm rounded-2" placeholder="Your email" aria-label="Email address" style="min-width:0; max-width:18rem;">
             <button type="button" class="btn btn-subscribe btn-sm fw-bold rounded-2">Subscribe</button>
           </div>
         </div>
@@ -181,7 +182,7 @@
     var overlay  = document.getElementById('navOverlay');
     var burger   = document.getElementById('navToggle');
     var closeBtn = document.getElementById('navClose');
-    var desktop  = window.matchMedia('(min-width: 768px)');
+    var desktop  = window.matchMedia('(min-width: 992px)');
 
     /* ---------- Dropdowns (Log In / Get Involved) ---------- */
     function closeDropdowns(except) {
@@ -217,28 +218,62 @@
       burger.setAttribute('aria-expanded', 'true');
       burger.setAttribute('aria-label', 'Close menu');
       document.body.classList.add('nav-locked');
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+      closeBtn.focus({ preventScroll: true });
     }
 
-    function closeSidebar() {
+    // keepLock === true -> slide the menu away but keep the page scroll-locked
+    // (used when a link is clicked, so the scrollbar doesn't flash back before the next page loads)
+    function unlockScroll() { document.body.classList.remove('nav-locked'); }
+
+    function closeSidebar(keepLock) {
       sidebar.classList.remove('open');
       overlay.classList.remove('open');
       burger.classList.remove('is-open');
       burger.setAttribute('aria-expanded', 'false');
       burger.setAttribute('aria-label', 'Open menu');
-      document.body.classList.remove('nav-locked');
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+      if (keepLock === true) window.setTimeout(unlockScroll, 3000); // safety net if navigation never happens
+      else unlockScroll();
       closeDropdowns();
     }
 
     burger.addEventListener('click', function () {
       sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
     });
-    closeBtn.addEventListener('click', closeSidebar);
-    overlay.addEventListener('click', closeSidebar);
+    // Closing by the X / backdrop hands focus back to the hamburger button
+    closeBtn.addEventListener('click', function () { closeSidebar(); burger.focus(); });
+    overlay.addEventListener('click', function () { closeSidebar(); burger.focus(); });
 
-    // Close after choosing a page link
-    sidebar.querySelectorAll('a[href]').forEach(function (a) {
-      a.addEventListener('click', closeSidebar);
+    // Keep Tab / Shift+Tab inside the open menu (don't wander into the page behind it)
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || !sidebar.classList.contains('open')) return;
+      var items = Array.prototype.filter.call(
+        sidebar.querySelectorAll('a[href], button:not([disabled])'),
+        function (el) { return el.offsetParent !== null; }
+      );
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (!sidebar.contains(document.activeElement) ||
+          (e.shiftKey && document.activeElement === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
+
+    // Close after choosing a page link. If the click really navigates away, keep the
+    // scroll lock until the new page replaces this one (no scrollbar flash / layout jump).
+    sidebar.querySelectorAll('a[href]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var leaving = !e.defaultPrevented && e.button === 0 &&
+                      !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey &&
+                      a.target !== '_blank' && a.getAttribute('href') !== '#';
+        closeSidebar(leaving);
+      });
+    });
+
+    // Coming back via the browser's Back button can restore this page from cache: reset the menu
+    window.addEventListener('pageshow', function (e) { if (e.persisted) closeSidebar(); });
 
     // Esc closes dropdowns first, then the sidebar
     document.addEventListener('keydown', function (e) {
@@ -248,7 +283,11 @@
     });
 
     // Resizing up to desktop resets everything (no stuck overlay / scroll lock)
-    var onBreakpoint = function (e) { if (e.matches) closeSidebar(); };
+    var onBreakpoint = function (e) {
+      sidebar.classList.add('no-anim');                 // stop the menu sliding/flashing while resizing
+      if (e.matches) closeSidebar();
+      requestAnimationFrame(function () { requestAnimationFrame(function () { sidebar.classList.remove('no-anim'); }); });
+    };
     if (desktop.addEventListener) desktop.addEventListener('change', onBreakpoint);
     else desktop.addListener(onBreakpoint);
 

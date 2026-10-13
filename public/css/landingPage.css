@@ -369,7 +369,7 @@ body.marketing .btn-brand:hover { box-shadow: var(--shadow-md); }
 
 /* sticky navbar that reacts to scroll (landing page) */
 #mainNav { transition: box-shadow .25s ease, padding .25s ease; }
-#mainNav.nav-scrolled { box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); padding-top: .7rem !important; padding-bottom: .7rem !important; }
+#mainNav.nav-scrolled { box-shadow: 0 8px 24px -10px rgba(0,0,0,.35); } /* shadow only: changing padding resized the bar and caused scroll jitter */
 
 /* scroll-reveal animation */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
@@ -1550,9 +1550,11 @@ body.marketing .form-check-input:checked { background-color: var(--brand-primary
 .nav-list { display: flex; align-items: center; gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
 
 body.nav-locked { overflow: hidden; }
+/* reserve the scrollbar's space so opening/closing the menu never shifts the page sideways */
+html { scrollbar-gutter: stable; }
 
 /* =================== MOBILE: off-canvas sidebar =================== */
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .nav-burger { display: inline-flex; }
 
   .nav-overlay {
@@ -1834,7 +1836,7 @@ body.nav-locked { overflow: hidden; }
   right: -2%; bottom: 5rem; width: min(58vw, 54rem);
   opacity: .98; filter: saturate(.92);
 }
-.hero-v3 .hero-v2__media img { object-position: center; }
+.hero-v3 .hero-v2__media img { object-fit: cover; object-position: center; } /* cover = never stretch the photo */
 .hero-v3 .hero-v2__veil {
   background:
     linear-gradient(90deg, var(--cream) 0%, rgba(253,241,236,.97) 28%, rgba(253,241,236,.66) 49%, rgba(253,241,236,0) 74%),
@@ -2032,3 +2034,750 @@ body.nav-locked { overflow: hidden; }
 /* The home loader is a deliberate one-shot sequence, not an infinite loop. */
 .bloodbag-loader__skeleton,.bloodbag-loader__liquid,.bloodbag-loader__wave,.bloodbag-loader__pulse,.bloodbag-loader__pulse-mark,.bloodbag-loader__particle,.bloodbag-loader__progress span,.bloodbag-loader__dots{animation-iteration-count:1;animation-fill-mode:both}
 .bloodbag-loader__wave{animation-duration:5.8s}.bloodbag-loader__particle{animation-duration:3.8s}
+
+/* ==========================================================================
+   FIXES — loader fallback, hero entrance gating, back-to-top over sidebar
+   ========================================================================== */
+
+/* Loader: CSS-only safety net so it can never block the site if JS fails */
+.bloodbag-loader { animation: loaderAutoHide .65s ease 9s forwards; }
+@keyframes loaderAutoHide { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* Loader: the "…" animation referenced this keyframe but it did not exist */
+@keyframes loaderDots { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0); } }
+
+/* Hero entrance animations wait until the loader has lifted */
+html.is-loading .hero-v2__content > *,
+html.is-loading .hero-v2__stats { animation-play-state: paused; }
+
+/* Hide back-to-top while the mobile sidebar is open (it was z-index 1030 > navbar 1020) */
+body.nav-locked #backToTop { display: none; }
+
+/* ==========================================================================
+   RESPONSIVE FIXES — hamburger menu + tablet / small-phone layout
+   ========================================================================== */
+
+/* Menu: never animate while the window crosses the desktop/mobile breakpoint */
+.nav-sidebar.no-anim, .nav-sidebar.no-anim * { transition: none !important; }
+
+@media (max-width: 991.98px) {
+  /* iOS/Safari: stop the page scrolling behind the open menu */
+  html:has(body.nav-locked) { overflow: hidden; }
+  .nav-overlay { touch-action: none; }
+  .nav-sidebar { overscroll-behavior: contain; }
+
+  /* 44px tap target for the close button */
+  .nav-close { width: 44px; height: 44px; }
+
+  /* divider between dropdown items was dark-on-dark (invisible) */
+  #navSidebar .auth-dd .dropdown-divider { border-top-color: rgba(255,255,255,.35); opacity: 1; }
+}
+
+/* Tablets (768-991): the 4 stat columns were too narrow for "25,000+" and overlapped */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .hero-v3__stats .hero-v2__stat { padding: 1rem .85rem; gap: .6rem; }
+  .hero-v3__stats .hero-v2__stat-icon { width: 2.4rem; height: 2.4rem; }
+  .hero-v3__stats .hero-v2__stat-number { font-size: 1.3rem; }
+}
+/* Very small phones (<=359px): the two-column stats were clipping the numbers */
+@media (max-width: 359.98px) {
+  .hero-v3__stats .hero-v2__stat-number { font-size: 1.15rem; }
+}
+
+/* Testimonial dots are 4px tall: enlarge the touch area without changing how they look */
+.testimonial-v3__controls .testi-dot { position: relative; }
+.testimonial-v3__controls .testi-dot::before { content: ""; position: absolute; inset: -14px -4px; }
+
+/* ======================================================================
+   LOGIN REDESIGN — mission-led BloodLink brand panel
+   ====================================================================== */
+.auth-brand--redesign{isolation:isolate;justify-content:space-between;min-height:100vh;padding:2.2rem clamp(2rem,4vw,4rem);background:radial-gradient(circle at 15% 18%,rgba(255,255,255,.16),transparent 28%),radial-gradient(circle at 90% 82%,rgba(255,184,169,.13),transparent 32%),linear-gradient(152deg,#a6322f 0%,#7e2624 52%,#4b1a18 100%)}.auth-brand--redesign::after{content:"";position:absolute;inset:auto -10% -18% 24%;height:48%;z-index:-1;border-radius:50% 50% 0 0;background:linear-gradient(145deg,rgba(255,255,255,.08),transparent 70%);transform:rotate(-8deg)}.auth-brand__grid{position:absolute;inset:0;z-index:-1;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.24) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.24) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(135deg,rgba(0,0,0,.9),transparent 70%)}.auth-brand__orb{position:absolute;border:1px solid rgba(255,255,255,.14);border-radius:50%;pointer-events:none}.auth-brand__orb--top{width:24rem;height:24rem;top:-12rem;right:-10rem}.auth-brand__orb--bottom{width:18rem;height:18rem;bottom:-9rem;left:-8rem}.auth-brand__logo{position:relative;z-index:2;display:inline-flex;align-items:center;gap:.65rem;width:max-content;font-size:.82rem;font-weight:800;letter-spacing:.16em}.auth-brand__logo-mark{display:grid;place-items:center;width:2.15rem;height:2.15rem;border:1px solid rgba(255,255,255,.35);border-radius:.72rem;color:#fff;background:rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(55,10,8,.18)}.auth-brand__content{position:relative;z-index:2;max-width:30rem;margin-block:2rem}.auth-brand__eyebrow{display:inline-flex;align-items:center;gap:.5rem;margin-bottom:1.2rem;padding:.42rem .75rem;border:1px solid rgba(255,255,255,.22);border-radius:999px;color:rgba(255,255,255,.82);font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;background:rgba(255,255,255,.09)}.auth-brand__live-dot{width:.42rem;height:.42rem;border-radius:50%;background:#ffc1b4;box-shadow:0 0 0 .28rem rgba(255,193,180,.16);animation:authLivePulse 2s ease-in-out infinite}.auth-brand--redesign h1{max-width:25rem;margin:0 0 1rem;color:#fff;font-size:clamp(2.35rem,3.5vw,3.65rem);line-height:1.03;letter-spacing:-.055em}.auth-brand--redesign #authBrandSubtext{max-width:26rem;margin:0;color:rgba(255,255,255,.73);font-size:.93rem;line-height:1.7}.auth-brand__quote{display:flex;align-items:flex-start;gap:.75rem;margin-top:1.35rem;color:rgba(255,255,255,.78)}.auth-brand__quote-mark{color:#ffc1b4;font-family:Georgia,serif;font-size:2.4rem;line-height:.8}.auth-brand__quote p{margin:0;font-size:.75rem;line-height:1.55}.auth-brand__quote-rule{width:2.2rem;height:1px;margin-top:.55rem;background:rgba(255,255,255,.35)}.auth-brand__footer{position:relative;z-index:2;display:flex;align-items:center;gap:.65rem;color:rgba(255,255,255,.48);font-size:.65rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.auth-brand__footer-line{width:2rem;height:1px;background:rgba(255,255,255,.3)}@keyframes authLivePulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.35);opacity:1}}@media(max-width:1199.98px) and (min-width:992px){.auth-brand--redesign{padding-inline:2rem}.auth-brand--redesign h1{font-size:2.6rem}}@media(prefers-reduced-motion:reduce){.auth-brand__live-dot{animation:none}}
+
+
+/* Login left panel: existing hero image + BloodLink red fade. */
+.auth-brand--redesign{background:#641d1b;isolation:isolate}
+.auth-brand--redesign .auth-brand__media{position:absolute;inset:0;z-index:-3;overflow:hidden;background:#641d1b}
+.auth-brand--redesign .auth-brand__media::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(77,20,18,.35) 0%,rgba(126,38,36,.68) 46%,rgba(55,12,11,.96) 100%),linear-gradient(90deg,rgba(103,25,23,.8) 0%,rgba(166,50,47,.28) 58%,rgba(67,15,14,.82) 100%)}
+.auth-brand--redesign .auth-brand__media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(.82) contrast(1.04);transform:scale(1.035)}
+.auth-brand--redesign .auth-brand__grid{opacity:.08;z-index:-1}
+.auth-brand--redesign .auth-brand__orb{z-index:-1;border-color:rgba(255,255,255,.2)}
+.auth-brand--redesign .auth-brand__logo{gap:.65rem}
+.auth-brand--redesign .auth-brand__logo-mark{display:grid;place-items:center;width:2.15rem;height:2.15rem;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.auth-brand--redesign .auth-brand__logo-mark svg{display:block;width:32px;height:32px}
+@media(prefers-reduced-motion:reduce){.auth-brand--redesign .auth-brand__media img{transform:none}}
+
+
+/* Login left panel interactions — image-led, human, and intentionally lightweight. */
+.auth-brand--redesign .auth-brand__media img{animation:authImageDrift 14s ease-in-out infinite alternate;transition:filter .55s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.auth-brand--redesign:hover .auth-brand__media img{filter:saturate(1) contrast(1.06);transform:scale(1.075)}
+.auth-brand--redesign .auth-brand__logo{transition:transform .25s ease,color .25s ease}
+.auth-brand--redesign .auth-brand__logo:hover{transform:translateY(-3px);color:#ffd7cf!important}
+.auth-brand--redesign .auth-brand__logo-mark{transition:transform .35s ease,filter .35s ease}
+.auth-brand--redesign .auth-brand__logo:hover .auth-brand__logo-mark{transform:rotate(-7deg) scale(1.08);filter:drop-shadow(0 7px 12px rgba(40,7,6,.28))}
+.auth-brand--redesign .auth-brand__eyebrow{transition:background .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.auth-brand--redesign .auth-brand__eyebrow:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.42);box-shadow:0 8px 22px rgba(45,8,7,.18);transform:translateY(-2px)}
+.auth-brand--redesign .auth-brand__quote{padding:.9rem 1rem;border:1px solid transparent;border-radius:1rem;transition:background .3s ease,border-color .3s ease,transform .3s ease,box-shadow .3s ease}
+.auth-brand--redesign .auth-brand__quote:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);box-shadow:0 14px 28px rgba(42,8,7,.16);transform:translateY(-3px)}
+.auth-brand--redesign .auth-brand__content{animation:authContentReveal .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes authImageDrift{0%{transform:scale(1.035) translate3d(0,0,0)}100%{transform:scale(1.08) translate3d(-1.5%,1%,0)}}
+@keyframes authContentReveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.auth-brand--redesign .auth-brand__media img,.auth-brand--redesign .auth-brand__content{animation:none}.auth-brand--redesign:hover .auth-brand__media img{transform:scale(1.035)}}
+
+/* ======================================================================
+   LOGIN RIGHT PANEL — calm, tactile form interactions
+   ====================================================================== */
+.auth-form-panel{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#fffdfb 0%,#fff8f4 54%,#f8e9e3 100%)}
+.auth-form-panel::before{content:"";position:absolute;z-index:-2;width:30rem;height:30rem;top:-12rem;right:-13rem;border:1px solid rgba(166,50,47,.1);border-radius:50%;box-shadow:0 0 0 3rem rgba(166,50,47,.025),0 0 0 6rem rgba(166,50,47,.02);animation:authPanelOrbit 18s ease-in-out infinite alternate}
+.auth-form-panel::after{content:"";position:absolute;z-index:-2;width:18rem;height:18rem;bottom:-10rem;left:-7rem;border-radius:50%;background:radial-gradient(circle,rgba(166,50,47,.11),rgba(166,50,47,0) 68%);animation:authPanelGlow 8s ease-in-out infinite alternate}
+.auth-form-panel .auth-card{position:relative;z-index:1;animation:authCardEnter .7s cubic-bezier(.2,.7,.2,1) both}
+.auth-form-panel .auth-card::before{content:"";position:absolute;z-index:-1;inset:-1.35rem -1.6rem;border:1px solid rgba(255,255,255,.9);border-radius:2rem;background:rgba(255,255,255,.46);box-shadow:0 28px 70px -38px rgba(75,26,24,.32);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none}
+.auth-form-panel .auth-tabs{box-shadow:0 8px 20px -14px rgba(166,50,47,.45);transition:box-shadow .25s ease,transform .25s ease}
+.auth-form-panel .auth-tabs:hover{box-shadow:0 14px 28px -16px rgba(166,50,47,.5);transform:translateY(-1px)}
+.auth-form-panel .auth-tab{position:relative;overflow:hidden;transition:background .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease}
+.auth-form-panel .auth-tab::after{content:"";position:absolute;left:18%;right:18%;bottom:.18rem;height:2px;border-radius:999px;background:rgba(255,255,255,.72);transform:scaleX(0);transform-origin:center;transition:transform .25s ease}
+.auth-form-panel .auth-tab:hover{transform:translateY(-1px);background:rgba(255,255,255,.72)}
+.auth-form-panel .auth-tab.active::after{transform:scaleX(1)}
+.auth-form-panel .auth-card form{animation:authFormEnter .45s cubic-bezier(.2,.7,.2,1) both}
+.auth-form-panel .form-label{transition:color .2s ease}
+.auth-form-panel .mb-3:focus-within .form-label,.auth-form-panel .mb-2:focus-within .form-label{color:var(--brand-primary)}
+.auth-form-panel .input-icon-group{transition:transform .22s ease,filter .22s ease}
+.auth-form-panel .input-icon-group:focus-within{transform:translateY(-2px);filter:drop-shadow(0 8px 12px rgba(166,50,47,.1))}
+.auth-form-panel .input-icon-group:focus-within svg{color:var(--brand-primary);transition:color .2s ease}
+body.marketing .auth-form-panel .form-control{border-color:#eadbd4;background:rgba(255,255,255,.78);transition:border-color .22s ease,box-shadow .22s ease,background .22s ease,transform .22s ease}
+body.marketing .auth-form-panel .form-control:hover{border-color:#d9b9b0;background:#fff}
+body.marketing .auth-form-panel .form-control:focus{background:#fff;transform:translateY(-1px)}
+.auth-form-panel .btn-brand{position:relative;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease}
+.auth-form-panel .btn-brand::before{content:"";position:absolute;top:0;bottom:0;left:-45%;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);transition:left .65s ease}
+.auth-form-panel .btn-brand:hover{transform:translateY(-3px);box-shadow:0 14px 26px -12px rgba(126,38,36,.62)}
+.auth-form-panel .btn-brand:hover::before{left:120%}
+.auth-form-panel .social-btn{background:rgba(255,255,255,.68);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background .22s ease}
+.auth-form-panel .social-btn:hover{transform:translateY(-3px);border-color:#d5aea5;background:#fff;box-shadow:0 12px 22px -14px rgba(126,38,36,.5)}
+.auth-form-panel .text-brand{transition:color .2s ease,text-shadow .2s ease}
+.auth-form-panel a.text-brand:hover{color:var(--brand-primary-900)!important;text-shadow:0 4px 10px rgba(166,50,47,.16)}
+.auth-form-panel .toggle-password{transition:color .2s ease,transform .2s ease}
+.auth-form-panel .toggle-password:hover{transform:translateY(-50%) scale(1.12)}
+@keyframes authCardEnter{from{opacity:0;transform:translateY(20px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes authFormEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes authPanelOrbit{0%{transform:translate3d(0,0,0) rotate(0deg)}100%{transform:translate3d(-1rem,1.2rem,0) rotate(10deg)}}
+@keyframes authPanelGlow{0%{transform:translate3d(0,0,0);opacity:.6}100%{transform:translate3d(1.4rem,-1rem,0);opacity:1}}
+@media(max-width:991.98px){.auth-form-panel{min-height:100vh;padding:2rem 1.25rem}.auth-form-panel .auth-card::before{inset:-1rem -1rem;border-radius:1.5rem}}
+@media(prefers-reduced-motion:reduce){.auth-form-panel::before,.auth-form-panel::after,.auth-form-panel .auth-card,.auth-form-panel .auth-card form{animation:none}.auth-form-panel .auth-tab,.auth-form-panel .auth-tabs,.auth-form-panel .input-icon-group,.auth-form-panel .form-control,.auth-form-panel .btn-brand,.auth-form-panel .social-btn{transition:none}}
+
+/* Login portal navigation hover fix: keep active state dominant and readable. */
+.auth-form-panel .auth-tab{color:var(--text-secondary);background:transparent}
+.auth-form-panel .auth-tab:hover:not(.active){color:var(--brand-primary-dark);background:rgba(255,255,255,.82);box-shadow:0 5px 12px -10px rgba(126,38,36,.5)}
+.auth-form-panel .auth-tab.active,
+.auth-form-panel .auth-tab.active:hover{color:#fff;background:var(--brand-primary);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.auth-form-panel .auth-tab.active svg{color:currentColor}
+.auth-form-panel .auth-tab:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px;z-index:2}
+@media(prefers-reduced-motion:reduce){.auth-form-panel .auth-tab.active,.auth-form-panel .auth-tab.active:hover,.auth-form-panel .auth-tab:hover:not(.active){transform:none}}
+
+/* Password visibility icon fix: the generic field-icon rule must not position this SVG. */
+.auth-form-panel .input-icon-group .toggle-password{right:.7rem;top:50%;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;margin:0;padding:.25rem;transform:translateY(-50%)}
+.auth-form-panel .input-icon-group .toggle-password svg{position:static;left:auto;top:auto;width:18px;height:18px;transform:none;flex:0 0 auto}
+.auth-form-panel .input-icon-group .toggle-password:hover{transform:translateY(-50%) scale(1.08)}
+.auth-form-panel .input-icon-group input[type="password"],.auth-form-panel .input-icon-group input[type="text"]{padding-right:3rem!important}
+@media(prefers-reduced-motion:reduce){.auth-form-panel .input-icon-group .toggle-password{transition:none}.auth-form-panel .input-icon-group .toggle-password:hover{transform:translateY(-50%)}}
+
+
+/* Password toggle states: closed eye while hidden, open eye while visible. */
+.auth-form-panel .toggle-password .eye-icon{position:static!important;display:block;transition:opacity .18s ease,transform .18s ease}
+.auth-form-panel .toggle-password .eye-icon--open{display:none}
+.auth-form-panel .toggle-password.is-visible .eye-icon--closed{display:none}
+.auth-form-panel .toggle-password.is-visible .eye-icon--open{display:block}
+.auth-form-panel .toggle-password.is-visible{color:var(--brand-primary)}
+@media(prefers-reduced-motion:reduce){.auth-form-panel .toggle-password .eye-icon{transition:none}}
+
+
+/* Donor registration refinements — same login system, tuned for a longer form. */
+.auth-brand--register .auth-brand__content{margin-block:1.5rem}
+.auth-brand--register h1{font-size:clamp(2.55rem,3.8vw,4rem)}
+.auth-brand--register #registerBrandSubtext{max-width:27rem}
+.auth-form-panel--register{align-items:flex-start;overflow-y:auto}
+.auth-form-panel--register .auth-register-card{max-width:35rem;margin-block:auto;padding-block:1rem}
+.auth-form-panel--register .auth-register-card h2{letter-spacing:-.04em}
+.auth-form-panel--register .auth-register-card .form-control,.auth-form-panel--register .auth-register-card .form-select{min-height:2.75rem}
+.auth-form-panel--register .auth-register-card .form-text{color:#9b847b}
+.auth-form-panel--register .auth-register-card .alert{border:0;border-radius:1rem;box-shadow:0 10px 24px -18px rgba(126,38,36,.45);animation:authFormEnter .45s ease both}
+.auth-form-panel--register .auth-register-card input[type="file"]{padding-block:.62rem}
+.auth-form-panel--register .auth-register-card input[type="file"]::file-selector-button{border:0;border-radius:.55rem;color:#7e2624;background:#f9e3dc;font-weight:700;margin-right:.75rem;padding:.42rem .7rem;transition:background .2s ease,color .2s ease}
+.auth-form-panel--register .auth-register-card input[type="file"]:hover::file-selector-button{color:#fff;background:var(--brand-primary)}
+.auth-form-panel--register .auth-register-card .form-check-label a:hover{color:var(--brand-primary-900)!important}
+@media(max-width:991.98px){.auth-form-panel--register{overflow:visible}.auth-form-panel--register .auth-register-card{margin-block:0}}
+
+
+/* Multi-step registration panel refinements — aligned with the login treatment. */
+.auth-brand--register .auth-brand__content--register{margin-block:1.25rem .6rem}
+.auth-brand--register h1{font-size:clamp(2.35rem,3.4vw,3.5rem)}
+.auth-brand--register #registerBrandSubtext{max-width:27rem}
+.auth-brand--register .wz-stepper{display:flex;flex-direction:column;position:relative;z-index:2;width:min(100%,24rem)}
+.auth-brand--register .wz-side-item{display:flex;gap:.9rem;align-items:flex-start;position:relative;opacity:.55;cursor:default;border-radius:.9rem;padding-inline:.65rem;transition:opacity .25s ease,background .25s ease,transform .25s ease}
+.auth-brand--register .wz-side-item:hover{opacity:1;background:rgba(255,255,255,.1);transform:translateX(4px)}
+.auth-brand--register .wz-side-item.is-active{opacity:1;background:rgba(255,255,255,.1);box-shadow:inset 3px 0 #fff}
+.auth-brand--register .wz-side-item.is-active .wz-side-num{background:#fff;color:#7a231d;border-color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:registerStepPulse 2.6s ease-in-out infinite}
+.auth-brand__register-quote{position:relative;z-index:2;display:flex;gap:.75rem;align-items:flex-start;margin-top:auto;padding:.9rem 1rem;border:1px solid rgba(255,255,255,.16);border-radius:1rem;color:rgba(255,255,255,.8);background:rgba(255,255,255,.08);transition:background .3s ease,border-color .3s ease,transform .3s ease,box-shadow .3s ease}
+.auth-brand__register-quote:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32);box-shadow:0 14px 28px rgba(42,8,7,.16);transform:translateY(-3px)}
+.auth-brand__register-quote p{margin:0;font-size:.75rem;line-height:1.55}
+.auth-form-panel--register{align-items:flex-start;overflow-y:auto}
+.auth-form-panel--register .auth-register-card{max-width:40rem;margin-block:auto;padding-block:1rem}
+.auth-form-panel--register .auth-register-card .wz-chip{transition:transform .22s ease,box-shadow .22s ease}
+.auth-form-panel--register .auth-register-card .wz-chip:hover{transform:translateY(-2px);box-shadow:0 8px 16px -12px rgba(126,38,36,.55)}
+.auth-form-panel--register .auth-register-card .wz-progress{box-shadow:inset 0 1px 2px rgba(126,38,36,.08)}
+.auth-form-panel--register .auth-register-card .wz-progress>div{box-shadow:0 0 12px rgba(166,50,47,.35)}
+.auth-form-panel--register .auth-register-card .wz-review-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.auth-form-panel--register .auth-register-card .wz-review-card:hover{transform:translateY(-2px);border-color:#d9b9b0;box-shadow:0 12px 24px -18px rgba(126,38,36,.45)}
+.auth-form-panel--register .auth-register-card .wz-edit{transition:color .2s ease,transform .2s ease}
+.auth-form-panel--register .auth-register-card .wz-edit:hover{color:var(--brand-primary-900);transform:translateX(2px)}
+@keyframes registerStepPulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 .35rem rgba(255,255,255,.12),0 6px 18px rgba(0,0,0,.3)}}
+@media(max-width:991.98px){.auth-form-panel--register{overflow:visible}.auth-form-panel--register .auth-register-card{margin-block:0}}
+@media(prefers-reduced-motion:reduce){.auth-brand--register .wz-side-item.is-active .wz-side-num{animation:none}.auth-brand--register .wz-side-item:hover,.auth-brand__register-quote:hover,.auth-form-panel--register .auth-register-card .wz-review-card:hover{transform:none}}
+
+/* Registration wizard: avoid a nested scrollbar; let the document flow naturally. */
+.auth-form-panel--register{overflow:visible!important;overflow-y:visible!important}
+
+/* Registration page viewport lock: no page or nested scrolling. */
+html:has(.auth-brand--register),html:has(.auth-brand--register) body{height:100%;overflow:hidden}
+.auth-shell:has(.auth-brand--register){height:100vh;min-height:0;overflow:hidden}
+.auth-brand--register{height:100vh;min-height:0;padding-block:1.35rem}
+.auth-brand--register .auth-brand__content--register{margin-block:.7rem .15rem}
+.auth-brand--register .auth-brand__eyebrow{margin-bottom:.65rem;padding:.32rem .65rem;font-size:.6rem}
+.auth-brand--register h1{margin-bottom:.65rem;font-size:clamp(2.1rem,3vw,3.15rem)}
+.auth-brand--register #registerBrandSubtext{font-size:.78rem;line-height:1.45}
+.auth-brand--register .wz-stepper{margin-top:.25rem!important}
+.auth-brand--register .wz-side-item{padding:.42rem .55rem}
+.auth-brand--register .wz-side-title{color:#fff;font-weight:600;margin:0;font-size:.82rem;line-height:30px}
+.auth-brand--register .wz-side-sub{color:rgba(255,255,255,.6);margin:0;font-size:.68rem}
+.auth-brand--register .wz-side-num{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:700;font-size:.8rem;flex-shrink:0;background:transparent;position:relative;z-index:1;transition:all .25s}
+.auth-brand--register .wz-side-item:not(:last-child)::before{content:"";position:absolute;left:14px;top:46px;bottom:-5px;width:2px;background:rgba(255,255,255,.25)}
+.auth-brand--register .auth-brand__register-quote{margin-top:.35rem;padding:.65rem .8rem}
+.auth-brand--register .auth-brand__register-quote p{font-size:.68rem;line-height:1.35}
+.auth-brand--register .auth-brand__quote-mark{font-size:1.9rem}
+.auth-brand--register .auth-brand__footer{font-size:.56rem}
+.auth-form-panel--register{height:100vh;min-height:0;padding:1.25rem 1.5rem;overflow:visible!important;overflow-y:visible!important}
+.auth-form-panel--register .auth-register-card{margin-block:auto;padding-block:.4rem}
+.auth-form-panel--register .auth-register-card .wz-step{max-height:calc(100vh - 12rem);overflow:visible}
+@media(max-width:1199.98px) and (min-width:992px){.auth-brand--register{padding-inline:1.45rem}.auth-brand--register .auth-brand__content--register{margin-block:.45rem 0}.auth-brand--register .wz-side-sub{font-size:.63rem}.auth-brand--register .auth-brand__register-quote{padding:.5rem .65rem}}
+@media(max-width:991.98px){html:has(.auth-brand--register),html:has(.auth-brand--register) body{overflow:auto;height:auto}.auth-shell:has(.auth-brand--register){height:auto;min-height:100vh;overflow:visible}.auth-form-panel--register{height:auto;min-height:100vh;padding:1.5rem 1.25rem}}
+
+
+/* Registration wizard controls: clickable steps and paired password-eye states. */
+.auth-brand--register .wz-side-item{cursor:pointer}
+.auth-brand--register .wz-side-item:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.auth-brand--register .wz-side-item.is-active:hover{transform:translateX(4px)}
+.auth-form-panel--register .toggle-password .eye-icon{position:static!important;display:block}
+.auth-form-panel--register .toggle-password .eye-icon--open{display:none}
+.auth-form-panel--register .toggle-password.is-visible .eye-icon--closed{display:none}
+.auth-form-panel--register .toggle-password.is-visible .eye-icon--open{display:block}
+.auth-form-panel--register .toggle-password.is-visible{color:var(--brand-primary)}
+@media(prefers-reduced-motion:reduce){.auth-brand--register .wz-side-item:hover,.auth-brand--register .wz-side-item.is-active:hover{transform:none}}
+
+
+/* Form-controlled stepper: numbers remain visible; future steps stay locked. */
+.auth-brand--register .wz-side-item.is-done .wz-side-num .num{display:inline!important}
+.auth-brand--register .wz-side-item.is-done .wz-side-num .check{display:none!important}
+.auth-brand--register .wz-side-item.is-locked{cursor:not-allowed;opacity:.42}
+.auth-brand--register .wz-side-item.is-locked:hover{background:transparent;transform:none}
+.auth-brand--register .wz-side-item.is-locked .wz-side-num{box-shadow:none}
+
+
+/* ==========================================================================
+   Registration wizard — styles the markup relied on but never defined
+   (map picker, storage choice cards, soft panel, hints) + scroll fix
+   ========================================================================== */
+
+/* The register panel was locked to 100vh with overflow hidden everywhere,
+   so tall steps (Location & Storage) were cut off and couldn't be scrolled. */
+.auth-form-panel--register{overflow-x:hidden!important;overflow-y:auto!important}
+@media(max-width:991.98px){.auth-form-panel--register{overflow:visible!important}}
+
+/* Hints & validation text */
+.wz-hint{margin:.45rem 0 0;font-size:.78rem;color:#8b7f7d}
+.wz-hint.is-error{color:#dc3545;font-weight:600}
+
+/* Map picker (preview) */
+.wz-map{
+  position:relative;height:220px;border:1.5px solid #eadbd4;border-radius:14px;overflow:hidden;cursor:crosshair;
+  background:
+    linear-gradient(rgba(166,58,46,.07) 1px,transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,rgba(166,58,46,.07) 1px,transparent 1px) 0 0/32px 32px,
+    radial-gradient(circle at 30% 35%,#f6e6e1 0,transparent 55%),
+    radial-gradient(circle at 75% 70%,#efe3d6 0,transparent 50%),
+    #fbf3ef;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.wz-map:hover{border-color:#d9b9b0}
+.wz-map:focus-visible{outline:none;border-color:var(--brand-primary);box-shadow:0 0 0 .2rem rgba(166,50,47,.15)}
+.wz-map-label{
+  position:absolute;top:.6rem;left:.6rem;padding:.2rem .6rem;border-radius:99px;
+  background:rgba(255,255,255,.88);color:#7a231d;font-size:.62rem;font-weight:800;letter-spacing:.08em;pointer-events:none;
+}
+.wz-map-pin{
+  position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 0;background:#a63a2e;
+  transform:rotate(-45deg);box-shadow:0 6px 12px -3px rgba(126,38,36,.55);pointer-events:none;
+}
+.wz-map-pin[hidden]{display:none}
+.wz-map-pin::after{content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff}
+
+/* Yes / No storage choice cards */
+.wz-choice{
+  display:flex;align-items:flex-start;gap:.65rem;height:100%;margin:0;padding:.8rem .9rem;cursor:pointer;
+  border:1.5px solid #eadbd4;border-radius:12px;background:rgba(255,255,255,.78);
+  transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.wz-choice:hover{border-color:#d9b9b0;background:#fff}
+.wz-choice input{margin-top:.25rem;flex-shrink:0;accent-color:var(--brand-primary)}
+.wz-choice span{display:flex;flex-direction:column;gap:.1rem;font-size:.9rem;color:var(--text-primary)}
+.wz-choice small{color:#8b7f7d;font-size:.76rem;line-height:1.35}
+.wz-choice:has(input:checked){border-color:var(--brand-primary);background:#fdf1ef;box-shadow:0 0 0 .15rem rgba(166,50,47,.12)}
+.wz-choice:has(input:focus-visible){outline:2px solid var(--brand-primary);outline-offset:2px}
+
+/* Facility details panel */
+.wz-soft-panel{padding:1rem;border:1px solid #f0e2df;border-radius:14px;background:#fdf7f6}
+.wz-soft-panel.d-none{display:none!important}
+
+/* Callout icon shouldn't shrink next to long text */
+.wz-callout svg{flex-shrink:0;margin-top:.1rem}
+
+/* Registration wizard styles consolidated from member and organization templates. */
+/* The existing register-page rules below provide the left-panel sizing and interactions;
+   these are the missing component foundations formerly embedded in each Blade view. */
+.auth-brand--register .wz-side-item.is-done{opacity:.9}
+.auth-brand--register .wz-side-num .check{display:none}
+.auth-brand--register .wz-side-item.is-done .wz-side-num{background:rgba(255,255,255,.18);border-color:transparent}
+
+.auth-form-panel--register .wz-chip{display:inline-flex;align-items:center;gap:.4rem;background:#fbeae8;color:#7a231d;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.3rem .8rem;border-radius:99px;margin-bottom:.9rem}
+.auth-form-panel--register .wz-progress{height:6px;background:#f3e4e2;border-radius:99px;overflow:hidden;margin-bottom:1.6rem}
+.auth-form-panel--register .wz-progress>div{height:100%;background:linear-gradient(90deg,#7a231d,#a63a2e);border-radius:99px;transition:width .4s ease}
+.auth-form-panel--register .wz-progress #wzProgressBar{width:25%}
+.auth-form-panel--register #strengthLabel{width:60px}
+.auth-form-panel--register .rf-file svg{margin-bottom:.3rem}
+.auth-form-panel--register .wz-step{animation:wzFade .35s ease}
+@keyframes wzFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.auth-form-panel--register .wz-nav{display:flex;gap:.75rem;margin-top:1.6rem}
+.auth-form-panel--register .wz-review-card{border:1px solid #eee0de;border-radius:16px;padding:1.2rem 1.3rem;margin-bottom:1.1rem;background:#fff}
+.auth-form-panel--register .wz-review-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem}
+.auth-form-panel--register .wz-review-head h6{font-weight:700;margin:0;color:#3d2b29}
+.auth-form-panel--register .wz-edit{border:0;background:none;color:#7a231d;font-size:.82rem;font-weight:700;text-decoration:underline;padding:0}
+.auth-form-panel--register .wz-review-row{display:flex;justify-content:space-between;gap:1.2rem;padding:.45rem 0;border-bottom:1px dashed #f0e6e5;font-size:.9rem}
+.auth-form-panel--register .wz-review-row:last-child{border-bottom:0}
+.auth-form-panel--register .wz-review-row .k{color:#8b7f7d;min-width:45%}
+.auth-form-panel--register .wz-review-row .v{font-weight:600;text-align:right;word-break:break-word}
+.auth-form-panel--register .rf-file{position:relative;display:block;border:1.5px dashed #d9c6c3;border-radius:14px;background:#fdf7f6;padding:1.1rem 1rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.auth-form-panel--register .rf-file:hover{border-color:#a63a2e;background:#fdf1ef}
+.auth-form-panel--register .rf-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.auth-form-panel--register .rf-file:focus-within{outline:2px solid #a6322f;outline-offset:3px}
+.auth-form-panel--register .rf-file.is-invalid{border-color:#dc3545;background:#fff5f5}
+.auth-form-panel--register .rf-file-name{font-size:.88rem;font-weight:600;color:#7a231d}
+.auth-form-panel--register .rf-file-hint{font-size:.76rem;color:#9b8f8d;margin-top:.15rem}
+.auth-form-panel--register .wz-callout{display:flex;gap:.75rem;border-radius:12px;padding:.9rem 1rem;font-size:.88rem;line-height:1.45;margin-top:1.1rem}
+.auth-form-panel--register .wz-callout-blue{background:#eef4ff;border:1px solid #c9dbfc;color:#1e4fd8}
+@media(prefers-reduced-motion:reduce){.auth-form-panel--register .auth-register-card .wz-step{animation:none}}
+
+
+/* Organization registration: fixed viewport and page-specific wizard layout. */
+/* Keep the organization wizard fixed to the viewport, while using the same shared panel/card treatment as member registration. */
+        html:has(.org-register-page),
+        html:has(.org-register-page) body {
+            width: 100%;
+            height: 100dvh !important;
+            overflow: hidden !important;
+        }
+        .org-register-page {
+            width: 100%;
+            height: 100vh !important;
+            height: 100dvh !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+        }
+        .org-register-page .auth-form-panel--register {
+            height: 100vh;
+            height: 100dvh;
+            min-height: 0;
+            padding: .65rem clamp(.75rem, 1.8vw, 1.5rem);
+            overflow: visible !important;
+            align-items: flex-start;
+        }
+        .org-register-page .auth-register-card {
+            width: 100%;
+            max-height: 100%;
+            margin-block: auto;
+            padding-block: .4rem;
+        }
+        .org-register-page .auth-register-card h2 { font-size: 1.35rem; line-height: 1.15; }
+        .org-register-page .wz-chip { margin-bottom: .35rem; }
+        .org-register-page .wz-progress { margin-bottom: .65rem; }
+        .org-register-page .auth-register-card .form-control,
+        .org-register-page .auth-register-card .form-select {
+            min-height: 2.2rem;
+            padding-block: .4rem;
+        }
+        .org-register-page .form-label { margin-bottom: .2rem; }
+        .org-register-page .wz-step[data-step="3"] .form-label { margin-bottom: .35rem; }
+        .org-register-page .wz-step .row.mb-3 { margin-bottom: .45rem !important; }
+        .org-register-page .wz-review-card { padding: .6rem .8rem; margin-bottom: 0; }
+        .org-register-page .wz-review-head { margin-bottom: .25rem; }
+        .org-register-page .wz-review-row { padding: .22rem 0; font-size: .78rem; }
+        .org-register-page .wz-review-row .k { min-width: 38%; }
+        .org-register-page .wz-review-card h6 { font-size: .88rem; }
+        .org-register-page .form-check.mb-4 { margin-bottom: .25rem !important; }
+        .org-register-page #orgForm + p { margin-top: .45rem !important; }
+        .org-register-page .wz-map { z-index: 0; background: #f5f1ed; }
+        .org-register-page .wz-map .leaflet-control-attribution { font-size: 9px; }
+        .org-register-page .wz-map .leaflet-control-zoom a { color: #7a231d; }
+        .org-register-page .wz-map .leaflet-marker-icon { cursor: grab; }
+        .org-register-page .wz-map .leaflet-marker-icon:active { cursor: grabbing; }
+        .org-register-page .wz-hint { margin-top: .25rem; }
+        .org-register-page .wz-choice { padding: .48rem .6rem; }
+        .org-register-page .wz-choice span { font-size: .82rem; }
+        .org-register-page .wz-choice small { font-size: .7rem; }
+        .org-register-page .wz-soft-panel { padding: .65rem; }
+        .org-register-page .wz-callout { padding: .55rem .7rem; margin-top: .45rem; font-size: .8rem; }
+        .org-register-page .wz-step[data-step="3"] .wz-callout { margin-top: .85rem; padding: .7rem .85rem; line-height: 1.45; }
+        .org-register-page .rf-file { padding: .55rem .7rem; }
+        .org-register-page .rf-file svg { width: 20px; height: 20px; margin-bottom: 0 !important; }
+        .org-register-page .rf-file-name { font-size: .8rem; }
+        .org-register-page .rf-file-hint { font-size: .7rem; }
+
+        /* Explicit layouts prevent auto-placement from pushing fields into unintended columns. */
+        .org-register-page .wz-location-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: .75rem;
+            align-items: start;
+        }
+        .org-register-page .wz-location-map-panel,
+        .org-register-page .wz-location-details,
+        .org-register-page .wz-upload-section {
+            min-width: 0;
+            padding: .75rem;
+            border: 1px solid #efe3df;
+            border-radius: .9rem;
+            background: #fff;
+        }
+        .org-register-page .wz-location-details { display: grid; gap: .65rem; align-content: start; }
+        .org-register-page #storageDetails { margin: 0; }
+        .org-register-page .wz-facility-fields { display: grid; gap: .55rem; }
+        .org-register-page .wz-section-heading { margin: 0 0 .2rem; color: #3d2b29; font-size: .88rem; font-weight: 750; }
+        .org-register-page .wz-section-subheading { margin: 0 0 .55rem; color: #847572; font-size: .72rem; line-height: 1.35; }
+
+        .org-register-page .wz-upload-section { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: .75rem; align-items: center; margin-top: .65rem; }
+        .org-register-page .wz-upload-section .wz-section-subheading { margin-bottom: 0; }
+        .org-register-page .wz-upload-section .rf-file { margin: 0; }
+        .org-register-page .wz-step[data-step="2"] > .wz-nav { margin-top: .65rem; }
+        .org-register-page .wz-step[data-step="3"]:not(.d-none) { display: block !important; }
+        .org-register-page .wz-account-grid,
+        .org-register-page .wz-password-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+        .org-register-page .wz-account-grid > *,
+        .org-register-page .wz-password-grid > * { min-width: 0; margin: 0; }
+        .org-register-page .wz-password-grid .input-icon-group { min-width: 0; }
+        .org-register-page .wz-step[data-step="3"] .wz-password-grid { margin-top: .9rem; }
+        .org-register-page .wz-step[data-step="3"] .wz-nav { margin-top: .9rem; }
+        .org-register-page .wz-step[data-step="4"]:not(.d-none) { display: block !important; }
+        .org-register-page .wz-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; align-items: start; }
+        .org-register-page .wz-review-grid > * { min-width: 0; }
+        .org-register-page .wz-review-grid [aria-labelledby="reviewProfileHeading"] { order: 0; }
+        .org-register-page .wz-review-grid [aria-labelledby="reviewAccountHeading"] { order: 1; }
+        .org-register-page .wz-review-grid [aria-labelledby="reviewLocationHeading"] { grid-column: 1 / -1; order: 2; }
+        .org-register-page .wz-step[data-step="4"] .form-check { margin-top: .55rem; }
+        .org-register-page .wz-step[data-step="4"] > .wz-nav { margin-top: .1rem; }
+        @media (min-width: 700px) {
+            .org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .5rem; }
+            .org-register-page .wz-facility-fields > div:last-child { grid-column: 1 / -1; }
+            .org-register-page .wz-facility-fields .form-label { margin-bottom: .1rem; font-size: .7rem; }
+            .org-register-page .wz-facility-fields .form-control { min-height: 2rem; padding-inline: .45rem; font-size: .74rem; }
+        }
+        @media (max-width: 991.98px) {
+            .org-register-page .auth-form-panel--register {
+                padding: .5rem .85rem;
+            }
+            .org-register-page .auth-brand--register { display: none !important; }
+        }
+        @media (max-width: 575.98px) {
+            .org-register-page .wz-location-details,
+            .org-register-page .wz-upload-section { grid-template-columns: minmax(0, 1fr); }
+
+            .org-register-page .wz-account-grid,
+            .org-register-page .wz-password-grid,
+            .org-register-page .wz-review-grid { grid-template-columns: minmax(0, 1fr); }
+            .org-register-page .auth-register-card > a.d-lg-none { margin-bottom: .35rem !important; }
+            .org-register-page .wz-side-sub { display: none; }
+        }
+        @media (max-width: 767.98px) and (max-height: 700px) {
+            .org-register-page .wz-location-details { gap: .4rem; }
+            .org-register-page .wz-facility-fields { gap: .35rem; }
+            .org-register-page .wz-upload-section { gap: .45rem; }
+        }
+        @media (max-height: 700px) {
+            .org-register-page .auth-form-panel--register { padding-block: .25rem; }
+            .org-register-page .auth-register-card > a.d-lg-none { margin-bottom: .15rem !important; }
+
+            .org-register-page .wz-location-map-panel .wz-section-subheading,
+            .org-register-page #storageDetails .wz-section-subheading,
+            .org-register-page .wz-upload-copy .wz-section-subheading { display: none; }
+            .org-register-page .wz-location-map-panel,
+            .org-register-page .wz-location-details,
+            .org-register-page .wz-upload-section { padding: .5rem; }
+            .org-register-page .wz-location-layout { gap: .45rem; }
+            .org-register-page .wz-section-subheading { margin-bottom: .35rem; }
+            .org-register-page .wz-progress { margin-bottom: .4rem; }
+            .org-register-page .auth-register-card .form-control,
+            .org-register-page .auth-register-card .form-select { min-height: 2rem; padding-block: .28rem; }
+            .org-register-page .wz-review-card { padding: .42rem .6rem; }
+        }
+        .org-register-page .auth-register-card #wzStepTitle {
+            font-size: clamp(1.25rem, 2vw, 1.55rem);
+            letter-spacing: -.035em;
+        }
+        .org-register-page .auth-register-card #wzStepSub {
+            margin-bottom: .55rem !important;
+            font-size: .83rem;
+            line-height: 1.35;
+        }
+        .org-register-page .auth-register-card .form-label {
+            font-size: .76rem;
+            font-weight: 700 !important;
+        }
+        .org-register-page .wz-storage-question { margin-bottom: .5rem !important; }
+        .org-register-page .wz-storage-question legend { float: none; width: auto; }
+        .org-register-page .wz-storage-question .wz-choice { min-height: 100%; padding: .4rem .5rem; }
+        .org-register-page .wz-storage-question .wz-choice small { font-size: .68rem; }
+        .org-register-page .wz-nav { align-items: center; margin-top: .55rem; }
+        .org-register-page #orgForm + p a { text-decoration: underline; text-underline-offset: 2px; }
+        .org-register-page .alert { padding: .5rem .75rem; margin-bottom: .5rem; font-size: .78rem; }
+        .org-register-page .wz-coordinate-fallback {
+            padding: .5rem .65rem;
+            margin-top: .45rem;
+            border: 1px solid #f0dfda;
+            border-radius: .75rem;
+            background: #fff9f7;
+            color: #6d5a55;
+        }
+        .org-register-page .wz-coordinate-fallback.d-none { display: none !important; }
+        .org-register-page .wz-map--unavailable {
+            display: grid;
+            place-items: center;
+            color: #8b7f7d;
+            background: #f8f1ed;
+        }
+        .org-register-page .wz-map--unavailable::after {
+            content: "Interactive map unavailable";
+            padding: .4rem .65rem;
+            border: 1px solid #eadbd4;
+            border-radius: 999px;
+            background: rgba(255,255,255,.9);
+            font-size: .75rem;
+            font-weight: 600;
+        }
+        @media (max-width: 575.98px) {
+            .org-register-page .auth-register-card #wzStepTitle { font-size: 1.15rem; }
+            .org-register-page .auth-register-card #wzStepSub { font-size: .75rem; }
+            .org-register-page .auth-register-card .wz-review-row { gap: .5rem; }
+        }
+        @media (max-height: 700px) {
+            .org-register-page .auth-register-card > a.d-lg-none { margin-bottom: .1rem !important; }
+            .org-register-page .auth-register-card #wzStepSub { margin-bottom: .3rem !important; }
+            .org-register-page .auth-register-card .row.g-3 { --bs-gutter-y: .42rem; --bs-gutter-x: .65rem; }
+            .org-register-page .wz-step[data-step="3"] .wz-password-grid { margin-top: .55rem; gap: .55rem; }
+            .org-register-page .wz-step[data-step="3"] .form-label { margin-bottom: .2rem; }
+            .org-register-page .wz-step[data-step="3"] .wz-callout { margin-top: .55rem; padding: .48rem .6rem; }
+            .org-register-page .wz-step[data-step="3"] .wz-nav { margin-top: .45rem; }
+        }
+        /* Phone layout: use compact paired fields and a side-by-side map/details panel. */
+        @media (max-width: 575.98px) {
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 {
+                --bs-gutter-x: .55rem;
+                --bs-gutter-y: .45rem;
+            }
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 > .col-sm-6 {
+                flex: 0 0 auto;
+                width: 50%;
+            }
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 .form-label { font-size: .68rem; line-height: 1.15; }
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 .form-control,
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 .form-select { font-size: .75rem; }
+            .org-register-page .wz-location-layout { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+            .org-register-page .wz-location-map-panel,
+            .org-register-page .wz-location-details,
+            .org-register-page .wz-upload-section { padding: .45rem; }
+            .org-register-page .wz-location-details { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+            .org-register-page .wz-location-map-panel .wz-section-subheading,
+            .org-register-page #storageDetails .wz-section-subheading,
+            .org-register-page .wz-upload-copy .wz-section-subheading { display: none; }
+
+            .org-register-page #storageDetails { padding: .45rem; }
+            .org-register-page .wz-facility-fields { gap: .28rem; }
+            .org-register-page .wz-facility-fields .form-label { margin-bottom: .08rem; font-size: .68rem; }
+            .org-register-page .wz-facility-fields .form-control { min-height: 1.9rem; font-size: .75rem; }
+            .org-register-page .wz-upload-section { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: .4rem; }
+            .org-register-page .wz-upload-section .rf-file { padding: .35rem .4rem; }
+            .org-register-page .wz-upload-section .rf-file-name { font-size: .68rem; }
+            .org-register-page .wz-upload-section .rf-file-hint { font-size: .62rem; }
+        }
+        @media (min-width: 340px) and (max-width: 575.98px) {
+            .org-register-page .wz-review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .org-register-page .wz-review-grid .wz-review-row { gap: .35rem; padding: .14rem 0; font-size: .69rem; }
+            .org-register-page .wz-review-grid .wz-review-row .k { min-width: 34%; }
+            .org-register-page .wz-review-grid .wz-review-card { padding: .45rem .55rem; }
+            .org-register-page .wz-review-grid .wz-review-head h6 { font-size: .76rem; }
+            .org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .org-register-page .wz-facility-fields > div:last-child { grid-column: 1 / -1; }
+        }
+        @media (max-width: 575.98px) and (max-height: 700px) {
+
+            .org-register-page .wz-location-map-panel,
+            .org-register-page .wz-location-details,
+            .org-register-page .wz-upload-section { padding: .35rem; }
+            .org-register-page .wz-step[data-step="1"] > .row.g-3 { --bs-gutter-y: .3rem; }
+            .org-register-page .wz-storage-question { margin-bottom: .25rem !important; }
+            .org-register-page .wz-storage-question .wz-choice { padding: .3rem .35rem; }
+        }
+        @media (max-width: 575.98px) {
+            .org-register-page .wz-step[data-step="3"] > .wz-nav > .btn {
+                padding: .35rem .55rem !important;
+                font-size: .78rem;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .org-register-page *, .org-register-page *::before, .org-register-page *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+            }
+        }
+
+
+@keyframes wzLocationBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes wzLocationDialogIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Step 2 location picker: a compact copy-and-control row, matching the verification upload. */
+.org-register-page .wz-location-map-panel{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:.55rem;align-items:center}
+.org-register-page .wz-location-copy{min-width:0}
+.org-register-page .wz-location-copy .wz-location-pin-label{margin:0;font-size:.76rem;line-height:1.2}
+.org-register-page .wz-location-copy .wz-section-subheading{margin-bottom:0}
+.org-register-page .wz-location-controls{display:grid;gap:.38rem;min-width:0}
+.org-register-page .wz-location-selection{display:flex;align-items:center;gap:.48rem;min-width:0;padding:.48rem;border:1px solid #eadbd4;border-radius:.8rem;background:linear-gradient(135deg,#fff 0%,#fdf7f6 100%)}
+.org-register-page .wz-location-selection__icon{display:grid;place-items:center;flex:0 0 2rem;width:2rem;height:2rem;border-radius:.65rem;background:#fbeae8;color:#8b2e26}
+.org-register-page .wz-location-selection__copy{display:grid;gap:.14rem;min-width:0}
+.org-register-page .wz-location-selection__copy strong{color:#3d2b29;font-size:.76rem}
+.org-register-page .wz-location-selection__copy span{overflow:hidden;color:#847572;font-size:.66rem;text-overflow:ellipsis;white-space:nowrap}
+.org-register-page .wz-location-open{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;margin:0;padding:.44rem .6rem;font-size:.76rem}
+.org-register-page .wz-location-map-panel > .wz-hint,
+.org-register-page .wz-location-map-panel > .wz-coordinate-fallback{grid-column:1/-1}
+.org-register-page .wz-location-map-panel > .wz-hint{margin:.1rem 0 0}
+.wz-location-modal[hidden]{display:none!important}
+.wz-location-modal{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:1rem;background:rgba(33,17,15,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:wzLocationBackdropIn .2s ease both}
+.wz-location-modal__backdrop{position:absolute;inset:0}
+.wz-location-modal__dialog{position:relative;z-index:1;display:flex;flex-direction:column;width:min(100%,68rem);max-height:calc(100dvh - 2rem);overflow:hidden;border:1px solid rgba(255,255,255,.72);border-radius:1.25rem;background:#fff;box-shadow:0 28px 90px rgba(29,12,10,.34);animation:wzLocationDialogIn .24s cubic-bezier(.2,.8,.2,1) both}
+.wz-location-modal__header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1rem 1.25rem .85rem;border-bottom:1px solid #f0e6e3;background:linear-gradient(135deg,#fff 0%,#fff9f7 100%)}
+.wz-location-modal__eyebrow{display:block;margin-bottom:.2rem;color:#9c5148;font-size:.62rem;font-weight:800;letter-spacing:.12em}
+.wz-location-modal__header h2{margin:0;color:#3d2b29;font-size:1.2rem;font-weight:750;letter-spacing:-.02em}
+.wz-location-modal__header p{margin:.25rem 0 0;color:#847572;font-size:.8rem}
+.wz-location-modal__close{display:grid;place-items:center;flex:0 0 2.25rem;width:2.25rem;height:2.25rem;border:1px solid #eadbd4;border-radius:.7rem;background:#fff;color:#674b46;transition:background .2s ease,color .2s ease,transform .2s ease}
+.wz-location-modal__close:hover{background:#fdf1ef;color:#7a231d;transform:rotate(4deg)}
+.wz-location-modal__body{display:flex;flex:1 1 auto;flex-direction:column;gap:.55rem;min-height:0;padding:.8rem 1.1rem .65rem}
+.wz-map-search-row{display:flex;flex:0 0 auto;gap:.6rem;align-items:center}
+.wz-map-search-row .input-icon-group{min-width:0}
+.wz-map-search-row .form-control{min-height:2.65rem;border-radius:.75rem}
+.wz-map-search-row .btn{min-height:2.65rem;padding-inline:1.15rem}
+.wz-location-modal .wz-map{flex:1 1 auto;width:100%;height:clamp(300px,58dvh,580px);min-height:260px;border:1px solid #e6d9d5;border-radius:.95rem;background:#f5f1ed;cursor:grab}
+.wz-location-modal .wz-map:active{cursor:grabbing}
+.wz-location-modal .wz-map--unavailable{display:grid;place-items:center;color:#8b7f7d;background:#f8f1ed}
+.wz-location-modal .wz-map--unavailable::after{content:"Interactive map unavailable";padding:.4rem .65rem;border:1px solid #eadbd4;border-radius:.6rem;background:#fff;color:#735d57;font-size:.8rem}
+.wz-map-selection-summary{flex:0 0 auto;overflow:hidden;margin:0;color:#604b46;font-size:.75rem;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.wz-location-modal .wz-hint{flex:0 0 auto;margin:0;font-size:.72rem;line-height:1.3}
+.wz-location-modal__footer{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.75rem 1.1rem;border-top:1px solid #f0e6e3;background:#fff}
+.wz-location-modal__footer > span{color:#8b7f7d;font-size:.67rem}
+.wz-location-modal__footer > div{display:flex;gap:.55rem;align-items:center}
+.wz-location-modal__footer .btn{min-height:2.45rem;padding-inline:1rem}
+.wz-location-modal__footer #useLocation:disabled{cursor:not-allowed;opacity:.48}
+.wz-location-modal .leaflet-control-attribution{font-size:9px}
+.wz-location-modal .leaflet-control-zoom a{color:#7a231d}
+.wz-location-modal .leaflet-marker-icon{cursor:grab}
+.wz-location-modal .leaflet-marker-icon:active{cursor:grabbing}
+@media(max-width:575.98px){
+ .org-register-page .wz-location-map-panel{display:block}
+ .org-register-page .wz-location-map-panel .wz-section-heading{font-size:.76rem}
+ .org-register-page .wz-location-selection{gap:.42rem;align-items:center;padding:.42rem}
+ .org-register-page .wz-location-selection__icon{flex-basis:2rem;width:2rem;height:2rem;border-radius:.62rem}
+ .org-register-page .wz-location-selection__copy strong{font-size:.72rem}
+ .org-register-page .wz-location-selection__copy span{overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:.64rem}
+ .org-register-page .wz-location-controls{gap:.35rem}
+ .org-register-page .wz-location-open{gap:.3rem;margin-top:.42rem;padding:.42rem .5rem;font-size:.72rem}
+ .org-register-page .wz-location-map-panel > .wz-hint{display:none}
+ .wz-location-modal{padding:.35rem}
+ .wz-location-modal__dialog{width:100%;max-height:calc(100dvh - .7rem);border-radius:.95rem}
+ .wz-location-modal__header{padding:.75rem .8rem .65rem}
+ .wz-location-modal__header h2{font-size:1.05rem}
+ .wz-location-modal__header p{font-size:.72rem}
+ .wz-location-modal__body{gap:.4rem;padding:.65rem .65rem .5rem}
+ .wz-map-search-row{gap:.35rem}
+ .wz-map-search-row .form-control{min-height:2.45rem;font-size:.82rem}
+ .wz-map-search-row #placeSearch{min-width:0;padding-left:2.1rem}
+ .wz-map-search-row .btn{min-height:2.45rem;padding-inline:.75rem}
+ .wz-map-search-row #searchPlace{font-size:.76rem}
+ .wz-location-modal .wz-map{height:clamp(285px,52dvh,440px);min-height:250px;border-radius:.75rem}
+ .wz-map-selection-summary{font-size:.68rem}
+ .wz-location-modal .wz-hint{font-size:.66rem;line-height:1.2}
+ .wz-location-modal__footer{gap:.45rem;padding:.6rem .65rem}
+ .wz-location-modal__footer > span{max-width:9rem;font-size:.6rem;line-height:1.25}
+ .wz-location-modal__footer > div{gap:.35rem}
+ .wz-location-modal__footer .btn{min-height:2.25rem;padding-inline:.65rem;font-size:.76rem}
+}
+@media(max-height:700px){
+ .wz-location-modal__header{padding-block:.65rem}
+ .wz-location-modal__body{gap:.4rem;padding-block:.55rem}
+ .wz-location-modal .wz-map{height:clamp(250px,53dvh,420px);min-height:230px}
+ .wz-location-modal__footer{padding-block:.5rem}
+}
+@media(prefers-reduced-motion:reduce){.wz-location-modal__close{transition:none}.wz-location-modal,.wz-location-modal__dialog{animation:none}}
+
+
+/* Short-screen Step 2: preserve the vertical container order without clipping navigation. */
+@media (max-height: 700px) {
+    .org-register-page .wz-location-map-panel > .wz-hint { display: none; }
+    .org-register-page .wz-location-map-panel { gap: .35rem; }
+    .org-register-page .wz-location-controls { gap: .25rem; }
+    .org-register-page .wz-location-selection { padding: .34rem; }
+    .org-register-page .wz-location-open { padding: .34rem .5rem; }
+    .org-register-page .wz-location-details { gap: .28rem; padding: .34rem; }
+    .org-register-page #storageDetails { padding: .3rem; }
+    .org-register-page .wz-location-field .form-control { min-height: 1.8rem; padding-block: .22rem; }
+    .org-register-page .wz-facility-fields { gap: .18rem .32rem; }
+    .org-register-page .wz-facility-fields .form-label { margin-bottom: .04rem; font-size: .64rem; }
+    .org-register-page .wz-facility-fields .form-control { min-height: 1.75rem; padding-block: .2rem; font-size: .72rem; }
+    .org-register-page .wz-upload-section { gap: .35rem; margin-top: .4rem; padding: .34rem; }
+    .org-register-page .wz-step[data-step="2"] > .wz-nav { margin-top: .32rem; }
+}
+@media (max-width: 575.98px) {
+    .org-register-page .wz-location-map-panel { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
+    .org-register-page .wz-location-open { margin-top: 0; }
+}
+
+
+/* Compact Step 2 pin row: status plus action, with explanations reserved for the map dialog. */
+.org-register-page .wz-location-copy .wz-section-subheading,
+.org-register-page .wz-location-map-panel > .wz-hint { display: none; }
+.org-register-page .wz-location-controls { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem; min-width: 0; }
+.org-register-page .wz-location-selection { gap: .4rem; padding: .34rem; }
+.org-register-page .wz-location-selection__icon { flex-basis: 1.75rem; width: 1.75rem; height: 1.75rem; border-radius: .55rem; }
+.org-register-page .wz-location-selection__copy strong { font-size: .72rem; }
+.org-register-page .wz-location-selection__copy span { font-size: .62rem; }
+.org-register-page .wz-location-open { width: auto; min-height: 2rem; margin: 0; padding: .38rem .5rem; white-space: nowrap; }
+@media (max-width: 575.98px) {
+    .org-register-page .wz-location-map-panel { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
+    .org-register-page .wz-location-controls { gap: .25rem; }
+    .org-register-page .wz-location-selection__icon { display: none; }
+    .org-register-page .wz-location-selection__copy strong { font-size: .68rem; }
+    .org-register-page .wz-location-selection__copy span { max-width: 7rem; font-size: .58rem; }
+    .org-register-page .wz-location-open { padding: .35rem .42rem; font-size: .68rem; }
+}
+
+/* Keep the pin and City together; Storage facility remains a separate conditional card. */
+.org-register-page .wz-location-combined { grid-template-columns: minmax(0, 1.2fr) minmax(12rem, .8fr); align-items: center; gap: .7rem; }
+.org-register-page .wz-location-combined .wz-location-map-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: .28rem; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.org-register-page .wz-location-combined .wz-location-field { min-width: 0; }
+.org-register-page .wz-location-layout > #storageDetails { margin: 0; }
+@media (max-width: 575.98px) {
+    .org-register-page .wz-location-combined { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+}
