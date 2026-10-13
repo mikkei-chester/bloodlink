@@ -296,3 +296,23 @@ Checked (pages rendered through the app):
 - Browser: the FAQ accordion and `/faq#...` links; the New Drive map on the organization dashboard; the "Expiring" button on the stock page.
 
 Left as is: the auth and landing layouts have no `@stack('scripts')`, so their pages still carry inline scripts.
+
+---
+
+## Batch 13: dead code and docs
+
+Commit: BATCH13HASH, 2026-10-13. Items D1, D2, part of D14.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| D1 | Ten views and components were rendered by nothing. | Deleted: `layouts/sidebar`, `requests/create`, `admin/donors/create`, `admin/donors/show`, `auth/registerDonor`, and the components `dropdown`, `dropdown-link`, `nav-link`, `responsive-nav-link`, `landingPage/brand-logo`. | ten files under `resources/views/` |
+| D2 | Dead code: a commented-out `dd()` block, commented-out routes, an orphaned docblock, an unused import, two `Route::has()` checks that were always false. | Removed. | `app/Http/Controllers/OrganizationRegisteredUserController.php`, `routes/auth.php`, `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/ActivityLogController.php`, `resources/views/auth/login.blade.php` |
+| D14 (part) | README said PHP 8.2+ and listed six of twelve models; `.env.example` named the app "Laravel". | README says PHP 8.3+ and lists all twelve models; `APP_NAME=BloodLink`. | `README.md`, `.env.example` |
+
+Checked:
+
+- Before deleting: no reference to any of the ten files in `app`, `routes`, `resources` or `tests`.
+- `php artisan view:cache` passes; `route:list` still shows 80 routes.
+- 37 pages requested through the app, all HTTP 200: 8 public, 13 donor/requester, 10 organization, 6 admin. This includes `/confirm-password` and `/profile`.
+
+Left as is: the README feature list, admin setup instructions and the SQLite default in `.env.example` wait on decisions (E4, B9, A12).

@@ -194,7 +194,7 @@
                 </form>
 
                 <!-- ================= ORGANIZATION FORM ================= -->
-                <form method="POST" action="{{ Route::has('organization.login') ? route('organization.login') : route('login') }}" data-portal-form="organization" @if($activePortal !== 'organization') style="display:none;" @endif>
+                <form method="POST" action="{{ route('login') }}" data-portal-form="organization" @if($activePortal !== 'organization') style="display:none;" @endif>
                     @csrf
                     <input type="hidden" name="portal" value="organization">
 
@@ -262,7 +262,7 @@
                 </form>
 
                 <!-- ================= ADMIN FORM ================= -->
-                <form method="POST" action="{{ Route::has('admin.login') ? route('admin.login') : route('login') }}" data-portal-form="admin" @if($activePortal !== 'admin') style="display:none;" @endif>
+                <form method="POST" action="{{ route('login') }}" data-portal-form="admin" @if($activePortal !== 'admin') style="display:none;" @endif>
                     @csrf
                     <input type="hidden" name="portal" value="admin">
 
