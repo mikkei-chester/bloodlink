@@ -82,10 +82,7 @@
 
       <!-- copy -->
       <div class="hero-v2__content text-center text-lg-start">
-        <span class="hero-v2__eyebrow">
-          <span class="hero-v2__pulse"></span>
-          Help Replenish Blood Supplies
-        </span>
+        <p class="faq-modern__eyebrow">Help Replenish Blood Supplies</p>
 
         <h1 id="hero-title" class="hero-v2__title">
           Donate Blood<br>
@@ -178,7 +175,7 @@
       <img src="{{ asset('imgs/section1.jpg') }}" alt="" width="1276" height="816" loading="lazy" decoding="async">
     </div>
 
-    <div class="container sec-v2__inner">
+    <div class="container page-inset sec-v2__inner">
       <div class="row g-4 align-items-end mb-5 reveal">
         <div class="col-lg-7 text-center text-lg-start">
           <h2 id="movement-title" class="sec-v2__title mb-0">Join the <span class="text-brand">Movement</span></h2>
@@ -259,8 +256,8 @@
       <img src="{{ asset('imgs/section2.png') }}" alt="" width="1285" height="816" loading="lazy" decoding="async">
     </div>
 
-    <div class="container sec-v2__inner">
-      <div class="row g-4 g-lg-5 align-items-center">
+    <div class="container page-inset sec-v2__inner">
+      <div class="row g-4 g-lg-5 align-items-stretch why-v4__row">
 
         <!-- Why Donate Blood copy + supply pulse -->
         <div class="col-md-6 reveal">
@@ -292,8 +289,8 @@
         </div>
 
         <!-- Give blood, save lives image -->
-        <div class="col-md-6 reveal">
-          <div class="img-placeholder has-photo photo-frame position-relative" style="height:100%; min-height:22rem;">
+        <div class="col-md-6 reveal d-flex">
+          <div class="img-placeholder has-photo photo-frame position-relative flex-grow-1" style="min-height:22rem;">
             <img src="{{ asset('imgs/360_F_2108496644_TUBCAkB6dngobnRlvSUzmbHX8SIIZ9jG.webp') }}" alt="Donor giving blood">
             <div class="glass-chip" aria-hidden="true">
               <span class="glass-chip__badge">
@@ -308,9 +305,18 @@
         </div>
 
         <!-- Two donors image -->
-        <div class="col-md-6 reveal">
-          <div class="img-placeholder has-photo photo-frame d-flex flex-column align-items-center justify-content-center" style="height:100%; min-height:22rem;">
-            <img src="{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}" alt="">
+        <div class="col-md-6 reveal d-flex">
+          <div class="img-placeholder has-photo photo-frame position-relative flex-grow-1" style="min-height:22rem;">
+            <img src="{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}" alt="Blood donation taking place outdoors">
+            <div class="glass-chip" aria-hidden="true">
+              <span class="glass-chip__badge">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </span>
+              <span class="lh-sm">
+                <span class="d-block fw-bold small">About 10-15 minutes</span>
+                <span class="d-block text-secondary" style="font-size:.75rem;">for the donation itself</span>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -320,18 +326,22 @@
           <p class="sec-v2__lead mb-4">
             Your gift supports accident victims, mothers during childbirth, children with anemia, and countless others who depend on blood transfusions to survive.
           </p>
-          <div class="d-flex gap-3 flex-wrap">
-            <div class="help-icon process-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><circle cx="7" cy="16.5" r="1.5" fill="#fff"/><circle cx="17" cy="16.5" r="1.5" fill="#fff"/></svg>
+          <div class="why-help">
+            <div class="why-help__item">
+              <div class="help-icon process-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><circle cx="7" cy="16.5" r="1.5" fill="#fff"/><circle cx="17" cy="16.5" r="1.5" fill="#fff"/></svg></div>
+              <div><h3 class="why-help__title">Accident victims</h3><p class="why-help__text">Blood on the shelf when an emergency can't wait.</p></div>
             </div>
-            <div class="help-icon process-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M9 11c-3 0-5 2-5 6v2h5v-3a3 3 0 0 1 6 0v3h5v-2c0-4-2-6-5-6z"/><circle cx="12" cy="19.5" r="2"/></svg>
+            <div class="why-help__item">
+              <div class="help-icon process-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M9 11c-3 0-5 2-5 6v2h5v-3a3 3 0 0 1 6 0v3h5v-2c0-4-2-6-5-6z"/><circle cx="12" cy="19.5" r="2"/></svg></div>
+              <div><h3 class="why-help__title">Mothers in childbirth</h3><p class="why-help__text">Support for mothers when delivery needs more than expected.</p></div>
             </div>
-            <div class="help-icon process-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 20l3-1 10-10-2-2L5 17z"/><path d="M15 5l2 2 2-2-2-2z"/></svg>
+            <div class="why-help__item">
+              <div class="help-icon process-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6.5" r="3"/><path d="M7 21v-5a5 5 0 0 1 10 0v5z"/></svg></div>
+              <div><h3 class="why-help__title">Children with anemia</h3><p class="why-help__text">Transfusions that help young patients regain their strength.</p></div>
             </div>
-            <div class="help-icon process-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M12 9c-4 0-7 3-7 7v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1c0-4-3-7-7-7z"/></svg>
+            <div class="why-help__item">
+              <div class="help-icon process-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M12 9c-4 0-7 3-7 7v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1c0-4-3-7-7-7z"/></svg></div>
+              <div><h3 class="why-help__title">Countless others</h3><p class="why-help__text">Surgery and cancer patients, and anyone who relies on a transfusion to survive.</p></div>
             </div>
           </div>
         </div>
@@ -342,7 +352,7 @@
 
   <!-- ANNOUNCEMENT BAR -->
   <div class="announce-bar announce-v3">
-    <div class="container announce-bar__inner">
+    <div class="container page-inset announce-bar__inner">
       <div class="announce-bar__lead">
         <span class="announce-bar__icon" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-10-9.1C.5 8.4 2.3 5 5.8 5c2 0 3.4 1.1 4.2 2.4C10.8 6.1 12.2 5 14.2 5c3.5 0 5.3 3.4 3.8 6.9C19.5 16.4 12 21 12 21z"/></svg>
@@ -360,7 +370,7 @@
   </div>
 
   <!-- ABOUT US -->
-  <section id="about" class="container py-5 my-4 about-v3">
+  <section id="about" class="container page-inset py-5 my-4 about-v3">
     <div class="row g-5 align-items-center">
 
       <!-- image -->
@@ -401,7 +411,7 @@
   </section>
 
   <!-- HOW BLOOD DONATION WORKS -->
-  <section id="how-it-works" class="container py-5 my-4 how-v3" aria-labelledby="how-title">
+  <section id="how-it-works" class="container page-inset py-5 my-4 how-v3" aria-labelledby="how-title">
     <div class="text-center mb-5 reveal">
       <span class="hero-v2__eyebrow">
         <span class="hero-v2__pulse"></span>
@@ -451,7 +461,7 @@
       <img src="{{ asset('imgs/section3.png') }}" alt="" width="1285" height="832" loading="lazy" decoding="async">
     </div>
 
-    <div class="container sec-v2__inner">
+    <div class="container page-inset sec-v2__inner">
       <div class="row align-items-end g-4 mb-5 reveal">
         <div class="col-lg-7">
           <span class="section-kicker"><span class="section-kicker__dot"></span>Real stories, real impact</span>
@@ -510,7 +520,7 @@
   </section>
 
   <!-- BECOME A DONOR CTA -->
-  <section class="container pb-5 mb-3">
+  <section class="container page-inset pb-5 mb-3">
     <div class="donor-cta reveal content-card">
       <div class="donor-cta__glow" aria-hidden="true"></div>
       <div class="row align-items-center g-4 position-relative">
@@ -627,5 +637,33 @@
     });
 
     startAutoplay();
+  </script>
+  <script>
+    // Motion polish: stagger sibling reveals + word-by-word titles
+    (() => {
+      document.querySelectorAll('.row, .about-original__story-content, .faq-modern__hero .col-lg-7').forEach(group => {
+        [...group.children].filter(c => c.classList.contains('reveal'))
+          .forEach((c, i) => c.style.setProperty('--fd-delay', Math.min(i, 5) * 100 + 'ms'));
+      });
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('[data-split]').forEach(el => {
+        let w = 0;
+        el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(n => {
+          if (!n.textContent.trim()) return;
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(' '); return; }
+            const s = document.createElement('span');
+            s.className = 'fd-word'; s.setAttribute('aria-hidden', 'true');
+            s.style.setProperty('--w', w++); s.textContent = part; frag.append(s);
+          });
+          n.replaceWith(frag);
+        });
+      });
+    })();
   </script>
 </x-landingPage.navigationAndFooter>

@@ -1,6 +1,197 @@
 <x-guest-layout>
     <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+    {{-- Same typeface as the Find a Drive page (Plus Jakarta Sans) --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <style>
+        .auth-shell,
+        .auth-shell button, .auth-shell input, .auth-shell select, .auth-shell textarea,
+        .wz-location-modal, .wz-location-modal button, .wz-location-modal input {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        .auth-shell h1, .auth-shell h2, .auth-shell h3,
+        .wz-location-modal h2 { letter-spacing: -0.015em; }
+    </style>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        /* ==========================================================================
+           Organization registration — RIGHT PANEL (fixed one-screen, no scrolling)
+           Same look, tidier scale. Spacing and field heights are tied to the window
+           height with clamp(), so it breathes on tall screens and tightens on short
+           ones instead of scrolling. Scoped to this page.
+           ========================================================================== */
+        .auth-shell.org-register-page {
+            --g: clamp(.45rem, 1.6vh, 1rem);          /* standard gap between fields   */
+            --ctl: clamp(2.25rem, 4.8vh, 2.7rem);     /* input / select height         */
+            --pad: clamp(.55rem, 1.6vh, 1.1rem);      /* padding inside grouped panels */
+        }
+
+        /* 90% view of the FORM only (desktop) ------------------------------------
+           Only the right-hand form card is scaled, like zooming that side to 90%.
+           The left brand panel is untouched. Change --pz to tune it (1 = off). */
+        @media (min-width: 992px) {
+            .auth-shell.org-register-page .auth-register-card { --pz: .9; zoom: var(--pz); }
+        }
+
+        /* Panel + card ------------------------------------------------------- */
+        .auth-shell.org-register-page .auth-form-panel--register {
+            height: 100vh; height: calc(100dvh / var(--pz, 1)); min-height: 0;
+            padding: clamp(.9rem, 2.8vh, 2rem) clamp(1.5rem, 3.5vw, 3rem);
+            align-items: center;
+            overflow: hidden !important;
+        }
+        .auth-shell.org-register-page .auth-register-card {
+            width: 100%; max-width: 38rem; max-height: none;
+            margin: auto; padding-block: 0;
+        }
+        .auth-shell.org-register-page .auth-register-card .wz-step { max-height: none; }
+
+        /* Header ------------------------------------------------------------- */
+        .auth-shell.org-register-page .wz-chip { margin-bottom: clamp(.35rem, 1.2vh, .75rem); font-size: .7rem; }
+        .auth-shell.org-register-page .auth-register-card #wzStepTitle {
+            margin-bottom: .3rem !important;
+            font-size: clamp(1.3rem, 2.9vh, 1.65rem); line-height: 1.2;
+        }
+        .auth-shell.org-register-page .auth-register-card #wzStepSub {
+            margin-bottom: var(--g) !important;
+            font-size: .88rem; line-height: 1.4;
+        }
+        .auth-shell.org-register-page .wz-progress { margin-bottom: calc(var(--g) * 1.25); }
+        .auth-shell.org-register-page .alert { padding: .6rem .9rem; margin-bottom: var(--g); font-size: .82rem; }
+
+        /* Labels: neutral, and they stay neutral when a field is focused -------- */
+        .auth-shell.org-register-page .auth-register-card .form-label,
+        .auth-shell.org-register-page .auth-register-card legend.form-label {
+            margin-bottom: .35rem;
+            font-size: .78rem; font-weight: 600 !important; letter-spacing: 0;
+            color: var(--text-primary);
+        }
+        .auth-shell.org-register-page .auth-form-panel .mb-3:focus-within .form-label,
+        .auth-shell.org-register-page .auth-form-panel .mb-2:focus-within .form-label,
+        .auth-shell.org-register-page .auth-form-panel .form-label:focus-within,
+        .auth-shell.org-register-page .auth-form-panel :focus-within > .form-label {
+            color: var(--text-primary);
+        }
+
+        /* Fields ------------------------------------------------------------- */
+        .auth-shell.org-register-page .auth-register-card .form-control,
+        .auth-shell.org-register-page .auth-register-card .form-select {
+            min-height: var(--ctl); padding: .45rem .85rem;
+            font-size: .88rem; line-height: 1.4; border-radius: .7rem;
+        }
+        .auth-shell.org-register-page .auth-register-card .input-icon-group .form-control { padding-left: 2.6rem; }
+        .auth-shell.org-register-page .auth-register-card .input-icon-group:has(.toggle-password) .form-control { padding-right: 3rem !important; }
+        .auth-shell.org-register-page .auth-register-card textarea.form-control { min-height: 0; resize: none; }
+        .auth-shell.org-register-page .auth-register-card .form-control::placeholder { color: var(--text-muted); }
+
+        /* Step 1 ------------------------------------------------------------- */
+        .auth-shell.org-register-page .wz-step .row.g-3 { --bs-gutter-x: .9rem; --bs-gutter-y: var(--g); }
+        .auth-shell.org-register-page .wz-profile-grid { margin-bottom: var(--g); }
+        .auth-shell.org-register-page .wz-step[data-step="1"] > .mb-3 { margin-bottom: 0 !important; }
+        .auth-shell.org-register-page .wz-storage-question { margin-top: var(--g); margin-bottom: 0 !important; }
+        .auth-shell.org-register-page .wz-storage-question legend { margin-bottom: .4rem !important; }
+        .auth-shell.org-register-page .wz-storage-question .row { --bs-gutter-x: .75rem; --bs-gutter-y: .6rem; }
+        .auth-shell.org-register-page .wz-storage-question .wz-choice { padding: .6rem .8rem; gap: .6rem; border-radius: .8rem; }
+        .auth-shell.org-register-page .wz-storage-question .wz-choice span { gap: .12rem; font-size: .86rem; }
+        .auth-shell.org-register-page .wz-storage-question .wz-choice small { font-size: .72rem; line-height: 1.35; }
+
+        /* Step 2 ------------------------------------------------------------- */
+        .auth-shell.org-register-page .wz-location-layout { gap: var(--g); }
+        .auth-shell.org-register-page .wz-location-details,
+        .auth-shell.org-register-page .wz-upload-section,
+        .auth-shell.org-register-page .wz-soft-panel { padding: var(--pad) calc(var(--pad) * 1.1); border-radius: .9rem; }
+        .auth-shell.org-register-page .wz-location-details { gap: var(--g); }
+        .auth-shell.org-register-page .wz-location-combined .wz-location-map-panel { padding: 0; border: 0; background: none; }
+        .auth-shell.org-register-page .wz-location-combined { gap: .75rem 1rem; }
+        .auth-shell.org-register-page .wz-location-combined .wz-location-map-panel { gap: .4rem; }
+        .auth-shell.org-register-page .wz-location-copy .wz-location-pin-label { margin: 0 0 .15rem; font-size: .82rem; }
+        .auth-shell.org-register-page .wz-section-heading { margin: 0 0 .15rem; font-size: .88rem; }
+        .auth-shell.org-register-page .wz-section-subheading { margin: 0 0 .5rem; font-size: .75rem; line-height: 1.35; }
+        .auth-shell.org-register-page .wz-location-copy .wz-section-subheading { margin-bottom: 0; }
+        .auth-shell.org-register-page .wz-location-controls { gap: .45rem; }
+        .auth-shell.org-register-page .wz-location-selection { gap: .6rem; padding: .5rem .65rem; }
+        .auth-shell.org-register-page .wz-location-selection__icon { flex-basis: 2.1rem; width: 2.1rem; height: 2.1rem; }
+        .auth-shell.org-register-page .wz-location-selection__copy { gap: .12rem; }
+        .auth-shell.org-register-page .wz-location-selection__copy strong { font-size: .82rem; }
+        .auth-shell.org-register-page .wz-location-selection__copy span { font-size: .72rem; }
+        .auth-shell.org-register-page .wz-location-open { gap: .45rem; padding: .5rem .8rem; font-size: .84rem; }
+        .auth-shell.org-register-page .wz-hint { margin-top: .35rem; font-size: .74rem; line-height: 1.4; }
+        .auth-shell.org-register-page .wz-location-map-panel > .wz-hint { margin: .1rem 0 0; }
+        .auth-shell.org-register-page .wz-coordinate-fallback { padding: .6rem .75rem; font-size: .8rem; }
+        .auth-shell.org-register-page .wz-facility-fields { display: grid; gap: calc(var(--g) * .8) .8rem; }
+        .auth-shell.org-register-page .wz-facility-fields .form-label { margin-bottom: .3rem; font-size: .78rem; }
+        .auth-shell.org-register-page .wz-facility-fields .form-control { min-height: var(--ctl); padding: .45rem .85rem; font-size: .88rem; }
+        .auth-shell.org-register-page .wz-upload-section { gap: 1rem; margin-top: var(--g); }
+        .auth-shell.org-register-page .rf-file { padding: clamp(.45rem, 1.3vh, .8rem) .9rem; }
+        .auth-shell.org-register-page .rf-file svg { width: 22px; height: 22px; }
+        .auth-shell.org-register-page .rf-file-name { font-size: .84rem; }
+        .auth-shell.org-register-page .rf-file-hint { margin-top: .1rem; font-size: .74rem; }
+
+        /* Step 3 ------------------------------------------------------------- */
+        .auth-shell.org-register-page .wz-account-grid,
+        .auth-shell.org-register-page .wz-password-grid { gap: var(--g) .9rem; }
+        .auth-shell.org-register-page .wz-step[data-step="3"] .wz-password-grid { margin-top: var(--g); }
+        .auth-shell.org-register-page .wz-step[data-step="3"] .form-label { margin-bottom: .35rem; }
+        .auth-shell.org-register-page .wz-step[data-step="3"] .wz-callout { margin-top: calc(var(--g) * 1.2); padding: .7rem .9rem; font-size: .8rem; line-height: 1.45; }
+        .auth-shell.org-register-page #pwMismatch { margin-top: .4rem; font-size: .76rem; }
+
+        /* Step 4 ------------------------------------------------------------- */
+        .auth-shell.org-register-page .wz-review-grid { gap: calc(var(--g) * .8); }
+        .auth-shell.org-register-page .wz-review-card { padding: var(--pad) calc(var(--pad) * 1.1); }
+        .auth-shell.org-register-page .wz-review-head { margin-bottom: .3rem; }
+        .auth-shell.org-register-page .wz-review-card h6 { font-size: .9rem; }
+        .auth-shell.org-register-page .wz-edit { font-size: .78rem; }
+        .auth-shell.org-register-page .wz-review-row { padding: clamp(.18rem, .7vh, .4rem) 0; font-size: .82rem; }
+        .auth-shell.org-register-page .wz-review-row .k { min-width: 38%; }
+        .auth-shell.org-register-page .wz-step[data-step="4"] .form-check { margin-top: var(--g); margin-bottom: 0 !important; }
+        .auth-shell.org-register-page .wz-step[data-step="4"] .form-check-label { font-size: .8rem; line-height: 1.4; }
+
+        /* Navigation + footer link -------------------------------------------- */
+        .auth-shell.org-register-page .wz-step .wz-nav,
+        .auth-shell.org-register-page .wz-step[data-step] > .wz-nav {
+            flex-wrap: wrap; gap: .6rem; margin-top: calc(var(--g) * 1.2); padding-top: calc(var(--g) * 1.1);
+            border-top: 1px solid #f0e2df;
+        }
+        .auth-shell.org-register-page .wz-step[data-step] .wz-nav > .btn {
+            min-height: clamp(2.2rem, 4.8vh, 2.6rem); padding: .45rem 1.25rem !important; font-size: .86rem; line-height: 1.2;
+        }
+        .auth-shell.org-register-page #orgForm + p { margin-top: calc(var(--g) * 1.1) !important; font-size: .8rem; }
+
+        /* Wider screens: facility fields in two columns ---------------------------- */
+        @media (min-width: 576px) {
+            .auth-shell.org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .auth-shell.org-register-page .wz-facility-fields > div:last-child { grid-column: 1 / -1; }
+        }
+
+        /* Short windows: drop the secondary helper lines instead of scrolling -------- */
+        @media (max-height: 780px) and (max-width: 991.98px), (max-height: 700px) and (min-width: 992px) {
+            .auth-shell.org-register-page .wz-section-subheading,
+            .auth-shell.org-register-page .wz-location-map-panel > .wz-hint { display: none; }
+        }
+        @media (max-height: 680px) and (max-width: 991.98px), (max-height: 660px) and (min-width: 992px) {
+            .auth-shell.org-register-page .auth-register-card #wzStepSub { display: none; }
+            .auth-shell.org-register-page .wz-storage-question .wz-choice small { display: none; }
+            .auth-shell.org-register-page .wz-step[data-step="3"] .wz-callout { display: none; }
+        }
+
+        /* Phones: one column, still no scrolling ---------------------------------- */
+        @media (max-width: 575.98px) {
+            .auth-shell.org-register-page .auth-form-panel--register { padding: .75rem 1.1rem; }
+            .auth-shell.org-register-page .auth-form-panel .auth-card::before { inset: -.6rem -.6rem; }
+            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 { --bs-gutter-x: .75rem; --bs-gutter-y: .6rem; }
+            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-label { font-size: .76rem; line-height: 1.3; }
+            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-control,
+            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-select { font-size: .86rem; }
+            .auth-shell.org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .auth-shell.org-register-page .wz-upload-section { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+            .auth-shell.org-register-page .wz-review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .auth-shell.org-register-page .wz-review-grid .wz-review-row { gap: .3rem; font-size: .7rem; }
+            .auth-shell.org-register-page .wz-review-grid .wz-review-card { padding: .5rem .6rem; }
+            .auth-shell.org-register-page .wz-step[data-step] .wz-nav > .btn { padding: .4rem .8rem !important; font-size: .8rem; }
+        }
+    </style>
 
 
 
@@ -98,24 +289,24 @@
 
                     <!-- STEP 1: ORGANIZATION PROFILE -->
                     <div class="wz-step" data-step="1">
-                        <div class="row g-3 mb-3">
-                            <div class="col-sm-6">
+                        <div class="row g-3 wz-profile-grid">
+                            <div class="col-12">
                                 <label for="org_name" class="form-label small fw-semibold">Organization name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="org_name" name="name" value="{{ old('name') }}" placeholder="e.g. Cebu General Hospital" required autofocus>
                             </div>
 
                             <div class="col-md-6">
-                                <label for="type" class="form-label small fw-semibold">Organization Type <span class="text-danger">*</span></label>
+                                <label for="type" class="form-label small fw-semibold">Organization type <span class="text-danger">*</span></label>
                                 <select id="type" name="type" class="form-select" required>
                                     <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select type</option>
                                     <option value="hospital"   {{ old('type') == 'hospital'   ? 'selected' : '' }}>Hospital</option>
                                     <option value="blood_bank" {{ old('type') == 'blood_bank' ? 'selected' : '' }}>Blood Bank</option>
                                     <option value="ngo"        {{ old('type') == 'ngo'        ? 'selected' : '' }}>NGO / Charity</option>
                                     <option value="other"      {{ old('type') == 'other'      ? 'selected' : '' }}>Other</option>
-
                                 </select>
                             </div>
-                            <div class="col-sm-6">
+
+                            <div class="col-md-6">
                                 <label for="phone" class="form-label small fw-semibold">Contact number <span class="text-danger">*</span></label>
                                 <div class="input-icon-group">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.4a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z"/></svg>
@@ -123,14 +314,13 @@
                                 </div>
                             </div>
 
-                        <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label for="representative" class="form-label small fw-semibold">Organization Representative <span class="text-danger">*</span></label>
+                                <label for="representative" class="form-label small fw-semibold">Organization representative <span class="text-danger">*</span></label>
                                 <input id="representative" type="text" class="form-control" name="representative" value="{{ old('representative') }}" placeholder="Enter full name" required>
                                 <x-input-error :messages="$errors->get('representative')" class="mt-2" />
->>>>>>> fix/todo-batches
                             </div>
-                            <div class="col-sm-6">
+
+                            <div class="col-md-6">
                                 <label for="position" class="form-label small fw-semibold">Position / role <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="position" name="position" value="{{ old('position') }}" placeholder="e.g. Medical Director" required>
                             </div>
@@ -138,7 +328,7 @@
 
                         <div class="mb-3">
                             <label for="description" class="form-label small fw-semibold">Organization description <span class="text-secondary fw-normal">(optional)</span></label>
-                            <textarea class="form-control" id="description" name="description" rows="2" placeholder="Services, capacity, and the community you serve">{{ old('description') }}</textarea>
+                            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Services, capacity, and the community you serve">{{ old('description') }}</textarea>
                         </div>
 
                         <fieldset class="mb-3 wz-storage-question border-0 p-0">
@@ -398,6 +588,7 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+
     <script>
         (function () {
             const form = document.getElementById('orgForm');
@@ -408,10 +599,9 @@
             const sub = document.getElementById('wzStepSub');
             const bar = document.getElementById('wzProgressBar');
             const STEP_COUNT = 4;
-            let maxReached = 1;
 
             const META = {
-                1: ['Organization Profile', "Add your organization details and tell us whether you have blood storage."],
+                1: ['Organization Profile', 'Add your organization details and tell us whether you have blood storage.'],
                 2: ['Location & Facility', 'Pin your location and add facility details.'],
                 3: ['Account Setup', 'Create a secure login to manage your organization.'],
                 4: ['Review & Submit', 'Please review your details before sending them for verification.'],
@@ -432,6 +622,8 @@
             const placeSearchInput = document.getElementById('placeSearch');
             const searchPlaceButton = document.getElementById('searchPlace');
             const password = document.getElementById('password');
+            const confirmField = document.getElementById('password_confirmation');
+            const pwMismatch = document.getElementById('pwMismatch');
             const DEFAULT_LOCATION = [10.3157, 123.8854]; // Cebu City fallback
             let leafletMap = null;
             let locationMarker = null;
@@ -440,47 +632,43 @@
             let previousFocus = null;
             let lastGeocodeAt = 0;
             let geocodeInFlight = false;
-            const pwMismatch = document.getElementById('pwMismatch');
 
-            function showStep(n) {
-                steps.forEach(s => s.classList.toggle('d-none', +s.dataset.step !== n));
-                chip.textContent = `Step ${n} of ${STEP_COUNT}`;
-                title.textContent = META[n][0];
-                sub.textContent = META[n][1];
-                bar.style.width = (n / STEP_COUNT * 100) + '%';
-                bar.parentElement.setAttribute('aria-valuenow', String(n));
-                sideItems.forEach(it => {
-                    const s = +it.dataset.side;
-                    const locked = s > maxReached;
-                    it.classList.toggle('is-active', s === n);
-                    it.classList.toggle('is-done', s < n);
-                    it.classList.toggle('is-locked', locked);
-                    it.setAttribute('aria-disabled', locked ? 'true' : 'false');
-                });
-                if (n === STEP_COUNT) buildReview();
-                syncLocationSummary();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                const panel = document.querySelector('.auth-form-panel--register');
-                if (panel) panel.scrollTo({ top: 0, behavior: 'smooth' });
+            /* ------------------------------------------------------------------
+               Validation helpers
+               ------------------------------------------------------------------ */
+            function coordinatesAreValid() {
+                const lat = Number(latitude.value);
+                const lng = Number(longitude.value);
+                return latitude.value.trim() !== '' && longitude.value.trim() !== '' &&
+                    Number.isFinite(lat) && Number.isFinite(lng) &&
+                    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
             }
 
-            // Step-level checks that go beyond native constraint validation.
+            const fieldsOf = n => [...steps[n - 1].querySelectorAll('input, select, textarea')];
+
+            // Checks that go beyond native constraint validation.
             function extraProblem(n) {
                 if (n === 2 && !coordinatesAreValid()) return 'pin';
-                if (n === 3 && password.value !== form.password_confirmation.value) return 'mismatch';
+                if (n === 3 && password.value !== confirmField.value) return 'mismatch';
                 return null;
             }
 
+            // Silent check (no UI). Disabled fields are skipped by checkValidity().
             function stepIsValid(n) {
-                const fields = [...steps[n - 1].querySelectorAll('input, select, textarea')];
-                return fields.every(el => el.checkValidity()) && !extraProblem(n);
+                return fieldsOf(n).every(el => el.checkValidity()) && !extraProblem(n);
             }
 
-            // Validates a step and, if something is wrong, shows the message and focuses it.
-            // The step must be visible for the browser's validation bubble to appear.
+            // First incomplete step among 1..upTo, or 0 when all of them are complete.
+            function firstInvalidStep(upTo) {
+                for (let n = 1; n <= upTo; n++) if (!stepIsValid(n)) return n;
+                return 0;
+            }
+
+            const currentStep = () => +steps.find(s => !s.classList.contains('d-none')).dataset.step;
+
+            // Validates a step AND shows the message. The step must be visible for the bubble to appear.
             function validateStep(n) {
-                const step = steps[n - 1];
-                const invalid = [...step.querySelectorAll('input, select, textarea')].find(el => !el.checkValidity());
+                const invalid = fieldsOf(n).find(el => !el.checkValidity());
                 if (invalid) {
                     if (invalid.type === 'file') invalid.closest('.rf-file').classList.add('is-invalid');
                     invalid.reportValidity();
@@ -495,120 +683,66 @@
                     if (!fallback.classList.contains('d-none')) fallback.querySelector('input').focus();
                     else openLocationPicker();
                     return false;
-            }
-
-            const invalid = [...step.querySelectorAll('input, select, textarea')].find(el => !el.checkValidity());
-            if (invalid) { invalid.reportValidity(); invalid.focus(); return false; }
-            return true;
-        }
-
-        form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
-            const n = +btn.dataset.next;
-            if (n === 3) {
-                const pw  = form.password.value;
-                const pwc = form.password_confirmation.value;
-                const msg = document.getElementById('pwMismatch');
-                if (pw !== pwc) { msg.classList.remove('d-none'); form.password_confirmation.focus(); return; }
-                msg.classList.add('d-none');
-            }
-            if (validateStep(n - 1)) showStep(n);
-        }));
-        form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
-        document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
-
-        const facilityBox = document.getElementById('facilityFields');
-        const noNote      = document.getElementById('noStorageNote');
-        function syncStorage() {
-            const sel = form.querySelector('[name="has_blood_storage"]:checked');
-            const yes = sel && sel.value === 'yes';
-            if (facilityBox) {
-                facilityBox.classList.toggle('d-none', !yes);
-                facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
-            }
-            if (noNote) noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
-        }
-        form.querySelectorAll('[name="has_blood_storage"]').forEach(r => r.addEventListener('change', syncStorage));
-        syncStorage();
-
-        let nameTouched  = false;
-        let emailTouched = false;
-        form.representative.addEventListener('input', () => { if (!nameTouched)  form.account_name.value  = form.representative.value; });
-        form.email.addEventListener('input',         () => { if (!emailTouched) form.account_email.value = form.email.value; });
-        form.account_name.addEventListener('input',  () => { nameTouched  = true; });
-        form.account_email.addEventListener('input', () => { emailTouched = true; });
-
-        form.querySelectorAll('.wz-file input').forEach(inp => {
-            inp.addEventListener('change', () => {
-                const nameEl = inp.closest('.wz-file').querySelector('.wz-file-name');
-                nameEl.textContent = inp.files[0] ? inp.files[0].name : 'Drag and drop file here, or click to upload';
-            });
-        });
-
-        function buildReview() {
-            form.querySelectorAll('[data-review]').forEach(el => {
-                const field = form.querySelector(`[name="${el.dataset.review}"]`);
-                if (!field) return;
-                let val;
-                if (field.type === 'file')            val = field.files[0] ? field.files[0].name : 'Not attached';
-                else if (field.type === 'password')   val = field.value ? '••••••••' : '—';
-                else if (field.tagName === 'SELECT')  val = field.selectedOptions[0] && field.value ? field.selectedOptions[0].text : '—';
-                else                                  val = field.value;
-                el.textContent = val || '—';
-            });
-            const sel = form.querySelector('[name="has_blood_storage"]:checked');
-            const owns = sel && sel.value === 'yes';
-            document.getElementById('rvStorage').textContent = !sel ? '—' : (owns ? 'Yes — own storage' : 'No own storage');
-            document.getElementById('rvFacilityRows').classList.toggle('d-none', !owns);
-            document.getElementById('rvStorageBadge').innerHTML = owns
-                ? '<span class="wz-badge wz-badge-amber">Pending Verification</span>'
-                : '<span class="text-secondary">Not applicable</span>';
-        }
-
-        document.querySelectorAll('.toggle-password').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const input = btn.parentElement.querySelector('input');
-                const show = input.type === 'password';
-                input.type = show ? 'text' : 'password';
-                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-            });
-        });
-
-        const stepFieldMap = {
-            1: ['name','type','phone','representative','position','description',
-                'has_blood_storage','facility_name','facility_address','facility_type',
-                'facility_contact','facility_person','verification_document'],
-            2: ['account_name','account_email','password','password_confirmation'],
-            3: ['terms'],
-        };
-        const errorFields = @json(array_keys($errors->getMessages()));
-        if (errorFields.length) {
-            let targetStep = 1;
-            outer:
-            for (const [step, fields] of Object.entries(stepFieldMap)) {
-                for (const f of fields) {
-                    if (errorFields.includes(f)) { targetStep = +step; break outer; }
                 }
                 if (problem === 'mismatch') {
                     pwMismatch.classList.remove('d-none');
-                    form.password_confirmation.focus();
+                    confirmField.focus();
                     return false;
                 }
                 return true;
             }
 
-            const currentStep = () => +steps.find(s => !s.classList.contains('d-none')).dataset.step;
-            const goTo = n => { if (n <= maxReached) showStep(n); };
+            /* ------------------------------------------------------------------
+               Step navigation (stepper is locked until earlier steps are complete)
+               ------------------------------------------------------------------ */
+            function updateSidebar() {
+                const cur = currentStep();
+                sideItems.forEach(it => {
+                    const s = +it.dataset.side;
+                    const locked = s > cur && firstInvalidStep(s - 1) !== 0;
+                    const done = s !== cur && !locked && stepIsValid(s);
+                    it.classList.toggle('is-active', s === cur);
+                    it.classList.toggle('is-done', done);
+                    it.classList.toggle('is-locked', locked);
+                    it.setAttribute('aria-disabled', locked ? 'true' : 'false');
+                    it.setAttribute('aria-current', s === cur ? 'step' : 'false');
+                });
+            }
 
-            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
-                const n = +btn.dataset.next;
-                if (validateStep(currentStep())) { maxReached = Math.max(maxReached, n); showStep(n); }
-            }));
+            function showStep(n) {
+                steps.forEach(s => s.classList.toggle('d-none', +s.dataset.step !== n));
+                chip.textContent = `Step ${n} of ${STEP_COUNT}`;
+                title.textContent = META[n][0];
+                sub.textContent = META[n][1];
+                bar.style.width = (n / STEP_COUNT * 100) + '%';
+                bar.parentElement.setAttribute('aria-valuenow', String(n));
+                if (n === STEP_COUNT) buildReview();
+                syncLocationSummary();
+                updateSidebar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                const panel = document.querySelector('.auth-form-panel--register');
+                if (panel) panel.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // Going back is always allowed. Going forward requires every step before the target to be complete;
+            // otherwise the user is kept on (or sent back to) the first incomplete step and told what is missing.
+            function requestStep(target) {
+                const cur = currentStep();
+                if (target <= cur) { showStep(target); return; }
+                const bad = firstInvalidStep(target - 1);
+                if (!bad) { showStep(target); return; }
+                if (bad !== cur) showStep(bad);
+                validateStep(bad);
+            }
+
+            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => requestStep(+btn.dataset.next)));
             form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
             document.querySelectorAll('.wz-edit[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
+
             sideItems.forEach(item => {
-                item.addEventListener('click', () => goTo(+item.dataset.goto));
+                item.addEventListener('click', () => requestStep(+item.dataset.goto));
                 item.addEventListener('keydown', e => {
-                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(+item.dataset.goto); }
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); requestStep(+item.dataset.goto); }
                 });
             });
 
@@ -625,16 +759,21 @@
             // The form is novalidate (hidden steps can't show native bubbles), so check every step on submit
             // and send the user back to the first step that needs attention.
             form.addEventListener('submit', e => {
-                const bad = [1, 2, 3, 4].find(n => !stepIsValid(n));
+                const bad = firstInvalidStep(STEP_COUNT);
                 if (bad) {
                     e.preventDefault();
-                    maxReached = Math.max(maxReached, bad);
                     showStep(bad);
                     validateStep(bad);
                 }
             });
 
-            // The Step 1 answer controls Step 2 facility fields.
+            // Keep the stepper's locked/done state in sync while the user types.
+            form.addEventListener('input', updateSidebar);
+            form.addEventListener('change', updateSidebar);
+
+            /* ------------------------------------------------------------------
+               Step 1 -> Step 2: storage facility fields
+               ------------------------------------------------------------------ */
             const storageDetails = document.getElementById('storageDetails');
             const storageInputs = [...storageDetails.querySelectorAll('input')];
             function syncStorage() {
@@ -646,18 +785,19 @@
                     field.disabled = !hasStorage;
                     if (!hasStorage) field.value = '';
                 });
+                updateSidebar();
             }
             form.querySelectorAll('input[name="has_blood_storage"]').forEach(radio => radio.addEventListener('change', syncStorage));
-            syncStorage();
 
-            // Prefill account holder / email from representative / official email until edited
-            [['representative', 'account_name'], ['email', 'account_email']].forEach(([from, to]) => {
-                const src = form.elements[from], dst = form.elements[to];
-                src.addEventListener('input', () => { if (!dst.dataset.edited) dst.value = src.value; });
-                dst.addEventListener('input', () => { dst.dataset.edited = 'true'; });
-            });
+            // Prefill account holder from the representative until the user edits it
+            const rep = form.elements.representative;
+            const accountName = form.elements.account_name;
+            rep.addEventListener('input', () => { if (!accountName.dataset.edited) accountName.value = rep.value; });
+            accountName.addEventListener('input', () => { accountName.dataset.edited = 'true'; });
 
-            // File dropzone label update
+            /* ------------------------------------------------------------------
+               Verification document dropzone
+               ------------------------------------------------------------------ */
             const doc = document.getElementById('verification_document');
             const docDefault = doc.closest('.rf-file').querySelector('.rf-file-name').textContent;
             const MAX_DOC_BYTES = 5 * 1024 * 1024;
@@ -670,14 +810,9 @@
                 if (file && !doc.checkValidity()) doc.reportValidity();
             });
 
-            // Location preview and modal-based Leaflet pin picker.
-            function coordinatesAreValid() {
-                const lat = Number(latitude.value);
-                const lng = Number(longitude.value);
-                return latitude.value.trim() !== '' && longitude.value.trim() !== '' &&
-                    Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
-            }
-
+            /* ------------------------------------------------------------------
+               Location preview and modal-based Leaflet pin picker
+               ------------------------------------------------------------------ */
             function pointFrom(latlng) {
                 const lat = Number(latlng.lat ?? latlng[0]);
                 const lng = Number(latlng.lng ?? latlng[1]);
@@ -717,6 +852,7 @@
                 syncLocationSummary();
                 pinHint.textContent = label ? `Location saved: ${label}` : `Location saved: ${latitude.value}, ${longitude.value}.`;
                 pinHint.classList.remove('is-error');
+                updateSidebar();
                 return true;
             }
 
@@ -879,19 +1015,17 @@
             }
 
             ['latitudeFallback', 'longitudeFallback'].forEach(id => {
-                const coordinateInput = document.getElementById(id);
-                coordinateInput.addEventListener('input', () => {
+                document.getElementById(id).addEventListener('input', () => {
                     latitude.value = document.getElementById('latitudeFallback').value.trim();
                     longitude.value = document.getElementById('longitudeFallback').value.trim();
                     if (coordinatesAreValid()) {
                         committedLocationLabel = '';
-                        syncLocationSummary();
                         pinHint.textContent = `Coordinates saved: ${latitude.value}, ${longitude.value}.`;
                         pinHint.classList.remove('is-error');
                         renderMarker({ lat: Number(latitude.value), lng: Number(longitude.value) });
-                    } else {
-                        syncLocationSummary();
                     }
+                    syncLocationSummary();
+                    updateSidebar();
                 });
             });
 
@@ -924,7 +1058,9 @@
                 }
             });
 
-            // Password show/hide for both password fields
+            /* ------------------------------------------------------------------
+               Password: show/hide, match check, strength meter
+               ------------------------------------------------------------------ */
             document.querySelectorAll('.toggle-password').forEach(toggleBtn => {
                 toggleBtn.addEventListener('click', () => {
                     const input = toggleBtn.closest('.input-icon-group').querySelector('input');
@@ -936,13 +1072,10 @@
                 });
             });
 
-            // Live "passwords match" feedback
-            const confirmField = form.elements.password_confirmation;
             const syncMismatch = () => pwMismatch.classList.toggle('d-none', !confirmField.value || password.value === confirmField.value);
             password.addEventListener('input', syncMismatch);
             confirmField.addEventListener('input', syncMismatch);
 
-            // Password strength meter
             const strengthFill = document.getElementById('strengthFill');
             const strengthLabel = document.getElementById('strengthLabel');
             password.addEventListener('input', () => {
@@ -953,10 +1086,10 @@
                 if (/[0-9]/.test(val)) score++;
                 if (/[^A-Za-z0-9]/.test(val)) score++;
                 const levels = [
-                    { width: '0%', color: '#e9dcd2', label: 'Weak' },
-                    { width: '30%', color: '#d99a3a', label: 'Weak' },
-                    { width: '55%', color: '#d99a3a', label: 'Fair' },
-                    { width: '80%', color: '#4d9a5f', label: 'Good' },
+                    { width: '0%',   color: '#e9dcd2', label: 'Weak' },
+                    { width: '30%',  color: '#d99a3a', label: 'Weak' },
+                    { width: '55%',  color: '#d99a3a', label: 'Fair' },
+                    { width: '80%',  color: '#4d9a5f', label: 'Good' },
                     { width: '100%', color: '#2f7a42', label: 'Strong' }
                 ];
                 const level = levels[val.length === 0 ? 0 : Math.max(score, 1)];
@@ -965,14 +1098,20 @@
                 strengthLabel.textContent = val.length === 0 ? '' : level.label;
             });
 
-            // Review builder
+            /* ------------------------------------------------------------------
+               Review step
+               ------------------------------------------------------------------ */
             function buildReview() {
                 document.querySelectorAll('[data-review]').forEach(target => {
                     const field = form.elements[target.dataset.review];
                     if (!field) return;
-                    target.textContent = field.type === 'file' ? (field.files[0] ? field.files[0].name : 'Not attached') : (field.value || '—');
+                    let val;
+                    if (field.type === 'file') val = field.files[0] ? field.files[0].name : 'Not attached';
+                    else if (field.tagName === 'SELECT') val = field.value && field.selectedOptions[0] ? field.selectedOptions[0].text : '';
+                    else val = field.value;
+                    target.textContent = (val && String(val).trim()) || '—';
                 });
-                document.getElementById('rvCoordinates').textContent = latitude.value && longitude.value ? `${latitude.value}, ${longitude.value}` : 'Not pinned';
+                document.getElementById('rvCoordinates').textContent = coordinatesAreValid() ? `${latitude.value}, ${longitude.value}` : 'Not pinned';
                 const storage = form.querySelector('input[name="has_blood_storage"]:checked');
                 const hasStorage = !!storage && storage.value === 'yes';
                 document.getElementById('rvStorage').textContent = storage ? (hasStorage ? 'Own facility' : 'No own facility') : '—';
@@ -984,18 +1123,20 @@
                 document.getElementById('rvFacilityDetailsRow').classList.toggle('d-none', !hasStorage);
             }
 
-            // After a server-side validation error, reopen the wizard on the step with the problem
+            /* ------------------------------------------------------------------
+               Initial state (reopen on the step with a server-side error)
+               ------------------------------------------------------------------ */
+            syncStorage();
+            syncMismatch();
             const serverErrors = @json($errors->keys());
             if (serverErrors.length) {
                 const stepOf = key => {
                     const field = form.elements[key];
-                    const el = field && (field.length && !field.tagName ? field[0] : field);
+                    const el = field && (field instanceof Element ? field : field[0]);
                     const holder = el && el.closest ? el.closest('.wz-step') : null;
                     return holder ? +holder.dataset.step : 1;
                 };
-                const target = Math.min(...serverErrors.map(stepOf));
-                maxReached = STEP_COUNT;
-                showStep(target);
+                showStep(Math.min(...serverErrors.map(stepOf)));
             } else {
                 showStep(1);
             }
