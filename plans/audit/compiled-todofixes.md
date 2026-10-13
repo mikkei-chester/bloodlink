@@ -660,3 +660,36 @@ Checked:
 - Browser: confirm the icons appear on the forgot-password page.
 
 Still open, each needing the owner's call: an overdue request that nobody has marked expired can still be dispatched; `db:seed` has no sample data; the dead links the owner chose to keep; drives without coordinates are missing from the public finder; nothing expires requests or units automatically; `@tailwindcss/vite` remains in `package.json`; the auth and landing layouts have no `@stack('scripts')`.
+
+---
+
+## Batch 27: remaining calls, made by Claude at the owner's request
+
+Commit: BATCH28HASH, 2026-10-13. Closes D9. The owner asked Claude to decide the remaining open questions.
+
+| Question | Call | What changed | Files |
+|---|---|---|---|
+| Should an overdue request still be dispatchable? | Yes, no change. | A late delivery may still be wanted, and staff already have "Mark as Expired". | none |
+| Demo data for presentations (D9) | Add it, opt-in. | `DemoSeeder` creates an approved blood bank, three donors, a requester, stock through the ledger, three drives (one finished with two donations, one upcoming without coordinates) and three requests in different states. It is never run by `db:seed` on its own, and does nothing if the demo organization already exists. All accounts end in `@bloodlink.demo` with the password `password`. No admin is created; use `bloodlink:make-admin`. | `database/seeders/DemoSeeder.php` (new), `README.md` |
+| Drives without map coordinates on the public finder | List them without a pin. | The finder lists every upcoming drive; those without coordinates say "Not shown on the map" and are left out of distance searches. | `app/Http/Controllers/DonationDriveController.php`, `resources/views/landingPage/find-drive.blade.php` |
+| Automatic expiry | Units only. | `php artisan bloodlink:expire-units` marks available units past their expiry date as expired, lowers the counter and writes a DISCARD movement. Scheduled daily at 00:10 Philippine time. Requests are still expired by hand, consistent with the first call. | `routes/console.php`, `README.md` |
+| Dead links the owner chose to keep | Keep them. | Only the admin sidebar's Settings entry changed: it opens Account Settings. | `resources/views/components/landingPage/adminSidebar.blade.php` |
+| Layouts without a scripts stack | Add it. | The auth and landing layouts now have `@stack('scripts')`. | `resources/views/layouts/guest.blade.php`, `resources/views/components/landingPage/navigationAndFooter.blade.php` |
+
+Checked:
+
+- `php artisan test`: 45 tests, 45 passed. Three are new:
+  - the expiry command takes 2 expired units out of 3, lowers the counter to 1, writes one DISCARD movement, and a second run changes nothing;
+  - the public finder shows a mapped and an unmapped upcoming drive and hides cancelled and past ones;
+  - the demo seeder leaves the counter equal to the available units for every blood type, creates 3 drives and 3 requests, adds nothing on a second run, and its organization and donor pages load.
+- `php artisan schedule:list` shows `bloodlink:expire-units` daily (16:10 UTC, which is 00:10 in the Philippines).
+- Neither the demo seeder nor the expiry command was run against the dev database; both were run only in the test database. The dev database has no expired units waiting.
+- The admin sidebar's Settings entry links to `/profile`.
+
+Left as is: the scheduler has to be running for the daily expiry to happen on its own (`php artisan schedule:work`, or a scheduled task calling `php artisan schedule:run`). `@tailwindcss/vite` is still in `package.json`.
+
+---
+
+## Where the list stands, 2026-10-13 (final)
+
+All 81 items in `plans/todofixes.md` are closed. The test suite has 45 tests, all passing.

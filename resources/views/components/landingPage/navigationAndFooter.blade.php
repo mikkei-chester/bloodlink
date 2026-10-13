@@ -258,5 +258,6 @@
     onScroll();
   })();
 </script>
+@stack('scripts')
 </body>
 </html>

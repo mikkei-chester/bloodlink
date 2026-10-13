@@ -24,6 +24,8 @@ php artisan route:list         # check route names before using one
 - The project runs on MySQL (database `bloodlink`); `.env.example` is set up for it.
 - Tests run against a separate MySQL database, `bloodlink_test` (`phpunit.xml`), which they rebuild from the migrations on every run. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`. Besides the Breeze tests, `tests/Feature/BloodLinkWorkflowTest.php` covers access control, request posting, dispatch and the unit ledger, drive donations and donor responses; add to it when changing those flows.
 - `php artisan bloodlink:make-admin <email>` promotes an existing account to administrator (the only way to create the first one).
+- `php artisan db:seed --class=DemoSeeder` adds opt-in demo data (accounts ending `@bloodlink.demo`); never run it on the user's database without asking.
+- `php artisan bloodlink:expire-units` takes units past their expiry date out of stock; it is scheduled daily in `routes/console.php`.
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 
 ## Architecture
