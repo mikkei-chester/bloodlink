@@ -151,7 +151,7 @@ Left as is: the `expires_at` date is not checked, so an overdue request that nob
 
 ## Batch 7: messages and admin pages
 
-Commit: BATCH7HASH, 2026-10-13. Items C8, C16, C18 (remainder), C19, C26.
+Commit `fd1f2b3`, 2026-10-13. Items C8, C16, C18 (remainder), C19, C26.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
