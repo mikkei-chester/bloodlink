@@ -810,7 +810,7 @@ Checked:
 
 ## Batch 32: drive details page fits one screen
 
-Commit: BATCH32HASH, 2026-10-14, on branch `fix/member-ui-polish`.
+Commit `0545b7c`, 2026-10-14, on branch `fix/member-ui-polish`.
 
 | What was wrong | What changed | Files |
 |---|---|---|
