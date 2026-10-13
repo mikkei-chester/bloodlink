@@ -29,9 +29,12 @@ Order of work: A first (features that error on normal use), then B. Read section
 - [x] **A6. `/ui/requestForm` always errors.** `routes/web.php:81` is a `Route::view` onto `ui.donationDriveDetails`, which needs `$drive`. Nothing links to it. Fix: delete the route.
   - Done 2026-10-13: route deleted. File: `routes/web.php`. Checked with `route:list`.
 - [ ] **A7. Registering an organization as "Clinic" is a 500.** The form offers it (`resources/views/auth/registerOrganization.blade.php:180`) and validation accepts it (`app/Http/Controllers/OrganizationRegisteredUserController.php:33`), but the `organizations.org_type` enum is only `hospital, blood_bank, ngo, other`. The document is stored (`:59`) before the insert fails, so it is left orphaned. Fix: remove `clinic` from both, or add it to the enum with a new migration.
-- [ ] **A8. Registering with an ID document but no blood type is a 500.** `app/Http/Controllers/Auth/RegisteredUserController.php:36` makes `blood_type` nullable, `:40` creates a donor profile whenever a file is attached, and `donor_profiles.blood_type` is NOT NULL. Fix: `required_with:id_document`.
-- [ ] **A9. `/confirm-password` errors.** `resources/views/auth/confirm-password.blade.php` is a copy of `reset-password.blade.php` and reads `$request->route('token')` (`:44`) and `$request->email` (`:51`); the controller passes no `$request`.
-- [ ] **A10. `/verify-email` shows the wrong page.** `resources/views/auth/verify-email.blade.php:40` contains a form posting to `password.confirm`, not the verification notice with a resend button. Only reachable by URL today because email verification is off (see D7).
+- [x] **A8. Registering with an ID document but no blood type is a 500.** `app/Http/Controllers/Auth/RegisteredUserController.php:36` makes `blood_type` nullable, `:40` creates a donor profile whenever a file is attached, and `donor_profiles.blood_type` is NOT NULL. Fix: `required_with:id_document`.
+  - Done 2026-10-13: `blood_type` is now `required_with:id_document`. File: `app/Http/Controllers/Auth/RegisteredUserController.php`. Checked: submitting a document with no blood type returns a validation error and creates no user.
+- [x] **A9. `/confirm-password` errors.** `resources/views/auth/confirm-password.blade.php` is a copy of `reset-password.blade.php` and reads `$request->route('token')` (`:44`) and `$request->email` (`:51`); the controller passes no `$request`.
+  - Done 2026-10-13: the file now holds the confirm-password form (it was sitting in `verify-email.blade.php`). File: `resources/views/auth/confirm-password.blade.php`. Checked: renders with one form posting to `/confirm-password`.
+- [x] **A10. `/verify-email` shows the wrong page.** `resources/views/auth/verify-email.blade.php:40` contains a form posting to `password.confirm`, not the verification notice with a resend button. Only reachable by URL today because email verification is off (see D7).
+  - Done 2026-10-13: replaced with the verification notice (resend and log out), following the Breeze stub and the existing auth styling. File: `resources/views/auth/verify-email.blade.php`. Checked: renders with forms posting to `verification.send` and `logout`.
 - [ ] **A11. The profile page (`/ui/profile`) cannot be edited.** Three separate faults in `resources/views/ui/profile.blade.php`:
   - `:293` looks up `fddpEditBtn`, which does not exist (only `fddpEditBtn2`, `:156`). The script throws before binding the real button, so Edit does nothing.
   - `:231` sends `@method('PUT')`; the route is PATCH (`routes/web.php:50`), so saving is a 405.
@@ -135,7 +138,8 @@ All sixteen are real. Corrections and what each needs:
 ### Styling and assets
 
 - [ ] **C28.** Tailwind is never compiled (`vite.config.js` builds only `app.scss` and `app.js`), but the Breeze files use Tailwind classes: `layouts/app.blade.php`, `profile/edit.blade.php` and its partials, `components/modal`, `danger-button`, `secondary-button` and others. `/profile` renders unstyled and the delete-account modal shows inline. Decide with A11 whether to keep that page at all.
-- [ ] **C29.** `resources/views/layouts/guest.blade.php:14` links `css/style.css`, which does not exist (404 on every auth page), and `:12` loads Bootstrap from a CDN on top of the Vite build.
+- [x] **C29.** `resources/views/layouts/guest.blade.php:14` links `css/style.css`, which does not exist (404 on every auth page), and `:12` loads Bootstrap from a CDN on top of the Vite build.
+  - Done 2026-10-13: removed the missing `css/style.css` link and the CDN Bootstrap stylesheet; the Vite build already supplies Bootstrap. File: `resources/views/layouts/guest.blade.php`. Checked: `view:cache` passes; auth pages need a visual look in the browser.
 - [ ] **C30.** Landing pages load `bootstrap.bundle.min.js` twice (layout plus `home.blade.php:519`, `about.blade.php:185`, `faq.blade.php:125`); likely makes the FAQ accordion toggle twice per click (not tested).
 - [ ] **C31.** `resources/views/organization/settings.blade.php:87` uses `btn-brand`, defined only in `public/css/landingPage.css`, which the org layout does not load. The Save button renders unstyled.
 
@@ -203,3 +207,4 @@ Noticed while fixing other items. Not fixed.
 - When a dispatch is blocked for low stock, the error shown to staff is literally `"..."` (`OrgDC:273`).
 - The "Expiring" button on the stock page does nothing: its inline script runs before the drawer markup exists (`blood-stock.blade.php:525-530` vs `:611-618`). Moving the script into `@push('scripts')` (D4) would fix it.
 - `php artisan test` fails 23 of 25 on this machine with "could not find driver": the PHP install has no `pdo_sqlite`. That fails before the migration problem in A12 is even reached, so A12 needs the driver enabled (or a MySQL test database) as well.
+- No auth view and no guest layout loads the bootstrap-icons stylesheet, although the auth pages use `bi bi-*` icons throughout. If icons are missing on login/register, this is why (not checked in a browser).

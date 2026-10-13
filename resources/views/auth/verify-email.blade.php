@@ -32,46 +32,33 @@
     <div class="fdd-auth">
         <div class="fdd-auth-card">
 
-            <div class="fdd-auth-logo"><i class="bi bi-shield-lock-fill"></i></div>
-            <p class="fdd-auth-eyebrow">Secure Area</p>
-            <h1>Confirm your password</h1>
-            <p class="fdd-auth-desc">This is a secure area of the application. Please confirm your password before continuing.</p>
+            <div class="fdd-auth-logo"><i class="bi bi-envelope-check-fill"></i></div>
+            <p class="fdd-auth-eyebrow">Almost there</p>
+            <h1>Verify your email</h1>
+            <p class="fdd-auth-desc">Thanks for signing up! Please verify your email address by clicking the link we just emailed to you. If you didn't receive the email, we will gladly send you another.</p>
 
-            <form method="POST" action="{{ route('password.confirm') }}">
-                @csrf
-
-                <!-- Password -->
-                <div class="fdd-auth-field">
-                    <label for="password">Password</label>
-                    <div class="input-wrap">
-                        <i class="bi bi-lock"></i>
-                        <input id="password" type="password" name="password" placeholder="Enter your password"
-                               required autocomplete="current-password"
-                               class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
-                        <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
-                    </div>
-                    @error('password')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
-                    @enderror
+            @if (session('status') == 'verification-link-sent')
+                <div class="fdd-auth-status">
+                    <i class="bi bi-check-circle-fill"></i> A new verification link has been sent to the email address you provided during registration.
                 </div>
+            @endif
 
-                <button type="submit" class="fdd-auth-btn">
-                    <i class="bi bi-check-lg"></i> Confirm
-                </button>
-            </form>
+            <div class="fdd-auth-actions">
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="fdd-auth-btn">
+                        <i class="bi bi-send"></i> Resend Verification Email
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="fdd-auth-btn-secondary">
+                        <i class="bi bi-box-arrow-right"></i> Log Out
+                    </button>
+                </form>
+            </div>
 
         </div>
     </div>
-
-    <script>
-        document.querySelectorAll('[data-toggle]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const input = document.getElementById(btn.dataset.toggle);
-                const icon = btn.querySelector('i');
-                const show = input.type === 'password';
-                input.type = show ? 'text' : 'password';
-                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
-            });
-        });
-    </script>
 </x-guest-layout>
