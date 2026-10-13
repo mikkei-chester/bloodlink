@@ -17,33 +17,39 @@
     <div class="auth-shell">
 
         <!-- LEFT BRAND PANEL -->
-        <div class="auth-brand col-lg-5 d-none d-lg-flex">
-            <div class="bg-shape" style="width:260px; height:260px; top:-80px; left:-80px;"></div>
-            <div class="bg-shape" style="width:340px; height:340px; bottom:-120px; right:-100px;"></div>
+        <aside class="auth-brand auth-brand--redesign col-lg-5 d-none d-lg-flex" aria-labelledby="authBrandHeadline">
+            <div class="auth-brand__media" aria-hidden="true">
+                <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async">
+            </div>
+            <div class="auth-brand__orb auth-brand__orb--top" aria-hidden="true"></div>
+            <div class="auth-brand__orb auth-brand__orb--bottom" aria-hidden="true"></div>
+            <div class="auth-brand__grid" aria-hidden="true"></div>
 
-            <a href="{{ url('/') }}" class="d-flex align-items-center gap-2 text-white fw-bold text-decoration-none" style="position:relative; z-index:1;">
-                <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-                    <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-                    <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-                </svg>
-                <span>{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
+            <a href="{{ url('/') }}" class="auth-brand__logo text-white text-decoration-none">
+                <span class="auth-brand__logo-mark" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
+                        <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
+                        <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
+                    </svg>
+                </span>
+                <span>BLOODLINK</span>
             </a>
 
-            <div style="position:relative; z-index:1;">
-                <h1 class="fw-bold mb-3" id="authBrandHeadline" style="font-size:2.3rem; line-height:1.2;">Welcome back, hero.</h1>
-                <p class="mb-4" id="authBrandSubtext" style="color:rgba(255,255,255,.8); max-width:26rem;">
-                    Sign in to track your donations, manage appointments, and see the difference you're making across your community.
-                </p>
+            <div class="auth-brand__content">
+                <span class="auth-brand__eyebrow"><span class="auth-brand__live-dot"></span> The network is stronger together</span>
+                <h1 id="authBrandHeadline">Welcome back, hero.</h1>
+                <p id="authBrandSubtext">Sign in to track your donations, manage appointments, and see the difference you're making across your community.</p>
 
-                <div class="quote-card">
-                    <span class="d-block fw-bold mb-1" style="font-size:2rem; line-height:1; color:rgba(255,255,255,.4);">&ldquo;</span>
-                    <p class="small mb-0" id="authBrandQuote" style="opacity:.9;">One donation can save up to three lives. Every appointment you keep matters.</p>
+                <div class="auth-brand__quote">
+                    <span class="auth-brand__quote-mark">“</span>
+                    <p id="authBrandQuote">One donation can save up to three lives. Every appointment you keep matters.</p>
+                    <span class="auth-brand__quote-rule"></span>
                 </div>
             </div>
 
-            <p class="small mb-0" style="color:rgba(255,255,255,.55); position:relative; z-index:1;">&copy; {{ date('Y') }} {{ config('app.name', 'BloodLink') }}. All rights reserved.</p>
-        </div>
+            <div class="auth-brand__footer"><span>BloodLink community</span><span class="auth-brand__footer-line"></span><span>&copy; {{ date('Y') }}</span></div>
+        </aside>
 
         <!-- RIGHT FORM PANEL -->
         <div class="auth-form-panel col-lg-7 col-12">
@@ -141,8 +147,9 @@
                                    placeholder="Enter your password"
                                    required autocomplete="current-password"
                                    style="padding-right:2.6rem;">
-                            <button type="button" class="toggle-password" aria-label="Show password">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
+                                <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                         @if($activePortal === 'donor')
@@ -228,8 +235,9 @@
                                    placeholder="Enter your password"
                                    required autocomplete="current-password"
                                    style="padding-right:2.6rem;">
-                            <button type="button" class="toggle-password" aria-label="Show password">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
+                                <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                         @if($activePortal === 'organization')
@@ -296,8 +304,9 @@
                                    placeholder="Enter your password"
                                    required autocomplete="current-password"
                                    style="padding-right:2.6rem;">
-                            <button type="button" class="toggle-password" aria-label="Show password">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
+                                <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                         @if($activePortal === 'admin')
@@ -337,7 +346,9 @@
                 const input = btn.parentElement.querySelector('input');
                 const show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
+                btn.classList.toggle('is-visible', show);
                 btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
             });
         });
 

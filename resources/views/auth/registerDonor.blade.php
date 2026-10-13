@@ -2,31 +2,42 @@
     <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
 
     <div class="auth-shell">
-        <div class="auth-brand col-lg-5 d-none d-lg-flex">
-            <div class="bg-shape" style="width:260px; height:260px; top:-80px; left:-80px;"></div>
-            <div class="bg-shape" style="width:340px; height:340px; bottom:-120px; right:-100px;"></div>
+        <aside class="auth-brand auth-brand--redesign auth-brand--register col-lg-5 d-none d-lg-flex" aria-labelledby="registerBrandHeadline">
+            <div class="auth-brand__media" aria-hidden="true">
+                <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async">
+            </div>
+            <div class="auth-brand__orb auth-brand__orb--top" aria-hidden="true"></div>
+            <div class="auth-brand__orb auth-brand__orb--bottom" aria-hidden="true"></div>
+            <div class="auth-brand__grid" aria-hidden="true"></div>
 
-            <a href="{{ url('/') }}" class="d-flex align-items-center gap-2 text-white fw-bold text-decoration-none" style="position:relative; z-index:1;">
-                <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-                    <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-                    <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-                </svg>
+            <a href="{{ url('/') }}" class="auth-brand__logo text-white text-decoration-none">
+                <span class="auth-brand__logo-mark" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
+                        <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
+                        <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
+                    </svg>
+                </span>
                 <span>{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
             </a>
 
-            <div style="flex:1;"></div>
+            <div class="auth-brand__content">
+                <span class="auth-brand__eyebrow"><span class="auth-brand__live-dot"></span> Your next act of kindness starts here</span>
+                <h1 id="registerBrandHeadline">Give a little.<br>Change a life.</h1>
+                <p id="registerBrandSubtext">Join a community of donors who make urgent care possible for neighbors, families, and patients across the country.</p>
 
-            <div class="quote-card" style="position:relative; z-index:1;">
-                <span class="d-block fw-bold mb-1" style="font-size:2rem; line-height:1; color:rgba(255,255,255,.4);">&ldquo;</span>
-                <p class="small mb-0" style="opacity:.9;">One donation can save up to three lives. Join our donor network today.</p>
+                <div class="auth-brand__quote">
+                    <span class="auth-brand__quote-mark">“</span>
+                    <p>One donation can save up to three lives. Your first step can be someone else's second chance.</p>
+                    <span class="auth-brand__quote-rule"></span>
+                </div>
             </div>
 
-            <p class="small mt-4 mb-0" style="color:rgba(255,255,255,.55); position:relative; z-index:1;">&copy; {{ date('Y') }} {{ config('app.name', 'BloodLink') }}. All rights reserved.</p>
-        </div>
+            <div class="auth-brand__footer"><span>BloodLink community</span><span class="auth-brand__footer-line"></span><span>&copy; {{ date('Y') }}</span></div>
+        </aside>
 
-        <div class="auth-form-panel col-lg-7 col-12">
-            <div class="auth-card">
+        <div class="auth-form-panel auth-form-panel--register col-lg-7 col-12">
+            <div class="auth-card auth-register-card">
                 <h2 class="fw-bold mb-1">Register as a Donor</h2>
                 <p class="text-secondary mb-4">Join our life-saving donor network.</p>
 
