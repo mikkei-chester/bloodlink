@@ -35,7 +35,7 @@ Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name
 // ============================================================
 
 Route::get('/dashboard', [UserDashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])->name('dashboard');
+    ->middleware('auth')->name('dashboard');
 
 
 // ============================================================

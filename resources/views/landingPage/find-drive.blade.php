@@ -98,7 +98,7 @@
     <div class="row g-4 mb-5 finder-v3__workspace">
       @foreach ([
         'Before you donate' => ['Eat a healthy meal and drink extra water','Sleep at least 6 hours the night before','Wear a top with sleeves that roll above the elbow','Bring a valid government ID','Skip alcohol for 24 hours'],
-        'You can usually donate if you' => ['Are 16–65 years old (16–17 needs guardian consent)','Weigh at least 50 kg (110 lb)','Feel well today, with no fever or cold','Haven’t donated whole blood in the last 3 months','Haven’t had a tattoo or piercing in the last 6 months'],
+        'You can usually donate if you' => ['Are 16–65 years old (16–17 needs guardian consent)','Weigh at least 50 kg (110 lb)','Feel well today, with no fever or cold','Haven’t donated whole blood in the last 2 months','Haven’t had a tattoo or piercing in the last 6 months'],
       ] as $heading => $items)
         <div class="col-md-6">
           <div class="glass-card finder-v3__check-card p-4 h-100">

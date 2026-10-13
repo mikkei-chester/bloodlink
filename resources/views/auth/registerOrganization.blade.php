@@ -177,7 +177,6 @@
                                 <select id="type" name="type" class="form-select" required>
                                     <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select type</option>
                                     <option value="hospital"   {{ old('type') == 'hospital'   ? 'selected' : '' }}>Hospital</option>
-                                    <option value="clinic"     {{ old('type') == 'clinic'     ? 'selected' : '' }}>Clinic</option>
                                     <option value="blood_bank" {{ old('type') == 'blood_bank' ? 'selected' : '' }}>Blood Bank</option>
                                     <option value="ngo"        {{ old('type') == 'ngo'        ? 'selected' : '' }}>NGO / Charity</option>
                                     <option value="other"      {{ old('type') == 'other'      ? 'selected' : '' }}>Other</option>
@@ -218,14 +217,6 @@
                                     <input id="phone" type="tel" class="form-control" name="phone" value="{{ old('phone') }}" placeholder="Enter contact number" required autocomplete="tel">
                                 </div>
                                 <x-input-error :messages="$errors->get('phone')" class="mt-2" />
-                            </div>
-                            <div class="col-md-6">
-                                <label for="email" class="form-label small fw-semibold">Official Email Address <span class="text-danger">*</span></label>
-                                <div class="input-icon-group">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-                                    <input id="email" type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="Enter email address" required autocomplete="username">
-                                </div>
-                                <x-input-error :messages="$errors->get('email')" class="mt-2" />
                             </div>
                         </div>
 
@@ -579,7 +570,7 @@
         });
 
         const stepFieldMap = {
-            1: ['name','type','phone','email','representative','position','description',
+            1: ['name','type','phone','representative','position','description',
                 'has_blood_storage','facility_name','facility_address','facility_type',
                 'facility_contact','facility_person','verification_document'],
             2: ['account_name','account_email','password','password_confirmation'],

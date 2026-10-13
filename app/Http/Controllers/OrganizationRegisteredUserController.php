@@ -23,9 +23,8 @@ class OrganizationRegisteredUserController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:hospital,clinic,blood_bank,ngo,other',
+            'type' => 'required|in:hospital,blood_bank,ngo,other',
             'phone' => 'required|string|max:30',
-            'email' => 'required|email|max:255',
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
