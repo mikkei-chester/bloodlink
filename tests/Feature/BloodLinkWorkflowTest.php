@@ -796,4 +796,64 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('page-item', false)
             ->assertDontSee('<svg', false);
     }
+
+    // ---- Member pages ----
+
+    public function test_the_member_pages_render_for_a_donor_and_for_a_member_without_a_card(): void
+    {
+        $org = $this->organization();
+        $org->update(['latitude' => 7.3, 'longitude' => 125.68]);
+        $donor = $this->donor('O-', 'approved');
+        $plain = User::factory()->create();
+        $this->bloodRequest($org, ['requester_id' => $donor->id]);
+        $this->drive($org, ['latitude' => 7.3, 'longitude' => 125.68]);
+
+        $pages = ['/dashboard', '/ui/findDonationDrive', '/requests', '/ui/request-donation', '/ui/my-requests',
+            '/ui/donation-history', '/ui/activity-log'];
+
+        foreach ($pages as $page) {
+            $this->actingAs($donor)->get($page)->assertOk();
+            $this->actingAs($plain)->get($page)->assertOk();
+        }
+
+        $this->actingAs($donor)->get('/ui/my-requests')->assertSee('Rivera Hospital');
+        $this->actingAs($donor)->get('/ui/request-donation')->assertSee('Test Blood Bank')->assertSee('File a request');
+        $this->actingAs($plain)->get('/dashboard')->assertSee('Become a donor');
+    }
+
+    public function test_help_a_request_leaves_out_your_own_requests_and_marks_the_ones_your_type_can_help(): void
+    {
+        $org = $this->organization();
+        $donor = $this->donor('O-', 'approved');
+        $this->bloodRequest($org, ['requester_id' => $donor->id, 'hospital_location' => 'My Own Hospital']);
+        $this->bloodRequest($org, ['blood_type_needed' => 'AB+', 'hospital_location' => 'Other Hospital']);
+
+        $this->actingAs($donor)->get('/requests')
+            ->assertOk()
+            ->assertSee('Other Hospital')
+            ->assertDontSee('My Own Hospital')
+            ->assertSee('Your type can help')
+            ->assertSee('I can help');
+
+        // An AB+ donor can only give to AB+; an O+ request is listed but not marked.
+        $abDonor = $this->donor('AB+', 'approved');
+        $this->bloodRequest($org, ['blood_type_needed' => 'O+', 'hospital_location' => 'Third Hospital']);
+        $response = $this->actingAs($abDonor)->get('/requests')->assertOk()->assertSee('Third Hospital');
+        $this->assertSame(['AB+'], $response->viewData('matchTypes'));
+    }
+
+    public function test_a_donor_can_give_again_two_months_after_their_last_donation(): void
+    {
+        $this->assertNull(\App\Support\UserDonationHistory::nextEligible(null));
+
+        $recent = $this->donor()->donorProfile;
+        $recent->update(['last_donation_date' => now()->localDate()->subDays(10)->toDateString()]);
+        $next = \App\Support\UserDonationHistory::nextEligible($recent->fresh());
+        $this->assertFalse($next['ready']);
+        $this->assertGreaterThan(40, $next['days']);
+
+        $old = $this->donor()->donorProfile;
+        $old->update(['last_donation_date' => now()->localDate()->subDays(70)->toDateString()]);
+        $this->assertTrue(\App\Support\UserDonationHistory::nextEligible($old->fresh())['ready']);
+    }
 }

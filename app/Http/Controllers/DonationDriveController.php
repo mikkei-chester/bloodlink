@@ -10,9 +10,13 @@ class DonationDriveController extends Controller
     public function index()
     {
         $driveModels = DonationDrive::with(['organization.bloodStock'])
+            ->withCount('activeSignups')
             ->upcoming()
+            ->whereIn('status', ['upcoming', 'ongoing'])
             ->orderBy('date')
             ->get();
+
+        $today = now()->localDate()->toDateString();
 
         $soonestId = $driveModels->first()?->id;
 
@@ -23,6 +27,14 @@ class DonationDriveController extends Controller
 
         $drives = $driveModels->map(fn ($d) => [
             'signed_up' => in_array($d->id, $signedUpIds),
+            'month' => $d->date->format('M'),
+            'day' => $d->date->format('j'),
+            'weekday' => $d->date->format('l'),
+            'is_today' => $d->date->toDateString() === $today,
+            'signup_count' => $d->active_signups_count,
+            'max_signups' => $d->max_signups,
+            'signups_open' => $d->signupsOpen(),
+            'is_full' => $d->max_signups !== null && $d->active_signups_count >= $d->max_signups,
             'id' => $d->id,
             'name' => $d->title,
             'org' => $d->organization->org_name ?? 'Unknown',

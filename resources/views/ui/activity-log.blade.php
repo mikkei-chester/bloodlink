@@ -2,101 +2,70 @@
 
     {{-- Data is provided by ActivityLogController --}}
 
+    @php
+        $colors = [
+            'success' => ['#DCEEE0', '#2E7D42'],
+            'primary' => ['#FBE3E1', '#A6322F'],
+            'warning' => ['#FCF3D9', '#8C5D00'],
+            'muted'   => ['#F1EDE9', '#4A4744'],
+        ];
+
+        $today = now()->localDate()->toDateString();
+        $yesterday = now()->localDate()->subDay()->toDateString();
+        $byDay = collect($activities)->groupBy(fn ($a) => $a['at']->toDisplay()->toDateString());
+    @endphp
+
     <style>
-        .fdd { color: #1C1C1E; }
-
-        /* Banner */
-        .fdd-banner { position: relative; overflow: visible; background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; }
-        .fdd-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fdd-banner h1 { color: #fff; font-weight: 800; font-size: 1.9rem; margin: .3rem 0 .6rem; letter-spacing: -0.01em; }
-        .fdd-banner p { color: rgba(255,255,255,.82); max-width: 32rem; margin: 0; }
-        .fdd-banner .art { position: absolute; right: 1.75rem; top: 50%; transform: translateY(-50%); }
-        .fdd-banner .art-icon { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.6rem; }
-        @media (max-width: 767.98px) { .fdd-banner .art { display: none; } }
-
-        /* Filter pills */
-        /* Filter pills */
-        .fdd-filter-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
-        .fdd-pill { background: #fff; border: 1px solid #EFEAE6; color: #6B6862; border-radius: 999px; padding: .4rem 1rem; font-size: .8rem; font-weight: 600; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdd-pill .count { background: #F1EDE9; color: #6B6862; border-radius: 999px; padding: 0 .45rem; font-size: .72rem; }
-        .fdd-pill.active { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .fdd-pill.active .count { background: rgba(255,255,255,.22); color: #fff; }
-
-        /* Table panel */
-        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; padding: 0; }
-        .fdd-log-table { width: 100%; border-collapse: collapse; }
-        .fdd-log-table thead th { text-align: left; color: #9A968F; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .9rem 1.1rem; border-bottom: 1px solid #F1EDE9; }
-        .fdd-log-table tbody tr { border-bottom: 1px solid #F5F2EF; }
-        .fdd-log-table tbody tr:last-child { border-bottom: 0; }
-        .fdd-log-table td { padding: .85rem 1.1rem; vertical-align: middle; font-size: .85rem; }
-
-        .fdd-log-activity { display: flex; align-items: center; gap: .65rem; }
-        .fdd-log-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
-        .fdd-ico-success { background: #DFF3E6; color: #2F7B4C; }
-        .fdd-ico-primary { background: #FBE3E1; color: #A6322F; }
-        .fdd-ico-warning { background: #FEF3D6; color: #92700F; }
-        .fdd-ico-muted { background: #F1EDE9; color: #6B6862; }
-        .fdd-log-activity .label { font-weight: 700; }
-
-        .fdd-log-table .desc { color: #6B6862; }
-        .fdd-log-table .when { color: #9A968F; white-space: nowrap; }
-
-        .fdd-empty { text-align: center; color: #6B6862; padding: 2rem 0; font-size: .85rem; }
+        .ua-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6862; margin: 1rem 0 .2rem; }
+        .ua-group:first-child .ua-day { margin-top: 0; }
+        .ua-time { flex-shrink: 0; color: #6B6862; font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     </style>
 
-    <div class="fdd">
+    <div class="ob" style="max-width: 62rem; margin: 0 auto;">
 
-        <!-- Banner -->
-        <div class="fdd-banner mb-4">
-            <div class="eyebrow"><i class="bi bi-clock-history"></i> ACTIVITY LOG</div>
-            <h1>Activity Log</h1>
-            <p>Track your recent activities and account actions.</p>
-            <div class="art"><span class="art-icon"><i class="bi bi-clock-history"></i></span></div>
+        <div class="ob-head">
+            <div class="me-auto">
+                <div class="ob-eyebrow">Your account</div>
+                <h1>Activity log</h1>
+                <p class="ob-head-sub">What you have done and what the blood banks and administrators have told you, newest first.</p>
+            </div>
         </div>
 
-        <!-- Filter pills -->
-        <div class="fdd-filter-pills mb-3" id="fddLogFilters">
-            <button type="button" class="fdd-pill active" data-type="all">All <span class="count">{{ count($activities) }}</span></button>
-            @foreach (['account', 'request', 'donation'] as $type)
-                <button type="button" class="fdd-pill" data-type="{{ $type }}">
-                    {{ $typeLabels[$type] }} <span class="count">{{ $counts[$type] ?? 0 }}</span>
-                </button>
+        @include('ui.partials.ui')
+
+        <div class="mb-tabs mb-3" id="uaTabs">
+            <button type="button" class="mb-tab active" data-type="all">All <span class="cnt">{{ count($activities) }}</span></button>
+            @foreach (['request' => 'bi-clipboard2-pulse', 'donation' => 'bi-droplet-fill', 'account' => 'bi-person'] as $type => $icon)
+                <button type="button" class="mb-tab" data-type="{{ $type }}"><i class="bi {{ $icon }}"></i> {{ $typeLabels[$type] }} <span class="cnt">{{ $counts[$type] ?? 0 }}</span></button>
             @endforeach
         </div>
 
-        <div class="fdd-panel">
-            <table class="fdd-log-table">
-                <thead>
-                    <tr>
-                        <th>Activity</th>
-                        <th>Description</th>
-                        <th>Date &amp; Time</th>
-                    </tr>
-                </thead>
-                <tbody id="fddLogList">
-                    @forelse ($activities as $a)
-                        <tr data-type="{{ $a['type'] }}">
-                            <td>
-                                <div class="fdd-log-activity">
-                                    <div class="fdd-log-icon fdd-ico-{{ $a['color'] }}"><i class="bi bi-{{ $a['icon'] }}"></i></div>
-                                    <span class="label">{{ $a['label'] }}</span>
-                                </div>
-                            </td>
-                            <td class="desc">{{ $a['desc'] }}</td>
-                            <td class="when">{{ $a['when'] }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="3" class="text-center py-4" style="color:#9A968F;">
-                                <i class="bi bi-inbox" style="font-size:2rem; opacity:.3;"></i>
-                                <p class="small mb-0 mt-2">No activity recorded yet.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="ob-panel" id="uaList">
+            @forelse ($byDay as $day => $entries)
+                <div class="ua-group">
+                    <div class="ua-day">
+                        {{ $day === $today ? 'Today' : ($day === $yesterday ? 'Yesterday' : \Carbon\Carbon::parse($day)->format('l, F j, Y')) }}
+                    </div>
+                    @foreach ($entries as $a)
+                        @php [$bg, $fg] = $colors[$a['color']] ?? $colors['muted']; @endphp
+                        <div class="mb-row" data-type="{{ $a['type'] }}">
+                            <span class="mb-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="bi bi-{{ $a['icon'] }}"></i></span>
+                            <div class="me-auto" style="min-width:0;">
+                                <div style="font-weight:700; font-size:.9rem;">{{ $a['label'] }}</div>
+                                <div class="ob-muted" style="font-size:.84rem;">{{ $a['desc'] }}</div>
+                            </div>
+                            <span class="ua-time" title="{{ $a['when'] }}">{{ $a['at']->toDisplay()->format('g:i A') }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @empty
+                <div class="mb-empty"><i class="bi bi-inbox"></i><div class="t">No activity yet</div></div>
+            @endforelse
 
-            <p class="fdd-empty" id="fddLogEmpty" style="display:none;">No activity in this category yet.</p>
+            <div class="mb-empty" id="uaEmpty" style="display:none;">
+                <i class="bi bi-funnel"></i>
+                <div class="t">Nothing in this category yet</div>
+            </div>
         </div>
 
     </div>
@@ -104,23 +73,26 @@
     @push('scripts')
     <script>
         (function () {
-            const pills = document.querySelectorAll('#fddLogFilters .fdd-pill');
-            const items = Array.from(document.querySelectorAll('#fddLogList tr'));
-            const emptyMsg = document.getElementById('fddLogEmpty');
+            const tabs = document.querySelectorAll('#uaTabs .mb-tab');
+            const groups = Array.from(document.querySelectorAll('#uaList .ua-group'));
+            const emptyMsg = document.getElementById('uaEmpty');
 
-            pills.forEach((pill) => {
-                pill.addEventListener('click', () => {
-                    pills.forEach(p => p.classList.remove('active'));
-                    pill.classList.add('active');
+            tabs.forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach((t) => t.classList.toggle('active', t === tab));
 
-                    const type = pill.dataset.type;
                     let visible = 0;
-                    items.forEach((item) => {
-                        const show = type === 'all' || item.dataset.type === type;
-                        item.style.display = show ? '' : 'none';
-                        if (show) visible++;
+                    groups.forEach((group) => {
+                        let inGroup = 0;
+                        group.querySelectorAll('.mb-row').forEach((row) => {
+                            const show = tab.dataset.type === 'all' || row.dataset.type === tab.dataset.type;
+                            row.style.display = show ? '' : 'none';
+                            if (show) inGroup++;
+                        });
+                        group.style.display = inGroup > 0 ? '' : 'none'; // hide a day with nothing left in it
+                        visible += inGroup;
                     });
-                    emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+                    emptyMsg.style.display = groups.length > 0 && visible === 0 ? '' : 'none';
                 });
             });
         })();

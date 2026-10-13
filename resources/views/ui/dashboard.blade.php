@@ -1,403 +1,236 @@
-<x-landingPage.sidebar :heading="auth()->user()->name ?? 'Donor'" eyebrow="It's good to see you,">
+<x-landingPage.sidebar heading="Dashboard" subheading="Your donations, requests and nearby drives">
 
     @php
-        $donorName = auth()->user()->name ?? 'Donor';
+        $activityColors = [
+            'success' => ['#DCEEE0', '#2E7D42'],
+            'primary' => ['#FBE3E1', '#A6322F'],
+            'warning' => ['#FCF3D9', '#8C5D00'],
+            'muted'   => ['#F1EDE9', '#4A4744'],
+        ];
+
+        $cardStatus = $donorProfile->verification_status ?? null;
+        $openRequests = $requestStats['pending'] + $requestStats['awaiting_stock'];
     @endphp
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <style>
-        .donor-dash { color: #1C1C1E; }
+        .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 
-        /* Page header: slim, with the actions a member uses most */
-        .ls-head { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; }
-        .ls-head h1 { font-weight: 800; font-size: 1.45rem; margin: 0; letter-spacing: -0.01em; color: #1C1C1E; }
-        .ls-head-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9A968F; }
-        .ls-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; border: 2px solid #fff; box-shadow: 0 0 0 1px #EFEAE6; }
-        .ls-head-btn { border: 1px solid #E4E1DC; background: #fff; color: #4A4744; border-radius: 10px; padding: .5rem .9rem; font-size: .84rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
-        .ls-head-btn:hover { background: #F7F4F1; color: #1C1C1E; }
-        .ls-head-btn-primary { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .ls-head-btn-primary:hover { background: #611B16; border-color: #611B16; color: #fff; }
+        /* Notification bell */
+        .md-bell { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid #E4E1DC; color: #4A4744; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+        .md-bell:hover, .md-bell:focus { background: #F7F4F1; color: #1C1C1E; }
+        .md-bell-badge { position: absolute; top: -6px; right: -6px; background: #7A231D; color: #fff; font-size: .68rem; font-weight: 700; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+        .md-bell-menu { width: 320px; padding: .5rem; border: 1px solid #EFEAE6; border-radius: 12px; box-shadow: 0 12px 28px rgba(28,28,30,.12); }
+        .md-bell-item { display: block; padding: .5rem .6rem; border-radius: 8px; text-decoration: none; color: inherit; }
+        .md-bell-item:hover { background: #F7F4F1; }
 
-        /* KPI tiles */
-        .ls-kpi { position: relative; display: flex; align-items: flex-start; gap: .85rem; height: 100%; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.1rem; color: inherit; text-decoration: none; overflow: hidden; transition: box-shadow .15s ease, border-color .15s ease; }
-        a.ls-kpi:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
-        .ls-kpi-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
-        .ls-kpi-body { min-width: 0; }
-        .ls-kpi-label { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
-        .ls-kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1.15; color: #1C1C1E; }
-        .ls-kpi-value-text { font-size: 1.2rem; line-height: 1.6; }
-        .ls-kpi-caption { font-size: .78rem; color: #6B6862; margin-top: .1rem; }
-        .ls-kpi-has-meter { padding-bottom: 1.35rem; }
-        /* Meter: the fill and its track are two steps of the same hue. */
-        .ls-kpi-meter { position: absolute; left: 1.1rem; right: 1.1rem; bottom: .7rem; height: 4px; border-radius: 4px; background: #EBE3F7; overflow: hidden; }
-        .ls-kpi-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: #7B4FC9; }
+        /* Meter under the donor status */
+        .md-meter { height: 5px; border-radius: 4px; background: #EBE3F7; overflow: hidden; margin-top: .45rem; }
+        .md-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: #7B4FC9; }
 
-        /* Stacked status bar */
-        .ls-panel.ls-panel-auto { height: auto; }
-        .ls-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin: .35rem 0 .75rem; }
-        .ls-stack span { min-width: 6px; }
-        .ls-stack span:first-child { border-radius: 4px 0 0 4px; }
-        .ls-stack span:last-child { border-radius: 0 4px 4px 0; }
-        .ls-stack-legend { list-style: none; margin: 0; padding: 0; }
-        .ls-stack-legend li { display: flex; align-items: center; gap: .5rem; padding: .28rem 0; font-size: .84rem; color: #4A4744; }
-        .ls-stack-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .ls-stack-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
-
-        /* Notification bell (replaces the old decorative droplet art) */
-        .ls-notif-bell {
-            position: relative;
-            width: 40px; height: 40px;
-            border-radius: 10px;
-            background: #fff;
-            border: 1px solid #E4E1DC;
-            color: #4A4744;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.05rem;
-            transition: background .15s ease;
-        }
-        .ls-notif-bell:hover, .ls-notif-bell:focus { background: #F7F4F1; color: #1C1C1E; }
-        .ls-notif-badge {
-            position: absolute; top: -4px; right: -4px;
-            background: #7A231D; color: #fff;
-            font-size: .68rem; font-weight: 700;
-            min-width: 18px; height: 18px; padding: 0 4px;
-            border-radius: 999px;
-            display: flex; align-items: center; justify-content: center;
-            border: 2px solid #fff;
-        }
-        .ls-notif-menu {
-            min-width: 290px;
-            border-radius: 14px;
-            border: 1px solid #EFEAE6;
-            box-shadow: 0 12px 30px rgba(28,28,30,.16);
-            padding: .5rem;
-            margin-top: .5rem;
-        }
-        .ls-notif-menu-title { font-weight: 700; font-size: .85rem; padding: .5rem .6rem .25rem; color: #1C1C1E; }
-        .ls-notif-item { display: block; padding: .55rem .6rem; border-radius: 10px; }
-        .ls-notif-item:hover { background: #FAF3F1; }
-        .ls-notif-item-title { font-weight: 600; font-size: .82rem; color: #1C1C1E; }
-        .ls-notif-item-sub { font-size: .76rem; color: #6B6862; }
-        .ls-notif-item-time { font-size: .7rem; color: #9A968F; margin-top: .1rem; }
-        .ls-notif-view-all {
-            display: block; text-align: center; font-size: .78rem; font-weight: 600;
-            color: #7A231D; padding: .55rem .6rem .3rem; border-top: 1px solid #F0ECE8; margin-top: .25rem;
-        }
-        /* Panels */
-        .ls-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; height: 100%; }
-        .ls-panel-title { font-weight: 700; font-size: 1.0625rem; margin-bottom: .1rem; }
-        .ls-panel-sub { color: #6B6862; font-size: .8125rem; }
-
-        /* Real Leaflet map */
-        .ls-map-wrap { position: relative; height: clamp(340px, 52vh, 540px); border-radius: 12px; overflow: hidden; }
+        /* Map + drive list */
+        .md-map { position: relative; height: clamp(250px, calc(100vh - 22rem), 430px); border-radius: 12px; overflow: hidden; border: 1px solid #EFEAE6; }
         #drivesMap { height: 100%; width: 100%; }
-        .ls-map-wrap .legend {
-            position: absolute; bottom: 10px; left: 10px; z-index: 500;
-            background: #fff; border-radius: 10px; padding: .4rem .75rem;
-            font-size: .75rem; color: #6B6862; display: flex; gap: .9rem;
-            box-shadow: 0 2px 6px rgba(0,0,0,.12);
-        }
-        .ls-map-wrap .legend span { display: inline-flex; align-items: center; gap: .35rem; }
-        .ls-map-wrap .legend .sw { width: 8px; height: 8px; border-radius: 50%; }
-        .leaflet-popup-content { font-family: inherit; }
-        .leaflet-popup-content .popup-title { font-weight: 700; font-size: .875rem; margin-bottom: .2rem; }
-        .leaflet-popup-content .popup-meta { color: #6B6862; font-size: .78rem; }
-        .leaflet-popup-content .popup-btn {
-            display: inline-block; margin-top: .5rem; border: 1px solid #7A231D; color: #7A231D;
-            border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .25rem .65rem; text-decoration: none;
-        }
-        .you-pin-marker { width: 16px; height: 16px; border-radius: 50%; background: #2C6BA6; border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(44,107,166,.3); }
-
-        .ls-drive-row {
-            display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-            padding: .85rem 0; border-bottom: 1px solid #F0ECE8; cursor: pointer;
-        }
-        .ls-drive-row:last-child { border-bottom: 0; }
-        .ls-drive-row:hover .ls-drive-name { color: #7A231D; }
-        .ls-drive-icon {
-            width: 34px; height: 34px; border-radius: 50%; background: #FDEDED;
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-        .ls-drive-name { font-weight: 600; font-size: .9rem; transition: color .15s ease; }
-        .ls-drive-meta { color: #6B6862; font-size: .78rem; }
-        .ls-btn-outline {
-            border: 1px solid #7A231D; color: #7A231D; background: #fff;
-            border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .3rem .7rem;
-            white-space: nowrap; transition: background .15s ease, color .15s ease;
-        }
-        .ls-btn-outline:hover { background: #7A231D; color: #fff; }
-
-        /* Activity panel */
-        .ls-activity-row { display: flex; gap: .75rem; padding: .85rem 0; border-bottom: 1px solid #F0ECE8; }
-        .ls-activity-row:last-child { border-bottom: 0; }
-        .ls-activity-icon {
-            width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .ls-activity-title { font-weight: 600; font-size: .875rem; }
-        .ls-activity-sub { color: #6B6862; font-size: .8rem; }
-        .ls-activity-time { color: #9A968F; font-size: .75rem; white-space: nowrap; }
-
-        /* Bottom banner */
-        .ls-cta {
-            background: linear-gradient(120deg, #FDEDEF 0%, #FCF3EE 100%);
-            border-radius: 16px;
-            padding: 1.1rem 1.5rem;
-            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-        }
-        .ls-cta strong { color: #7A231D; }
-        .ls-cta .icon-circle { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: #FBE3E1; color: #C0362D; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; line-height: 1; }
+        .md-map-legend { position: absolute; bottom: 10px; left: 10px; z-index: 500; background: #fff; border-radius: 8px; padding: .35rem .6rem; font-size: .72rem; display: flex; gap: .8rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
+        .md-map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
+        .you-pin-marker { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
+        .md-drive { display: flex; gap: .7rem; padding: .6rem .5rem; border-radius: 10px; cursor: pointer; }
+        .md-drive:hover { background: #F7F4F1; }
+        .leaflet-popup-content .popup-title { font-weight: 700; font-size: .85rem; }
+        .leaflet-popup-content .popup-meta { color: #6B6862; font-size: .76rem; }
+        .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: #7A231D; color: #fff; border-radius: 6px; padding: .25rem .6rem; font-size: .74rem; font-weight: 600; text-decoration: none; }
     </style>
 
-    <div class="donor-dash">
+    <div class="ob">
 
-        <!-- Page header -->
-        <div class="ls-head mb-3">
-            <div class="ls-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+        <div class="ob-head">
+            <div class="md-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
             <div class="me-auto">
-                <div class="ls-head-eyebrow">Overview</div>
-                <h1>Welcome back, {{ $donorName }}</h1>
+                <div class="ob-eyebrow">{{ now()->toDisplay()->format('l, F j') }}</div>
+                <h1>Welcome back, {{ strtok(auth()->user()->name, ' ') }}</h1>
             </div>
 
-            <a href="{{ route('ui.findDonationDrive') }}" class="ls-head-btn"><i class="bi bi-search"></i> Find a drive</a>
-            <a href="{{ route('ui.request-donation') }}" class="ls-head-btn ls-head-btn-primary"><i class="bi bi-plus-lg"></i> Request blood</a>
+            <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn"><i class="bi bi-calendar-heart"></i> Find a drive</a>
+            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet"></i> Request blood</a>
 
             <div class="dropdown">
-                <button class="ls-notif-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{{ $unreadCount > 0 ? ', ' . $unreadCount . ' unread' : '' }}">
+                <button class="md-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{{ $unreadCount > 0 ? ', ' . $unreadCount . ' unread' : '' }}">
                     <i class="bi bi-bell"></i>
-                    @if($unreadCount > 0)
-                        <span class="ls-notif-badge">{{ $unreadCount }}</span>
+                    @if ($unreadCount > 0)
+                        <span class="md-bell-badge">{{ $unreadCount }}</span>
                     @endif
                 </button>
-                <div class="dropdown-menu dropdown-menu-end ls-notif-menu">
-                    <div class="ls-notif-menu-title">Notifications</div>
+                <div class="dropdown-menu dropdown-menu-end md-bell-menu">
+                    <div class="ob-eyebrow px-2 pb-1">Notifications</div>
                     @forelse ($notifications as $notification)
-                        <a href="{{ route('ui.activity-log') }}" class="ls-notif-item">
-                            <div class="ls-notif-item-title">{{ $notification->data['title'] ?? 'Notification' }}</div>
-                            <div class="ls-notif-item-sub">{{ $notification->data['subtitle'] ?? '' }}</div>
-                            <div class="ls-notif-item-time">{{ $notification->created_at->diffForHumans() }}</div>
+                        <a href="{{ route('ui.activity-log') }}" class="md-bell-item">
+                            <div style="font-weight:700; font-size:.84rem;">{{ $notification->data['title'] ?? 'Notification' }}</div>
+                            <div class="ob-muted">{{ $notification->data['subtitle'] ?? '' }}</div>
+                            <div class="ob-muted" style="font-size:.72rem;">{{ $notification->created_at->diffForHumans() }}</div>
                         </a>
                     @empty
-                        <div class="ls-notif-item-sub px-2">No notifications yet.</div>
+                        <div class="ob-muted px-2 py-2">No notifications yet.</div>
                     @endforelse
-                    <a href="{{ route('ui.activity-log') }}" class="ls-notif-view-all">View all activity</a>
+                    <a href="{{ route('ui.activity-log') }}" class="ob-link d-block text-center pt-2">View all activity</a>
                 </div>
             </div>
         </div>
 
-        <!-- KPI tiles: three for giving, three for requesting -->
+        @include('ui.partials.ui')
+
+        <!-- What matters today: four tiles -->
         <div class="row g-3 mb-3">
-            <div class="col-sm-6 col-xl-4">
-                <a href="{{ route('ui.donation-history') }}" class="ls-kpi">
-                    <span class="ls-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Total donations</div>
-                        <div class="ls-kpi-value">{{ number_format($stats['total_donations']) }}</div>
-                        <div class="ls-kpi-caption">{{ number_format($unitsDonated) }} unit{{ $unitsDonated === 1 ? '' : 's' }} given</div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('ui.donation-history') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Donations</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['total_donations']) }}</div>
+                        <div class="ob-kpi-caption">
+                            @if ($stats['total_donations'] > 0)
+                                {{ number_format($unitsDonated) }} unit{{ $unitsDonated === 1 ? '' : 's' }} given &middot; up to {{ number_format($livesSaved) }} people helped
+                            @else
+                                Your first donation will show here
+                            @endif
+                        </div>
                     </div>
                 </a>
             </div>
-            <div class="col-sm-6 col-xl-4">
-                <div class="ls-kpi">
-                    <span class="ls-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-people-fill"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Lives potentially saved</div>
-                        <div class="ls-kpi-value">{{ number_format($livesSaved) }}</div>
-                        <div class="ls-kpi-caption">Each donation can help up to 3 people</div>
+
+            <div class="col-sm-6 col-xl-3">
+                @if (! $donorProfile)
+                    <a href="{{ route('donors.create') }}" class="ob-kpi">
+                        <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-person-plus-fill"></i></span>
+                        <div>
+                            <div class="ob-kpi-label">Donor card</div>
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Become a donor</div>
+                            <div class="ob-kpi-caption">Submit a donor card to offer help on requests</div>
+                        </div>
+                    </a>
+                @else
+                    <div class="ob-kpi">
+                        <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
+                        <div>
+                            <div class="ob-kpi-label">You can donate</div>
+                            @if (! $nextEligible)
+                                <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Any time</div>
+                                <div class="ob-kpi-caption">No donation on record yet</div>
+                            @elseif ($nextEligible['ready'])
+                                <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Now</div>
+                                <div class="ob-kpi-caption">Last donated {{ $lastDonationDate }}, over 2 months ago</div>
+                            @else
+                                <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $nextEligible['date'] }}</div>
+                                <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }} &middot; last donated {{ $lastDonationDate }}</div>
+                            @endif
+                        </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-sm-6 col-xl-4">
-                <div class="ls-kpi">
-                    <span class="ls-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Days since last donation</div>
-                        <div class="ls-kpi-value">{{ $daysSinceLast ?? '—' }}</div>
-                        <div class="ls-kpi-caption">{{ $lastDonationDate ? 'Last donated ' . $lastDonationDate : 'No donation on record yet' }}</div>
-                    </div>
-                </div>
+                @endif
             </div>
 
-            <div class="col-sm-6 col-xl-4">
-                <div class="ls-kpi ls-kpi-has-meter">
-                    <span class="ls-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-star-fill"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Donor status</div>
-                        <div class="ls-kpi-value ls-kpi-value-text">{{ $donorStatus }}</div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi" title="New Donor: 0 to 5 donations. Active Donor: 6 to 10. Gold Donor: 11 to 20. Elite Donor: 21 or more.">
+                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-award-fill"></i></span>
+                    <div class="flex-grow-1" style="min-width:0;">
+                        <div class="ob-kpi-label">Donor level</div>
+                        <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $donorStatus }}</div>
                         @if ($nextTier)
-                            <div class="ls-kpi-caption">{{ $nextTier['remaining'] }} more donation{{ $nextTier['remaining'] === 1 ? '' : 's' }} to {{ $nextTier['label'] }}</div>
+                            <div class="ob-kpi-caption">{{ $stats['total_donations'] }} of {{ $nextTier['target'] }} donations to {{ $nextTier['label'] }}</div>
+                            <div class="md-meter" role="progressbar" aria-label="Progress to {{ $nextTier['label'] }}" aria-valuemin="0" aria-valuemax="{{ $nextTier['target'] }}" aria-valuenow="{{ $stats['total_donations'] }}">
+                                <span style="width: {{ $nextTier['percent'] }}%;"></span>
+                            </div>
                         @else
-                            <div class="ls-kpi-caption">Highest status reached</div>
+                            <div class="ob-kpi-caption">Highest level reached</div>
                         @endif
                     </div>
-                    @if ($nextTier)
-                        <div class="ls-kpi-meter" role="progressbar" aria-label="Progress to {{ $nextTier['label'] }}" aria-valuemin="0" aria-valuemax="{{ $nextTier['target'] }}" aria-valuenow="{{ $stats['total_donations'] }}" title="{{ $stats['total_donations'] }} of {{ $nextTier['target'] }} donations">
-                            <span style="width: {{ $nextTier['percent'] }}%;"></span>
-                        </div>
-                    @endif
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-4">
-                <a href="{{ route('ui.my-requests') }}" class="ls-kpi">
-                    <span class="ls-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Open requests</div>
-                        <div class="ls-kpi-value">{{ number_format($requestStats['pending'] + $requestStats['awaiting_stock']) }}</div>
-                        <div class="ls-kpi-caption">{{ $requestStats['pending'] }} pending &middot; {{ $requestStats['awaiting_stock'] }} awaiting stock</div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-4">
-                <a href="{{ route('ui.my-requests') }}" class="ls-kpi">
-                    <span class="ls-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-check-circle-fill"></i></span>
-                    <div class="ls-kpi-body">
-                        <div class="ls-kpi-label">Requests fulfilled</div>
-                        <div class="ls-kpi-value">{{ number_format($requestStats['fulfilled']) }}</div>
-                        <div class="ls-kpi-caption">of {{ number_format($requestStats['total']) }} posted</div>
+
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('ui.my-requests') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Your open requests</div>
+                        <div class="ob-kpi-value">{{ number_format($openRequests) }}</div>
+                        <div class="ob-kpi-caption">
+                            @if ($requestStats['total'] > 0)
+                                {{ $requestStats['pending'] }} pending &middot; {{ $requestStats['awaiting_stock'] }} awaiting stock &middot; {{ $requestStats['fulfilled'] }} fulfilled
+                            @else
+                                You have not requested blood
+                            @endif
+                        </div>
                     </div>
                 </a>
             </div>
         </div>
 
-        <!-- Drives + Activity -->
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-xl-8">
-                <div class="ls-panel">
-                    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
-                        <div>
-                            <p class="ls-panel-title mb-0">Nearby Donation Drives</p>
-                            <p class="ls-panel-sub mb-0">Find donation drives near your location.</p>
-                        </div>
-                        <a href="{{ route('ui.findDonationDrive') }}" class="ls-btn-outline">View List</a>
+        <div class="row g-3">
+            <!-- Drives -->
+            <div class="col-xl-8">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-geo-alt-fill"></i> Upcoming donation drives</p>
+                        <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">See all drives</a>
                     </div>
 
-                    @if($nearbyDrives->isNotEmpty())
+                    @if ($nearbyDrives->isNotEmpty())
                         <div class="row g-3">
-                            <div class="col-12 col-md-7">
-                                <div class="ls-map-wrap">
+                            <div class="col-md-7">
+                                <div class="md-map">
                                     <div id="drivesMap"></div>
-                                    <div class="legend">
-                                        <span id="lsYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>Your location</span>
+                                    <div class="md-map-legend">
+                                        <span id="mdYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>You</span>
                                         <span><span class="sw" style="background:#C0362D;"></span>Donation drive</span>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-12 col-md-5">
+                            <div class="col-md-5">
                                 @foreach ($nearbyDrives as $i => $drive)
-                                    <div class="ls-drive-row" onclick="focusDrive({{ $i }})">
-                                        <div class="d-flex gap-2">
-                                            <span class="ls-drive-icon">
-                                                <i class="bi bi-droplet-fill" style="color:#C0362D; font-size:.85rem;"></i>
-                                            </span>
-                                            <div>
-                                                <div class="ls-drive-name">{{ $drive['name'] }}</div>
-                                                @if ($drive['org'])
-                                                    <div class="ls-drive-meta"><i class="bi bi-building"></i> {{ $drive['org'] }}</div>
-                                                @endif
-                                                <div class="ls-drive-meta"><i class="bi bi-calendar3"></i> {{ $drive['date'] }}</div>
-                                                <div class="ls-drive-meta"><i class="bi bi-clock"></i> {{ $drive['time'] }}</div>
-                                            </div>
+                                    <div class="md-drive" onclick="focusDrive({{ $i }})" title="Show on the map">
+                                        <span class="mb-icon"><i class="bi bi-calendar-heart"></i></span>
+                                        <div style="min-width:0;">
+                                            <div class="mb-row-title">{{ $drive['name'] }}</div>
+                                            <div class="ob-muted">{{ $drive['org'] }}</div>
+                                            <div class="ob-muted"><i class="bi bi-calendar3"></i> {{ $drive['date'] }} &middot; {{ $drive['time'] }}</div>
+                                            <a href="{{ $drive['url'] }}" class="ob-link" onclick="event.stopPropagation();">Details and sign-up</a>
                                         </div>
                                     </div>
                                 @endforeach
                             </div>
                         </div>
                     @else
-                        <div class="text-center py-5" style="color:#9A968F;">
-                            <i class="bi bi-calendar-x" style="font-size:3rem; opacity:.25;"></i>
-                            <p class="fw-semibold mt-3 mb-1">No Upcoming Drives</p>
-                            <p class="small mb-0">There are no donation drives scheduled at the moment.</p>
-                            <a href="{{ route('ui.findDonationDrive') }}" class="ls-btn-outline mt-3 d-inline-block">Explore All Drives</a>
+                        <div class="mb-empty">
+                            <i class="bi bi-calendar-x"></i>
+                            <div class="t">No drives scheduled right now</div>
+                            <div>New drives appear here as blood banks post them.</div>
                         </div>
                     @endif
                 </div>
             </div>
 
-            <div class="col-12 col-xl-4">
-                <div class="ls-panel ls-panel-auto">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <p class="ls-panel-title mb-0">Recent Activity</p>
-                        <a href="{{ route('ui.activity-log') }}" class="small fw-semibold" style="color:#7A231D;">View All</a>
+            <!-- Activity -->
+            <div class="col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-clock-history"></i> Recent activity</p>
+                        <a href="{{ route('ui.activity-log') }}" class="ob-link">View all</a>
                     </div>
-                    @php
-                        $activityColors = [
-                            'success' => ['#DCEEE0', '#2E7D42'],
-                            'primary' => ['#FBE3E1', '#C0362D'],
-                            'warning' => ['#FCF3D9', '#A98218'],
-                            'muted'   => ['#EBE3F7', '#7B4FC9'],
-                        ];
-                    @endphp
                     @forelse ($recentActivity as $activity)
                         @php [$iconBg, $iconColor] = $activityColors[$activity['color']] ?? $activityColors['muted']; @endphp
-                        <div class="ls-activity-row">
-                            <span class="ls-activity-icon" style="background:{{ $iconBg }};">
-                                <i class="bi bi-{{ $activity['icon'] }}" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
-                            </span>
-                            <div class="flex-grow-1">
+                        <div class="mb-row">
+                            <span class="mb-icon" style="background:{{ $iconBg }}; color:{{ $iconColor }};"><i class="bi bi-{{ $activity['icon'] }}"></i></span>
+                            <div class="flex-grow-1" style="min-width:0;">
                                 <div class="d-flex justify-content-between gap-2">
-                                    <span class="ls-activity-title">{{ $activity['label'] }}</span>
-                                    <span class="ls-activity-time">{{ $activity['at']->diffForHumans() }}</span>
+                                    <span style="font-weight:700; font-size:.86rem;">{{ $activity['label'] }}</span>
+                                    <span class="ob-muted" style="white-space:nowrap;">{{ $activity['at']->diffForHumans(null, true, true) }}</span>
                                 </div>
-                                <div class="ls-activity-sub">{{ $activity['desc'] }}</div>
+                                <div class="ob-muted text-truncate">{{ $activity['desc'] }}</div>
                             </div>
                         </div>
                     @empty
-                        <div class="text-center py-4" style="color:#9A968F;">
-                            <i class="bi bi-inbox" style="font-size:2rem; opacity:.3;"></i>
-                            <p class="small mb-0 mt-2">No recent activity.</p>
-                        </div>
+                        <div class="mb-empty"><i class="bi bi-inbox"></i><div>No activity yet.</div></div>
                     @endforelse
-                </div>
-
-                {{-- Requests by status: one stacked bar. Colours are fixed per status and validated for colour-blind separation. --}}
-                @php
-                    $statusBar = [
-                        ['Pending', $requestStats['pending'], '#B87A00'],
-                        ['Awaiting stock', $requestStats['awaiting_stock'], '#2C6BA6'],
-                        ['Fulfilled', $requestStats['fulfilled'], '#2F7B4C'],
-                        ['Expired', $requestStats['expired'], '#8A5FA8'],
-                    ];
-                @endphp
-                <div class="ls-panel ls-panel-auto mt-3">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <p class="ls-panel-title mb-0">Your requests</p>
-                        <span class="ls-panel-sub">{{ number_format($requestStats['total']) }} posted</span>
-                    </div>
-
-                    @if ($requestStats['total'] > 0)
-                        <div class="ls-stack" role="img" aria-label="Requests by status: {{ collect($statusBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                @if ($count > 0)
-                                    <span style="flex: {{ $count }} 1 0; background: {{ $fill }};" title="{{ $label }}: {{ $count }} of {{ $requestStats['total'] }}"></span>
-                                @endif
-                            @endforeach
-                        </div>
-                        <ul class="ls-stack-legend">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                <li>
-                                    <span class="sw" style="background: {{ $fill }};"></span>
-                                    <span class="name">{{ $label }}</span>
-                                    <span class="num">{{ $count }}</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="ls-panel-sub mb-2">You have not posted a blood request yet.</p>
-                        <a href="{{ route('ui.request-donation') }}" class="ls-btn-outline d-inline-block text-decoration-none">Request blood</a>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        <!-- Bottom banner -->
-        <div class="ls-cta">
-            <div class="d-flex align-items-center gap-3">
-                <span class="icon-circle"><i class="bi bi-heart-fill"></i></span>
-                <div>
-                    <strong>Together, we can save more lives.</strong>
-                    <div class="small" style="color:#6B6862;">Thank you for being a part of our mission. Every donation counts.</div>
                 </div>
             </div>
         </div>
@@ -405,7 +238,7 @@
     </div>
 
     @push('scripts')
-    @if($nearbyDrives->isNotEmpty())
+    @if ($nearbyDrives->isNotEmpty())
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
@@ -428,13 +261,13 @@
         });
 
         const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const driveMarkers = drives.map((drive, i) => {
+        const driveMarkers = drives.map((drive) => {
             const marker = L.marker([drive.lat, drive.lng], { icon: driveIcon }).addTo(map);
             marker.bindPopup(`
                 <div class="popup-title">${esc(drive.name)}</div>
                 ${drive.org ? `<div class="popup-meta">${esc(drive.org)}</div>` : ''}
                 <div class="popup-meta">${esc(drive.date)} &middot; ${esc(drive.time)}</div>
-                <a href="${esc(drive.url)}" class="popup-btn">View Details</a>
+                <a href="${esc(drive.url)}" class="popup-btn">Details and sign-up</a>
             `);
             return marker;
         });
@@ -443,6 +276,8 @@
             map.fitBounds(L.latLngBounds(drives.map((d) => [d.lat, d.lng])).pad(0.25), { maxZoom: 14 });
         }
 
+        window.addEventListener('load', () => map.invalidateSize());
+
         // Clicking a drive in the list pans to it and opens its popup.
         window.focusDrive = function (i) {
             const marker = driveMarkers[i];
@@ -450,13 +285,13 @@
             marker.openPopup();
         };
 
-        // Pin "Your location" only when the browser shares a real one.
+        // Pin "You" only when the browser shares a real location.
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     const youIcon = L.divIcon({ className: 'you-pin-marker', iconSize: [16, 16] });
                     L.marker([pos.coords.latitude, pos.coords.longitude], { icon: youIcon }).addTo(map);
-                    document.getElementById('lsYouLegend').hidden = false;
+                    document.getElementById('mdYouLegend').hidden = false;
                 },
                 () => {},
                 { timeout: 4000 }

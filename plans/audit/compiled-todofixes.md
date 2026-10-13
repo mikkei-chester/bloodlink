@@ -894,3 +894,38 @@ Checked:
 - Not checked in a browser: chart tooltips, the reject pop-up submitting, approve and reject actions, phone widths.
 
 Unchanged behaviour worth knowing: the admin audit log lists every account's recorded actions (members and organizations too), as before.
+
+---
+
+## Batch 36: member (donor / requester) portal revamp
+
+2026-10-14, on branch `feature/member-portal-revamp`. No schema change.
+
+Written for the people who use it: a donor deciding when and where to give, and a requester who needs to file a request quickly and then follow it. Each page leads with the action, uses plain status words, and puts an icon beside each kind of fact (place, date, organizer, phone) so a row can be scanned.
+
+| Page | What changed | Files |
+|---|---|---|
+| Dashboard | Six tiles became four, and the page fits one screen: Donations (units and people helped), **You can donate** (the date two months after the last donation, or "Now"), Donor level with its meter, Your open requests. The requests chart moved to My Requests; the closing banner is gone. | `resources/views/ui/dashboard.blade.php`, `app/Http/Controllers/DashboardController.php` |
+| Find Donation Drive | Compact rows with a date block, organizer, city, time, sign-up count and the member's own sign-up state. Filters apply as you type. Tips and eligibility share one panel. Cancelled drives are no longer listed. | `resources/views/ui/findDonationDrive.blade.php`, `app/Http/Controllers/DonationDriveController.php` |
+| Help a Request | A member's own requests are left out (they cannot respond to them) and linked from the header. Sorted most urgent first, then soonest deadline. Tabs: All, Matches my blood type, Critical, I offered. Each card says how many days are left. | `resources/views/requests/index.blade.php`, `app/Http/Controllers/BloodRequestController.php` |
+| Request Blood | The list scrolls beside a full-height map. A facility shows what it has in stock, its phone, and no repeated name. The form pop-up is regrouped, shows urgency in the review step, blocks a double submit, and reopens with what was typed if it comes back with errors. | `resources/views/ui/request-donation.blade.php` |
+| My Requests | Each row leads with blood type, units and hospital, with days left and how many donors offered. Clicking a row opens the details. The side column has the status bar and a short "how a request moves". | `resources/views/ui/my-requests.blade.php`, `app/Http/Controllers/BloodRequestController.php` |
+| Donation History | Fits one screen; a long list scrolls inside its panel. Four tiles (donations, units, people helped, next eligible date), units by year, and the donor card summary. | `resources/views/ui/donation-history.blade.php`, `app/Http/Controllers/DonorPageController.php`, `app/Support/UserDonationHistory.php` |
+| Activity Log | Grouped by day with exact times; tabs hide a day that has nothing left in it. | `resources/views/ui/activity-log.blade.php` |
+| Sidebar | Brand block no longer squeezed; Find Donation Drive and the donor card link light up on their pages; the profile line says "Verified donor" or "Member" instead of the leftover role. | `resources/views/components/landingPage/sidebar.blade.php` |
+
+Shared styles: `resources/views/ui/partials/ui.blade.php` (which includes the organization partial).
+
+Checked:
+
+- `php artisan test`: 66 tests, 66 passed. Three new: every member page renders for a donor and for a member with no card; Help a Request hides own requests and marks compatible ones; the two-month rule.
+- Screenshotted in headless Edge at 1640 x 870 for a real member: all seven pages.
+- The three pop-ups (file a request, request details, donation details) were opened by a scripted click on a copy of each page served from the app, and screenshotted open. This is the first time the pop-up mechanism (a hidden Bootstrap trigger) was confirmed in a browser; the organization and admin pop-ups use the same one.
+- Not checked: submitting the request form end to end in a browser, the map pop-up's "File a request" button, phone widths.
+
+Behaviour worth knowing:
+
+- "Matches my blood type" uses the standard red-cell compatibility table (for example O- can give to every type, AB+ only to AB+). It is a filter to help a donor choose; the blood bank still confirms every offer.
+- Donor level is recalculated from the donation count on every page load: New Donor 0 to 5, Active Donor 6 to 10, Gold Donor 11 to 20, Elite Donor 21 or more. Nothing is stored and it unlocks nothing.
+- The drive finder no longer shows "blood types" chips on a drive. They were the organizer's current stock, not what the drive was collecting.
+- Not restyled: the member's drive details page, donor card page, profile and the become-a-donor form keep their earlier look.

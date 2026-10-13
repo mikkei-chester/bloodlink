@@ -1,18 +1,17 @@
 <x-landingPage.sidebar heading="Find a Donation Drive" subheading="Discover upcoming blood donation drives near you and help save lives in your community.">
 
     @php
-
         $tips = [
             ['icon' => 'bi-cup-straw', 'text' => 'Drink plenty of water in the hours before you donate.'],
-            ['icon' => 'bi-egg-fried', 'text' => 'Eat a healthy, iron-rich meal — avoid fatty foods beforehand.'],
+            ['icon' => 'bi-egg-fried', 'text' => 'Eat a healthy, iron-rich meal. Avoid fatty food beforehand.'],
             ['icon' => 'bi-moon-stars', 'text' => 'Get a full night\'s sleep before your donation.'],
             ['icon' => 'bi-person-vcard', 'text' => 'Bring a valid ID and, if you have one, your donor card.'],
-            ['icon' => 'bi-bandaid', 'text' => 'Wear a shirt with sleeves that roll up easily.'],
-            ['icon' => 'bi-clock-history', 'text' => 'Plan for about 45–60 minutes, including rest and refreshments.'],
+            ['icon' => 'bi-person-arms-up', 'text' => 'Wear a shirt with sleeves that roll up easily.'],
+            ['icon' => 'bi-clock-history', 'text' => 'Plan for 45 to 60 minutes, including rest and refreshments.'],
         ];
 
         $eligibility = [
-            'Aged 16–65 years old',
+            'Aged 16 to 65 years old',
             'Weigh at least 50 kg (110 lbs)',
             'Feeling well and in good health',
             'No tattoo or piercing in the last 12 months',
@@ -20,205 +19,155 @@
             'Not currently pregnant or breastfeeding',
         ];
 
-        $impactStats = [
-            ['value' => '3', 'label' => 'lives saved per donation'],
-            ['value' => '10–15', 'label' => 'minutes for the actual draw'],
-            ['value' => '56', 'label' => 'days before you can donate again'],
-        ];
+        $cities = collect($drives)->pluck('city')->unique()->sort()->values();
+        $signedUpCount = collect($drives)->where('signed_up', true)->count();
     @endphp
 
     <style>
-        .fdd { color: #1C1C1E; }
+        .fd-card { display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: .9rem 1.1rem; margin-bottom: .6rem; transition: border-color .15s ease, box-shadow .15s ease; }
+        .fd-card:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); }
+        .fd-card.mine { border-color: #BFE0C8; }
+        .fd-title { font-weight: 700; font-size: 1rem; color: #1C1C1E; text-decoration: none; }
+        a.fd-title:hover { color: #7A231D; }
+        .fd-types { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .35rem; align-items: center; }
+        .fd-side { flex-shrink: 0; text-align: right; }
+        @media (max-width: 575.98px) { .fd-card { flex-wrap: wrap; } .fd-side { width: 100%; text-align: left; } }
 
-        /* Banner — matches the dashboard's welcome banner styling */
-        .fdd-banner { position: relative; overflow: visible; background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; }
-        .fdd-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fdd-banner h1 { color: #fff; font-weight: 800; font-size: 1.9rem; margin: .3rem 0 .6rem; letter-spacing: -0.01em; }
-        .fdd-banner p { color: rgba(255,255,255,.82); max-width: 32rem; margin: 0; }
-        .fdd-banner .art { position: absolute; right: 1.75rem; top: 50%; transform: translateY(-50%); }
-        .fdd-banner .art-icon {
-            width: 64px; height: 64px; border-radius: 50%;
-            background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28);
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 1.6rem;
-        }
-        @media (max-width: 767.98px) { .fdd-banner .art { display: none; } }
-
-        /* Search bar */
-        .fdd-search-row { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: .6rem; display: flex; flex-wrap: wrap; gap: .6rem; }
-        .fdd-search-row .search-field { flex: 1 1 220px; position: relative; }
-        .fdd-search-row .search-field i { position: absolute; top: 50%; left: .9rem; transform: translateY(-50%); color: #9A968F; }
-        .fdd-search-row input[type="text"] { width: 100%; border: 1px solid #EFEAE6; border-radius: 10px; padding: .6rem .9rem .6rem 2.6rem; font-size: .875rem; }
-        .fdd-search-row select { border: 1px solid #EFEAE6; border-radius: 10px; padding: .6rem .9rem; font-size: .875rem; flex: 0 0 auto; }
-        .fdd-search-row .btn-search { background: #7A231D; color: #fff; border: 0; border-radius: 10px; padding: .6rem 1.3rem; font-weight: 600; font-size: .875rem; white-space: nowrap; }
-        .fdd-search-row .btn-search:hover { background: #611B16; color: #fff; }
-
-        .fdd-count { color: #6B6862; font-size: .875rem; }
-        .fdd-sort select { border: 1px solid #EFEAE6; border-radius: 8px; padding: .3rem .6rem; font-size: .8rem; }
-
-        /* Drive card grid — rows & columns of cards */
-        .fdd-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
-
-        /* Drive card — picture on top, content below, footer row at the bottom */
-        .fdd-card { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .15s ease, transform .15s ease; }
-        .fdd-card:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fdd-card-img { width: 100%; height: 130px; position: relative; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); display: flex; align-items: center; justify-content: center; }
-        .fdd-card-img i { color: #fff; font-size: 2.1rem; opacity: .85; }
-        .fdd-card-img .featured-tag { position: absolute; top: 8px; left: 8px; background: #C0362D; color: #fff; font-size: .65rem; font-weight: 700; padding: .15rem .5rem; border-radius: 4px; }
-        .fdd-card-content { flex: 1; padding: 1rem 1rem .25rem; }
-        .fdd-card-content .name { font-weight: 700; font-size: .95rem; }
-        .fdd-card-content .meta { color: #6B6862; font-size: .8rem; margin-top: .2rem; }
-        .fdd-tags { margin-top: .5rem; display: flex; flex-wrap: wrap; gap: .3rem; }
-        .fdd-tag { background: #FBE3E1; color: #A6322F; font-size: .68rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; }
-
-        /* Footer row: distance column + button column */
-        .fdd-card-footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-top: 1px solid #F1EDE9; margin-top: .75rem; }
-        .fdd-card-footer .dist { color: #6B6862; font-size: .8rem; }
-        .fdd-btn-outline { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .8rem; white-space: nowrap; }
-        .fdd-btn-outline:hover { background: #7A231D; color: #fff; }
-
-        /* Right column panels — matches dashboard's .ls-panel */
-        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
-        .fdd-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
-
-        /* Tips / advice panel */
-        .fdd-tips-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .8rem; }
-        .fdd-tips-list li { display: flex; align-items: flex-start; gap: .65rem; font-size: .84rem; color: #4A4744; }
-        .fdd-tips-list .tip-icon { flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: #FBE3E1; color: #A6322F; display: flex; align-items: center; justify-content: center; font-size: .95rem; }
-
-        /* Eligibility checklist panel */
-        .fdd-elig-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .65rem; }
-        .fdd-elig-list li { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; color: #4A4744; }
-        .fdd-elig-list i { color: #3E8E5A; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
-
-        /* Impact stat panel */
-        .fdd-impact { background: #7A231D; border-radius: 16px; padding: 1.25rem 1.35rem; color: #fff; }
-        .fdd-impact .fdd-panel-title { color: #fff; }
-        .fdd-impact-grid { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; text-align: center; }
-        .fdd-impact-grid .stat-value { font-weight: 800; font-size: 1.2rem; line-height: 1.1; }
-        .fdd-impact-grid .stat-label { color: rgba(255,255,255,.78); font-size: .68rem; margin-top: .25rem; line-height: 1.25; }
-        .fdd-impact-grid .stat-item + .stat-item { border-left: 1px solid rgba(255,255,255,.22); }
+        .fd-tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
+        .fd-tabs button { flex: 1; background: #F7F4F1; border: 1px solid #EFEAE6; color: #4A4744; border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; font-weight: 600; }
+        .fd-tabs button.active { background: #7A231D; border-color: #7A231D; color: #fff; }
+        .fd-list { list-style: none; margin: 0; padding: 0; }
+        .fd-list li { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: #4A4744; padding: .3rem 0; }
+        .fd-list i { color: #7A231D; margin-top: .1rem; flex-shrink: 0; width: 1.1rem; text-align: center; }
+        .fd-list.ok i { color: #2E7D42; }
+        .fd-fact { text-align: center; flex: 1; }
+        .fd-fact .n { font-size: 1.25rem; font-weight: 700; }
+        .fd-fact .l { font-size: .72rem; color: #6B6862; line-height: 1.25; }
     </style>
 
-    <div class="fdd">
+    <div class="ob">
 
-        <!-- Banner -->
-        <div class="fdd-banner mb-4">
-            <div class="eyebrow"><i class="bi bi-geo-alt-fill"></i> FIND DONATION DRIVE</div>
-            <h1>Find a Donation Drive</h1>
-            <p>Discover upcoming blood donation drives near you and help save lives in your community.</p>
-            <div class="art">
-                <span class="art-icon"><i class="bi bi-geo-alt-fill"></i></span>
+        <div class="ob-head">
+            <div class="me-auto">
+                <div class="ob-eyebrow">Donate</div>
+                <h1>Find a donation drive</h1>
+                <p class="ob-head-sub">
+                    <span id="fdCount">{{ count($drives) }} upcoming drive{{ count($drives) === 1 ? '' : 's' }}</span>{{ $signedUpCount > 0 ? ', ' . $signedUpCount . ' you signed up for' : '' }}.
+                    Sign up so the organizer expects you; walk-ins are welcome too.
+                </p>
             </div>
         </div>
 
-        <!-- Search + filter bar -->
-        <div class="fdd-search-row mb-3">
-            <div class="search-field">
-                <i class="bi bi-search"></i>
-                <input type="text" id="fddSearch" placeholder="Search by location, hospital, or event name...">
-            </div>
-            <select id="fddLocationFilter">
-                <option value="">Location</option>
-                @foreach (collect($drives)->pluck('city')->unique() as $city)
-                    <option value="{{ $city }}">{{ $city }}</option>
-                @endforeach
-            </select>
-            <select id="fddDateFilter">
-                <option value="">Date</option>
-                <option value="today">Today</option>
-                <option value="week">This Week</option>
-                <option value="month">This Month</option>
-            </select>
-            <button type="button" class="btn-search" onclick="applyFilters()">
-                <i class="bi bi-search"></i> Search
-            </button>
-        </div>
+        @include('ui.partials.ui')
 
-        <div class="row g-4">
+        <div class="row g-3">
             <div class="col-lg-8">
 
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="fdd-count" id="fddCount">Showing {{ count($drives) }} donation drives</span>
+                <!-- Filters: results update as you type -->
+                <div class="mb-toolbar mb-3">
+                    <input type="search" id="fdSearch" class="ob-input form-control search" placeholder="Search by drive, organizer or city..." aria-label="Search drives">
+                    <select id="fdCity" class="ob-input form-select" style="width:auto;" aria-label="City">
+                        <option value="">All cities</option>
+                        @foreach ($cities as $city)
+                            <option value="{{ $city }}">{{ $city }}</option>
+                        @endforeach
+                    </select>
+                    <select id="fdDate" class="ob-input form-select" style="width:auto;" aria-label="When">
+                        <option value="">Any date</option>
+                        <option value="today">Today</option>
+                        <option value="week">Next 7 days</option>
+                        <option value="month">Next 30 days</option>
+                    </select>
+                    <button type="button" class="ob-btn" id="fdClear" style="display:none;">Clear</button>
                 </div>
 
-                <div id="fddList" class="fdd-list-grid">
-                    @foreach ($drives as $i => $drive)
-                        <div class="fdd-card"
-                             data-index="{{ $i }}"
+                <div id="fdList">
+                    @foreach ($drives as $drive)
+                        <div class="fd-card {{ $drive['signed_up'] ? 'mine' : '' }}"
                              data-name="{{ strtolower($drive['name'] . ' ' . $drive['org'] . ' ' . $drive['city']) }}"
                              data-city="{{ $drive['city'] }}"
-                             data-date="{{ $drive['date_iso'] }}"
-                             
-                             data-types="{{ implode(',', $drive['types']) }}">
-                            <div class="fdd-card-img">
-                                @if($drive['featured'])
-                                    <span class="featured-tag">Featured</span>
-                                @endif
-                                <i class="bi bi-hospital"></i>
+                             data-date="{{ $drive['date_iso'] }}">
+                            <div class="mb-date">
+                                <span class="m">{{ $drive['month'] }}</span>
+                                <span class="d">{{ $drive['day'] }}</span>
                             </div>
-                            <div class="fdd-card-content">
-                                <div class="name">{{ $drive['name'] }}</div>
-                                @if ($drive['signed_up'])
-                                    <div class="meta" style="color:#2F7B4C; font-weight:700;"><i class="bi bi-check-circle-fill"></i> You're signed up</div>
+                            <div class="me-auto" style="min-width:0;">
+                                <a href="{{ route('ui.donationDriveDetails', $drive['id']) }}" class="fd-title">{{ $drive['name'] }}</a>
+                                @if ($drive['is_today'])
+                                    <span class="ob-badge ob-badge-green ms-1"><i class="bi bi-broadcast"></i> Today</span>
+                                @elseif ($drive['featured'])
+                                    <span class="ob-badge ob-badge-amber ms-1">Soonest</span>
                                 @endif
-                                <div class="meta"><i class="bi bi-geo-alt"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
-                                <div class="meta"><i class="bi bi-calendar3"></i> {{ $drive['date'] }} &nbsp;&middot;&nbsp; {{ $drive['time'] }}</div>
-                                <div class="fdd-tags">
-                                    @foreach ($drive['types'] as $type)
-                                        <span class="fdd-tag">{{ $type }}</span>
-                                    @endforeach
+                                <div class="mb-meta mt-1">
+                                    <span><i class="bi bi-building"></i> {{ $drive['org'] }}</span>
+                                    <span><i class="bi bi-geo-alt"></i> {{ $drive['city'] }}</span>
+                                    <span><i class="bi bi-clock"></i> {{ $drive['weekday'] }}, {{ $drive['time'] }}</span>
+                                </div>
+                                <div class="mb-meta mt-1">
+                                    <span><i class="bi bi-people"></i>
+                                        {{ $drive['signup_count'] }}{{ $drive['max_signups'] ? ' of ' . $drive['max_signups'] . ' places taken' : ' signed up' }}
+                                    </span>
                                 </div>
                             </div>
-                            <div class="fdd-card-footer">
-                                <div class="dist"><i class="bi bi-geo-alt-fill"></i> {{ $drive['city'] }}</div>
-                                <a href="{{ route('ui.donationDriveDetails', $drive['id']) }}">
-                                    <button type="button" class="fdd-btn-outline" onclick="">
-                                        View Details <i class="bi bi-chevron-right"></i>
-                                    </button>
-                                </a>
-                                
+                            <div class="fd-side">
+                                @if ($drive['signed_up'])
+                                    <div class="ob-badge ob-badge-green mb-2"><i class="bi bi-check-circle-fill"></i> You're signed up</div>
+                                @elseif ($drive['is_full'])
+                                    <div class="ob-badge ob-badge-grey mb-2">No places left</div>
+                                @elseif (! $drive['signups_open'])
+                                    <div class="ob-badge ob-badge-grey mb-2">Sign-up closed, walk in</div>
+                                @endif
+                                <div>
+                                    <a href="{{ route('ui.donationDriveDetails', $drive['id']) }}" class="ob-btn ob-btn-sm {{ ! $drive['signed_up'] && $drive['signups_open'] && ! $drive['is_full'] ? 'ob-btn-primary' : '' }}">
+                                        {{ ! $drive['signed_up'] && $drive['signups_open'] && ! $drive['is_full'] ? 'Details and sign-up' : 'View details' }}
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
-                <p id="fddEmpty" class="text-secondary text-center py-4" style="display:none;">
-                    No drives match your filters — try widening your search.
-                </p>
+                @if (count($drives) === 0)
+                    <div class="ob-panel mb-empty">
+                        <i class="bi bi-calendar-x"></i>
+                        <div class="t">No drives are scheduled right now</div>
+                        <div>Blood banks post new drives here. In the meantime you can <a href="{{ route('requests.index') }}" class="ob-link">help an open request</a>.</div>
+                    </div>
+                @endif
+
+                <div class="ob-panel mb-empty" id="fdEmpty" style="display:none;">
+                    <i class="bi bi-search"></i>
+                    <div class="t">No drives match</div>
+                    <div>Try a different city or a wider date range.</div>
+                </div>
             </div>
 
+            <!-- Before you go -->
             <div class="col-lg-4">
-                <div class="fdd-panel mb-3">
-                    <p class="fdd-panel-title"><i class="bi bi-lightbulb text-primary"></i> Tips Before You Donate</p>
-                    <ul class="fdd-tips-list">
+                <div class="ob-panel mb-3">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-lightbulb"></i> Before you donate</p>
+                    <div class="fd-tabs" role="tablist">
+                        <button type="button" class="active" data-fd-tab="tips" role="tab">Tips</button>
+                        <button type="button" data-fd-tab="elig" role="tab">Am I eligible?</button>
+                    </div>
+                    <ul class="fd-list" data-fd-pane="tips">
                         @foreach ($tips as $tip)
-                            <li>
-                                <span class="tip-icon"><i class="bi {{ $tip['icon'] }}"></i></span>
-                                <span>{{ $tip['text'] }}</span>
-                            </li>
+                            <li><i class="bi {{ $tip['icon'] }}"></i> <span>{{ $tip['text'] }}</span></li>
                         @endforeach
                     </ul>
-                </div>
-
-                <div class="fdd-panel mb-3">
-                    <p class="fdd-panel-title"><i class="bi bi-clipboard2-check text-primary"></i> Am I Eligible to Donate?</p>
-                    <ul class="fdd-elig-list">
+                    <ul class="fd-list ok" data-fd-pane="elig" style="display:none;">
                         @foreach ($eligibility as $item)
                             <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="fdd-impact">
-                    <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Your Impact</p>
-                    <div class="fdd-impact-grid">
-                        @foreach ($impactStats as $stat)
-                            <div class="stat-item">
-                                <div class="stat-value">{{ $stat['value'] }}</div>
-                                <div class="stat-label">{{ $stat['label'] }}</div>
-                            </div>
-                        @endforeach
+                <div class="ob-panel">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-heart-fill"></i> What one donation does</p>
+                    <div class="d-flex gap-2">
+                        <div class="fd-fact"><div class="n">3</div><div class="l">people helped, at most</div></div>
+                        <div class="fd-fact"><div class="n">10–15</div><div class="l">minutes for the draw</div></div>
+                        <div class="fd-fact"><div class="n">2</div><div class="l">months before you can give again</div></div>
                     </div>
                 </div>
             </div>
@@ -228,42 +177,60 @@
 
     @push('scripts')
     <script>
-        const cards = Array.from(document.querySelectorAll('#fddList .fdd-card'));
-        const countLabel = document.getElementById('fddCount');
-        const emptyMsg = document.getElementById('fddEmpty');
+        (function () {
+            const cards = Array.from(document.querySelectorAll('#fdList .fd-card'));
+            const search = document.getElementById('fdSearch');
+            const city = document.getElementById('fdCity');
+            const date = document.getElementById('fdDate');
+            const clear = document.getElementById('fdClear');
+            const countLabel = document.getElementById('fdCount');
+            const emptyMsg = document.getElementById('fdEmpty');
 
-        window.applyFilters = function () {
-            const term = document.getElementById('fddSearch').value.trim().toLowerCase();
-            const location = document.getElementById('fddLocationFilter').value;
-            const range = document.getElementById('fddDateFilter').value;
-
-            // Date filter: today, the next 7 days, or the next 30 days.
             const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const today = new Date();
-            const until = new Date();
-            until.setDate(today.getDate() + ({ today: 0, week: 6, month: 29 }[range] ?? 0));
 
-            let visible = 0;
-            cards.forEach((card) => {
-                const matchesTerm = card.dataset.name.includes(term);
-                const matchesCity = !location || card.dataset.city === location;
-                const matchesDate = !range || (card.dataset.date >= iso(today) && card.dataset.date <= iso(until));
+            function applyFilters() {
+                const term = search.value.trim().toLowerCase();
 
-                const show = matchesTerm && matchesCity && matchesDate;
-                card.style.display = show ? '' : 'none';
-                if (show) visible++;
+                // Date filter: today, the next 7 days, or the next 30 days.
+                const today = new Date();
+                const until = new Date();
+                until.setDate(today.getDate() + ({ today: 0, week: 6, month: 29 }[date.value] ?? 0));
+
+                let visible = 0;
+                cards.forEach((card) => {
+                    const show = card.dataset.name.includes(term)
+                        && (!city.value || card.dataset.city === city.value)
+                        && (!date.value || (card.dataset.date >= iso(today) && card.dataset.date <= iso(until)));
+                    card.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+
+                const filtered = term || city.value || date.value;
+                countLabel.textContent = `${visible} ${filtered ? 'matching' : 'upcoming'} drive${visible === 1 ? '' : 's'}`;
+                clear.style.display = filtered ? '' : 'none';
+                emptyMsg.style.display = cards.length > 0 && visible === 0 ? '' : 'none';
+            }
+
+            search.addEventListener('input', applyFilters);
+            city.addEventListener('change', applyFilters);
+            date.addEventListener('change', applyFilters);
+            clear.addEventListener('click', () => {
+                search.value = '';
+                city.value = '';
+                date.value = '';
+                applyFilters();
             });
 
-            countLabel.textContent = `Showing ${visible} donation drive${visible === 1 ? '' : 's'}`;
-            emptyMsg.style.display = visible === 0 ? 'block' : 'none';
-        };
-
-        window.clearFilters = function () {
-            document.getElementById('fddSearch').value = '';
-            document.getElementById('fddLocationFilter').value = '';
-            document.getElementById('fddDateFilter').value = '';
-            applyFilters();
-        };
+            // Tips / eligibility tabs
+            document.querySelectorAll('[data-fd-tab]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-fd-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+                    document.querySelectorAll('[data-fd-pane]').forEach((pane) => {
+                        pane.style.display = pane.dataset.fdPane === btn.dataset.fdTab ? '' : 'none';
+                    });
+                });
+            });
+        })();
     </script>
     @endpush
 </x-landingPage.sidebar>

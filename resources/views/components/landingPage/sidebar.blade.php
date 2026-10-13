@@ -23,15 +23,18 @@
             display: flex; flex-direction: column;
             position: sticky; top: 0; height: 100vh; overflow: hidden;
         }
-        .sidebar-brand { display: flex; align-items: center; gap: .6rem; padding: 1.5rem 1.5rem 1rem; font-weight: 700; font-size: 1.15rem; color: #fff; }
-        .sidebar-brand .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; }
+        .sidebar-brand { display: flex; align-items: center; gap: .7rem; padding: 1.35rem 1.25rem 1.1rem; color: #fff; }
+        .sidebar-brand .brand-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .sidebar-brand .brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: .03em; line-height: 1.15; }
+        .sidebar-brand .brand-sub { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; line-height: 1.3; color: #E79A92; }
+        .sidebar-nav a i { width: 1.15rem; text-align: center; flex-shrink: 0; }
 
         /* Nav scrolls independently if it ever overflows */
         .sidebar-nav { flex: 1; overflow-y: auto; padding: 0 1rem .5rem; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
         .sidebar-nav::-webkit-scrollbar { width: 5px; }
         .sidebar-nav::-webkit-scrollbar-thumb { background: #3A3A3D; border-radius: 999px; }
         .sidebar-nav .nav-section-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #7A7678; padding: 1rem .75rem .35rem; }
-        .sidebar-nav a { display: flex; align-items: center; gap: .65rem; padding: .55rem .75rem; border-radius: 6px; color: #C9C5C4; font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
+        .sidebar-nav a { display: flex; align-items: center; gap: .65rem; padding: .6rem .8rem; border-radius: 8px; color: #C9C5C4; font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
         .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-nav a.active { background: var(--bs-primary); color: #fff; font-weight: 500; }
         .sidebar-nav a.sub { padding-left: 2.4rem; font-size: .85rem; }
@@ -110,7 +113,10 @@
         <aside class="sidebar">
             <div class="sidebar-brand">
                 <span class="brand-icon"><i class="bi bi-droplet-fill text-white"></i></span>
-                BLOODLINK
+                <div>
+                    <div class="brand-name">BLOODLINK</div>
+                    <div class="brand-sub">Donate &middot; Request</div>
+                </div>
             </div>
 
             <nav class="sidebar-nav">
@@ -118,24 +124,24 @@
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
 
-                <a href="{{ route('ui.findDonationDrive') }}">
-                    <i class="bi bi-search"></i> Find Donation Drive
+                <a href="{{ route('ui.findDonationDrive') }}" class="{{ request()->routeIs('ui.findDonationDrive', 'ui.donationDriveDetails') ? 'active' : '' }}">
+                    <i class="bi bi-calendar-heart"></i> Find Donation Drive
                 </a>
 
                 @if (!auth()->user()->donorProfile)
-                    <a href="{{ route('donors.create') }}">
+                    <a href="{{ route('donors.create') }}" class="{{ request()->routeIs('donors.create') ? 'active' : '' }}">
                         <i class="bi bi-droplet-half"></i> Become a Donor
                     </a>
                 @elseif (auth()->user()->donorProfile->verification_status === 'pending')
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
                         <i class="bi bi-hourglass-split"></i> Donor Card <span class="badge-status badge-pending ms-auto">Pending</span>
                     </a>
                 @elseif (auth()->user()->donorProfile->verification_status === 'approved')
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
-                        <i class="bi bi-patch-check-fill text-success"></i> Verified Donor
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
+                        <i class="bi bi-patch-check-fill" style="color:#6FCF8E;"></i> Verified Donor
                     </a>
                 @else
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
                         <i class="bi bi-x-circle"></i> Donor Card <span class="badge-status badge-urgent ms-auto">Not approved</span>
                     </a>
                 @endif
@@ -167,7 +173,8 @@
                     <div class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'G', 0, 1)) }}</div>
                     <div class="flex-grow-1" style="min-width:0;">
                         <div class="user-name">{{ auth()->user()->name ?? 'Guest' }}</div>
-                        <div class="user-role text-capitalize">{{ auth()->user()->role ?? '' }}</div>
+                        @php $sidebarCard = auth()->user()->donorProfile; @endphp
+                        <div class="user-role">{{ ! $sidebarCard ? 'Member' : ($sidebarCard->verification_status === 'approved' ? 'Verified donor' : 'Member, donor card ' . ($sidebarCard->verification_status === 'pending' ? 'pending' : 'not approved')) }}</div>
                     </div>
                     <i class="bi bi-chevron-up chevron"></i>
                 </div>
