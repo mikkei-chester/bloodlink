@@ -780,3 +780,28 @@ Checked:
 - Not checked: how any of this looks. The colours, spacing and the one-screen fit need a look in the browser.
 
 Note: `.env` is not tracked by git, so the other developer must set `APP_NAME=BloodLink` in theirs.
+
+---
+
+## Batch 31: member dashboard redesign
+
+Commit: BATCH31HASH, 2026-10-14, on branch `fix/member-ui-polish`. The owner supplied three reference dashboard designs and asked for one to be applied to the member dashboard.
+
+Chosen: the second reference (white compact KPI tiles in a 3 x 2 grid, a main panel with a Recent Activity feed beside it, and a small stacked-bar card). It is built around a few headline numbers and an activity feed, which is what a member has. The other two are chart-led and need time-series data a single member does not have; they are kept for the organization and admin dashboards.
+
+| What | What changed | Files |
+|---|---|---|
+| Header | The tall maroon banner is replaced by a slim header: avatar, greeting, "Find a drive", "Request blood", and the notification bell. | `resources/views/ui/dashboard.blade.php` |
+| KPI tiles | Six tiles in two rows of three: total donations (with units given), lives potentially saved, days since last donation (with the date), donor status with a meter to the next status, open requests (pending and awaiting stock), requests fulfilled (of the total posted). Tiles that lead somewhere are links. | `resources/views/ui/dashboard.blade.php`, `app/Http/Controllers/DashboardController.php` |
+| Requests by status | A single stacked bar with a labelled legend and counts, in the right column under Recent Activity. | same |
+| Map | Opens on the drives themselves; it used to open on Cebu City regardless of where the drives are. "Your location" is pinned only when the browser shares a real location; it used to pin Cebu City as a fallback. The "~" distance placeholder is removed. | same |
+
+What is deliberately not shown: percentage changes and sparklines. The reference design has them, but BloodLink has no period-over-period data for a single member, so none were invented. "Days since last donation" shows a dash when there is no donation on record; it used to show 0.
+
+Checked:
+
+- Status colours validated with the dataviz validator against the white card surface: `#B87A00` pending, `#2C6BA6` awaiting stock, `#2F7B4C` fulfilled, `#8A5FA8` expired. All checks pass (lightness band, chroma floor, colour-blind separation, normal-vision floor, contrast).
+- Rendered for a real member and screenshotted in headless Edge at 1500 px wide: six tiles in two rows, map with the drive pinned, activity feed and requests card stacked on the right, no overlaps.
+- Values match the database for that member: 1 donation, 3 units, 5 open and 1 fulfilled of 6 requests.
+- `php artisan test`: 53 tests, 53 passed.
+- Not checked: narrow and phone widths, and the notification dropdown when open.
