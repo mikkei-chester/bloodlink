@@ -640,7 +640,7 @@ Left as is: `db:seed` still creates only one test user, and there are no model f
 
 ## Batch 26: leftovers from "Found while working"
 
-Commit: BATCH27HASH, 2026-10-13. Not numbered items; these were noted during earlier batches and left unfixed.
+Commit `ec53404`, 2026-10-13. Not numbered items; these were noted during earlier batches and left unfixed.
 
 | What was wrong | What changed | Files |
 |---|---|---|
