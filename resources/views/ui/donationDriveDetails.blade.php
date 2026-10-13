@@ -25,15 +25,15 @@
         .fdd { color: #1C1C1E; }
 
         /* Back link */
-        .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: #6B6862; font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: 1rem; }
+        .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: #6B6862; font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }
         .fddd-back:hover { color: #7A231D; }
 
         /* Hero card */
         .fddd-hero { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; }
-        .fddd-hero-img { width: 100%; height: 190px; position: relative; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); display: flex; align-items: center; justify-content: center; }
-        .fddd-hero-img i { color: #fff; font-size: 3rem; opacity: .85; }
+        .fddd-hero-img { width: 100%; height: 84px; position: relative; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); display: flex; align-items: center; justify-content: center; }
+        .fddd-hero-img i { color: #fff; font-size: 2rem; opacity: .85; }
         .fddd-hero-img .featured-tag { position: absolute; top: 12px; left: 12px; background: #C0362D; color: #fff; font-size: .7rem; font-weight: 700; padding: .2rem .55rem; border-radius: 5px; }
-        .fddd-hero-body { padding: 1.25rem 1.35rem; }
+        .fddd-hero-body { padding: 1rem 1.35rem; }
         .fddd-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
         .fddd-hero-top h1 { font-size: 1.35rem; font-weight: 800; margin: 0; }
         .fddd-hero-top .org { color: #6B6862; font-size: .85rem; margin-top: .25rem; }
@@ -41,7 +41,7 @@
         .fddd-icon-btn:hover { background: #F7F4F1; color: #7A231D; }
 
         /* Quick facts strip */
-        .fddd-facts { margin-top: 1.1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+        .fddd-facts { margin-top: .85rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
         .fddd-fact { background: #F7F4F1; border-radius: 10px; padding: .7rem .8rem; }
         .fddd-fact i { color: #A6322F; font-size: .95rem; }
         .fddd-fact .label { color: #6B6862; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-top: .3rem; }
@@ -49,11 +49,11 @@
         @media (max-width: 575.98px) { .fddd-facts { grid-template-columns: 1fr 1fr; } }
 
         /* Section panels */
-        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
+        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1rem 1.25rem; }
         .fdd-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
         .fddd-section-text { color: #4A4744; font-size: .88rem; line-height: 1.6; margin-top: .8rem; }
 
-        .fdd-elig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+        .fdd-elig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
         .fdd-elig-list li { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; color: #4A4744; }
         .fdd-elig-list i { color: #3E8E5A; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
 
@@ -61,7 +61,7 @@
         .fdd-tag { background: #FBE3E1; color: #A6322F; font-size: .74rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px; }
 
         /* CTA banner — horizontal, sized for the wide left column */
-        .fddd-cta { background: #7A231D; border-radius: 16px; padding: 1.5rem 1.75rem; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 1.75rem; flex-wrap: wrap; }
+        .fddd-cta { background: #7A231D; border-radius: 16px; padding: 1rem 1.35rem; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 1.75rem; flex-wrap: wrap; }
         .fddd-cta-info { flex: 1 1 260px; min-width: 0; }
         .fddd-cta-info .fdd-panel-title { color: #fff; }
         .fddd-cta-info p { color: rgba(255,255,255,.82); font-size: .85rem; margin: .4rem 0 0; max-width: 34rem; }
@@ -88,13 +88,26 @@
         .fdd-panel-tabs { display: flex; gap: .4rem; margin-bottom: .9rem; }
         .fdd-tab-btn { flex: 1; background: #F7F4F1; border: 1px solid #EFEAE6; color: #6B6862; border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
         .fdd-tab-btn.active { background: #7A231D; border-color: #7A231D; color: #fff; }
+
+        /* On a desktop-sized window the page fits one screen. The map takes the spare height,
+           and a long description scrolls inside its own panel. */
+        @media (min-width: 992px) and (min-height: 700px) {
+            .fdd { height: calc(100vh - 4rem); display: flex; flex-direction: column; }
+            .fdd > .fddd-cols { flex: 1; min-height: 0; }
+            .fdd > .fddd-cols > [class*="col-"] { display: flex; flex-direction: column; min-height: 0; }
+            .fddd-mid { flex: 1; min-height: 0; }
+            .fddd-mid > [class*="col-"] { display: flex; min-height: 0; }
+            .fddd-mid .fdd-panel { flex: 1; overflow-y: auto; }
+            .fddd-loc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+            .fddd-loc .fddd-map-wrap { flex: 1; min-height: 110px; height: auto; }
+        }
     </style>
 
     <div class="fdd">
 
         <a href="{{ url()->previous() }}" class="fddd-back"><i class="bi bi-chevron-left"></i> Back to results</a>
 
-        <div class="row g-4">
+        <div class="row g-3 fddd-cols">
             <div class="col-lg-8">
 
                 <!-- Hero: brief overview -->
@@ -134,19 +147,23 @@
                     </div>
                 </div>
 
-                <!-- About: brief details of the drive -->
-                <div class="fdd-panel mb-3">
-                    <p class="fdd-panel-title"><i class="bi bi-info-circle text-primary"></i> About This Drive</p>
-                    <p class="fddd-section-text">{{ $drive['description'] }}</p>
-                </div>
-
-                <!-- Blood types needed -->
-                <div class="fdd-panel mb-3">
-                    <p class="fdd-panel-title"><i class="bi bi-droplet-fill text-primary"></i> Blood Types Needed</p>
-                    <div class="fdd-tags">
-                        @foreach ($drive['types'] as $type)
-                            <span class="fdd-tag">{{ $type }}</span>
-                        @endforeach
+                <!-- About and blood types, side by side -->
+                <div class="row g-3 mb-3 fddd-mid">
+                    <div class="col-md-7">
+                        <div class="fdd-panel">
+                            <p class="fdd-panel-title"><i class="bi bi-info-circle text-primary"></i> About This Drive</p>
+                            <p class="fddd-section-text mb-0">{{ $drive['description'] }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="fdd-panel">
+                            <p class="fdd-panel-title"><i class="bi bi-droplet-fill text-primary"></i> Blood Types Needed</p>
+                            <div class="fdd-tags">
+                                @foreach ($drive['types'] as $type)
+                                    <span class="fdd-tag">{{ $type }}</span>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -166,7 +183,7 @@
             <div class="col-lg-4">
 
                 <!-- Location & map -->
-                <div class="fdd-panel mb-3">
+                <div class="fdd-panel mb-3 fddd-loc">
                     <p class="fdd-panel-title"><i class="bi bi-geo-alt text-primary"></i> Location &amp; Contact</p>
                     <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
                     <div class="fddd-loc-row"><i class="bi bi-pin-map-fill"></i> <span>{{ $drive['address'] }}</span></div>

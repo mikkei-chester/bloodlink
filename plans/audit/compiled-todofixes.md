@@ -805,3 +805,17 @@ Checked:
 - Values match the database for that member: 1 donation, 3 units, 5 open and 1 fulfilled of 6 requests.
 - `php artisan test`: 53 tests, 53 passed.
 - Not checked: narrow and phone widths, and the notification dropdown when open.
+
+---
+
+## Batch 32: drive details page fits one screen
+
+Commit: BATCH32HASH, 2026-10-14, on branch `fix/member-ui-polish`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The drive details page needed scrolling to reach the bottom banner. | On a desktop-sized window the page fills exactly one screen: the hero image strip is shorter, "About This Drive" and "Blood Types Needed" sit side by side, the map takes whatever height is spare, and a long description scrolls inside its own panel. Smaller windows scroll normally. | `resources/views/ui/donationDriveDetails.blade.php` |
+
+Checked: rendered for a real member and screenshotted in headless Edge at 1640 x 870; the bottom banner and the full eligibility list are visible without scrolling. `php artisan view:cache` passes.
+
+Noted, not changed: the "Sign-up Coming Soon" button is still disabled; there is no drive sign-up. Drives 1 and 2 in the dev database are past their dates (Sep 30 and Oct 6) and still have status `upcoming`, because nothing changes a drive's status automatically.
