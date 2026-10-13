@@ -15,6 +15,7 @@ use App\Http\Controllers\Organization\DashboardController as OrgDashboardControl
 use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
 use App\Http\Controllers\DonorPageController;
+use App\Http\Controllers\LandingPageController;
 
 
 use Illuminate\Support\Facades\Route;
@@ -24,8 +25,8 @@ use Illuminate\Support\Facades\Route;
 // LANDING PAGES
 // ============================================================
 
-Route::get('/', fn () => view('landingPage.home'));
-Route::get('/about', fn () => view('landingPage.about'))->name('about');
+Route::get('/', [LandingPageController::class, 'home']);
+Route::get('/about', [LandingPageController::class, 'about'])->name('about');
 Route::get('/faq', fn () => view('landingPage.faq'))->name('faq');
 Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name('find-drive');
 
