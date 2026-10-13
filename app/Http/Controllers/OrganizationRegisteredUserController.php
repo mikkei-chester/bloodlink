@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -91,6 +92,8 @@ class OrganizationRegisteredUserController extends Controller
 
         event(new Registered($user));
         Auth::login($user);
+
+        AuditLog::record('Organization Registered', "{$organization->org_name} registered and is awaiting verification.");
 
         return redirect()->route('organizations.show', $organization)
             ->with('success', 'Your organization has been submitted for verification.');

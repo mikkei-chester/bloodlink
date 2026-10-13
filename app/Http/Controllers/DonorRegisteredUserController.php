@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
 
@@ -41,6 +42,8 @@ class DonorRegisteredUserController extends Controller
         $validated['is_available'] = true;
 
         $donor = DonorProfile::create($validated);
+
+        AuditLog::record('Donor Card Submitted', auth()->user()->name . ' submitted a donor card for verification.');
 
         return redirect()->route('donors.show', $donor)
             ->with('success', 'Your donor card has been submitted for verification.');

@@ -35,6 +35,9 @@ class AuthenticatedSessionController extends Controller
 
             if (! $organization) {
                 Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
                 throw ValidationException::withMessages([
                     'email' => 'This account is not linked to an organization.',
                 ]);
@@ -50,6 +53,9 @@ class AuthenticatedSessionController extends Controller
         if ($request->portal === 'admin') {
             if ($user->role !== 'admin') {
                 Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
                 throw ValidationException::withMessages([
                     'email' => 'This account does not have administrator access.',
                 ]);
