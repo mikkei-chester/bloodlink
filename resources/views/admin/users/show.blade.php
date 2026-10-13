@@ -54,6 +54,10 @@
             <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
         @endif
 
+        @if (session('error'))
+            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+        @endif
+
         @if ($errors->any())
             <div class="alert alert-danger">
                 @foreach ($errors->all() as $error)

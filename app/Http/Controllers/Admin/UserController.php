@@ -43,6 +43,19 @@ class UserController extends Controller
             'role' => 'required|in:donor,requester,admin',
         ]);
 
+        // An admin cannot demote themselves, and the last admin cannot be demoted.
+        if ($user->role === 'admin' && $data['role'] !== 'admin') {
+            $message = $user->id === auth()->id()
+                ? 'You cannot remove your own administrator role.'
+                : (User::where('role', 'admin')->count() <= 1 ? 'The last administrator cannot be demoted.' : null);
+
+            if ($message) {
+                return $request->wantsJson()
+                    ? response()->json(['ok' => false, 'message' => $message], 422)
+                    : back()->with('error', $message);
+            }
+        }
+
         $user->update(['role' => $data['role']]);
 
         AuditLog::record('Role Changed', "{$user->name} was changed to role: {$data['role']}.");
@@ -56,6 +69,10 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
         abort_if($user->id === auth()->id(), 403, 'You cannot delete your own account.');
+
+        if ($user->role === 'admin' && User::where('role', 'admin')->count() <= 1) {
+            return back()->with('error', 'The last administrator cannot be deleted.');
+        }
 
         AuditLog::record('User Deleted', "{$user->name} ({$user->email}) was removed.");
 

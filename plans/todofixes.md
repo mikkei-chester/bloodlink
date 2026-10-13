@@ -29,7 +29,8 @@ Order of work: A first (features that error on normal use), then B. Read section
   - Done 2026-10-13: `organizations` resource limited to `show`, so `/organizations/create` and `POST /organizations` no longer exist. File: `routes/web.php`. Checked with `route:list`. The controller methods are left in place (see Found while working).
 - [x] **A6. `/ui/requestForm` always errors.** `routes/web.php:81` is a `Route::view` onto `ui.donationDriveDetails`, which needs `$drive`. Nothing links to it. Fix: delete the route.
   - Done 2026-10-13: route deleted. File: `routes/web.php`. Checked with `route:list`.
-- [ ] **A7. Registering an organization as "Clinic" is a 500.** The form offers it (`resources/views/auth/registerOrganization.blade.php:180`) and validation accepts it (`app/Http/Controllers/OrganizationRegisteredUserController.php:33`), but the `organizations.org_type` enum is only `hospital, blood_bank, ngo, other`. The document is stored (`:59`) before the insert fails, so it is left orphaned. Fix: remove `clinic` from both, or add it to the enum with a new migration.
+- [x] **A7. Registering an organization as "Clinic" is a 500.** The form offers it (`resources/views/auth/registerOrganization.blade.php:180`) and validation accepts it (`app/Http/Controllers/OrganizationRegisteredUserController.php:33`), but the `organizations.org_type` enum is only `hospital, blood_bank, ngo, other`. The document is stored (`:59`) before the insert fails, so it is left orphaned. Fix: remove `clinic` from both, or add it to the enum with a new migration.
+  - Done 2026-10-13 (owner chose to remove it): "Clinic" is gone from the form and the validation rule. Files: `resources/views/auth/registerOrganization.blade.php`, `app/Http/Controllers/OrganizationRegisteredUserController.php`. Checked: the option is not rendered and `clinic` fails validation.
 - [x] **A8. Registering with an ID document but no blood type is a 500.** `app/Http/Controllers/Auth/RegisteredUserController.php:36` makes `blood_type` nullable, `:40` creates a donor profile whenever a file is attached, and `donor_profiles.blood_type` is NOT NULL. Fix: `required_with:id_document`.
   - Done 2026-10-13: `blood_type` is now `required_with:id_document`. File: `app/Http/Controllers/Auth/RegisteredUserController.php`. Checked: submitting a document with no blood type returns a validation error and creates no user.
 - [x] **A9. `/confirm-password` errors.** `resources/views/auth/confirm-password.blade.php` is a copy of `reset-password.blade.php` and reads `$request->route('token')` (`:44`) and `$request->email` (`:51`); the controller passes no `$request`.
@@ -134,7 +135,8 @@ All sixteen are real. Corrections and what each needs:
   - Partly done 2026-10-13: the section now reads `notes`, so the requester's reason shows (checked on the rendered page). Still open: the related-donations table reads columns `donations` does not have; waits on E4.
 - [x] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
   - Done 2026-10-13: removed the `unverified` filter option and added an optional reason field to the reject form. File: `resources/views/admin/donors/index.blade.php`. Checked in a rolled-back transaction: rejecting with a note stores it in `rejection_note`; the field appears once per pending donor. The unreachable "Unverified" badge further down is left in place.
-- [ ] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
+- [x] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
+  - Done 2026-10-13: the organization email field and its rule are removed (owner's choice); phone and city on the donor profile are saved (A11); `phone` on the register form is saved (batch 3).
   - More done 2026-10-13: the donor profile form now saves `phone` and `city` (with A11). Still open: the organization `email` field (remove the input or add a column).
 - [x] **C10.** `resources/views/ui/request-donation.blade.php:208,411,533`: facility status is always `'Verified'` but compared with `'Open Now'`, so every facility is styled as closed.
   - Done 2026-10-13: the three comparisons now use `'Verified'`, the value the controller sends. File: `resources/views/ui/request-donation.blade.php`. Checked: no `'Open Now'` comparison remains outside comments; needs a look in the browser.
@@ -197,6 +199,7 @@ All sixteen are real. Corrections and what each needs:
 ### Dead links and buttons
 
 - [ ] **C32.** `href="#"` or no handler: `ui/dashboard.blade.php:179,187,397` (notification items, "View all activity" should go to `ui.activity-log`, map "View Details"); "Settings" in `sidebar.blade.php:171` and `adminSidebar.blade.php:147`; Google/Facebook buttons on `auth/login.blade.php`; Subscribe and social icons in `navigationAndFooter.blade.php`; "learn" links on `home.blade.php:139,158,177`; Terms/Privacy on the three register pages.
+  - More done 2026-10-13: the Google and Facebook buttons and the "or continue with" divider are removed from the login page (owner's choice). Left as they are at the owner's request: the footer Subscribe box, footer social icons, Terms/Privacy links, the two sidebar Settings links and the home page "learn" links.
   - Partly done 2026-10-13: on the donor dashboard, notification items and "View all activity" go to the activity log, and the map's "View Details" opens that drive's page. Still open (need a destination from the owner): Settings links, social login buttons, Subscribe, social icons, "learn" links, Terms/Privacy.
 
 ---
@@ -215,7 +218,8 @@ All sixteen are real. Corrections and what each needs:
 - [x] **D6. Missing indexes** on columns filtered on every page load: `blood_requests.status`, `blood_requests.priority_confirmed`, `organizations.verification_status`, `donation_drives.status` / `date`.
   - Verified 2026-10-13 after the owner ran the migration: `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)` exist.
   - Written 2026-10-13, NOT yet applied: migration `2026_10_13_000002_add_filter_indexes.php` adds `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)`. Leave unchecked until the owner runs the migration.
-- [ ] **D7. Email verification is half on.** `/dashboard` uses the `verified` middleware (`routes/web.php:36`) but `MustVerifyEmail` is commented out in `app/Models/User.php`, so it does nothing. Turn it on (and fix A10) or drop the middleware.
+- [x] **D7. Email verification is half on.** `/dashboard` uses the `verified` middleware (`routes/web.php:36`) but `MustVerifyEmail` is commented out in `app/Models/User.php`, so it does nothing. Turn it on (and fix A10) or drop the middleware.
+  - Done 2026-10-13 (owner chose to drop it): the unused `verified` middleware is removed from the dashboard route. File: `routes/web.php`. Checked: the route no longer lists it and the dashboard returns 200.
 - [x] **D8. `donor_profiles.verification_status` is a `string(20)`** while `organizations.verification_status` is an enum; the database does not enforce donor values.
   - Verified 2026-10-13 after the owner ran the migration: the column type is `enum('pending','approved','rejected')`.
   - Written 2026-10-13, NOT yet applied: migration `2026_10_13_000003_change_donor_verification_status_to_enum.php`. The dev database holds only `approved` and `rejected` today, so no row conflicts. Leave unchecked until the owner runs the migration.
@@ -252,8 +256,10 @@ These have no single right answer. Each lists the items that wait on it.
   - Decided 2026-10-13 by the owner: **build both features** (request-linked donations and the "I can help" response flow). Needs a design approved before building.
 - [x] **E5. Who may see `/requests`.** `BloodRequestController::index` shows every open request, with requester, to any logged-in user. Intended?
   - Decided 2026-10-13 by the owner and done: `/requests` shows the need only (blood type, units, urgency, hospital, city, needed-by date, handling organization). The requester's name and contact are not shown. Checked: the rendered page contains neither the requester's name nor email.
-- [ ] **E6. Admin self-demotion.** `Admin/UserController::changeRole` lets an admin demote themselves or the last admin. Combined with B9 this can lock everyone out.
-- [ ] **E7. `logDonation` overwriting the donor profile.** `OrgDC:645-655` replaces the donor's blood type and last donation date with what staff typed and the drive date, even when the profile already had different or newer values.
+- [x] **E6. Admin self-demotion.** `Admin/UserController::changeRole` lets an admin demote themselves or the last admin. Combined with B9 this can lock everyone out.
+  - Decided and done 2026-10-13: an admin cannot demote themselves, and the last admin cannot be demoted or deleted. Files: `app/Http/Controllers/Admin/UserController.php`, the two admin user views (error message). Checked in a rolled-back transaction: all three refused; demoting one of two admins is allowed.
+- [x] **E7. `logDonation` overwriting the donor profile.** `OrgDC:645-655` replaces the donor's blood type and last donation date with what staff typed and the drive date, even when the profile already had different or newer values.
+  - Decided and done 2026-10-13: logging a drive donation no longer overwrites the blood type on an existing donor card; it sets it only when the donor has no card. File: `OrgDC` (`logDonation`). Checked in a rolled-back transaction: a card saying O+ stays O+ after an AB- donation is logged; a donor with no card gets one with the logged type.
 
 ---
 
@@ -295,3 +301,4 @@ Noticed while fixing other items. Not fixed.
 - Still to do for E4: the Donation History and Profile pages (C1, C2) still show invented data; the README feature list is unchanged.
 - `ui/profile.blade.php` reminders say "You can donate again after 45 days", while the public drive finder says "Haven't donated whole blood in the last 3 months". The app has no rule for either; the wording is the owner's call.
 - Unit ledger verified after the migrations ran (2026-10-13): counter equals available units for every blood type; recording a request donation moved O+ 3 to 5 with an INTAKE movement and verified the donor.
+- Done 2026-10-13 at the owner's instruction: the waiting period between donations reads "2 months" on both the profile page and the public drive finder.

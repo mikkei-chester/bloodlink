@@ -492,3 +492,26 @@ Checked (real pages; writes inside a rolled-back transaction):
 - Browser: click Edit on the profile page and confirm the dialog opens.
 
 Left as is: the reminder "You can donate again after 45 days" on the profile page, which disagrees with "3 months" on the public drive finder. `/ui/donation-history` and `/ui/profile` no longer use `Route::view`.
+
+---
+
+## Batch 20: owner decisions on small items (rules and forms)
+
+Commit: BATCH21HASH, 2026-10-13. Items A7, C9, D7, E6, E7, part of C32. (An earlier small commit, `50b4fe9`, updated the README feature list and closed C13.)
+
+| Item | Decision | What changed | Files |
+|---|---|---|---|
+| A7 | Remove "Clinic" | Removed from the organization form and its validation rule, so it can no longer reach the database and crash. | `resources/views/auth/registerOrganization.blade.php`, `app/Http/Controllers/OrganizationRegisteredUserController.php` |
+| C9 | Remove the organization email field | Field and rule removed; it was validated and then discarded. | same two files |
+| D7 | Drop the email-verified check | The `verified` middleware is removed from the dashboard route; it did nothing because verification is off in the User model. | `routes/web.php` |
+| E6 | Protect the last admin | An admin cannot demote themselves; the last admin cannot be demoted or deleted. The admin user pages show the reason. | `app/Http/Controllers/Admin/UserController.php`, `resources/views/admin/users/show.blade.php`, `resources/views/admin/users/index.blade.php` |
+| E7 | Keep a donor's recorded blood type | Logging a drive donation sets the blood type only when the donor has no card yet. | `OrgDC` (`logDonation`) |
+| C32 (part) | Remove social login buttons | Google and Facebook buttons and the divider removed from the login page. Other dead links stay, at the owner's request. | `resources/views/auth/login.blade.php` |
+| Wording | 2 months between donations | Profile page and public drive finder both say 2 months. | `resources/views/ui/profile.blade.php`, `resources/views/landingPage/find-drive.blade.php` |
+
+Checked (writes inside a rolled-back transaction; 10 users, 1 admin, 4 drive donations before and after):
+
+- Organization form: no Clinic option, no organization email field; `clinic` fails validation.
+- Login page: no social buttons. Dashboard route has no `verified` middleware and returns 200.
+- Admin demotes self: "You cannot remove your own administrator role." Another admin demoting or deleting the only admin: refused. Demoting one of two admins: allowed.
+- A donor card saying O+ stays O+ after staff log an AB- donation; a donor with no card gets one with the logged type and status approved.

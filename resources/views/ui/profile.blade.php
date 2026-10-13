@@ -213,7 +213,7 @@
                         <li>Drink plenty of water before donating</li>
                         <li>Get enough sleep and eat a healthy meal</li>
                         <li>Bring a valid ID during donations</li>
-                        <li>You can donate again after 45 days</li>
+                        <li>You can donate again after 2 months</li>
                         <li>Avoid heavy lifting for the rest of the day</li>
                     </ul>
                 </div>

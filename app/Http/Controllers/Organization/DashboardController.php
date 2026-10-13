@@ -697,17 +697,20 @@ class DashboardController extends Controller
                 ]);
 
                 if (!empty($data['donor_id'])) {
-                    \App\Models\DonorProfile::updateOrCreate(
+                    // Donating verifies the donor. A blood type already on their card is kept;
+                    // the type logged here is only used when they have no card yet.
+                    $profile = \App\Models\DonorProfile::firstOrNew(
                         ['user_id' => $data['donor_id']],
-                        [
-                            'blood_type'          => $data['blood_type'],
-                            'verification_status' => 'approved',
-                            'verified_at'         => now(),
-                            'verified_by'         => auth()->id(),
-                            'last_donation_date'  => $drive->date,
-                            'is_available'        => true,
-                        ]
+                        ['blood_type' => $data['blood_type']]
                     );
+
+                    $profile->fill([
+                        'verification_status' => 'approved',
+                        'verified_at'         => now(),
+                        'verified_by'         => auth()->id(),
+                        'last_donation_date'  => $drive->date,
+                        'is_available'        => true,
+                    ])->save();
                 }
             }
         });
