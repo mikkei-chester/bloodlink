@@ -124,15 +124,16 @@
                                                 @csrf
                                                 <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="bi bi-check-lg"></i> Approve</button>
                                             </form>
-                                            <form method="POST" action="{{ route('admin.organizations.reject', $org) }}" onsubmit="return confirm('Reject {{ addslashes($org->org_name) }}?');">
-                                                @csrf
-                                                <button type="submit" class="ob-btn ob-btn-sm">Reject</button>
-                                            </form>
+                                            <button type="button" class="ob-btn ob-btn-sm js-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                    data-action="{{ route('admin.organizations.reject', $org) }}" data-name="{{ $org->org_name }}">Reject</button>
                                         </div>
                                     @elseif ($org->verification_status === 'approved')
                                         <span class="ob-badge ob-badge-green"><i class="bi bi-check-circle-fill"></i> Approved</span>
                                     @else
                                         <span class="ob-badge ob-badge-red"><i class="bi bi-x-circle-fill"></i> Rejected</span>
+                                        @if ($org->rejection_note)
+                                            <div class="ob-muted mt-1" style="max-width: 16rem; margin-left: auto;">{{ $org->rejection_note }}</div>
+                                        @endif
                                     @endif
                                 </td>
                             </tr>
@@ -144,6 +145,40 @@
             </div>
         </div>
 
+        <!-- Reject with a reason the applicant will see -->
+        <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" class="modal-content" id="rejectForm" style="border:0; border-radius:16px;">
+                    @csrf
+                    <div class="modal-header" style="border-bottom:1px solid #F1EDE9;">
+                        <h2 class="modal-title" id="rejectModalTitle" style="font-weight:800; font-size:1.05rem;">Reject organization</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="ob-muted" id="rejectWho"></p>
+                        <label class="ob-label" for="rejectNote">Reason (shown to the applicant)</label>
+                        <textarea id="rejectNote" name="note" class="ob-input form-control" rows="3" maxlength="1000" placeholder="e.g. The license is expired. Please upload the current one."></textarea>
+                        <div class="d-flex gap-2 justify-content-end mt-3">
+                            <button type="button" class="ob-btn" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="ob-btn ob-btn-primary">Reject application</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
+
+    @push('scripts')
+    <script>
+        document.querySelectorAll('.js-reject').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.getElementById('rejectForm').action = btn.dataset.action;
+                document.getElementById('rejectWho').textContent = `${btn.dataset.name} will see this reason on their application page and can send a new document.`;
+                document.getElementById('rejectNote').value = '';
+            });
+        });
+    </script>
+    @endpush
 
 </x-landingPage.adminSidebar>

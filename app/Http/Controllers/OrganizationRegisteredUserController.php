@@ -21,10 +21,24 @@ class OrganizationRegisteredUserController extends Controller
 
     public function store(Request $request)
     {
+        // Tidy what was typed: emails are compared in lower case, and phone numbers are
+        // stored without their spaces, dashes and brackets.
+        $strip = fn ($value) => preg_replace('/[\s\-().]/', '', (string) $value) ?: null;
+        $request->merge([
+            'name' => trim((string) $request->input('name')),
+            'city' => trim((string) $request->input('city')),
+            'account_email' => strtolower(trim((string) $request->input('account_email'))),
+            'phone' => $strip($request->input('phone')),
+            'facility_contact' => $strip($request->input('facility_contact')),
+        ]);
+
+        // A Philippine mobile or landline number: 09171234567, +639171234567, 0821234567.
+        $phPhone = 'regex:/^(\+63|0)\d{9,10}$/';
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:hospital,blood_bank,ngo,other',
-            'phone' => 'required|string|max:30',
+            'phone' => ['required', 'string', $phPhone],
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
@@ -36,7 +50,7 @@ class OrganizationRegisteredUserController extends Controller
             'facility_name' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
             'facility_address' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
             'facility_type' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
-            'facility_contact' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
+            'facility_contact' => ['required_if:has_blood_storage,yes', 'nullable', 'string', $phPhone],
             'facility_person' => 'required_if:has_blood_storage,yes|nullable|string|max:255',
 
             'verification_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
@@ -48,7 +62,21 @@ class OrganizationRegisteredUserController extends Controller
             'terms' => 'accepted',
         ], [
             'account_email.unique' => "This email address can't be used for a new account. If it is yours, log in or reset your password.",
+            'phone.regex' => 'Enter a Philippine phone number, like 0917 123 4567 or (082) 123 4567.',
+            'facility_contact.regex' => 'Enter a Philippine phone number for the facility, like 0917 123 4567 or (082) 123 4567.',
         ]);
+
+        // The same organization is not registered twice. A rejected application does not block a new one.
+        $alreadyRegistered = Organization::where('org_name', $validated['name'])
+            ->where('city', $validated['city'])
+            ->where('verification_status', '!=', 'rejected')
+            ->exists();
+
+        if ($alreadyRegistered) {
+            return back()->withInput()->withErrors([
+                'name' => "An organization called {$validated['name']} in {$validated['city']} is already registered or waiting for review. If it is yours, log in on the Organization tab.",
+            ]);
+        }
 
         $documentPath = $request->file('verification_document')->store('org-documents', 'local');
 
@@ -90,6 +118,6 @@ class OrganizationRegisteredUserController extends Controller
         AuditLog::record('Organization Registered', "{$organization->org_name} registered and is awaiting verification.");
 
         return redirect()->route('organizations.show', $organization)
-            ->with('success', 'Your organization has been submitted for verification.');
+            ->with('success', 'Your application was received.');
     }
 }
