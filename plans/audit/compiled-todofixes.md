@@ -946,3 +946,23 @@ Follow-up, same day: the profile page (`resources/views/ui/profile.blade.php`) w
 Checked in headless Edge on a copy of the page served by the app: clicking the same card twice and then the bubble's button opens the form; zooming to a facility and pressing "Show all facilities" returns to the view with both pins. `php artisan test`: 66 passed.
 
 Not done yet, at the owner's request: distance from the member's location (Haversine) and using the browser's location on this page.
+
+---
+
+## Batch 38: distance to each facility (Haversine)
+
+2026-10-14, on branch `feature/request-distance`. No schema change.
+
+| What | How it works | Files |
+|---|---|---|
+| Distance on Request Blood | "Use my location" asks the browser for the member's position. The page then computes the straight-line distance to every facility with the Haversine formula (Earth radius 6371 km), shows it on each card and in each map bubble, lists the nearest first, and pins the member on the map in blue. "Show all facilities" includes that pin. | `resources/views/ui/request-donation.blade.php` |
+| When location is already allowed | If the browser has already been given permission for this site, the page uses the location on load without asking again. Otherwise nothing is requested until the button is pressed. | same |
+| When it cannot be read | A plain message says whether location is blocked, unavailable or unsupported. The page keeps working without distances. | same |
+
+The calculation runs in the browser. The member's coordinates are not sent to the server or stored.
+
+Checked in headless Edge with the location simulated at Davao City Hall (7.0644, 125.6079): the page showed 27 km to Good Shepherd Hospital and 408 km to Dug-an and listed Good Shepherd first. An independent calculation of the same formula in Python gives 26.69 km and 408.09 km. `php artisan test`: 66 passed.
+
+Not checked: a real browser permission prompt, and a phone's GPS.
+
+Worth knowing: the distance is a straight line, so the road distance is longer; the page says so. Browsers only share a location on HTTPS or on localhost, so a deployed copy needs HTTPS for this to work. Distances are formatted as metres under 1 km, one decimal under 10 km, and whole kilometres beyond.
