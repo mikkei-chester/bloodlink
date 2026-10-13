@@ -165,8 +165,13 @@
                             <td colspan="4">
                                 <div class="fdda-empty">
                                     <div class="ic"><i class="bi bi-journal-x"></i></div>
-                                    <div class="t">No actions logged yet</div>
-                                    <div class="s">Admin activity will appear here as it happens.</div>
+                                    @if (request()->anyFilled(['q', 'action']))
+                                        <div class="t">No actions match these filters</div>
+                                        <div class="s">Try a different search or action.</div>
+                                    @else
+                                        <div class="t">No actions logged yet</div>
+                                        <div class="s">Activity will appear here as it happens.</div>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

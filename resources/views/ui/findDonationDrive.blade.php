@@ -225,14 +225,6 @@
 
     @push('scripts')
     <script>
-        const drives = @json($drives);
-
-        // TODO: point this at the real drive-details route once one exists,
-        // e.g. window.location.href = `/donation-drives/${drives[i].id}`.
-        window.viewDrive = function (i) {
-            console.log('View details for:', drives[i].name);
-        };
-
         const cards = Array.from(document.querySelectorAll('#fddList .fdd-card'));
         const countLabel = document.getElementById('fddCount');
         const emptyMsg = document.getElementById('fddEmpty');

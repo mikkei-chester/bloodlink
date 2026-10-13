@@ -602,3 +602,94 @@ Left as is: "x minutes ago" style times were already correct. Drive start and en
 
 - **D9:** no sample data is seeded, there are no factories beyond `UserFactory`, and no tests cover the organization or admin flows.
 - **D13:** an empty avatar image on the donor dashboard, and FAQ wording that mentions a "High" urgency and donors being notified.
+
+---
+
+## Batch 25: workflow tests and last view leftovers
+
+Commit `b0d1d8a`, 2026-10-13. Item D13, most of D9.
+
+| Item | What changed | Files |
+|---|---|---|
+| D9 (most) | 15 feature tests for the flows fixed and built in this log, so they are checked on every run instead of by hand. | `tests/Feature/BloodLinkWorkflowTest.php` (new) |
+| D13 | The donor dashboard's empty `<img src="">` is replaced by the user's initial. The FAQ answer about response time no longer mentions a "High" urgency (the values are low, medium, critical) or donors being notified automatically. | `resources/views/ui/dashboard.blade.php`, `resources/views/landingPage/faq.blade.php` |
+
+What the new tests cover:
+
+- Access: `/admin` is refused to non-admins; an unapproved organization is refused the organization portal; a donor card is visible only to its owner and admins; the last admin cannot be demoted.
+- Requests: a request can be posted to an approved organization and lands on My Requests; an unapproved organization is rejected.
+- Dispatch and the ledger: dispatch is refused until priority is confirmed, then consumes units, lowers the counter, writes a DISPATCH movement and sends exactly one priority notification; short stock puts the request on hold; one organization cannot act on another's request.
+- Drives: logging and then removing a donation leaves units and counter at zero with two movements; a logged donation does not overwrite a recorded blood type.
+- Donor responses: the open-requests page never shows the requester; only users with a donor card can respond, and only once; a confirmed donor's donation goes into stock and verifies them, and cannot be recorded twice or before confirmation.
+- History: deleting a user keeps their blood requests with the requester set to null.
+
+Checked:
+
+- `php artisan test`: 40 tests, 40 passed (25 existing, 15 new), against `bloodlink_test`.
+- `php artisan view:cache` passes.
+
+Left as is: `db:seed` still creates only one test user, and there are no model factories beyond `UserFactory` (the new tests create their records directly).
+
+---
+
+## Where the list stands, 2026-10-13 (updated)
+
+80 of 81 items in `plans/todofixes.md` are closed. The one left open is D9, and only its optional part: sample data for `db:seed` and extra model factories.
+
+---
+
+## Batch 26: leftovers from "Found while working"
+
+Commit `ec53404`, 2026-10-13. Not numbered items; these were noted during earlier batches and left unfixed.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The forgot-password, reset-password, confirm-password and verify-email pages use 27 Bootstrap Icons between them, but the guest layout never loaded the icon font, so none showed. | The guest layout loads the same icon stylesheet as the sidebars. | `resources/views/layouts/guest.blade.php` |
+| Day-based logic ran on the UTC date, so from midnight to 8 AM Philippine time "today" was yesterday: expiry checks, upcoming drives, the 42-day unit expiry, the date on a recorded donation, and the "today" validation rules. | New Carbon macro `now()->localDate()` gives the Philippine calendar date; all 14 day-based uses and the three validation rules use it. | `app/Providers/AppServiceProvider.php`, `OrgDC`, `app/Http/Controllers/Organization/RequestResponseController.php`, `app/Http/Controllers/DashboardController.php`, `app/Http/Controllers/BloodRequestController.php`, `app/Models/DonationDrive.php`, three organization views |
+| A donor whose card was rejected had no way to apply again. | Submitting the donor form again replaces a rejected card (new blood type and document, status back to pending, rejection note cleared). A pending or approved card still cannot be duplicated. The rejected card page has a "Submit a new donor card" button. | `app/Http/Controllers/DonorRegisteredUserController.php`, `resources/views/donors/show.blade.php` |
+| The admin organizations page counted expired and fulfilled requests as "awaiting priority". | Counts open requests only. | `app/Http/Controllers/OrganizationController.php` |
+| The admin audit page said "No actions logged yet" when a filter matched nothing. | Says "No actions match these filters" when a search or action filter is set. | `resources/views/admin/audit/index.blade.php` |
+| Dead code. | Removed: the unrouted `OrganizationController::create` and `store`, a stale comment in `BloodRequestController`, the unused `viewDrive` function, and the unreachable "Unverified" badge on the admin donors page. | `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/BloodRequestController.php`, `resources/views/ui/findDonationDrive.blade.php`, `resources/views/admin/donors/index.blade.php` |
+
+Checked:
+
+- `php artisan test`: 42 tests, 42 passed. Two are new: a rejected donor can resubmit while a pending one cannot duplicate, and the admin page counts only open requests.
+- `now()->localDate()`: at 20:30 UTC on Oct 13 it returns Oct 14, the Philippine date.
+- `/forgot-password` loads the icon stylesheet. The audit page with a non-matching search shows the new text.
+- 14 pages that use the date logic or were edited all return HTTP 200.
+- Browser: confirm the icons appear on the forgot-password page.
+
+Still open, each needing the owner's call: an overdue request that nobody has marked expired can still be dispatched; `db:seed` has no sample data; the dead links the owner chose to keep; drives without coordinates are missing from the public finder; nothing expires requests or units automatically; `@tailwindcss/vite` remains in `package.json`; the auth and landing layouts have no `@stack('scripts')`.
+
+---
+
+## Batch 27: remaining calls, made by Claude at the owner's request
+
+Commit `05cd3ef`, 2026-10-13. Closes D9. The owner asked Claude to decide the remaining open questions.
+
+| Question | Call | What changed | Files |
+|---|---|---|---|
+| Should an overdue request still be dispatchable? | Yes, no change. | A late delivery may still be wanted, and staff already have "Mark as Expired". | none |
+| Demo data for presentations (D9) | Add it, opt-in. | `DemoSeeder` creates an approved blood bank, three donors, a requester, stock through the ledger, three drives (one finished with two donations, one upcoming without coordinates) and three requests in different states. It is never run by `db:seed` on its own, and does nothing if the demo organization already exists. All accounts end in `@bloodlink.demo` with the password `password`. No admin is created; use `bloodlink:make-admin`. | `database/seeders/DemoSeeder.php` (new), `README.md` |
+| Drives without map coordinates on the public finder | List them without a pin. | The finder lists every upcoming drive; those without coordinates say "Not shown on the map" and are left out of distance searches. | `app/Http/Controllers/DonationDriveController.php`, `resources/views/landingPage/find-drive.blade.php` |
+| Automatic expiry | Units only. | `php artisan bloodlink:expire-units` marks available units past their expiry date as expired, lowers the counter and writes a DISCARD movement. Scheduled daily at 00:10 Philippine time. Requests are still expired by hand, consistent with the first call. | `routes/console.php`, `README.md` |
+| Dead links the owner chose to keep | Keep them. | Only the admin sidebar's Settings entry changed: it opens Account Settings. | `resources/views/components/landingPage/adminSidebar.blade.php` |
+| Layouts without a scripts stack | Add it. | The auth and landing layouts now have `@stack('scripts')`. | `resources/views/layouts/guest.blade.php`, `resources/views/components/landingPage/navigationAndFooter.blade.php` |
+
+Checked:
+
+- `php artisan test`: 45 tests, 45 passed. Three are new:
+  - the expiry command takes 2 expired units out of 3, lowers the counter to 1, writes one DISCARD movement, and a second run changes nothing;
+  - the public finder shows a mapped and an unmapped upcoming drive and hides cancelled and past ones;
+  - the demo seeder leaves the counter equal to the available units for every blood type, creates 3 drives and 3 requests, adds nothing on a second run, and its organization and donor pages load.
+- `php artisan schedule:list` shows `bloodlink:expire-units` daily (16:10 UTC, which is 00:10 in the Philippines).
+- Neither the demo seeder nor the expiry command was run against the dev database; both were run only in the test database. The dev database has no expired units waiting.
+- The admin sidebar's Settings entry links to `/profile`.
+
+Left as is: the scheduler has to be running for the daily expiry to happen on its own (`php artisan schedule:work`, or a scheduled task calling `php artisan schedule:run`). `@tailwindcss/vite` is still in `package.json`.
+
+---
+
+## Where the list stands, 2026-10-13 (final)
+
+All 81 items in `plans/todofixes.md` are closed. The test suite has 45 tests, all passing.

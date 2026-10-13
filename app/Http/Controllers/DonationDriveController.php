@@ -33,15 +33,13 @@ class DonationDriveController extends Controller
     }
 
     /**
-     * Public landing-page finder: upcoming drives that have map coordinates.
+     * Public landing-page finder: upcoming drives. Those without coordinates are listed but get no map pin.
      */
     public function publicIndex()
     {
         $drives = DonationDrive::with('organization')
             ->upcoming()
             ->whereIn('status', ['upcoming', 'ongoing'])
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
             ->orderBy('date')
             ->get()
             ->map(fn ($d) => [
@@ -50,8 +48,8 @@ class DonationDriveController extends Controller
                 'org' => $d->organization->org_name ?? 'Unknown',
                 'address' => $d->organization?->facility_address ?: $d->city,
                 'city' => $d->city,
-                'lat' => (float) $d->latitude,
-                'lng' => (float) $d->longitude,
+                'lat' => $d->latitude !== null && $d->longitude !== null ? (float) $d->latitude : null,
+                'lng' => $d->latitude !== null && $d->longitude !== null ? (float) $d->longitude : null,
                 'date' => $d->date->toDateString(),
                 'time' => $d->timeRange(),
             ])

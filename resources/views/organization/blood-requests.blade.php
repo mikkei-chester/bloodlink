@@ -234,7 +234,7 @@
                             @php
                                 $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                 $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                $daysLeft = $req->expires_at ? (int) floor(now()->startOfDay()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
+                                $daysLeft = $req->expires_at ? (int) floor(now()->localDate()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
                                 $suggested = $suggestUrgency($req);
                                 $isCriticalRow = !$req->priority_confirmed && $req->status === 'open';
                             @endphp
