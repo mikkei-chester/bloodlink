@@ -100,7 +100,7 @@ Still open in C18: `organization/dashboard`, `organization/donation-drive`, `org
 
 ## Batch 5: private documents and exposed pages
 
-Commit: see `git log` ("Protect private documents and status pages"), 2026-10-13. Items B1, B2, B3, B4.
+Commit `d70f0ed`, 2026-10-13. Items B1, B2, B3, B4.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
