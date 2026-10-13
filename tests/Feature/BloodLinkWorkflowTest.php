@@ -856,4 +856,67 @@ class BloodLinkWorkflowTest extends TestCase
         $old->update(['last_donation_date' => now()->localDate()->subDays(70)->toDateString()]);
         $this->assertTrue(\App\Support\UserDonationHistory::nextEligible($old->fresh())['ready']);
     }
+
+    // ---- Registration ----
+
+    private function registration(array $overrides = []): array
+    {
+        return $overrides + [
+            'name' => 'Juan Dela Cruz',
+            'email' => 'juan@example.test',
+            'phone' => '0917 123 4567',
+            'city' => 'Panabo City',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+            'terms' => '1',
+        ];
+    }
+
+    public function test_registration_saves_the_phone_and_city_and_tidies_what_was_typed(): void
+    {
+        $this->post('/register', $this->registration(['email' => '  Juan@Example.TEST ', 'phone' => '+63 917-123-4567']))
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $user = User::where('email', 'juan@example.test')->firstOrFail();
+        $this->assertSame('+639171234567', $user->phone);
+        $this->assertSame('Panabo City', $user->city);
+        $this->assertSame('requester', $user->role);
+    }
+
+    public function test_registration_refuses_an_email_that_already_has_an_account(): void
+    {
+        User::factory()->create(['email' => 'juan@example.test']);
+
+        $this->post('/register', $this->registration(['email' => 'JUAN@example.test']))
+            ->assertSessionHasErrors(['email' => 'An account with this email already exists. Log in instead, or use a different email.']);
+
+        $this->assertSame(1, User::where('email', 'juan@example.test')->count());
+        $this->assertGuest();
+    }
+
+    public function test_registration_refuses_weak_passwords_bad_phone_numbers_and_unaccepted_terms(): void
+    {
+        foreach (['password', 'Password', 'password1', 'PASSWORD1', 'Pass1'] as $weak) {
+            $this->post('/register', $this->registration(['password' => $weak, 'password_confirmation' => $weak]))
+                ->assertSessionHasErrors('password');
+        }
+
+        $this->post('/register', $this->registration(['phone' => '+1 (555) 000-0000']))->assertSessionHasErrors('phone');
+        $this->post('/register', $this->registration(['phone' => '12345']))->assertSessionHasErrors('phone');
+        $this->post('/register', $this->registration(['city' => '']))->assertSessionHasErrors('city');
+        $this->post('/register', $this->registration(['terms' => null]))->assertSessionHasErrors('terms');
+
+        $this->assertDatabaseCount('users', 0);
+
+        // A phone number is optional.
+        $this->post('/register', $this->registration(['phone' => '']))->assertSessionHasNoErrors();
+        $this->assertNull(User::firstOrFail()->phone);
+    }
+
+    public function test_the_terms_and_privacy_pages_are_public(): void
+    {
+        $this->get('/terms')->assertOk()->assertSee('Terms of Service');
+        $this->get('/privacy')->assertOk()->assertSee('Privacy Policy')->assertSee('Republic Act No. 10173');
+        $this->get('/register')->assertOk()->assertSee(route('terms'))->assertSee(route('privacy'))->assertSee('0917 123 4567');
+    }
 }

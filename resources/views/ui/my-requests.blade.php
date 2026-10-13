@@ -141,7 +141,7 @@
                         <li><span class="dot">2</span><div><strong>Awaiting stock</strong>Only if they do not have enough units yet. Donors can offer to help.</div></li>
                         <li><span class="dot">3</span><div><strong>Fulfilled</strong>The units are released. Arrange pickup with the blood bank.</div></li>
                     </ul>
-                    <p class="ob-muted mt-2 mb-0">A request expires if its needed-by date passes first. You get a notification at every change.</p>
+                    <p class="ob-muted mt-2 mb-0">The blood bank can close a request once its needed-by date has passed. You get a notification at every change.</p>
                 </div>
             </div>
         </div>

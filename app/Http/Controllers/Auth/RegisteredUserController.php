@@ -28,14 +28,30 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Tidy what was typed: emails are compared in lower case, and a phone number is
+        // stored without its spaces, dashes and brackets.
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email'))),
+            'phone' => preg_replace('/[\s\-().]/', '', (string) $request->input('phone')) ?: null,
+        ]);
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            // A Philippine mobile or landline number: 09171234567, +639171234567, 0821234567.
+            'phone' => ['nullable', 'string', 'regex:/^(\+63|0)\d{9,10}$/'],
+            'city' => ['required', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'terms' => ['accepted'],
 
             // Optional donor fields — only required together if a document is attached
             'blood_type' => ['nullable', 'required_with:id_document', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
             'id_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'email.unique' => 'An account with this email already exists. Log in instead, or use a different email.',
+            'phone.regex' => 'Enter a Philippine phone number, like 0917 123 4567 or +63 917 123 4567.',
+            'city.required' => 'Tell us your city so blood banks and drives near you can be shown.',
+            'terms.accepted' => 'You need to agree to the Terms of Service and Privacy Policy to create an account.',
         ]);
 
         $wantsDonor = $request->hasFile('id_document');
@@ -44,6 +60,8 @@ class RegisteredUserController extends Controller
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
+                'phone' => $request->phone,
+                'city' => trim($request->city),
                 'password' => Hash::make($request->password),
                 'role' => 'requester',
             ]);

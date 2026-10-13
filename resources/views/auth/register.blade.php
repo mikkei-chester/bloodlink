@@ -1,4 +1,15 @@
 <x-guest-layout>
+    @php
+        // After a failed submit: put the name back, and open on the step that has the first problem.
+        [$oldFirst, $oldLast] = array_pad(explode(' ', (string) old('name'), 2), 2, '');
+        $errorStep = match (true) {
+            $errors->hasAny(['name', 'email', 'phone', 'city']) => 1,
+            $errors->hasAny(['blood_type', 'id_document']) => 2,
+            $errors->has('password') => 3,
+            $errors->has('terms') => 4,
+            default => 1,
+        };
+    @endphp
     <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
     {{-- Same typeface as the Find a Drive page (Plus Jakarta Sans) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,11 +123,11 @@
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
                                 <label for="first_name" class="form-label small fw-semibold">First name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="first_name" placeholder="Jane" value="{{ old('first_name') }}" required autofocus>
+                                <input type="text" class="form-control" id="first_name" placeholder="Juan" value="{{ $oldFirst }}" required autofocus>
                             </div>
                             <div class="col-sm-6">
                                 <label for="last_name" class="form-label small fw-semibold">Last name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="last_name" placeholder="Doe" value="{{ old('last_name') }}" required>
+                                <input type="text" class="form-control" id="last_name" placeholder="Dela Cruz" value="{{ $oldLast }}" required>
                             </div>
                         </div>
                         <input type="hidden" id="name" name="name" value="{{ old('name') }}">
@@ -133,7 +144,17 @@
                             <label for="phone" class="form-label small fw-semibold">Phone number</label>
                             <div class="input-icon-group">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.4a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z"/></svg>
-                                <input type="tel" class="form-control" id="phone" name="phone" value="{{ old('phone') }}" placeholder="+1 (555) 000-0000">
+                                <input type="tel" class="form-control" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0917 123 4567" inputmode="tel" autocomplete="tel"
+                                       pattern="^(\+63|0)[\d\s\-().]{9,16}$" title="A Philippine number, like 0917 123 4567 or +63 917 123 4567">
+                            </div>
+                            <div class="form-text small">Optional. A Philippine number, so a blood bank can reach you.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="city" class="form-label small fw-semibold">City or municipality <span class="text-danger">*</span></label>
+                            <div class="input-icon-group">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                                <input type="text" class="form-control" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Panabo City" required autocomplete="address-level2">
                             </div>
                         </div>
 
@@ -199,6 +220,11 @@
                                 <div class="strength-bar"><span id="strengthFill"></span></div>
                                 <span class="small text-secondary" id="strengthLabel">Weak</span>
                             </div>
+                            <ul class="list-unstyled small mt-2 mb-0" id="pwRules">
+                                <li data-rule="length"><span class="pw-tick">&#9675;</span> At least 8 characters</li>
+                                <li data-rule="case"><span class="pw-tick">&#9675;</span> An upper case and a lower case letter</li>
+                                <li data-rule="number"><span class="pw-tick">&#9675;</span> A number</li>
+                            </ul>
                         </div>
 
                         <div class="mb-2">
@@ -227,6 +253,7 @@
                             <div class="wz-review-row"><span class="k">Name</span><span class="v" id="rvName">—</span></div>
                             <div class="wz-review-row"><span class="k">Email</span><span class="v" id="rvEmail">—</span></div>
                             <div class="wz-review-row"><span class="k">Phone</span><span class="v" id="rvPhone">—</span></div>
+                            <div class="wz-review-row"><span class="k">City</span><span class="v" id="rvCity">—</span></div>
                         </div>
 
                         <div class="wz-review-card">
@@ -236,9 +263,9 @@
                         </div>
 
                         <div class="form-check mb-4">
-                            <input id="terms" type="checkbox" class="form-check-input" required>
+                            <input id="terms" name="terms" value="1" type="checkbox" class="form-check-input" required>
                             <label for="terms" class="form-check-label small text-secondary">
-                                I agree to the <a href="#" class="fw-semibold text-brand">Terms of Service</a> and <a href="#" class="fw-semibold text-brand">Privacy Policy</a>.
+                                I agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Terms of Service</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Privacy Policy</a>.
                             </label>
                         </div>
 
@@ -307,6 +334,7 @@
                     const pw = form.password.value;
                     const pwc = form.password_confirmation.value;
                     const msg = document.getElementById('pwMismatch');
+                    if (!passwordMeetsRules(pw)) { form.password.focus(); return; }
                     if (pw !== pwc) { msg.classList.remove('d-none'); form.password_confirmation.focus(); return; }
                     msg.classList.add('d-none');
                 }
@@ -340,7 +368,10 @@
             }
 
             // Left-side steps are direct navigation controls, including keyboard access.
-            showStep(1);
+            // After a failed submit the form opens on the step that has the problem.
+            const errorStep = @json($errorStep);
+            if (errorStep > 1) maxReached = STEP_COUNT;
+            showStep(errorStep);
 
             sideItems.forEach(item => item.addEventListener('keydown', (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -362,6 +393,24 @@
                     toggleBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
                 });
             });
+
+            // The same three rules the server checks.
+            const pwRuleTests = {
+                length: (v) => v.length >= 8,
+                case: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v),
+                number: (v) => /[0-9]/.test(v),
+            };
+            function passwordMeetsRules(value) {
+                let ok = true;
+                document.querySelectorAll('#pwRules [data-rule]').forEach((li) => {
+                    const pass = pwRuleTests[li.dataset.rule](value);
+                    li.style.color = pass ? '#2f7a42' : (value.length ? '#a63a2e' : '');
+                    li.querySelector('.pw-tick').innerHTML = pass ? '&#10003;' : '&#9675;';
+                    if (!pass) ok = false;
+                });
+                return ok;
+            }
+            passwordInput.addEventListener('input', () => passwordMeetsRules(passwordInput.value));
 
             // Password strength meter
             const strengthFill = document.getElementById('strengthFill');
@@ -393,6 +442,7 @@
                 document.getElementById('rvName').textContent = `${first} ${last}`.trim() || '—';
                 document.getElementById('rvEmail').textContent = document.getElementById('email').value || '—';
                 document.getElementById('rvPhone').textContent = document.getElementById('phone').value || 'Not provided';
+                document.getElementById('rvCity').textContent = document.getElementById('city').value || '—';
 
                 const bloodType = document.getElementById('blood_type');
                 document.getElementById('rvBloodType').textContent = bloodType.value || "I don't know";
