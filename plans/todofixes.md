@@ -68,7 +68,8 @@ Order of work: A first (features that error on normal use), then B. Read section
   - Done 2026-10-13: `deleteDonation` runs in a transaction with a row lock and reports what actually happened (adjusted, not reduced, or no-show). The donor profile is still not reverted (see E7). File: `OrgDC`. Checked in a rolled-back transaction: stock 5 -> 3 with "stock adjusted"; with 1 unit left the message says stock was not reduced.
 - [ ] **B12. Stock intake can attribute units to any user.** `OrgDC:370-375`: any `reference_id` that happens to match a `users.id` becomes the donor, whatever the `source` is, so a transfer reference number can tag up to 100 units to an unrelated user. The audit text (`:395`) also says "manual entry" where the stored source is `walk_in`.
 - [ ] **B13. Units past their expiry date can never be discarded.** `recordDispatch` always filters `expires_at >= today` (`OrgDC:455`), even for the reason "Expired/Discarded", so it marks still-valid units as expired and leaves the expired ones `available`. The stock page only lists units expiring in the next 7 days, so expired units never appear there either. Depends on E1.
-- [ ] **B14. Blood requests accept bad targets and dates.** `BloodRequestController.php:54` accepts any organization id, including pending or rejected ones that can never act on the request. `:62` accepts an `expires_at` in the past. `:56` has no maximum on units.
+- [x] **B14. Blood requests accept bad targets and dates.** `BloodRequestController.php:54` accepts any organization id, including pending or rejected ones that can never act on the request. `:62` accepts an `expires_at` in the past. `:56` has no maximum on units.
+  - Done 2026-10-13: requests must target an approved organization, `expires_at` must be today or later, and `units_needed` is capped at 100. File: `app/Http/Controllers/BloodRequestController.php`. Checked without writing: a missing organization id, 101 units and yesterday's date are each rejected; an approved organization, 100 units and today pass. No pending organization exists in the dev database, so the approved-only rule was not exercised against a real pending one.
 - [ ] **B15. The `modify_blood_requests` migration loses data on a populated table.** `2026_09_18_065719...:14-24` drops `organization_id` and re-adds it NOT NULL, so every existing request loses its organization, and on MySQL the foreign key then fails with the drop already committed. Its `down()` narrows the status enum without remapping `awaiting_stock` rows. It has already run in development; this matters for any other machine or a redeploy. Fix with a new migration, not an edit.
 
 ---
@@ -110,7 +111,8 @@ All sixteen are real. Corrections and what each needs:
 - [ ] **C7.** `resources/views/organization/blood-request-show.blade.php:158-161` reads `$bloodRequest->reason`; the column is `notes`, so the section never renders. `:255-256` reads `$donation->blood_type` and `$donation->units`, which `donations` does not have.
 - [ ] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
 - [ ] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
-- [ ] **C10.** `resources/views/ui/request-donation.blade.php:208,411,533`: facility status is always `'Verified'` but compared with `'Open Now'`, so every facility is styled as closed.
+- [x] **C10.** `resources/views/ui/request-donation.blade.php:208,411,533`: facility status is always `'Verified'` but compared with `'Open Now'`, so every facility is styled as closed.
+  - Done 2026-10-13: the three comparisons now use `'Verified'`, the value the controller sends. File: `resources/views/ui/request-donation.blade.php`. Checked: no `'Open Now'` comparison remains outside comments; needs a look in the browser.
 
 ### Notifications and audit
 
@@ -126,6 +128,7 @@ All sixteen are real. Corrections and what each needs:
 - [x] **C17.** `resources/views/organization/donation-drive-show.blade.php` outputs no `session('success')`, `session('error')` or `$errors`. "Cannot delete drive with N donations", "donor already logged", and every validation failure are silent.
   - Done 2026-10-13: the page now shows success, error and validation messages. File: `resources/views/organization/donation-drive-show.blade.php`. Checked: `view:cache` passes; needs a look in the browser.
 - [ ] **C18.** No `$errors` output on `organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `ui/request-donation.blade.php`. No `session('success')` on `ui/my-requests.blade.php` or `admin/users/show.blade.php`.
+  - Partly done 2026-10-13: validation errors now show on `ui/request-donation.blade.php` and the success message on `ui/my-requests.blade.php`. Still open: `organization/dashboard`, `organization/donation-drive`, `organization/blood-stock`, `admin/users/show`.
 - [ ] **C19.** `resources/views/admin/audit/index.blade.php:111-130` sends `q` and `action`; `Admin/AuditLogController::index` ignores both, so the search and filter do nothing.
 
 ### Display bugs
