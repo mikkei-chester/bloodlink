@@ -176,7 +176,7 @@ Left as is: the unreachable "Unverified" badge on the donors page; the audit pag
 
 ## Batch 8: display fixes on request pages and the donor dashboard
 
-Commit: BATCH8HASH, 2026-10-13. Items C5, C6, C14, C20, C23, C24, part of C7, part of C32.
+Commit `87329f1`, 2026-10-13. Items C5, C6, C14, C20, C23, C24, part of C7, part of C32.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
