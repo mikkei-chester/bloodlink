@@ -607,7 +607,7 @@ Left as is: "x minutes ago" style times were already correct. Drive start and en
 
 ## Batch 25: workflow tests and last view leftovers
 
-Commit: BATCH26HASH, 2026-10-13. Item D13, most of D9.
+Commit `b0d1d8a`, 2026-10-13. Item D13, most of D9.
 
 | Item | What changed | Files |
 |---|---|---|
