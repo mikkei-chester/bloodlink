@@ -866,4 +866,6 @@ Checked:
 
 Follow-up, same day: Blood Requests and Reports were restyled to match (`resources/views/organization/blood-requests.blade.php`, `resources/views/organization/donation-report.blade.php`). The five status tiles on Blood Requests became a row of tabs with counts; the "Requested" column became "Needed by" with days left or overdue; the stock line ("1 of 2 O- in stock") now shows beside Dispatch as well as Retry. Actions and routes are unchanged. Both pages are in the page-render test and were screenshotted at 1640 x 900; 61 tests pass.
 
-Not restyled: the single request page and the drive details page still have the older maroon banner.
+Second follow-up, same day: the drive details page was restyled (`resources/views/organization/donation-drive-show.blade.php`). The maroon banner is replaced by the slim header with the status control and delete link; the record-donation form is a pop-up opened by "Log donation" in the header or on a sign-up row (which fills in that member); the page is tiles, sign-ups beside units by blood type, then recorded donations. The "Total logged" tile became "Signed up"; the logged count is on the recorded donations panel. Screenshotted at 1640 x 900; 61 tests pass. Not clicked through in a browser: the pop-up opening, filling and submitting.
+
+Not restyled: the single request page still has the older maroon banner.
