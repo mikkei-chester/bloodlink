@@ -85,6 +85,22 @@ Register a normal account in the browser, then promote it from the terminal:
 
 After that, sign in on the Admin tab of the login page. Further admins can be promoted from the admin Users page.
 
+### Demo data (optional)
+
+For a demonstration, this adds a sample blood bank, donors, a requester, stock, drives and requests:
+
+    php artisan db:seed --class=DemoSeeder
+
+Every demo account ends in `@bloodlink.demo` and uses the password `password` (for example `bloodbank@bloodlink.demo` on the Organization tab, or `donor1@bloodlink.demo`). It does not create an admin; use `bloodlink:make-admin` for that. Do not use it on a real deployment.
+
+### Expired blood units
+
+Units past their expiry date are taken out of stock by:
+
+    php artisan bloodlink:expire-units
+
+It is scheduled to run daily. For the schedule to fire on its own, keep `php artisan schedule:work` running (or have the system run `php artisan schedule:run` every minute); otherwise run the command by hand.
+
 ### Running the tests
 
 Tests run against a separate MySQL database so they never touch your data.

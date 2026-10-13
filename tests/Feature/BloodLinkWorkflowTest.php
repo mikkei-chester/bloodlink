@@ -361,6 +361,71 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertViewHas('stats', fn ($stats) => $stats['awaiting_priority'] === 1);
     }
 
+    // ---- Stock upkeep, public finder, demo data ----
+
+    public function test_expired_units_are_taken_out_of_stock_by_the_expiry_command(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'A+', 3);
+        BloodUnit::where('organization_id', $org->id)->limit(2)->update(['expires_at' => now()->localDate()->subDays(1)->toDateString()]);
+
+        $this->artisan('bloodlink:expire-units')->assertSuccessful();
+
+        $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
+        $this->assertSame(1, $this->counter($org, 'A+'));
+        $this->assertSame(2, BloodUnit::where('status', 'expired')->count());
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISCARD', 'change' => -2]);
+
+        // Running it again changes nothing.
+        $this->artisan('bloodlink:expire-units')->assertSuccessful();
+        $this->assertSame(1, $this->counter($org, 'A+'));
+        $this->assertSame(1, StockMovement::count());
+    }
+
+    public function test_the_public_finder_lists_upcoming_drives_with_or_without_coordinates(): void
+    {
+        $org = $this->organization();
+        $drive = fn (array $attributes) => DonationDrive::create($attributes + [
+            'organization_id' => $org->id,
+            'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(2)->toDateString(),
+            'status' => 'upcoming',
+        ]);
+
+        $drive(['title' => 'Mapped Drive', 'latitude' => 7.3, 'longitude' => 125.6]);
+        $drive(['title' => 'Unmapped Drive']);
+        $drive(['title' => 'Cancelled Drive', 'status' => 'cancelled']);
+        $drive(['title' => 'Past Drive', 'date' => now()->localDate()->subDays(3)->toDateString()]);
+
+        $this->get('/find-drive')
+            ->assertOk()
+            ->assertSee('Mapped Drive')
+            ->assertSee('Unmapped Drive')
+            ->assertDontSee('Cancelled Drive')
+            ->assertDontSee('Past Drive');
+    }
+
+    public function test_the_demo_seeder_builds_consistent_data_and_runs_only_once(): void
+    {
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+
+        $org = Organization::where('org_name', 'Demo City Blood Bank')->firstOrFail();
+        foreach (BloodStock::where('organization_id', $org->id)->get() as $stock) {
+            $this->assertSame((int) $stock->units_available, $this->unitsAvailable($org, $stock->blood_type), "Counter and units differ for {$stock->blood_type}");
+        }
+        $this->assertSame(3, DonationDrive::count());
+        $this->assertSame(3, BloodRequest::count());
+
+        $users = User::count();
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $this->assertSame($users, User::count());
+
+        // The demo organization can sign in to its portal and see its pages.
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertOk();
+        $this->actingAs($org->user)->get('/organization/blood-stock')->assertOk();
+        $this->actingAs(User::where('email', 'donor1@bloodlink.demo')->first())->get('/ui/donation-history')->assertOk()->assertSee('Demo Barangay Blood Drive');
+    }
+
     // ---- Keeping history ----
 
     public function test_deleting_a_user_keeps_their_blood_requests(): void
