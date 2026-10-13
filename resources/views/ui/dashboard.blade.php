@@ -18,6 +18,9 @@
             border-radius: 20px;
             padding: 2.1rem 2.25rem;
         }
+        .ls-avatar { width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); }
+        .ls-section-label { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #9A968F; margin: 0 0 .6rem; display: flex; align-items: center; gap: .4rem; }
+        .ls-section-label a { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 600; color: #7A231D; text-decoration: none; }
         .ls-welcome .eyebrow { color: #F0B8AE; font-weight: 600; font-size: .95rem; }
         .ls-welcome h2 { color: #fff; font-weight: 800; font-size: 2.75rem; margin: .15rem 0 .6rem; letter-spacing: -0.01em; }
         .ls-welcome p { color: rgba(255,255,255,.82); max-width: 32rem; margin: 0; }
@@ -149,6 +152,7 @@
             display: flex; align-items: center; justify-content: space-between; gap: 1rem;
         }
         .ls-cta strong { color: #7A231D; }
+        .ls-cta .icon-circle { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; background: #FBE3E1; color: #C0362D; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; line-height: 1; }
     </style>
 
     <div class="donor-dash">
@@ -156,7 +160,7 @@
         <!-- Welcome banner -->
         <div class="ls-welcome mb-4">
             <div class="d-flex align-items-center">
-                <div class="rounded-circle border me-4 d-flex align-items-center justify-content-center" style="min-width: 100px; min-height:100px; font-size: 2.5rem; font-weight: 800;" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+                <div class="ls-avatar me-4" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
                 <div>
                     <div class="eyebrow">Welcome back,</div>
                     <h2>{{ $donorName }}!</h2>
@@ -190,7 +194,8 @@
             </div>
         </div>
 
-        <!-- Stat cards -->
+        <!-- Stat cards: donor side -->
+        <p class="ls-section-label"><i class="bi bi-droplet-fill"></i> Your donations <a href="{{ route('ui.donation-history') }}">Donation history</a></p>
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="ls-stat-card">
@@ -230,6 +235,51 @@
                     <div class="stat-name">Donor Status</div>
                     <div class="stat-value" style="font-size:1.15rem;">{{ $donorStatus }}</div>
                     <div class="stat-caption">Thank you for your commitment!</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stat cards: requester side -->
+        <p class="ls-section-label"><i class="bi bi-clipboard2-pulse-fill"></i> Your blood requests <a href="{{ route('ui.my-requests') }}">My requests</a></p>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="ls-stat-card">
+                    <span class="icon-circle" style="background:#FBE3E1;">
+                        <i class="bi bi-clipboard2-pulse-fill" style="color:#C0362D;"></i>
+                    </span>
+                    <div class="stat-name">Requests Posted</div>
+                    <div class="stat-value">{{ $requestStats['total'] }}</div>
+                    <div class="stat-caption">All the requests you have filed.</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ls-stat-card">
+                    <span class="icon-circle" style="background:#FCF3D9;">
+                        <i class="bi bi-hourglass-split" style="color:#A98218;"></i>
+                    </span>
+                    <div class="stat-name">Pending</div>
+                    <div class="stat-value">{{ $requestStats['pending'] }}</div>
+                    <div class="stat-caption">Waiting on the blood bank.</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ls-stat-card">
+                    <span class="icon-circle" style="background:#DCE9F7;">
+                        <i class="bi bi-box-seam" style="color:#2C6BA6;"></i>
+                    </span>
+                    <div class="stat-name">Awaiting Stock</div>
+                    <div class="stat-value">{{ $requestStats['awaiting_stock'] }}</div>
+                    <div class="stat-caption">Accepted, waiting for units.</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="ls-stat-card">
+                    <span class="icon-circle" style="background:#DCEEE0;">
+                        <i class="bi bi-check-circle-fill" style="color:#2E7D42;"></i>
+                    </span>
+                    <div class="stat-name">Fulfilled</div>
+                    <div class="stat-value">{{ $requestStats['fulfilled'] }}</div>
+                    <div class="stat-caption">Requests that were dispatched.</div>
                 </div>
             </div>
         </div>
@@ -332,9 +382,7 @@
         <!-- Bottom banner -->
         <div class="ls-cta">
             <div class="d-flex align-items-center gap-3">
-                <span class="icon-circle" style="background:#FBE3E1; width:40px; height:40px; margin:0;">
-                    <i class="bi bi-heart-fill" style="color:#C0362D;"></i>
-                </span>
+                <span class="icon-circle"><i class="bi bi-heart-fill"></i></span>
                 <div>
                     <strong>Together, we can save more lives.</strong>
                     <div class="small" style="color:#6B6862;">Thank you for being a part of our mission. Every donation counts.</div>

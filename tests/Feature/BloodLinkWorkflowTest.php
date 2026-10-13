@@ -350,6 +350,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(2, $this->counter($org, 'B+'));
         $this->assertSame('approved', $donor->donorProfile->verification_status);
         $this->assertSame('B+', $donor->donorProfile->blood_type);
+        $this->assertSame(1, $donor->notifications()->where('type', \App\Notifications\DriveDonationRecorded::class)->count());
 
         $donation = DriveDonation::firstOrFail();
         $this->assertSame(2, BloodUnit::where('drive_donation_id', $donation->id)->count());

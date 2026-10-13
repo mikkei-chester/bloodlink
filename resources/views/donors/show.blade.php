@@ -1,82 +1,113 @@
-<x-guest-layout>
-    <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+<x-dynamic-component :component="$layout" heading="Donor Card" subheading="The status of this donor card">
+
+    @php
+        $states = [
+            'pending' => [
+                'icon' => 'bi-hourglass-split', 'tone' => 'pending', 'badge' => 'Pending verification',
+                'title' => 'Almost there',
+                'text' => 'This donor card has been submitted and is waiting for review. A notification is sent as soon as it is decided.',
+            ],
+            'approved' => [
+                'icon' => 'bi-patch-check-fill', 'tone' => 'approved', 'badge' => 'Verified donor',
+                'title' => 'Verified',
+                'text' => 'This is a verified donor on BloodLink. Thank you for saving lives.',
+            ],
+            'rejected' => [
+                'icon' => 'bi-x-circle-fill', 'tone' => 'rejected', 'badge' => 'Not approved',
+                'title' => 'Donor card not approved',
+                'text' => 'This donor card was not approved.',
+            ],
+        ];
+        $state = $states[$donor->verification_status] ?? $states['pending'];
+        $isOwner = $donor->user_id === auth()->id();
+    @endphp
 
     <style>
-        .org-status-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: #FAF3F1; }
-        .org-status-card { max-width: 560px; width: 100%; background: #fff; border-radius: 20px; padding: 2.5rem; box-shadow: 0 20px 50px rgba(122,35,29,.08); text-align: center; }
-        .org-status-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.3rem; }
-        .org-status-icon.pending { background: #fff3d6; color: #9a6b00; }
-        .org-status-icon.approved { background: #e4f3e7; color: #2e7d42; }
-        .org-status-icon.rejected { background: #fbe1e0; color: #a6322f; }
-        .org-status-badge { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 700; padding: .35rem .9rem; border-radius: 999px; margin-bottom: 1rem; }
-        .org-status-badge.pending { background: #fff3d6; color: #9a6b00; }
-        .org-status-badge.approved { background: #e4f3e7; color: #2e7d42; }
-        .org-status-badge.rejected { background: #fbe1e0; color: #a6322f; }
-        .org-detail-row { display: flex; justify-content: space-between; padding: .65rem 0; border-bottom: 1px dashed #f0e6e5; font-size: .9rem; text-align: left; }
-        .org-detail-row:last-child { border-bottom: 0; }
-        .org-detail-row .k { color: #8b7f7d; }
-        .org-detail-row .v { font-weight: 600; color: #3d2b29; }
+        .fdc-wrap { max-width: 46rem; margin: 0 auto; }
+        .fdc-card { background: #fff; border: 1px solid #EFEAE6; border-radius: 20px; overflow: hidden; }
+        .fdc-top { background: #7A231D; color: #fff; padding: 1.6rem 1.75rem; display: flex; align-items: center; gap: 1.1rem; position: relative; overflow: hidden; }
+        .fdc-top::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
+        .fdc-avatar { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
+        .fdc-top .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .76rem; letter-spacing: .05em; }
+        .fdc-top h1 { font-weight: 800; font-size: 1.5rem; margin: .15rem 0 0; letter-spacing: -0.01em; }
+        .fdc-type { margin-left: auto; background: #fff; border-radius: 14px; padding: .55rem 1rem; text-align: center; position: relative; z-index: 1; }
+        .fdc-type .t { color: #6B6862; font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+        .fdc-type .v { color: #A6322F; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+        .fdc-body { padding: 1.5rem 1.75rem; }
+        .fdc-state { display: flex; align-items: flex-start; gap: .9rem; border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem; }
+        .fdc-state .ic { font-size: 1.5rem; line-height: 1; }
+        .fdc-state .t { font-weight: 800; }
+        .fdc-state .s { font-size: .86rem; margin-top: .15rem; }
+        .fdc-state.pending { background: #FEF3D6; color: #92700F; }
+        .fdc-state.approved { background: #DFF3E6; color: #2F7B4C; }
+        .fdc-state.rejected { background: #FBE3E1; color: #A6322F; }
+        .fdc-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .2rem .65rem; border-radius: 999px; background: rgba(255,255,255,.6); margin-bottom: .3rem; }
+        .fdc-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; font-size: .9rem; }
+        .fdc-row:last-child { border-bottom: 0; }
+        .fdc-row .k { color: #6B6862; }
+        .fdc-row .v { font-weight: 600; color: #1C1C1E; text-align: right; }
+        .fdc-btn { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+        .fdc-btn:hover { background: #611B16; color: #fff; }
+        .fdc-btn-outline { background: #fff; border: 1px solid #E4E1DC; color: #4A4744; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+        .fdc-btn-outline:hover { background: #F7F4F1; color: #4A4744; }
     </style>
 
-    <div class="org-status-shell">
-        <div class="org-status-card">
+    <div class="fdc-wrap">
 
-            @if (session('success'))
-                <div class="alert alert-success mb-4">{{ session('success') }}</div>
-            @endif
+        @if (session('success'))
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
 
-            @if ($donor->verification_status === 'pending')
-                <div class="org-status-icon pending">
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <div class="fdc-card">
+            <div class="fdc-top">
+                <div class="fdc-avatar">{{ strtoupper(substr($donor->user->name ?? 'D', 0, 1)) }}</div>
+                <div style="position:relative;z-index:1;">
+                    <div class="eyebrow"><i class="bi bi-credit-card-2-front-fill"></i> DONOR CARD</div>
+                    <h1>{{ $donor->user->name ?? 'Donor' }}</h1>
                 </div>
-                <span class="org-status-badge pending">Pending Verification</span>
-                <h2 class="fw-bold mb-2">You're almost there!</h2>
-                <p class="text-secondary mb-4">
-                    <strong>{{ $donor->user->name }}</strong>'s donor card has been submitted and is now awaiting admin review.
-                    We'll notify you as soon as it's approved.
-                </p>
-
-            @elseif ($donor->verification_status === 'approved')
-                <div class="org-status-icon approved">
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>
+                <div class="fdc-type">
+                    <div class="t">Blood type</div>
+                    <div class="v">{{ $donor->blood_type }}</div>
                 </div>
-                <span class="org-status-badge approved">Verified Donor</span>
-                <h2 class="fw-bold mb-2">You're verified!</h2>
-                <p class="text-secondary mb-4">
-                    <strong>{{ $donor->user->name }}</strong> is now a verified donor on {{ config('app.name', 'BloodLink') }}. Thank you for saving lives.
-                </p>
-
-            @else
-                <div class="org-status-icon rejected">
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                </div>
-                <span class="org-status-badge rejected">Not Approved</span>
-                <h2 class="fw-bold mb-2">Donor card not approved</h2>
-                <p class="text-secondary mb-4">
-                    Unfortunately, this donor card wasn't approved.
-                    @if ($donor->rejection_note)
-                        <br><em>{{ $donor->rejection_note }}</em>
-                    @endif
-                </p>
-                @if ($donor->user_id === auth()->id())
-                    <a href="{{ route('donors.create') }}" class="btn btn-brand fw-bold mb-4">Submit a new donor card</a>
-                @endif
-            @endif
-
-            <div class="text-start mb-4">
-                <div class="org-detail-row"><span class="k">Blood Type</span><span class="v">{{ $donor->blood_type }}</span></div>
-                @if ($donor->last_donation_date)
-                    <div class="org-detail-row"><span class="k">Last Donation</span><span class="v">{{ $donor->last_donation_date->format('M j, Y') }}</span></div>
-                @endif
-                <div class="org-detail-row"><span class="k">Submitted</span><span class="v">{{ $donor->created_at->diffForHumans() }}</span></div>
             </div>
 
-            @if ($donor->verification_status === 'approved')
-                <a href="{{ route('dashboard') }}" class="btn btn-brand fw-bold w-100 py-2 rounded-3">Go to your dashboard</a>
-            @else
-                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary fw-bold w-100 py-2 rounded-3">Back to dashboard</a>
-            @endif
+            <div class="fdc-body">
+                <div class="fdc-state {{ $state['tone'] }}">
+                    <i class="bi {{ $state['icon'] }} ic"></i>
+                    <div>
+                        <span class="fdc-badge">{{ $state['badge'] }}</span>
+                        <div class="t">{{ $state['title'] }}</div>
+                        <div class="s">{{ $state['text'] }}</div>
+                        @if ($donor->verification_status === 'rejected' && $donor->rejection_note)
+                            <div class="s"><strong>Reason:</strong> {{ $donor->rejection_note }}</div>
+                        @endif
+                    </div>
+                </div>
 
+                <div class="mb-3">
+                    <div class="fdc-row"><span class="k">Blood type</span><span class="v">{{ $donor->blood_type }}</span></div>
+                    <div class="fdc-row"><span class="k">Last donation</span><span class="v">{{ $donor->last_donation_date ? $donor->last_donation_date->format('M j, Y') : 'None on record' }}</span></div>
+                    <div class="fdc-row"><span class="k">Card submitted</span><span class="v">{{ $donor->created_at->toDisplay()->format('M j, Y') }}</span></div>
+                    @if ($donor->verified_at)
+                        <div class="fdc-row"><span class="k">{{ $donor->verification_status === 'rejected' ? 'Reviewed' : 'Verified' }}</span><span class="v">{{ $donor->verified_at->toDisplay()->format('M j, Y') }}</span></div>
+                    @endif
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    @if ($isOwner)
+                        @if ($donor->verification_status === 'rejected')
+                            <a href="{{ route('donors.create') }}" class="fdc-btn"><i class="bi bi-arrow-repeat"></i> Submit a new donor card</a>
+                        @elseif ($donor->verification_status === 'approved')
+                            <a href="{{ route('requests.index') }}" class="fdc-btn"><i class="bi bi-heart-pulse-fill"></i> Help a request</a>
+                        @endif
+                        <a href="{{ route('dashboard') }}" class="fdc-btn-outline"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+                    @else
+                        <a href="{{ route('admin.donors.index') }}" class="fdc-btn-outline"><i class="bi bi-arrow-left"></i> Back to donors</a>
+                    @endif
+                </div>
+            </div>
         </div>
+
     </div>
-</x-guest-layout>
+
+</x-dynamic-component>

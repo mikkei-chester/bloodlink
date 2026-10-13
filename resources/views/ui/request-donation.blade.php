@@ -83,6 +83,8 @@
         .fddm-status-closed { background: #F1EDE9; color: #6B6862; }
         .fddm-popup-btn { display: block; text-align: center; margin-top: .65rem; background: #7A231D; color: #fff; border: 0; border-radius: 8px; padding: .45rem; font-size: .78rem; font-weight: 700; text-decoration: none; }
         .fddm-popup-btn:hover { background: #611B16; color: #fff; }
+        /* Leaflet colours every link in a popup blue; this must win over it. */
+        .leaflet-container a.fddm-popup-btn, .leaflet-container a.fddm-popup-btn:hover { color: #fff; }
 
         /* Facility card list (right column) */
         .fddf-list { max-height: 600px; overflow-y: auto; padding-right: .25rem; }

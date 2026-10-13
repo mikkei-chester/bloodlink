@@ -724,6 +724,9 @@ class DashboardController extends Controller
                         'last_donation_date'  => $drive->date,
                         'is_available'        => true,
                     ])->save();
+
+                    // Tell the donor their donation is on record.
+                    \App\Models\User::find($data['donor_id'])?->notify(new \App\Notifications\DriveDonationRecorded($donation));
                 }
             }
         });
