@@ -1,15 +1,39 @@
-# Database Architecture & Information Management Standards
+# Database Architecture & Information Management Standards (Architecture Mode)
 
 ## Core Theoretical Principles
-- Information Lifecycle Management (ILM): Design tables and workflows to support data creation, access, retention, archiving, and disposition.
-- Normalization (3NF): Ensure tables are normalized to 3 Third Normal Form (3NF) to prevent insertion, update, and deletion anomalies:
-  * 1NF: Single-valued/atomic attributes, primary key defined, no repeating groups.
-  * 2NF: No partial dependencies (all non-keys depend on the full primary key).
-  * 3NF: No transitive dependencies (no non-key attribute depends on another non-key).
+- Information Lifecycle Management (ILM): design tables and workflows to support data creation, access, retention, archiving, and disposition. Only describe lifecycle behavior that exists in the code; label anything else as a proposal.
+- Normalization (3NF):
+  * 1NF: atomic attributes, primary key defined, no repeating groups.
+  * 2NF: no partial dependencies (all non-keys depend on the full primary key).
+  * 3NF: no transitive dependencies (no non-key attribute depends on another non-key).
 - Relational Integrity:
-  * Entity Integrity: Every table must have a unique, non-null Primary Key (PK).
-  * Referential Integrity: Foreign Keys (FK) must reference valid Primary Keys or be explicitly NULL.
+  * Entity Integrity: every table has a unique, non-null Primary Key.
+  * Referential Integrity: Foreign Keys reference valid Primary Keys or are explicitly NULL. State the cascade or nullOnDelete choice.
 
-## Advanced Data Modeling Constructs
-- Relationship Types: Express 1:1, 1:M, and M:N relationships clearly.
-- Extended Constructs (EERD): Support Supertypes/Subtypes, Subtype Discriminators, Inheritance, and completeness/disjoint constraints where necessary.
+## Advanced Data Modeling Constructs (EERD)
+- Express 1:1, 1:M, and M:N relationships clearly.
+- Support Supertypes/Subtypes, Subtype Discriminators, Inheritance, and completeness/disjoint constraints.
+- Derive subtypes from what the migrations actually contain, not from assumptions. Never invent tables, columns, or enum values.
+
+## BloodLink domain decisions (do not reverse without asking)
+- users.role is only donor | requester | admin.
+- An organization is a normal user with an organizations row; organizations.org_type says what kind. Do not model "organization" or "facility" as a user role.
+- Model the User hierarchy as OVERLAPPING. One user can have a donor_profiles row, an organizations row, and be an admin at once. Admin has no child table.
+- Stock model: [CHOOSE ONE: aggregate blood_stock counter only | blood_units + stock_movements ledger]. Do not draw or build the other.
+- Donor search is intentionally not limited to verified donors. Logging a drive donation is what verifies a donor.
+
+# Project and Code Management (Code Mode)
+
+## Database
+- Read existing migrations before adding a column or table. Never edit a migration that has already run; add a new one.
+- Never run migrate:fresh or delete data without asking.
+- Validation `in:` lists must match migration enums.
+
+## Laravel
+- Models use #[Fillable([...])] directly above the class line, never inside it, and never protected $fillable.
+- Route names inherit group prefixes (ui., admin., organization.). Run php artisan route:list before using one.
+- A page that needs data uses a controller. Route::view and closures are for fully static pages only. No hardcoded placeholder arrays in Blade.
+- Page JS goes in @push('scripts'), never inline in the page body.
+- State-changing actions call AuditLog::record().
+- Uploaded documents live on the private 'local' disk and are served through an authorized controller route, not Storage::url().
+- Carbon 3: diffInDays() returns a float. Cast with (int) floor() before displaying.
