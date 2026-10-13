@@ -1,6 +1,19 @@
 @php($activePortal = old('portal', 'donor'))
 <x-guest-layout>
     <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+    {{-- Same typeface as the Find a Drive page (Plus Jakarta Sans) --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <style>
+        .auth-shell,
+        .auth-shell button, .auth-shell input, .auth-shell select, .auth-shell textarea,
+        .wz-location-modal, .wz-location-modal button, .wz-location-modal input {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        .auth-shell h1, .auth-shell h2, .auth-shell h3,
+        .wz-location-modal h2 { letter-spacing: -0.015em; }
+    </style>
     <style>
         /* Keep the card a constant height so switching portals never shifts it */
         .auth-card {
