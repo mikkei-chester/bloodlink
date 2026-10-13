@@ -2,51 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\UserActivityFeed;
 
 class ActivityLogController extends Controller
 {
     public function index()
     {
         $user = auth()->user();
-        
-        // Get all notifications for the user
-        $allNotifications = $user->notifications()->latest()->get();
-        
-        // Map notifications to activity log format
-        $activities = $allNotifications->map(function ($notification) {
-            // Determine icon, type, and color based on notification type
-            $type = 'account';
-            $icon = 'bell-fill';
-            $color = 'primary';
-            
-            // Map notification types to activity types
-            if (str_contains($notification->type, 'BloodRequest')) {
-                $type = 'request';
-                $icon = 'file-earmark-plus';
-                $color = 'primary';
-            } elseif (str_contains($notification->type, 'Donation')) {
-                $type = 'donation';
-                $icon = 'droplet-fill';
-                $color = 'success';
-            } elseif (str_contains($notification->type, 'Verification')) {
-                $type = 'account';
-                $icon = 'check-circle-fill';
-                $color = 'success';
-            }
-            
-            return [
-                'icon' => $icon,
-                'label' => $notification->data['title'] ?? 'Notification',
-                'desc' => $notification->data['subtitle'] ?? $notification->data['message'] ?? '',
-                'type' => $type,
-                'color' => $color,
-                'when' => $notification->created_at->format('M d, Y · g:i A'),
-            ];
-        });
-        
+
+        $activities = UserActivityFeed::forUser($user)->map(fn ($entry) => $entry + [
+            'when' => $entry['at']->format('M d, Y · g:i A'),
+        ]);
+
+        // Opening the log counts as having seen the notifications, so the dashboard bell clears.
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
         $typeLabels = ['all' => 'All', 'account' => 'Account', 'request' => 'Requests', 'donation' => 'Donations'];
         $counts = $activities->countBy('type');
-        
+
         return view('ui.activity-log', compact('activities', 'typeLabels', 'counts'));
     }
 }
