@@ -32,13 +32,13 @@ php artisan route:list         # check route names before using one
 
 ### Three portals, one `users` table
 
-`users.role` is only `donor | requester | admin`. An organization is **not** a role: it is a normal user that also has an `organizations` row (`org_type`: hospital, blood_bank, ngo, other). The hierarchy is overlapping: one user can have a `donor_profiles` row, an `organizations` row, and be an admin at once. Admin has no child table.
+`users.role` is only `donor | requester | admin`. An organization is **not** a role: it is a normal user that also has an `organizations` row (`org_type`: hospital, blood_bank, ngo, other). Every account is exactly one of three types (decided 2026-10-14): **admin** (`role = 'admin'`), **organization account** (has an `organizations` row), or **member** (neither). Only a member can hold a donor card or post a blood request. Admin and member have no child table. MySQL cannot enforce this across tables, so the application does: the `member` middleware (`EnsureMemberAccount`) guards the donor and requester routes, the donor login tab rejects other account types, promotion to admin is refused for accounts with a donor card or organization, and `logDonation` rejects non-members as donors. Use `User::isAdmin()`, `isOrganizationAccount()`, `isMember()` and `accountType()`; keep the rule intact when adding routes.
 
 Login is a single form with a `portal` field (`AuthenticatedSessionController::store`) that decides where to redirect and rejects accounts that do not qualify for the chosen portal.
 
 | Portal | Route prefix / name | Layout component | Access control |
 |---|---|---|---|
-| Donor / requester | `/ui/*`, `ui.` (plus `/dashboard`, `requests.*`) | `<x-landingPage.sidebar>` | `auth` |
+| Donor / requester (members) | `/ui/*`, `ui.` (plus `/dashboard`, `requests.*`, `/become-donor`) | `<x-landingPage.sidebar>` | `auth` + `member` |
 | Organization | `/organization/*`, `organization.` | `<x-landingPage.orgSidebar>` | `auth` + `org.approved` (`EnsureOrganizationApproved`, aliased in `bootstrap/app.php`) |
 | Admin | `/admin/*`, `admin.` | `<x-landingPage.adminSidebar>` | `auth` only at the route level; each controller action calls `abort_unless(auth()->user()->role === 'admin', 403)` |
 
@@ -52,7 +52,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 
 - **Verification**: organizations and donor profiles each have `verification_status` (`pending | approved | rejected`), approved by an admin. An unapproved organization is redirected to `organizations.show` on login and gets a 403 from every `organization.*` route.
 - **Blood request flow**: status is `open → awaiting_stock → fulfilled | expired`. An organization must confirm priority (`confirmPriority`) before `dispatchRequest` will run. Dispatch consumes unexpired `blood_units` oldest-expiry first, or sets `awaiting_stock` if there are not enough. Each transition notifies the requester through database notifications (`BloodRequestStatusUpdated`), shown by the dashboard bell.
-- **Donors**: a donor is a user with a `donor_profiles` row, whatever their `role`. `logDonation` on a drive, when `attended` is true, adds stock and upserts the donor's profile to `approved`, so first-time donors have no profile until then. For this reason donor search covers every personal account (organization accounts excluded) and is not limited to verified donors or to people who already have a profile. Do not "fix" that.
+- **Donors**: a donor is a member with a `donor_profiles` row, whatever their `role` value (`requester` or `donor`). `logDonation` on a drive, when `attended` is true, adds stock and upserts the donor's profile to `approved`, so first-time donors have no profile until then. For this reason donor search covers every member account (admin and organization accounts excluded) and is not limited to verified donors or to people who already have a profile. Do not "fix" that.
 - **Stock is a unit ledger** (decided 2026-10-13): each unit of blood is a `blood_units` row with a source, expiry date and status, and every change writes a `stock_movements` row. `blood_stock` (one row per organization and blood type) is a running total kept in step with the available units. Intake, drive donations, request dispatch, stock-page dispatch and discards all write units, counter and movement together inside one transaction; any new stock code must do the same. A unit records where it came from (`drive_donation_id` or `donation_id`) and the request it was issued to (`dispatched_request_id`); a movement links to its request or drive.
 - **Donor responses**: donors with a profile offer to help on `/requests` (`BloodRequestController::respond`), which lists the need but never the requester. The organization confirms or declines each response and records the donation in `Organization/RequestResponseController`; a recorded donation goes into the unit ledger and the request is still dispatched the normal way.
 - **Audit log**: `AuditLog::record($action, $description)` writes to `audit_logs` with `admin_id = auth()->id()`. Despite the column name it is used for organization actions too; the org audit page filters by that column.
@@ -60,7 +60,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 ### Other notes
 
 - `TODO.md` and `TODOaudit.md` track what is built, what is deliberately out of scope, and what is unverified. Read `TODOaudit.md` before changing organization features.
-- `plans/EERD-current.md` is the EERD for the schema as built (entities, relationships, delete rules, the overlapping User specialization). Update it when a migration changes a table. The other ERD/EERD files in `plans/` are superseded drafts; the migrations are the source of truth.
+- `plans/EERD-current.md` is the EERD for the schema as built (entities, relationships, delete rules, the two-level User specialization). Update it when a migration changes a table. The other ERD/EERD files in `plans/` are superseded drafts; the migrations are the source of truth.
 - Brand colours are Sass variable overrides in `resources/css/app.scss`, set before Bootstrap is imported.
 
 ## Conventions (from `.zoorules`)

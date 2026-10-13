@@ -16,8 +16,15 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $layouts = [
+            'admin' => 'landingPage.adminSidebar',
+            'organization' => 'landingPage.orgSidebar',
+            'member' => 'landingPage.sidebar',
+        ];
+
         return view('profile.edit', [
             'user' => $request->user(),
+            'layout' => $layouts[$request->user()->accountType()],
         ]);
     }
 
@@ -48,6 +55,13 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if ($user->isAdmin() && \App\Models\User::where('role', 'admin')->count() <= 1) {
+            return Redirect::route('profile.edit')->withErrors(
+                ['password' => 'You are the only administrator, so this account cannot be deleted.'],
+                'userDeletion'
+            );
+        }
 
         Auth::logout();
 

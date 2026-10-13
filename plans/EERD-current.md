@@ -1,6 +1,6 @@
 # BloodLink EERD (current schema)
 
-This is the Enhanced Entity-Relationship Diagram for BloodLink as the database is actually built. It was written from the migrations, up to and including `2026_10_14_000001_add_traceability_and_tighten_constraints`. Where it differs from an older draft in this folder, this file is the one to trust.
+This is the Enhanced Entity-Relationship Diagram for BloodLink as the database is actually built. It was written from the migrations, up to and including `2026_10_14_000001_add_traceability_and_tighten_constraints`, and from the account-type rule the application enforces (section 1.4). Where it differs from an older draft in this folder, this file is the one to trust.
 
 Not shown: Laravel's own tables (`sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, `migrations`). They hold no domain data.
 
@@ -26,87 +26,81 @@ That gives four combinations. The letter goes inside the circle; the line betwee
 | **Disjoint (d)** | Every instance is in exactly one subtype. | Every instance is in at most one subtype; some in none. |
 | **Overlapping (o)** | Every instance is in one or more subtypes. | An instance may be in none, one, or several. |
 
-### 1.2 What BloodLink's database actually has: two specializations of USER
+### 1.2 BloodLink's hierarchy: two levels
 
-USER is specialized twice, on two different grounds. The two are independent, which is how one account can be an admin and also a donor.
+Every account is exactly one of three account types, and only one of those types can go on to be a donor.
 
-**Specialization A: by role. Disjoint, total.**
-
-| | |
-|---|---|
-| Subtypes | **ADMIN** (`role = 'admin'`) and **MEMBER** (`role = 'requester'` or `'donor'`) |
-| Discriminator | `users.role` (write it beside the line from USER to the circle) |
-| Why disjoint | `role` is one column holding one value, so an account cannot be both. |
-| Why total | `role` is NOT NULL with a default, so every account has a role. |
-| How it is stored | In the `users` table itself. Neither subtype has a table or attributes of its own. They are *predicate-defined* subclasses: membership is decided by the value of `role`. |
-
-MEMBER is a name for "every account that is not an admin". The application treats the `requester` and `donor` role values the same way, so they are one subtype, not two.
-
-**Specialization B: by profile. Overlapping, partial.**
-
-| | |
-|---|---|
-| Subtypes | **DONOR** (table `donor_profiles`) and **ORGANIZATION ACCOUNT** (table `organizations`) |
-| Discriminator | None. Membership is decided by whether a row exists for the user in that table. |
-| Why overlapping | Nothing stops one user from having both a donor profile and an organization. |
-| Why partial | Most accounts start with neither: a person who only posts blood requests has no donor profile and no organization. |
-| How it is stored | Each subtype has its own table with its own attributes and a **unique** foreign key `user_id`, so each user has at most one row in each (1 : 0..1). |
-
-Rough sketch (the real notation is in section 6):
-
-```mermaid
-flowchart TB
-    U["USER<br/>(users)"]
-    A(("d"))
-    B(("o"))
-    AD["ADMIN<br/>role = admin<br/>(no table)"]
-    ME["MEMBER<br/>role = requester or donor<br/>(no table)"]
-    DO["DONOR<br/>(donor_profiles)"]
-    OR["ORGANIZATION ACCOUNT<br/>(organizations)"]
-    U == "role  (total)" ==> A
-    U -- "(partial)" --> B
-    A --- AD
-    A --- ME
-    B --- DO
-    B --- OR
 ```
+                      USERS
+                        ║            double line: total
+                      ( d )          d: disjoint
+                 ┌──────┼────────────────┐
+               ADMIN  ORGANIZATION      MEMBER
+                       ACCOUNT            │   single line: partial
+                                          ∪   (subset symbol, no circle)
+                                        DONOR
+```
+
+**Level 1: account type. Disjoint, total.**
+
+| | |
+|---|---|
+| Subtypes | **ADMIN**, **ORGANIZATION ACCOUNT**, **MEMBER** |
+| Why disjoint | An account is never two of these at once. An admin cannot hold an organization; an organization account cannot be made an admin. |
+| Why total | MEMBER is "every account that is neither an admin nor an organization account", so every account falls into exactly one. |
+| How membership is decided | ADMIN: `users.role = 'admin'`. ORGANIZATION ACCOUNT: an `organizations` row exists for the user. MEMBER: neither. There is no single discriminator column, so this is a *predicate-defined* specialization. |
+| How it is stored | ADMIN and MEMBER: in `users` only, with no table or attributes of their own. ORGANIZATION ACCOUNT: the `organizations` table, with a **unique** foreign key `user_id` (1 : 0..1). |
+
+**Level 2: a member may be a donor. Partial.**
+
+| | |
+|---|---|
+| Subtype | **DONOR** (table `donor_profiles`) |
+| Why partial | A member is a donor only once they have a donor card. Many members only post blood requests. |
+| Disjoint or overlapping? | Neither applies. With a single subtype there is nothing to overlap with, so it is drawn as a plain subclass: a line with the subset symbol and no circle. |
+| How membership is decided | A `donor_profiles` row exists for the user. |
+| How it is stored | The `donor_profiles` table, with a **unique** foreign key `user_id` (1 : 0..1). |
 
 ### 1.3 Summary
 
-| Specialization | Subtypes | Disjointness | Completeness | Discriminator | Subtype tables |
+| Level | Supertype | Subtypes | Disjointness | Completeness | Decided by |
 |---|---|---|---|---|---|
-| A, by role | ADMIN, MEMBER | Disjoint (d) | Total | `users.role` | none |
-| B, by profile | DONOR, ORGANIZATION ACCOUNT | Overlapping (o) | Partial | none (row exists) | `donor_profiles`, `organizations` |
-
-Reading the two together: every account is exactly one of ADMIN or MEMBER, and on top of that it may be a DONOR, an ORGANIZATION ACCOUNT, both, or neither.
+| 1 | USERS | ADMIN, ORGANIZATION ACCOUNT, MEMBER | Disjoint (d) | Total | `role = 'admin'`; an `organizations` row; otherwise member |
+| 2 | MEMBER | DONOR | not applicable (one subtype) | Partial | a `donor_profiles` row |
 
 ### 1.4 Points to keep right
 
-- **"Organization" is not a role.** `users.role` is only `donor`, `requester` or `admin`. An organization is a user who also has an `organizations` row; `organizations.org_type` says what kind (`hospital`, `blood_bank`, `ngo`, `other`). So ORGANIZATION ACCOUNT belongs in specialization B, never beside ADMIN in specialization A.
-- **`role = 'donor'` does not make someone a DONOR.** The application treats anyone with a `donor_profiles` row as a donor, whatever their role. New accounts default to `requester`.
-- **REQUESTER is not a subtype.** Any account may post a blood request, there is no requester table, and a requester has no attributes of its own. It is shown as the relationship USER *posts* BLOOD REQUEST.
-- **ADMIN has no table.** It has no attributes beyond those of USER, so it is drawn as a subtype box with no attribute rows.
+- **The database cannot enforce level 1 by itself.** "A user with an `organizations` row has no `donor_profiles` row and is not an admin" spans two tables, which a foreign key or unique index cannot express. The application enforces it:
+  - Admin and organization accounts are turned away from every donor and requester page, and from the donor login tab.
+  - An account with a donor card or an organization cannot be promoted to admin.
+  - Organization registration always creates a new account.
+  - An admin or organization account cannot be logged as a donor at a drive.
+- **"Organization" is still not a value of `users.role`.** The role column holds `donor`, `requester` or `admin`. A member has `requester` or `donor`; the application treats those two the same.
+- **`role = 'donor'` does not make someone a DONOR.** Having a `donor_profiles` row does.
+- **REQUESTER is not a subtype.** It has no table and no attributes of its own. Posting a request is something every member may do, so it is the relationship MEMBER *posts* BLOOD REQUEST.
+- **ADMIN and MEMBER have no tables.** They are drawn as boxes with a title and no attribute rows.
 - Do not add attributes that are not in the migrations. There is no `date_of_birth` or `emergency_num` anywhere in the schema.
 
 ### 1.5 Simplified view: each process drawn at the subtype that does it
 
 In the detailed diagram (section 2) almost every "who did it" line ends at `users`, because that is where the foreign keys point. That is correct for the keys but hard to read: USERS looks as if it does everything.
 
-In an EERD a relationship may be attached to a **subtype** when only that subtype takes part in it. Doing so here moves each process to the role that performs it and leaves USERS with only the three things every account shares.
+In an EERD a relationship may be attached to a **subtype** when only that subtype takes part in it. Doing so moves each process to the account type that performs it.
 
 ```mermaid
 erDiagram
-    USERS ||--o| ADMIN : "is a (d, total, by role)"
-    USERS ||--o| MEMBER : "is a (d, total, by role)"
-    USERS ||--o| DONOR : "is a (o, partial)"
-    USERS ||--o| ORGANIZATION_ACCOUNT : "is a (o, partial)"
+    USERS ||--o| ADMIN : "is a (d, total)"
+    USERS ||--o| ORGANIZATION_ACCOUNT : "is a (d, total)"
+    USERS ||--o| MEMBER : "is a (d, total)"
+    MEMBER ||--o| DONOR : "may be a (partial)"
 
-    USERS |o--o{ BLOOD_REQUESTS : "posts"
-    USERS ||--o{ NOTIFICATIONS : "receives"
     USERS |o--o{ AUDIT_LOGS : "performs"
 
     ADMIN |o--o{ ORGANIZATION_ACCOUNT : "verifies"
     ADMIN |o--o{ DONOR : "verifies card"
+
+    MEMBER |o--o{ BLOOD_REQUESTS : "posts"
+    MEMBER ||--o{ NOTIFICATIONS : "receives"
 
     DONOR |o--o{ RESPONSES : "offers to help"
     DONOR |o--o{ DONATIONS : "gives"
@@ -127,31 +121,30 @@ erDiagram
     DONATIONS |o--o{ BLOOD_UNITS : "yields"
 ```
 
-The four "is a" lines stand in for the two specialization circles of section 1.2; Mermaid has no symbol for them. Attributes are left out here on purpose. They are all in section 2.
+The "is a" lines stand in for the specialization symbols of section 1.2; Mermaid has none. Attributes are left out here on purpose. They are all in section 2.
 
 **Who does what, and how each line is stored**
 
 | Scope | Process | Stored as | Why it belongs to that subtype |
 |---|---|---|---|
 | ADMIN | Verifies an organization | `organizations.verified_by` → `users.id` | Only an admin can approve or reject an organization. |
-| ADMIN | Verifies a donor card | `donor_profiles.verified_by` → `users.id` | Admins approve or reject submitted cards. See the first exception below. |
-| DONOR | Offers to help with a request | `responses.donor_id` → `users.id` | The application refuses a response from a user with no donor profile. |
-| DONOR | Gives a donation for a request | `donations.donor_id` → `users.id` | A request donation can only be recorded for a confirmed response, so always a donor. |
-| DONOR | Donates at a drive | `drive_donations.donor_id` → `users.id` | Logging an attended donation creates the donor profile if there is none. Null for a walk-in. |
+| ADMIN | Verifies a donor card | `donor_profiles.verified_by` → `users.id` | Admins approve or reject submitted cards. See the first note below. |
+| MEMBER | Posts a blood request | `blood_requests.requester_id` → `users.id` | Only member accounts can reach the request form. |
+| MEMBER | Receives notifications | `notifications.notifiable_id` | Notifications go to requesters and donors, who are all members. |
+| DONOR | Offers to help with a request | `responses.donor_id` → `users.id` | The application refuses a response from a member with no donor card. |
+| DONOR | Gives a donation for a request | `donations.donor_id` → `users.id` | Recorded only for a confirmed response, so always a donor. |
+| DONOR | Donates at a drive | `drive_donations.donor_id` → `users.id` | Logging an attended donation creates the donor card if there is none. Null for a walk-in. |
 | DONOR | Is the source of a blood unit | `blood_units.donor_id` → `users.id` | Set from one of the two donations above. |
 | ORGANIZATION ACCOUNT | Receives a blood request | `blood_requests.organization_id` → `organizations.id` | A request is always addressed to one organization. |
 | ORGANIZATION ACCOUNT | Dispatches a blood request | `blood_requests.dispatched_by` → `users.id` | Only an approved organization's account can reach the dispatch action. |
 | ORGANIZATION ACCOUNT | Hosts drives; keeps stock totals; holds units | `organization_id` → `organizations.id` on each table | These tables belong to an organization. |
 | ORGANIZATION ACCOUNT | Records stock movements | `stock_movements.organization_id` → `organizations.id`, and `user_id` → `users.id` for the staff member | Stock is changed only from the organization portal. `user_id` is null for automatic expiry. |
-| USERS (any account) | Posts a blood request | `blood_requests.requester_id` → `users.id` | Any logged-in account may post one. This is why REQUESTER is not a subtype. |
-| USERS (any account) | Receives notifications | `notifications.notifiable_id` | Requesters and donors both receive them. |
 | USERS (any account) | Performs an audited action | `audit_logs.admin_id` → `users.id` | Despite the column name, every state-changing action by any account is logged. |
 
-**Where the simplified view bends the truth, so you can answer if asked**
+**Notes, so you can answer if asked**
 
-- **A donor can also be verified by organization staff.** Logging a donor's attended donation marks them verified and stores that staff member in `verified_by`. The diagram shows only the admin path because it is the formal one. If you want both, add a second line: ORGANIZATION ACCOUNT "verifies by donation" DONOR.
-- **The donor and admin lines end at `users.id` in the database**, not at `donor_profiles.id` or an admin table. The subtype is where the process belongs conceptually; the key is stored on the supertype. This is the usual result of mapping a subtype relationship to tables, and section 3 gives the exact key for every line.
-- **MEMBER has no processes of its own.** It is "every account that is not an admin". What a member does is either shared by all accounts (posting a request) or belongs to DONOR or ORGANIZATION ACCOUNT.
+- **A donor can also be verified by organization staff.** Logging a donor's attended donation marks them verified and stores that staff member in `verified_by`. The diagram shows only the admin path because it is the formal one. To show both, add a second line: ORGANIZATION ACCOUNT "verifies by donation" DONOR.
+- **The member, donor and admin lines end at `users.id` in the database**, not at a member or admin table, and not at `donor_profiles.id`. The subtype is where the process belongs; the key is stored on the supertype. Section 3 gives the exact key for every line.
 
 ## 2. Entity-relationship diagram (detailed, as stored)
 
@@ -378,7 +371,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | Constraint | Where | Purpose |
 |---|---|---|
 | Unique `email` | users | One account per email. |
-| Unique `user_id` | donor_profiles, organizations | At most one donor card and one organization per user (the 1 : 0..1 in the specialization). |
+| Unique `user_id` | donor_profiles, organizations | At most one donor card and one organization per user (the 1 : 0..1 in the specialization). It does not stop one user having both; the application does that. |
 | Unique (`organization_id`, `blood_type`) | blood_stock | One total per blood type per organization. |
 | Unique (`drive_id`, `donor_id`) | drive_donations | A registered donor is logged once per drive. Walk-ins (null donor) are not limited. |
 | Unique (`blood_request_id`, `donor_id`) | responses | A donor responds to a request once. |
@@ -386,6 +379,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 
 Rules enforced by the application, not by the database:
 
+- An account is exactly one of admin, organization account or member, and only a member can hold a donor card or post a blood request (section 1.4).
 - A unit's `drive_donation_id` and `donation_id` are never both set: a unit comes from one source.
 - `blood_stock.units_available` equals the number of `blood_units` with status `available` for that organization and blood type. Every stock change writes the units, the total and a `stock_movements` row in one transaction.
 - A request is dispatched only after its priority is confirmed, and only from unexpired units, oldest expiry first.
@@ -411,48 +405,47 @@ These steps use the notation in section 1.1: a circle holding **d** or **o**, a 
 
 ### 6.1 Layout
 
-Put USERS at the top centre. Leave room below it for two circles side by side: the role circle on the left, the profile circle on the right.
-
 ```
-                         USERS
-                        /     \
-              (double) /       \ (single)
-                      /         \
-                    ( d )       ( o )
-             role   /   \       /   \
-                   /     \     /     \
-               ADMIN   MEMBER  DONOR  ORGANIZATION
-                                       ACCOUNT
+                          USERS
+                            ║
+                          ( d )
+              ┌─────────────┼──────────────────┐
+              ∪             ∪                  ∪
+            ADMIN      ORGANIZATION          MEMBER
+        (title only)     ACCOUNT          (title only)
+                      (organizations)          │
+                                               ∪
+                                             DONOR
+                                        (donor_profiles)
 ```
 
 ### 6.2 Steps
 
-1. **Supertype.** Keep your USERS table as it is, with its attributes.
-2. **Role circle.** Below and to the left of USERS, add a small circle (General shapes, Ellipse, about 30 by 30). Type **d** inside it.
-3. **Total line.** Draw the connector from USERS to the **d** circle as a **double line**. In draw.io: select the connector, open Style in the right panel, and either choose a double-line pattern or draw two parallel connectors close together. Set both ends to "None" (no arrowhead, no crow's foot).
-4. **Discriminator.** Add a text label beside that double line reading `role`.
-5. **Role subtypes.** Below the circle, add two boxes titled ADMIN and MEMBER. Give them a title row only and no attribute rows, because neither has attributes of its own. Under each title you may add a note line: `role = admin` and `role = requester | donor`.
-6. **Subtype lines.** Connect the **d** circle to ADMIN and to MEMBER with single plain lines. On each line, place the subset symbol **⊂** with its open side facing the subtype (type the character into a small text label and rotate it to follow the line).
-7. **Profile circle.** Below and to the right of USERS, add a second circle containing **o**.
-8. **Partial line.** Connect USERS to the **o** circle with a **single** plain line. No label: this specialization has no discriminator.
-9. **Profile subtypes.** Below it, place your existing DONOR table (`donor_profiles`) and ORGANIZATION table (`organizations`) with all their attributes. Connect each to the **o** circle with a single line carrying the subset symbol, as in step 6.
-10. **Keys.** In DONOR and ORGANIZATION, mark `user_id` as **FK** and add **UK** (unique) beside it. That unique key is what makes each user have at most one of each.
-11. **Legend.** Add a small note in a corner: "d = disjoint, o = overlapping, double line = total, single line = partial".
-12. **Attach each process to its subtype.** Use the table in section 1.5: admin processes start at ADMIN, donor processes at DONOR, organization processes at ORGANIZATION. Only "posts" (to BLOOD_REQUESTS), "receives" (to NOTIFICATIONS) and "performs" (to AUDIT_LOGS) stay on USERS.
+1. **Supertype.** Keep your USERS table at the top, with its attributes.
+2. **The circle.** Below USERS, add a small circle (General shapes, Ellipse, about 30 by 30). Type **d** inside it.
+3. **Total line.** Connect USERS to the circle with a **double line**. In draw.io: select the connector and choose a double-line style, or draw two parallel connectors close together. Set both ends to "None" (no arrowhead, no crow's foot).
+4. **Three subtypes.** Below the circle, place three boxes side by side: ADMIN, ORGANIZATION ACCOUNT, MEMBER.
+   - ADMIN and MEMBER: a title row only, no attribute rows. You may add one note line under each title: `role = admin` for ADMIN, and `not admin, no organization` for MEMBER.
+   - ORGANIZATION ACCOUNT: your existing ORGANIZATION table with all the `organizations` attributes.
+5. **Subtype lines.** Connect the circle to each of the three boxes with a single plain line. On each line place the subset symbol **⊂**, open side facing the subtype (type the character into a small text label and rotate it to follow the line).
+6. **The second level.** Place your DONOR table (`donor_profiles`, all attributes) below MEMBER. Connect MEMBER to DONOR with a **single** line carrying the subset symbol. **No circle here**: a circle is only needed when there are two or more subtypes to be disjoint or overlapping.
+7. **Keys.** In ORGANIZATION ACCOUNT and DONOR, mark `user_id` as **FK** and add **UK** (unique). That unique key is what gives each user at most one of each.
+8. **Legend.** Add a small note in a corner: "d = disjoint, double line = total, single line = partial, ⊂ = is a subtype of".
+9. **Attach each process to its subtype.** Use the table in section 1.5: admin processes start at ADMIN, organization processes at ORGANIZATION ACCOUNT, "posts" and "receives notifications" at MEMBER, and the donation processes at DONOR. Only "performs" (to AUDIT_LOGS) stays on USERS.
 
 ### 6.3 Changes to make to the current drawing
 
-Compared with the database, the existing draw.io diagram needs these corrections.
+The existing draw.io diagram already has the right top level. These are the corrections it needs to match the database.
 
 **The hierarchy**
 
 | In the drawing | In the database | Change |
 |---|---|---|
-| One circle "D" with NORMAL USER, ADMIN and ORGANIZATION under it | An organization is not a role, and one account can be an admin, a donor and an organization at once | Move ORGANIZATION out from under the "D" circle into the overlapping circle with DONOR (section 6.2). |
-| NORMAL USER as a table with `DATE_OF_BIRTH` and `EMERGENCY_NUM` | No such table and no such columns | Replace with the MEMBER box, title only. |
-| REQUESTER as a table with `USER_ID` | No such table | Delete it. Draw "posts" from USERS straight to BLOOD_REQUESTS, since any account may post. |
-| ADMIN as a table with `USER_ID` | No such table | Keep the box, remove the `USER_ID` row. |
-| "O" circle under NORMAL USER with a double (total) line | A member may be neither a donor nor an organization | Use a single line (partial), attached to USERS. |
+| "D" circle with NORMAL USER, ADMIN, ORGANIZATION | Correct: disjoint and total | Keep it. Rename NORMAL USER to MEMBER. |
+| NORMAL USER with `DATE_OF_BIRTH` and `EMERGENCY_NUM` | No such columns anywhere | Remove both rows; MEMBER is a title-only box. |
+| ADMIN as a table with `USER_ID` | No admin table | Keep the box, remove the `USER_ID` row. |
+| "O" circle under NORMAL USER with REQUESTER and DONOR | DONOR is the only subtype; there is no requester table | Delete the circle and the REQUESTER table. Connect MEMBER straight to DONOR with a single line and the subset symbol. |
+| REQUESTER "creates" BLOOD_REQUESTS | Any member may post a request | Draw "posts" from MEMBER to BLOOD_REQUESTS. |
 
 **Missing or wrong attributes**
 
@@ -472,10 +465,11 @@ Compared with the database, the existing draw.io diagram needs these corrections
 
 | In the drawing | Change |
 |---|---|
-| ADMIN "reviews" AUDIT_LOG | Every account's actions are logged, not only an admin's. Draw it from USERS and name it "performs". This is one of the three lines that stay on USERS. |
+| ADMIN "reviews" AUDIT_LOG | Every account's actions are logged, not only an admin's. Draw it from USERS and name it "performs". It is the one line that stays on USERS. |
+| USERS "receives" NOTIFICATIONS | Only members receive them. Draw it from MEMBER. |
 | ADMIN "verifies" DONOR | Keep it at ADMIN. Organization staff also verify a donor by logging their donation; add a second line from ORGANIZATION if you want to show that. |
-| Lines from DONOR to RESPONSES, DONATIONS, DRIVE_DONATIONS and BLOOD_UNITS | Keep them at DONOR; that is where these processes belong (section 1.5). Be ready to say that the key `donor_id` is stored against `users.id`. |
+| Lines from DONOR to RESPONSES, DONATIONS, DRIVE_DONATIONS and BLOOD_UNITS | Keep them at DONOR (section 1.5). Be ready to say that the key `donor_id` is stored against `users.id`. |
 | Mandatory "one" ends (the double bar) on requester, organization and donor sides | These foreign keys are now nullable so history survives a deleted account. Change those ends to "zero or one" (bar with a circle). Section 3 lists which. |
-| Not drawn | Add: BLOOD_UNITS to DRIVE_DONATIONS ("came from"), BLOOD_UNITS to DONATIONS ("came from"), BLOOD_UNITS to BLOOD_REQUESTS ("issued to"), STOCK_MOVEMENTS to BLOOD_REQUESTS and to DONATION_DRIVES ("concerns"), STOCK_MOVEMENTS to USERS ("recorded by"), USERS to BLOOD_REQUESTS ("dispatches"). |
+| Not drawn | Add: BLOOD_UNITS to DRIVE_DONATIONS ("came from"), BLOOD_UNITS to DONATIONS ("came from"), BLOOD_UNITS to BLOOD_REQUESTS ("issued to"), STOCK_MOVEMENTS to BLOOD_REQUESTS and to DONATION_DRIVES ("concerns"), STOCK_MOVEMENTS to the ORGANIZATION ACCOUNT's user ("recorded by"), ORGANIZATION ACCOUNT to BLOOD_REQUESTS ("dispatches"). |
 
 Every relationship, with its cardinality and delete rule, is in section 3. Every attribute is in section 2.

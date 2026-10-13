@@ -18,9 +18,9 @@
 ## BloodLink domain decisions (do not reverse without asking)
 - users.role is only donor | requester | admin.
 - An organization is a normal user with an organizations row; organizations.org_type says what kind. Do not model "organization" or "facility" as a user role.
-- Model the User hierarchy as OVERLAPPING. One user can have a donor_profiles row, an organizations row, and be an admin at once. Admin has no child table.
+- Model the User hierarchy in two levels (decided 2026-10-14, replacing the earlier overlapping rule). Level 1 is DISJOINT and TOTAL: every account is exactly one of admin, organization account, or member. Level 2 is PARTIAL: a member may also be a donor (a donor_profiles row). Admin and member have no child table. The database cannot enforce level 1; the application does (member-only routes, login tab check, promotion and donor-logging checks). Do not let an admin or organization account hold a donor card or post a blood request.
 - Stock model: blood_units + stock_movements ledger (decided 2026-10-13). The blood_stock counter is kept as a running total; every stock change writes the units, the counter and a movement together. Do not add a code path that changes one without the others.
-- Donor search is intentionally not limited to verified donors. Logging a drive donation is what verifies a donor.
+- Donor search is intentionally not limited to verified donors or to members who already have a donor card. Logging a drive donation is what verifies a donor and creates the card. It is limited to member accounts.
 
 # Project and Code Management (Code Mode)
 

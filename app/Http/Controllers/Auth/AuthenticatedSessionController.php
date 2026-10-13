@@ -64,6 +64,19 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
+        // The donor and requester side is for member accounts only.
+        if (! $user->isMember()) {
+            $tab = $user->isAdmin() ? 'Admin' : 'Organization';
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => "This is an {$tab} account. Please sign in on the {$tab} tab.",
+            ]);
+        }
+
         return redirect()->route('dashboard');
     }
 

@@ -56,6 +56,15 @@ class UserController extends Controller
             }
         }
 
+        // An admin is never also a donor or an organization account.
+        if ($data['role'] === 'admin' && $user->role !== 'admin' && ($user->donorProfile || $user->isOrganizationAccount())) {
+            $message = 'This account has a donor card or manages an organization, so it cannot be made an administrator.';
+
+            return $request->wantsJson()
+                ? response()->json(['ok' => false, 'message' => $message], 422)
+                : back()->with('error', $message);
+        }
+
         $user->update(['role' => $data['role']]);
 
         AuditLog::record('Role Changed', "{$user->name} was changed to role: {$data['role']}.");

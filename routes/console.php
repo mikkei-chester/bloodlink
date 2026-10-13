@@ -28,6 +28,12 @@ Artisan::command('bloodlink:make-admin {email : Email of an existing account}', 
         return 0;
     }
 
+    if ($user->donorProfile || $user->isOrganizationAccount()) {
+        $this->error("{$email} has a donor card or manages an organization, so it cannot be made an administrator. Use a separate account.");
+
+        return 1;
+    }
+
     $user->update(['role' => 'admin']);
 
     $this->info("{$user->name} ({$email}) is now an administrator.");

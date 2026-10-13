@@ -33,6 +33,30 @@ class User extends Authenticatable
     }
 
     /**
+     * An account is exactly one of three types: admin, organization account, or member.
+     * Only a member can hold a donor card or post a blood request.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isOrganizationAccount(): bool
+    {
+        return $this->organization()->exists();
+    }
+
+    public function isMember(): bool
+    {
+        return ! $this->isAdmin() && ! $this->isOrganizationAccount();
+    }
+
+    public function accountType(): string
+    {
+        return $this->isAdmin() ? 'admin' : ($this->isOrganizationAccount() ? 'organization' : 'member');
+    }
+
+    /**
      * A user has one donor profile. Having one is what makes them a donor, whatever their role.
      */
     public function donorProfile(): HasOne

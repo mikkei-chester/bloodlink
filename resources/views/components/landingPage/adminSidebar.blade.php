@@ -124,10 +124,6 @@
                     <span><i class="bi bi-journal-text"></i> Audit Log</span>
                 </a>
 
-                <div class="nav-section-title">Other</div>
-                <a href="{{ route('dashboard') }}">
-                    <span><i class="bi bi-arrow-left-circle"></i> Back to main app</span>
-                </a>
             </nav>
 
             <!-- Footer: pinned, always visible -->
@@ -143,7 +139,6 @@
 
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
-                    <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
                 </div>
             </div>

@@ -718,3 +718,33 @@ Checked:
 To apply: `php artisan migrate`. Until then, logging a drive donation or dispatching a request on the dev database fails, because the code writes the new columns.
 
 Left as is: the two donation tables (`drive_donations`, `donations`) are still separate; unifying them is recorded in the EERD as a proposal.
+
+---
+
+## Batch 29: one account type per account
+
+Commit: BATCH29HASH, 2026-10-14, on branch `feat/schema-traceability`. Owner's decision, reversing the earlier "overlapping" rule: an account is exactly one of admin, organization account or member, and only a member can be a donor or post a request.
+
+| What | What changed | Files |
+|---|---|---|
+| The rule itself | `User::isAdmin()`, `isOrganizationAccount()`, `isMember()`, `accountType()`. | `app/Models/User.php` |
+| Donor and requester pages | New `member` middleware on the dashboard, `/ui/*`, `/requests*` and `/become-donor`. Admins are sent to the admin dashboard; organization accounts to their dashboard, or to their status page if not yet approved. | `app/Http/Middleware/EnsureMemberAccount.php` (new), `bootstrap/app.php`, `routes/web.php` |
+| Login | The donor tab rejects admin and organization accounts and names the tab to use. | `app/Http/Controllers/Auth/AuthenticatedSessionController.php` |
+| Sidebars | "Back to main app" removed from the admin and organization sidebars; their Profile links (which led to the donor profile) removed; the organization sidebar gains Account Settings. | `resources/views/components/landingPage/adminSidebar.blade.php`, `orgSidebar.blade.php` |
+| Account settings | `/profile` renders in the layout of the account's own portal. The last admin cannot delete their own account. | `app/Http/Controllers/ProfileController.php`, `resources/views/profile/edit.blade.php` |
+| Becoming an admin | Refused for an account that has a donor card or manages an organization, from the admin Users page and from `bloodlink:make-admin`. | `app/Http/Controllers/Admin/UserController.php`, `routes/console.php` |
+| Donor handling | Donor search leaves out admins as well as organization accounts; logging a drive donation rejects a non-member as the donor. | `OrgDC` |
+| Documents | EERD sections 1 and 6 redrawn as two levels: USERS (disjoint, total) into ADMIN, ORGANIZATION ACCOUNT, MEMBER; MEMBER (partial) into DONOR. `.zoorules` and `CLAUDE.md` state the new rule. | `plans/EERD-current.md`, `.zoorules`, `CLAUDE.md` |
+
+Existing data, changed with the owner's approval (dev database only):
+
+- Deleted the donor card of `admin@example.com` (card #1, O+, approved, no donations). The admin account is unchanged.
+- Deleted blood request #1, posted on Sep 30 by the organization account `goodshepherd@gmail.com` (1 unit of A+, status fulfilled, no responses, donations, issued units or movements attached), and its uploaded document file.
+- After this, no admin has a donor card or organization, and no organization account has a donor card or posted requests.
+
+Checked:
+
+- `php artisan test`: 53 tests, 53 passed. Six are new: admin and organization accounts are redirected from seven member pages; an organization account cannot post a request or submit a donor card; the donor login tab turns both away; only a plain member can be made an admin (page and command); a non-member cannot be logged as a donor or found by donor search; account settings open in all three layouts and the last admin cannot delete themselves.
+- Not checked in a browser.
+
+Limit: MySQL cannot enforce this rule across tables. It is enforced in the application only, and the EERD says so.
