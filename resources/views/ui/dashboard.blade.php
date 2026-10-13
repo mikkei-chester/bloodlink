@@ -389,11 +389,12 @@
             popupAnchor: [0, -24],
         });
 
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const driveMarkers = drives.map((drive, i) => {
             const marker = L.marker([drive.lat, drive.lng], { icon: driveIcon }).addTo(map);
             marker.bindPopup(`
-                <div class="popup-title">${drive.name}</div>
-                <div class="popup-meta">${drive.date} &middot; ${drive.time}</div>
+                <div class="popup-title">${esc(drive.name)}</div>
+                <div class="popup-meta">${esc(drive.date)} &middot; ${esc(drive.time)}</div>
                 <a href="#" class="popup-btn">View Details</a>
             `);
             return marker;

@@ -95,3 +95,26 @@ Checked (validation only, nothing written; request count 6/6):
 - Browser: a past "needed by" date shows the red box; a valid request shows the green bar on My Requests; facility badges are green.
 
 Still open in C18: `organization/dashboard`, `organization/donation-drive`, `organization/blood-stock`, `admin/users/show`.
+
+---
+
+## Batch 5: private documents and exposed pages
+
+Commit: see `git log` ("Protect private documents and status pages"), 2026-10-13. Items B1, B2, B3, B4.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B1 | The admin "view document" and "view card" links used `Storage::url()` on files kept on the private disk, so admins could not open what they were approving. | Two admin-only routes serve the files: `admin.organizations.document` and `admin.donors.document`. Both links use them; the organization link is hidden when there is no document. | `routes/web.php`, `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/Admin/DonorController.php`, `resources/views/admin/organizations/index.blade.php`, `resources/views/admin/donors/index.blade.php` |
+| B2 | `/donors/{donor}` was a public closure: anyone could read any donor's name, blood type, status and rejection note. | Moved behind `auth`, into `DonorRegisteredUserController::show`, limited to the owner or an admin. | `routes/web.php`, `app/Http/Controllers/DonorRegisteredUserController.php` |
+| B3 | Any logged-in user could open any organization's status page. | Limited to the organization's own user or an admin. | `app/Http/Controllers/OrganizationController.php` |
+| B4 | Organization and drive names were inserted unescaped into map popups, so an organization account could run script in a donor's browser. | Popup text goes through an `esc()` helper; the drive title is emitted with `@json`, not `addslashes()`. | `resources/views/ui/request-donation.blade.php`, `resources/views/ui/dashboard.blade.php`, `resources/views/ui/donationDriveDetails.blade.php` |
+
+Checked (real requests through the app, read-only):
+
+- `route:list`: 80 routes (78 plus the two document routes; `donors.show` moved, not added).
+- `/donors/2`: guest 302 to `/login`; unrelated user 403; owner 200; admin 200.
+- `/organizations/1`: unrelated user 403; owner 200; admin 200.
+- `/admin/donors/2/document` and `/admin/organizations/1/document`: unrelated user 403; admin 200 with `application/pdf`.
+- No `Storage::url` or `addslashes` remains in `app`, `resources` or `routes`.
+- A drive title of ``Drive `${alert(1)}` <img src=x onerror=alert(2)> O'Neil`` (in memory only) is emitted as `"Drive `${alert(1)}` \u003Cimg ... \u003E O\u0027Neil"` and passed to `esc()`.
+- Browser: the admin document links open the PDF; the three maps still show their popups.

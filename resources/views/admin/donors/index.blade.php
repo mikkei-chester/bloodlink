@@ -123,7 +123,7 @@
                         <div class="meta">
                             {{ $donor->user->email }}
                             @if ($donor->id_document_path)
-                                &middot; <a href="{{ Storage::url($donor->id_document_path) }}" target="_blank"><i class="bi bi-paperclip"></i> view card</a>
+                                &middot; <a href="{{ route('admin.donors.document', $donor) }}" target="_blank"><i class="bi bi-paperclip"></i> view card</a>
                             @endif
                         </div>
                     </div>
