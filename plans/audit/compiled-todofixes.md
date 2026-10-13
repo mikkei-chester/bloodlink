@@ -864,4 +864,6 @@ Checked:
 - Rendered for the Dug-an account and screenshotted in headless Edge at 1640 x 900: dashboard, stock, new drive, drive list, activity log, settings.
 - Not checked in a browser: the intake and dispatch pop-ups opening and submitting, place search and "My location" on the map, and phone widths.
 
-Not restyled in this batch: Blood Requests, the request page, the drive page and Reports still have the older maroon banner.
+Follow-up, same day: Blood Requests and Reports were restyled to match (`resources/views/organization/blood-requests.blade.php`, `resources/views/organization/donation-report.blade.php`). The five status tiles on Blood Requests became a row of tabs with counts; the "Requested" column became "Needed by" with days left or overdue; the stock line ("1 of 2 O- in stock") now shows beside Dispatch as well as Retry. Actions and routes are unchanged. Both pages are in the page-render test and were screenshotted at 1640 x 900; 61 tests pass.
+
+Not restyled: the single request page and the drive details page still have the older maroon banner.
