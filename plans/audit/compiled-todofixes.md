@@ -560,7 +560,7 @@ Left as is: `@tailwindcss/vite` is still listed in `package.json`. Organization 
 
 ## Batch 23: live figures on the landing pages
 
-Commit: BATCH24HASH, 2026-10-13. Item C4.
+Commit `7b9b6a6`, 2026-10-13. Item C4.
 
 | What was wrong | What changed | Files |
 |---|---|---|
