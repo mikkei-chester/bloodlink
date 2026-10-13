@@ -602,3 +602,36 @@ Left as is: "x minutes ago" style times were already correct. Drive start and en
 
 - **D9:** no sample data is seeded, there are no factories beyond `UserFactory`, and no tests cover the organization or admin flows.
 - **D13:** an empty avatar image on the donor dashboard, and FAQ wording that mentions a "High" urgency and donors being notified.
+
+---
+
+## Batch 25: workflow tests and last view leftovers
+
+Commit: BATCH26HASH, 2026-10-13. Item D13, most of D9.
+
+| Item | What changed | Files |
+|---|---|---|
+| D9 (most) | 15 feature tests for the flows fixed and built in this log, so they are checked on every run instead of by hand. | `tests/Feature/BloodLinkWorkflowTest.php` (new) |
+| D13 | The donor dashboard's empty `<img src="">` is replaced by the user's initial. The FAQ answer about response time no longer mentions a "High" urgency (the values are low, medium, critical) or donors being notified automatically. | `resources/views/ui/dashboard.blade.php`, `resources/views/landingPage/faq.blade.php` |
+
+What the new tests cover:
+
+- Access: `/admin` is refused to non-admins; an unapproved organization is refused the organization portal; a donor card is visible only to its owner and admins; the last admin cannot be demoted.
+- Requests: a request can be posted to an approved organization and lands on My Requests; an unapproved organization is rejected.
+- Dispatch and the ledger: dispatch is refused until priority is confirmed, then consumes units, lowers the counter, writes a DISPATCH movement and sends exactly one priority notification; short stock puts the request on hold; one organization cannot act on another's request.
+- Drives: logging and then removing a donation leaves units and counter at zero with two movements; a logged donation does not overwrite a recorded blood type.
+- Donor responses: the open-requests page never shows the requester; only users with a donor card can respond, and only once; a confirmed donor's donation goes into stock and verifies them, and cannot be recorded twice or before confirmation.
+- History: deleting a user keeps their blood requests with the requester set to null.
+
+Checked:
+
+- `php artisan test`: 40 tests, 40 passed (25 existing, 15 new), against `bloodlink_test`.
+- `php artisan view:cache` passes.
+
+Left as is: `db:seed` still creates only one test user, and there are no model factories beyond `UserFactory` (the new tests create their records directly).
+
+---
+
+## Where the list stands, 2026-10-13 (updated)
+
+80 of 81 items in `plans/todofixes.md` are closed. The one left open is D9, and only its optional part: sample data for `db:seed` and extra model factories.

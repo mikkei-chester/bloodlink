@@ -22,7 +22,7 @@ php artisan route:list         # check route names before using one
 ```
 
 - The project runs on MySQL (database `bloodlink`); `.env.example` is set up for it.
-- Tests run against a separate MySQL database, `bloodlink_test` (`phpunit.xml`), which they rebuild from the migrations on every run. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`. Only the Breeze tests exist; there are no tests for the organization or admin workflows.
+- Tests run against a separate MySQL database, `bloodlink_test` (`phpunit.xml`), which they rebuild from the migrations on every run. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`. Besides the Breeze tests, `tests/Feature/BloodLinkWorkflowTest.php` covers access control, request posting, dispatch and the unit ledger, drive donations and donor responses; add to it when changing those flows.
 - `php artisan bloodlink:make-admin <email>` promotes an existing account to administrator (the only way to create the first one).
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 
@@ -71,6 +71,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 - Page JavaScript goes in `@push('scripts')`, never inline in the page body.
 - State-changing actions call `AuditLog::record()`.
 - Uploaded documents live on the private `local` disk and are served through an authorized controller route, not `Storage::url()`.
+- Dates are stored in UTC. Call `->toDisplay()` (a Carbon macro, `config('app.display_timezone')`, default `Asia/Manila`) before formatting a stored timestamp for display.
 - Carbon 3: `diffInDays()` returns a float. Cast with `(int) floor()` before displaying.
 - Validation `in:` lists must match the migration enums. Read the existing migrations before adding a column or table.
 

@@ -1,0 +1,336 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BloodRequest;
+use App\Models\BloodStock;
+use App\Models\BloodUnit;
+use App\Models\Donation;
+use App\Models\DonationDrive;
+use App\Models\DonorProfile;
+use App\Models\DriveDonation;
+use App\Models\Organization;
+use App\Models\Response;
+use App\Models\StockMovement;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class BloodLinkWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function organization(string $status = 'approved'): Organization
+    {
+        return Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => $status,
+            'city' => 'Panabo City',
+        ]);
+    }
+
+    private function donor(string $bloodType = 'O+', string $status = 'pending'): User
+    {
+        $user = User::factory()->create();
+
+        DonorProfile::create([
+            'user_id' => $user->id,
+            'blood_type' => $bloodType,
+            'verification_status' => $status,
+            'is_available' => true,
+        ]);
+
+        return $user;
+    }
+
+    private function bloodRequest(Organization $org, array $attributes = []): BloodRequest
+    {
+        return BloodRequest::create($attributes + [
+            'requester_id' => User::factory()->create()->id,
+            'organization_id' => $org->id,
+            'blood_type_needed' => 'O+',
+            'units_needed' => 2,
+            'urgency' => 'medium',
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'status' => 'open',
+            'priority_confirmed' => false,
+        ]);
+    }
+
+    private function stock(Organization $org, string $bloodType, int $units): void
+    {
+        for ($i = 0; $i < $units; $i++) {
+            BloodUnit::create([
+                'organization_id' => $org->id,
+                'blood_type' => $bloodType,
+                'source' => 'walk_in',
+                'expires_at' => now()->addDays(30)->toDateString(),
+                'status' => 'available',
+            ]);
+        }
+
+        BloodStock::create(['organization_id' => $org->id, 'blood_type' => $bloodType, 'units_available' => $units]);
+    }
+
+    private function unitsAvailable(Organization $org, string $bloodType): int
+    {
+        return BloodUnit::where('organization_id', $org->id)
+            ->where('blood_type', $bloodType)
+            ->where('status', 'available')
+            ->count();
+    }
+
+    private function counter(Organization $org, string $bloodType): int
+    {
+        return (int) BloodStock::where('organization_id', $org->id)->where('blood_type', $bloodType)->value('units_available');
+    }
+
+    // ---- Access control ----
+
+    public function test_admin_pages_are_refused_to_non_admins(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin')->assertOk();
+    }
+
+    public function test_an_unapproved_organization_cannot_use_the_organization_portal(): void
+    {
+        $this->actingAs($this->organization('pending')->user)->get('/organization/dashboard')->assertForbidden();
+        $this->actingAs($this->organization('approved')->user)->get('/organization/dashboard')->assertOk();
+    }
+
+    public function test_a_donor_card_is_visible_only_to_its_owner_and_admins(): void
+    {
+        $donor = $this->donor();
+        $url = '/donors/' . $donor->donorProfile->id;
+
+        $this->get($url)->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+        $this->actingAs($donor)->get($url)->assertOk();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get($url)->assertOk();
+    }
+
+    public function test_the_last_admin_cannot_be_demoted(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->patch("/admin/users/{$admin->id}/role", ['role' => 'requester']);
+
+        $this->assertSame('admin', $admin->fresh()->role);
+    }
+
+    // ---- Posting a request ----
+
+    public function test_a_request_can_be_posted_to_an_approved_organization(): void
+    {
+        Storage::fake('local');
+        $org = $this->organization();
+        $requester = User::factory()->create();
+
+        $response = $this->actingAs($requester)->post('/requests', [
+            'organization_id' => $org->id,
+            'blood_type_needed' => 'A+',
+            'units_needed' => 1,
+            'urgency' => 'low',
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'expires_at' => now()->addDays(3)->toDateString(),
+            'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
+        ]);
+
+        $response->assertRedirect(route('ui.my-requests'));
+        $this->assertDatabaseHas('blood_requests', ['requester_id' => $requester->id, 'organization_id' => $org->id, 'status' => 'open']);
+    }
+
+    public function test_a_request_cannot_be_posted_to_an_unapproved_organization(): void
+    {
+        Storage::fake('local');
+        $org = $this->organization('pending');
+
+        $this->actingAs(User::factory()->create())->post('/requests', [
+            'organization_id' => $org->id,
+            'blood_type_needed' => 'A+',
+            'units_needed' => 1,
+            'urgency' => 'low',
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
+        ])->assertSessionHasErrors('organization_id');
+
+        $this->assertDatabaseCount('blood_requests', 0);
+    }
+
+    // ---- Dispatch and the unit ledger ----
+
+    public function test_dispatch_needs_confirmed_priority_then_consumes_units(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org);
+        $this->stock($org, 'O+', 3);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+        $this->assertSame('open', $request->fresh()->status);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/priority", ['confirmed_urgency' => 'critical']);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+
+        $this->assertSame('fulfilled', $request->fresh()->status);
+        $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISPATCH', 'change' => -2]);
+        $this->assertSame(1, $request->requester->notifications()->where('data->title', 'like', '%priority%')->count());
+    }
+
+    public function test_dispatch_without_enough_stock_puts_the_request_on_hold(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $this->stock($org, 'O+', 1);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+
+        $this->assertSame('awaiting_stock', $request->fresh()->status);
+        $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
+    }
+
+    public function test_an_organization_cannot_act_on_another_organizations_request(): void
+    {
+        $request = $this->bloodRequest($this->organization(), ['priority_confirmed' => true]);
+
+        $this->actingAs($this->organization()->user)
+            ->post("/organization/requests/{$request->id}/dispatch")
+            ->assertForbidden();
+    }
+
+    // ---- Drive donations ----
+
+    public function test_logging_and_removing_a_drive_donation_keeps_the_ledger_in_step(): void
+    {
+        $org = $this->organization();
+        $donor = User::factory()->create();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id,
+            'title' => 'Community Drive',
+            'city' => 'Panabo City',
+            'date' => now()->toDateString(),
+            'status' => 'ongoing',
+        ]);
+
+        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+            'blood_type' => 'B+',
+            'units_donated' => 2,
+            'attended' => 1,
+            'donor_id' => $donor->id,
+        ]);
+
+        $this->assertSame(2, $this->unitsAvailable($org, 'B+'));
+        $this->assertSame(2, $this->counter($org, 'B+'));
+        $this->assertSame('approved', $donor->donorProfile->verification_status);
+        $this->assertSame('B+', $donor->donorProfile->blood_type);
+
+        $donation = DriveDonation::firstOrFail();
+        $this->actingAs($org->user)->delete("/organization/donation-drive/{$drive->id}/donations/{$donation->id}");
+
+        $this->assertDatabaseCount('drive_donations', 0);
+        $this->assertSame(0, $this->unitsAvailable($org, 'B+'));
+        $this->assertSame(0, $this->counter($org, 'B+'));
+        $this->assertSame(2, StockMovement::where('organization_id', $org->id)->count());
+    }
+
+    public function test_a_drive_donation_does_not_overwrite_a_recorded_blood_type(): void
+    {
+        $org = $this->organization();
+        $donor = $this->donor('O+');
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id,
+            'title' => 'Community Drive',
+            'city' => 'Panabo City',
+            'date' => now()->toDateString(),
+            'status' => 'ongoing',
+        ]);
+
+        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+            'blood_type' => 'AB-',
+            'units_donated' => 1,
+            'attended' => 1,
+            'donor_id' => $donor->id,
+        ]);
+
+        $this->assertSame('O+', $donor->donorProfile->fresh()->blood_type);
+        $this->assertSame('approved', $donor->donorProfile->fresh()->verification_status);
+    }
+
+    // ---- Donors responding to requests ----
+
+    public function test_the_open_requests_page_never_shows_the_requester(): void
+    {
+        $request = $this->bloodRequest($this->organization());
+
+        $this->actingAs($this->donor())->get('/requests')
+            ->assertOk()
+            ->assertSee('Rivera Hospital')
+            ->assertDontSee($request->requester->name)
+            ->assertDontSee($request->requester->email);
+    }
+
+    public function test_only_users_with_a_donor_card_can_offer_to_help(): void
+    {
+        $request = $this->bloodRequest($this->organization());
+
+        $this->actingAs(User::factory()->create())
+            ->post("/requests/{$request->id}/respond")
+            ->assertRedirect(route('donors.create'));
+        $this->assertDatabaseCount('responses', 0);
+
+        $donor = $this->donor();
+        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+
+        $this->assertSame(1, Response::where('donor_id', $donor->id)->count());
+    }
+
+    public function test_a_confirmed_donors_donation_goes_into_stock_and_verifies_them(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org);
+        $donor = $this->donor('O+');
+
+        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+        $response = Response::firstOrFail();
+
+        // Not confirmed yet: recording is refused.
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}/donation", ['blood_type' => 'O+', 'units' => 1]);
+        $this->assertDatabaseCount('donations', 0);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}", ['status' => 'confirmed']);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}/donation", ['blood_type' => 'O+', 'units' => 2]);
+
+        $this->assertDatabaseHas('donations', ['donor_id' => $donor->id, 'blood_request_id' => $request->id, 'blood_type' => 'O+', 'units' => 2]);
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertSame('approved', $donor->donorProfile->fresh()->verification_status);
+        $this->assertSame('open', $request->fresh()->status);
+
+        // A second recording for the same donor is refused.
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}/donation", ['blood_type' => 'O+', 'units' => 1]);
+        $this->assertSame(1, Donation::count());
+    }
+
+    // ---- Keeping history ----
+
+    public function test_deleting_a_user_keeps_their_blood_requests(): void
+    {
+        $request = $this->bloodRequest($this->organization());
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->delete("/admin/users/{$request->requester_id}");
+
+        $this->assertNotNull($request->fresh());
+        $this->assertNull($request->fresh()->requester_id);
+    }
+}

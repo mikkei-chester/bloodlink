@@ -19,7 +19,7 @@
     ]],
     ['request', 'Requesting Blood', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>', [
       ['How do I post a blood request?', 'Log in, go to "Request Donation," and fill in the blood type, units needed, hospital, and urgency. Your request becomes visible to nearby donors immediately.'],
-      ['How quickly will donors respond?', 'It depends on your blood type, location, and urgency level. Marking a request as Critical or High notifies matching nearby donors right away.'],
+      ['How quickly will donors respond?', 'It depends on your blood type, location, and urgency. The blood bank you send the request to confirms its priority, and donors who see it on the open requests page can offer to help.'],
       ['Is my personal information kept private?', 'Donors only see what\'s needed to help — blood type, general location, and urgency. Full contact details are shared only once you and a donor agree to coordinate.'],
     ]],
     ['account', 'Account &amp; Safety', '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', [

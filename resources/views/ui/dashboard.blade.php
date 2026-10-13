@@ -156,7 +156,7 @@
         <!-- Welcome banner -->
         <div class="ls-welcome mb-4">
             <div class="d-flex align-items-center">
-                <div class="rounded-circle border me-4" style="min-width: 100px; min-height:100px;"><img src="" alt=""></div>
+                <div class="rounded-circle border me-4 d-flex align-items-center justify-content-center" style="min-width: 100px; min-height:100px; font-size: 2.5rem; font-weight: 800;" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
                 <div>
                     <div class="eyebrow">Welcome back,</div>
                     <h2>{{ $donorName }}!</h2>
