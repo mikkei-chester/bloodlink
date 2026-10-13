@@ -888,7 +888,7 @@ class BloodLinkWorkflowTest extends TestCase
         User::factory()->create(['email' => 'juan@example.test']);
 
         $this->post('/register', $this->registration(['email' => 'JUAN@example.test']))
-            ->assertSessionHasErrors(['email' => 'An account with this email already exists. Log in instead, or use a different email.']);
+            ->assertSessionHasErrors(['email' => "This email address can't be used for a new account. If it is yours, log in or reset your password."]);
 
         $this->assertSame(1, User::where('email', 'juan@example.test')->count());
         $this->assertGuest();
@@ -927,5 +927,24 @@ class BloodLinkWorkflowTest extends TestCase
         $this->postJson('/register/check-email', ['email' => ' TAKEN@example.test '])->assertOk()->assertExactJson(['available' => false]);
         $this->postJson('/register/check-email', ['email' => 'free@example.test'])->assertOk()->assertExactJson(['available' => true]);
         $this->postJson('/register/check-email', ['email' => ''])->assertOk()->assertExactJson(['available' => false]);
+    }
+
+    public function test_forgot_password_answers_the_same_whether_or_not_the_email_has_an_account(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $user = User::factory()->create();
+
+        $known = $this->post('/forgot-password', ['email' => $user->email]);
+        $unknown = $this->post('/forgot-password', ['email' => 'nobody@example.test']);
+
+        $known->assertSessionHasNoErrors();
+        $unknown->assertSessionHasNoErrors();
+        $this->assertSame(session('status'), 'If an account exists for that email address, a password reset link has been sent to it.');
+        $known->assertSessionHas('status', 'If an account exists for that email address, a password reset link has been sent to it.');
+        $unknown->assertSessionHas('status', 'If an account exists for that email address, a password reset link has been sent to it.');
+
+        // Only the real account is actually sent a link.
+        \Illuminate\Support\Facades\Notification::assertSentTo($user, \Illuminate\Auth\Notifications\ResetPassword::class);
+        \Illuminate\Support\Facades\Notification::assertCount(1);
     }
 }

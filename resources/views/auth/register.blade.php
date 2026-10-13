@@ -139,8 +139,9 @@
                                 <input id="email" type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autocomplete="username">
                             </div>
                             <div id="emailTaken" class="small text-danger mt-1 d-none" role="alert">
-                                An account with this email already exists.
-                                <a href="{{ route('login') }}" class="fw-semibold text-brand">Log in instead</a>, or use a different email.
+                                This email address can't be used for a new account. If it is yours,
+                                <a href="{{ route('login') }}" class="fw-semibold text-brand">log in</a> or
+                                <a href="{{ route('password.request') }}" class="fw-semibold text-brand">reset your password</a>.
                             </div>
                         </div>
 

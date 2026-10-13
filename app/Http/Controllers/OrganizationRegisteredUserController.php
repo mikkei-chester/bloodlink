@@ -46,6 +46,8 @@ class OrganizationRegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
 
             'terms' => 'accepted',
+        ], [
+            'account_email.unique' => "This email address can't be used for a new account. If it is yours, log in or reset your password.",
         ]);
 
         $documentPath = $request->file('verification_document')->store('org-documents', 'local');
