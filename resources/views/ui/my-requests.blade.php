@@ -126,6 +126,10 @@
             <a href="{{ route('requests.create') }}" class="fdd-banner-new"><i class="bi bi-plus-lg"></i> New Request</a>
         </div>
 
+        @if (session('success'))
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
         <div class="row g-4">
             <div class="col-lg-8">
 

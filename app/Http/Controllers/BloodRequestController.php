@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BloodRequest;
 use Illuminate\Http\Request;
 use App\Models\Organization;
+use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
 {
@@ -51,15 +52,15 @@ class BloodRequestController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'organization_id' => 'required|exists:organizations,id',
+            'organization_id' => ['required', Rule::exists('organizations', 'id')->where('verification_status', 'approved')],
             'blood_type_needed' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_needed' => 'required|integer|min:1',
+            'units_needed' => 'required|integer|min:1|max:100',
             'urgency' => 'required|in:low,medium,critical',
             'hospital_location' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'province' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'expires_at' => 'nullable|date', // I added
+            'expires_at' => 'nullable|date|after_or_equal:today',
             'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
