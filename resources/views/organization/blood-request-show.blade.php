@@ -210,7 +210,7 @@
             @if($status === 'open' && $bloodRequest->priority_confirmed)
                 <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
                     @csrf
-                    <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
+                    <button type="submit" class="fdo-btn-primary">
                         <i class="bi bi-box-arrow-up"></i> Dispatch Units
                     </button>
                 </form>
