@@ -575,3 +575,30 @@ Checked (pages rendered as a guest, compared with the database):
 - None of the old figures remain.
 
 Left as is: other marketing copy and testimonials on the landing pages are unchanged.
+
+---
+
+## Batch 24: times shown in Philippine time
+
+Commit: BATCH25HASH, 2026-10-13. Raised during the activity-log work; owner chose "display in Philippine time".
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The app stores and showed times in UTC, 8 hours behind the Philippines (3:41 PM showed as 7:41 AM). | Storage stays UTC. A new setting, `app.display_timezone` (default `Asia/Manila`, override with `APP_DISPLAY_TIMEZONE`), and a Carbon macro `->toDisplay()` convert a timestamp when it is printed. Applied to the nine places that print a stored timestamp. | `config/app.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Controllers/ActivityLogController.php`, `app/Http/Controllers/BloodRequestController.php`, and the views `admin/audit/index`, `admin/users/index`, `admin/users/show`, `organization/blood-request-show`, `organization/blood-requests`, `organization/donation-drive-show` |
+
+Checked:
+
+- A request stored as "Oct 13, 2026 7:41 AM" UTC is shown as "Oct 13, 2026 3:41 PM"; the stored value is unchanged.
+- The Activity Log's first row reads "Oct 13, 2026 · 3:41 PM".
+- `php artisan test`: 25 of 25 pass. `php artisan view:cache` passes.
+
+Left as is: "x minutes ago" style times were already correct. Drive start and end times are entered as local times and are not converted. Anything computed from `now()` (for example "today" in expiry checks, or the date stamped on a recorded donation) still uses the UTC day, so between midnight and 8 AM Philippine time it is the previous day.
+
+---
+
+## Where the list stands, 2026-10-13
+
+79 of 81 items in `plans/todofixes.md` are closed. Two remain open, both optional:
+
+- **D9:** no sample data is seeded, there are no factories beyond `UserFactory`, and no tests cover the organization or admin flows.
+- **D13:** an empty avatar image on the donor dashboard, and FAQ wording that mentions a "High" urgency and donors being notified.

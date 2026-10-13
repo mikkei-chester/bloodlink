@@ -185,7 +185,7 @@ class BloodRequestController extends Controller
                     'hospital' => $r->hospital_location,
                     'reason' => $r->notes ?? '—',
                     'file' => $r->document_path ? basename($r->document_path) : 'No file attached',
-                    'filed' => $r->created_at->format('M j, Y'),
+                    'filed' => $r->created_at->toDisplay()->format('M j, Y'),
                 ];
             });
 

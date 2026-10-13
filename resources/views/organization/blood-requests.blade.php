@@ -285,9 +285,9 @@
                                     <div class="fdo-days-left {{ $daysLeft !== null && $daysLeft <= 5 && $req->status === 'open' ? 'urgent' : '' }}">
                                         <i class="bi bi-calendar3"></i>
                                         @if ($req->status === 'expired')
-                                            expired {{ $req->expires_at ? $req->expires_at->format('M j') : $req->created_at->format('M j') }}
+                                            expired {{ $req->expires_at ? $req->expires_at->format('M j') : $req->created_at->toDisplay()->format('M j') }}
                                         @else
-                                            {{ $req->created_at->format('M j') }}
+                                            {{ $req->created_at->toDisplay()->format('M j') }}
                                             @if ($daysLeft !== null)
                                                 &middot; {{ $daysLeft >= 0 ? $daysLeft . 'd left' : abs($daysLeft) . 'd overdue' }}
                                             @else

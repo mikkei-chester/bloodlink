@@ -11,7 +11,7 @@ class ActivityLogController extends Controller
         $user = auth()->user();
 
         $activities = UserActivityFeed::forUser($user)->map(fn ($entry) => $entry + [
-            'when' => $entry['at']->format('M d, Y · g:i A'),
+            'when' => $entry['at']->toDisplay()->format('M d, Y · g:i A'),
         ]);
 
         // Opening the log counts as having seen the notifications, so the dashboard bell clears.
