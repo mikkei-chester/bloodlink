@@ -276,7 +276,7 @@ Left as is: `OrganizationController::store` has no audit call; it is no longer r
 
 ## Batch 12: layout and assets
 
-Commit: BATCH12HASH, 2026-10-13. Items C30, C31, D4, D12, part of D13.
+Commit `46e10b0`, 2026-10-13. Items C30, C31, D4, D12, part of D13.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
