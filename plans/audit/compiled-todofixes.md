@@ -203,7 +203,7 @@ Left as is: drive times still print as raw `08:00:00` (C21, next batch). The rel
 
 ## Batch 9: drive listings
 
-Commit: BATCH9HASH, 2026-10-13. Items C3, C21, C25, C27.
+Commit `ed6aa3e`, 2026-10-13. Items C3, C21, C25, C27.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
