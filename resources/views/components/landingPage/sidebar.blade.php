@@ -118,7 +118,6 @@
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
 
-                {{-- Not yet wired to a route — visual placeholder to match the reference nav. --}}
                 <a href="{{ route('ui.findDonationDrive') }}">
                     <i class="bi bi-search"></i> Find Donation Drive
                 </a>
@@ -193,7 +192,6 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
         (function () {
             const footer = document.getElementById('sidebarFooter');
