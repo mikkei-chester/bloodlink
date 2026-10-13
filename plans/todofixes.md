@@ -261,3 +261,5 @@ Noticed while fixing other items. Not fixed.
 - The public `/find-drive` page only lists drives that have map coordinates; 2 of the 3 drives in the dev database have none and so do not appear there.
 - Fixed 2026-10-13 with D4: the stock page's "Expiring" drawer script now runs after the drawer markup exists.
 - `OrganizationRegisteredUserController.php` still validates `clinic` as an organization type (A7, skipped at the owner's request).
+- Fixed 2026-10-13 at the owner's request (not a numbered item): the donor dashboard's Recent Activity and the Activity Log only listed notifications, so a user's own actions never appeared and the Donations tab could never fill. Both now use `UserActivityFeed` in `app/Support` (account created, donor card submitted, blood requests posted, drive donations recorded, plus notifications). The bell badge counts unread notifications and clears when the Activity Log is opened.
+- All times are shown in UTC (`config/app.php` timezone is `UTC`), which is 8 hours behind Philippine time. Changing it needs a decision: existing rows were saved in UTC, so simply switching the timezone would show old records 8 hours off.
