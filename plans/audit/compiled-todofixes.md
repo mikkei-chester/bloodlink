@@ -535,3 +535,23 @@ Checked:
 - The run created the `bloodlink_test` database automatically (21 tables, 29 migrations, 0 users). The dev database was not touched: 10 users, 7 requests, 23 audit rows, 11 units.
 - `bloodlink:make-admin` with an unknown email: error, exit code 1. With the existing admin's email: "already an administrator", exit code 0.
 - Not run: promoting a real non-admin account, and the guard's refusal path (running the suite against a non-test database on purpose was not worth the risk).
+
+---
+
+## Batch 22: account settings page
+
+Commit: BATCH23HASH, 2026-10-13. Item C28.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| `/profile` (change password, delete account) was built with Tailwind classes, which the project never compiles, so it rendered unstyled, and nothing linked to it. | Rebuilt as "Account Settings" in the donor layout with Bootstrap: account details (name, email, phone, city), change password, delete account. The donor sidebar's Settings entry opens it. | `resources/views/profile/edit.blade.php`, `resources/views/components/landingPage/sidebar.blade.php` |
+| Leftover Tailwind-based files had no other use. | Deleted: `profile/partials/*`, `layouts/app.blade.php`, `layouts/navigation.blade.php`, `app/View/Components/AppLayout.php`, the components `application-logo`, `danger-button`, `input-label`, `modal`, `primary-button`, `secondary-button`, `text-input`, and `tailwind.config.js`. Each was checked for references first. | those files |
+
+Checked:
+
+- `/profile` returns HTTP 200 inside the donor layout, with the three forms; the sidebar links to it.
+- `php artisan test`: 25 of 25 pass, including profile update, password update and account deletion.
+- `php artisan view:cache` passes.
+- Browser: change a password and confirm the green message; the delete form asks for confirmation.
+
+Left as is: `@tailwindcss/vite` is still listed in `package.json`. Organization and admin accounts reach this page only by URL, and it uses the donor sidebar.
