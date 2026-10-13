@@ -272,7 +272,7 @@
                     @foreach ($bloodRequest->responses as $response)
                         @php
                             $profile = $response->donor?->donorProfile;
-                            $hasDonated = in_array($response->donor_id, $donorsWhoDonated);
+                            $hasDonated = $response->donor_id !== null && in_array($response->donor_id, $donorsWhoDonated);
                             $badge = $responseBadges[$response->status];
                         @endphp
                         <tr>
@@ -294,6 +294,8 @@
                             <td>
                                 @if ($hasDonated)
                                     <span class="small text-secondary">Donation recorded</span>
+                                @elseif ($response->donor_id === null)
+                                    <span class="small text-secondary">Account deleted</span>
                                 @elseif ($response->status === 'confirmed')
                                     <form method="POST" action="{{ route('organization.requests.responses.donation', [$bloodRequest, $response]) }}" class="d-flex flex-wrap gap-2 align-items-center">
                                         @csrf

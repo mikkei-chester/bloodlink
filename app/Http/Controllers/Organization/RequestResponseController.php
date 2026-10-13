@@ -25,6 +25,7 @@ class RequestResponseController extends Controller
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
         abort_unless($response->blood_request_id === $bloodRequest->id, 404);
+        abort_unless($response->donor_id, 404); // the donor's account was deleted
 
         $data = $request->validate([
             'status' => 'required|in:confirmed,declined',
@@ -53,6 +54,7 @@ class RequestResponseController extends Controller
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
         abort_unless($response->blood_request_id === $bloodRequest->id, 404);
+        abort_unless($response->donor_id, 404); // the donor's account was deleted
 
         if ($response->status !== 'confirmed') {
             return back()->with('error', 'Confirm this donor before recording their donation.');
@@ -68,7 +70,7 @@ class RequestResponseController extends Controller
         ]);
 
         DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
-            Donation::create([
+            $donation = Donation::create([
                 'donor_id'         => $response->donor_id,
                 'blood_request_id' => $bloodRequest->id,
                 'blood_type'       => $data['blood_type'],
@@ -83,6 +85,7 @@ class RequestResponseController extends Controller
                     'blood_type'      => $data['blood_type'],
                     'source'          => 'walk_in',
                     'donor_id'        => $response->donor_id,
+                    'donation_id'     => $donation->id,
                     'expires_at'      => now()->localDate()->addDays(42)->toDateString(),
                     'status'          => 'available',
                 ]);
@@ -99,6 +102,7 @@ class RequestResponseController extends Controller
                 'type'            => 'INTAKE',
                 'change'          => $data['units'],
                 'user_id'         => auth()->id(),
+                'blood_request_id' => $bloodRequest->id,
                 'reference'       => "request donation · req:#{$bloodRequest->id}",
             ]);
 

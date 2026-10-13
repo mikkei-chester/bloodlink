@@ -295,19 +295,20 @@ class DashboardController extends Controller
                 return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock to dispatch (have {$available}, need {$bloodRequest->units_needed}). The request is now awaiting stock.");
             }
 
-            BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'used']);
+            BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'used', 'dispatched_request_id' => $bloodRequest->id]);
             $stock->decrement('units_available', $bloodRequest->units_needed);
 
             StockMovement::create([
-                'organization_id' => $org->id,
-                'blood_type'      => $bloodRequest->blood_type_needed,
-                'type'            => 'DISPATCH',
-                'change'          => -$bloodRequest->units_needed,
-                'user_id'         => auth()->id(),
-                'reference'       => "Request dispatch · req:#{$bloodRequest->id}",
+                'organization_id'  => $org->id,
+                'blood_type'       => $bloodRequest->blood_type_needed,
+                'type'             => 'DISPATCH',
+                'change'           => -$bloodRequest->units_needed,
+                'user_id'          => auth()->id(),
+                'blood_request_id' => $bloodRequest->id,
+                'reference'        => "Request dispatch · req:#{$bloodRequest->id}",
             ]);
 
-            $bloodRequest->update(['status' => 'fulfilled']);
+            $bloodRequest->update(['status' => 'fulfilled', 'dispatched_at' => now(), 'dispatched_by' => auth()->id()]);
 
             $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
                 $bloodRequest, 'dispatched'
@@ -467,6 +468,7 @@ class DashboardController extends Controller
         $reasonLabel = $reasonLabels[$data['reason']];
 
         $reference = $reasonLabel;
+        $linkedRequestId = null;
         if (! empty($data['request_id'])) {
             $bloodRequest = BloodRequest::where('organization_id', $org->id)
                 ->whereKey($data['request_id'])
@@ -480,10 +482,11 @@ class DashboardController extends Controller
             }
 
             $reference = "{$reasonLabel} · req:#{$bloodRequest->id}";
+            $linkedRequestId = $bloodRequest->id;
         }
 
         try {
-            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
+            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference, $linkedRequestId) {
                 // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
                 // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
@@ -502,7 +505,10 @@ class DashboardController extends Controller
                     );
                 }
 
-                BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => $unitStatus]);
+                BloodUnit::whereIn('id', $batch->pluck('id'))->update([
+                    'status' => $unitStatus,
+                    'dispatched_request_id' => $unitStatus === 'used' ? $linkedRequestId : null,
+                ]);
 
                 $stock = BloodStock::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
@@ -523,6 +529,7 @@ class DashboardController extends Controller
                     'type'            => $movementType,
                     'change'          => -$units,
                     'user_id'         => auth()->id(),
+                    'blood_request_id' => $linkedRequestId,
                     'reference'       => $reference,
                 ]);
 
@@ -677,6 +684,7 @@ class DashboardController extends Controller
                         'blood_type'      => $data['blood_type'],
                         'source'          => 'drive',
                         'donor_id'        => $data['donor_id'] ?? null,
+                        'drive_donation_id' => $donation->id,
                         'expires_at'      => $drive->date->copy()->addDays(42)->toDateString(),
                         'status'          => 'available',
                     ]);
@@ -693,6 +701,7 @@ class DashboardController extends Controller
                     'type'            => 'INTAKE',
                     'change'          => $data['units_donated'],
                     'user_id'         => auth()->id(),
+                    'drive_id'        => $drive->id,
                     'reference'       => "donation drive · drive:#{$drive->id}",
                 ]);
 
@@ -734,7 +743,8 @@ class DashboardController extends Controller
                     ->lockForUpdate()
                     ->first();
             
-                // The unit records this donation added: this donor's drive units first, then any drive units of the type.
+                // The unit records this donation added. Units logged since the ledger links were added carry
+                // drive_donation_id; older ones are matched by donor, then by any drive unit of the type.
                 $unitQuery = fn () => BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $donation->blood_type)
                     ->where('source', 'drive')
@@ -743,13 +753,21 @@ class DashboardController extends Controller
                     ->lockForUpdate();
 
                 $unitIds = $unitQuery()
-                    ->where('donor_id', $donation->donor_id)
+                    ->where('drive_donation_id', $donation->id)
                     ->limit($donation->units_donated)
                     ->pluck('id');
 
                 if ($unitIds->count() < $donation->units_donated) {
                     $unitIds = $unitIds->merge(
-                        $unitQuery()->whereNotIn('id', $unitIds)->limit($donation->units_donated - $unitIds->count())->pluck('id')
+                        $unitQuery()->whereNull('drive_donation_id')->where('donor_id', $donation->donor_id)
+                            ->limit($donation->units_donated - $unitIds->count())->pluck('id')
+                    );
+                }
+
+                if ($unitIds->count() < $donation->units_donated) {
+                    $unitIds = $unitIds->merge(
+                        $unitQuery()->whereNull('drive_donation_id')->whereNotIn('id', $unitIds)
+                            ->limit($donation->units_donated - $unitIds->count())->pluck('id')
                     );
                 }
 
@@ -763,6 +781,7 @@ class DashboardController extends Controller
                         'type'            => 'ADJUST',
                         'change'          => -$donation->units_donated,
                         'user_id'         => auth()->id(),
+                        'drive_id'        => $drive->id,
                         'reference'       => "donation removed · drive:#{$drive->id}",
                     ]);
 
