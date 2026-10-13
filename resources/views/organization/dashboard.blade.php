@@ -1,414 +1,262 @@
 <x-landingPage.orgSidebar heading="Organization Dashboard" subheading="Manage requests, stock, and donation drives">
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-
     @php
-        $statMeta = [
-            'pendingRequests'   => ['label' => 'Awaiting Priority', 'sub' => 'Needs your confirmation', 'icon' => 'bi-hourglass-split', 'gradient' => 'linear-gradient(135deg,#E8B23A,#C98A0F)'],
-            'totalStock'        => ['label' => 'Total Stock', 'sub' => 'units available', 'icon' => 'bi-droplet-half', 'gradient' => 'linear-gradient(135deg,#C85A54,#A6322F)'],
-            'upcomingDrives'    => ['label' => 'Upcoming Drives', 'sub' => 'scheduled', 'icon' => 'bi-megaphone', 'gradient' => 'linear-gradient(135deg,#5B8DD9,#2C5FA3)'],
-            'donationsThisWeek' => ['label' => 'Donations This Week', 'sub' => 'units collected', 'icon' => 'bi-check-circle-fill', 'gradient' => 'linear-gradient(135deg,#6FBF8B,#2F7B4C)'],
+        $lowStockThreshold = 5;
+        $units = collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stock[$t]->units_available ?? 0)]);
+        $maxStock = max(1, $units->max());
+        $lowCount = $units->filter(fn ($u) => $u < $lowStockThreshold)->count();
+
+        // Fixed order and colours for request statuses, shared with the member dashboard.
+        $statusBar = [
+            ['Pending', (int) ($requestCounts['open'] ?? 0), '#B87A00'],
+            ['Awaiting stock', (int) ($requestCounts['awaiting_stock'] ?? 0), '#2C6BA6'],
+            ['Fulfilled', (int) ($requestCounts['fulfilled'] ?? 0), '#2F7B4C'],
+            ['Expired', (int) ($requestCounts['expired'] ?? 0), '#8A5FA8'],
         ];
+        $requestTotal = collect($statusBar)->sum(fn ($s) => $s[1]);
 
         $statusBadges = [
-            'open'           => ['class' => 'fdo-badge-open', 'icon' => 'bi-inbox'],
-            'awaiting_stock' => ['class' => 'fdo-badge-awaiting', 'icon' => 'bi-box-seam'],
-            'fulfilled'      => ['class' => 'fdo-badge-fulfilled', 'icon' => 'bi-check-circle-fill'],
-            'expired'        => ['class' => 'fdo-badge-expired', 'icon' => 'bi-clock-history'],
+            'open' => ['Pending', 'ob-badge-amber'],
+            'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
+            'fulfilled' => ['Fulfilled', 'ob-badge-green'],
+            'expired' => ['Expired', 'ob-badge-grey'],
         ];
-
-        $maxStock = max(1, collect($bloodTypes)->map(fn($t) => (int) ($stock[$t]->units_available ?? 0))->max());
-        $lowStockThreshold = 5;
-        $urgencyDot = ['low' => '#2F7B4C', 'medium' => '#E0A030', 'critical' => '#A6322F'];
     @endphp
 
     <style>
-        .fdo { color: #1C1C1E; }
+        /* Stock by blood type: one hue, length carries the amount */
+        .od-bar-row { display: flex; align-items: center; gap: .7rem; padding: .32rem 0; }
+        .od-bar-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .od-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
+        .od-bar-num { width: 28px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
+        .od-bar-flag { width: 34px; font-size: .68rem; font-weight: 700; color: #7A5200; }
 
-        /* ===== Banner ===== */
-        .fdo-banner { position: relative; overflow: hidden; background: linear-gradient(120deg, #7A231D 0%, #8E2A23 60%, #7A231D 100%); border-radius: 20px; padding: 2.25rem 2.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
-        .fdo-banner::before { content: ''; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.07); }
-        .fdo-banner::after { content: ''; position: absolute; right: 90px; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.05); }
-        .fdo-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: .4rem; position: relative; z-index: 1; }
-        .fdo-banner h1 { color: #fff; font-weight: 800; font-size: 2rem; margin: .3rem 0 .5rem; letter-spacing: -0.015em; position: relative; z-index: 1; }
-        .fdo-banner p { color: rgba(255,255,255,.78); font-size: .88rem; margin: 0; max-width: 34rem; position: relative; z-index: 1; }
-        .fdo-banner-actions { display: flex; gap: .6rem; position: relative; z-index: 1; }
-        .fdo-btn-ghost { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px; padding: .65rem 1.2rem; font-weight: 700; font-size: .84rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-ghost:hover { background: rgba(255,255,255,.24); color: #fff; }
-        .fdo-btn-white { background: #fff; border: 0; color: #7A231D; border-radius: 10px; padding: .65rem 1.2rem; font-weight: 700; font-size: .84rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-white:hover { background: #FDEDEF; color: #7A231D; }
+        /* Requests by status: one stacked bar */
+        .od-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
+        .od-stack span { min-width: 6px; }
+        .od-legend { list-style: none; margin: 0; padding: 0; }
+        .od-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .84rem; color: #4A4744; }
+        .od-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+        .od-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
 
-        /* ===== Alerts ===== */
-        .fdo-alert { border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .55rem; }
-        .fdo-alert-success { background: #DFF3E6; color: #2F7B4C; }
-        .fdo-alert-warning { background: #FEF3D6; color: #92700F; }
-        .fdo-alert-danger { background: #FBE3E1; color: #A6322F; }
-
-        /* ===== KPI cards ===== */
-        .fdo-kpi { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.15rem 1.25rem; height: 100%; display: flex; align-items: flex-start; gap: .9rem; transition: box-shadow .15s ease, transform .15s ease; position: relative; overflow: hidden; }
-        .fdo-kpi:hover { box-shadow: 0 10px 24px rgba(28,28,30,.07); transform: translateY(-2px); }
-        .fdo-kpi .ic { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; color: #fff; }
-        .fdo-kpi .num { font-weight: 800; font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.01em; }
-        .fdo-kpi .lbl { font-weight: 700; font-size: .82rem; }
-        .fdo-kpi .sub { color: #9A968F; font-size: .74rem; margin-top: .1rem; }
-        .fdo-kpi .auto-tag { position: absolute; top: .7rem; right: .8rem; font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #2F7B4C; background: #DFF3E6; padding: .15rem .5rem; border-radius: 999px; }
-
-        /* ===== Sections ===== */
-        .fdo-section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
-        .fdo-section-title { font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: .5rem; margin-bottom: 0; }
-        .fdo-section-title i { color: #A6322F; }
-        .fdo-section-link { font-size: .8rem; font-weight: 700; color: #7A231D; text-decoration: none; white-space: nowrap; }
-        .fdo-section-link:hover { color: #611B16; text-decoration: underline; }
-
-        /* ===== Table ===== */
-        .fdo-table-wrap { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; }
-        .fdo-table { width: 100%; margin-bottom: 0; font-size: .88rem; }
-        .fdo-table thead th { background: #FAF8F6; color: #9A968F; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .8rem 1rem; border-bottom: 1px solid #F1EDE9; white-space: nowrap; }
-        .fdo-table tbody td { padding: .85rem 1rem; border-bottom: 1px solid #F5F2EF; vertical-align: middle; }
-        .fdo-table tbody tr:last-child td { border-bottom: 0; }
-        .fdo-table tbody tr { transition: background .12s ease; }
-        .fdo-table tbody tr:hover { background: #FAF8F6; }
-        .fdo-rq-name { font-weight: 700; }
-        .fdo-rq-sub { color: #9A968F; font-size: .74rem; }
-        .fdo-bt-chip { display: inline-flex; min-width: 36px; height: 30px; padding: 0 .5rem; align-items: center; justify-content: center; border-radius: 8px; background: linear-gradient(135deg, #C85A54, #A6322F); color: #fff; font-weight: 800; font-size: .8rem; }
-
-        .fdo-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-        .fdo-badge-open      { background: #FEF3D6; color: #92700F; }
-        .fdo-badge-awaiting  { background: #DCEAFB; color: #2C5FA3; }
-        .fdo-badge-fulfilled { background: #DFF3E6; color: #2F7B4C; }
-        .fdo-badge-expired   { background: #F1EDE9; color: #6B6862; }
-        .fdo-urgency { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 700; }
-        .fdo-urgency .udot { width: 8px; height: 8px; border-radius: 50%; }
-        .fdo-urgency-tag { color: #9A968F; font-weight: 600; font-size: .72rem; }
-
-        /* ===== Buttons / inputs ===== */
-        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdo-btn-primary:hover { background: #611B16; color: #fff; }
-        .fdo-btn-sm { background: #7A231D; border: 0; color: #fff; border-radius: 8px; font-size: .76rem; font-weight: 700; padding: .4rem .9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .3rem; }
-        .fdo-btn-sm:hover { background: #611B16; color: #fff; }
-        .fdo-btn-outline-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .76rem; font-weight: 600; padding: .4rem .9rem; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: .3rem; }
-        .fdo-btn-outline-sm:hover { background: #7A231D; color: #fff; }
-        .fdo-input, .fdo-select { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .6rem .85rem; }
-        .fdo-input-sm { border: 1px solid #E4E1DC; border-radius: 8px; font-size: .82rem; padding: .4rem .7rem; height: auto; }
-        .fdo-input:focus, .fdo-select:focus, .fdo-input-sm:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-        .fdo-label { font-size: .72rem; font-weight: 700; color: #4A4744; margin-bottom: .3rem; }
-
-        /* ===== Panels ===== */
-        .fdo-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.35rem 1.5rem; }
-        .fdo-panel-title { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: .45rem; margin-bottom: 1rem; }
-        .fdo-panel-title i { color: #A6322F; }
-        .fdo-panel-sub { color: #9A968F; font-size: .76rem; font-weight: 500; }
-
-        /* ===== Stock rows (read-only, auto-tracked) ===== */
-        .fdo-stock-row { display: flex; align-items: center; gap: .8rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; }
-        .fdo-stock-row:last-child { border-bottom: 0; }
-        .fdo-stock-bt { width: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #C85A54, #A6322F); color: #fff; font-weight: 800; font-size: .82rem; }
-        .fdo-stock-bar { flex: 1; height: 8px; background: #F1EDE9; border-radius: 999px; overflow: hidden; min-width: 60px; }
-        .fdo-stock-bar .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C85A54, #A6322F); transition: width .4s ease; }
-        .fdo-stock-meta { flex-shrink: 0; text-align: right; min-width: 96px; }
-        .fdo-stock-num { font-weight: 800; font-size: .95rem; display: block; line-height: 1.1; }
-        .fdo-stock-num.low { color: #A6322F; }
-        .fdo-stock-src { font-size: .68rem; color: #9A968F; display: block; }
-
-        /* ===== Drive cards ===== */
-        .fdo-drive { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 0; border-bottom: 1px solid #F5F2EF; }
-        .fdo-drive:last-child { border-bottom: 0; }
-        .fdo-drive-date { flex-shrink: 0; width: 54px; text-align: center; background: #FBE3E1; border-radius: 12px; padding: .5rem 0; }
-        .fdo-drive-date .m { display: block; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #A6322F; }
-        .fdo-drive-date .d { display: block; font-size: 1.25rem; font-weight: 800; color: #7A231D; line-height: 1.1; }
-        .fdo-drive-body { flex: 1; min-width: 0; }
-        .fdo-drive-title { font-weight: 700; font-size: .92rem; }
-        .fdo-drive-meta { color: #6B6862; font-size: .78rem; margin-top: .15rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-        .fdo-drive-desc { font-size: .82rem; color: #4A4744; margin: .4rem 0 0; }
-        .fdo-drive-count { flex-shrink: 0; }
-
-        .fdo-log-form { background: #FAF8F6; border: 1px solid #F1EDE9; border-radius: 12px; padding: .9rem 1rem; margin-top: .75rem; }
-        .fdo-log-form .fdo-label { color: #6B6862; }
-
-        /* ===== Pagination ===== */
-        .fdo-pagination .page-link { color: #7A231D; border: 1px solid #EFEAE6; font-size: .85rem; font-weight: 600; padding: .45rem .8rem; }
-        .fdo-pagination .page-item.active .page-link { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .fdo-pagination .page-item.disabled .page-link { color: #B8B3AC; background: #FAF8F6; }
-        .fdo-pagination .page-link:focus { box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-
-        @media (max-width: 575.98px) {
-            .fdo-banner { padding: 1.75rem 1.5rem; }
-        }
+        /* Ranked lists */
+        .od-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }
+        .od-item:last-child { border-bottom: 0; }
+        .od-date { flex-shrink: 0; width: 44px; text-align: center; background: #F7F4F1; border-radius: 9px; padding: .3rem 0; line-height: 1.1; }
+        .od-date .m { display: block; font-size: .62rem; font-weight: 800; text-transform: uppercase; color: #A6322F; }
+        .od-date .d { display: block; font-size: 1.05rem; font-weight: 800; }
+        .od-item-title { font-weight: 700; font-size: .88rem; color: inherit; text-decoration: none; }
+        a.od-item-title:hover { color: #7A231D; }
+        .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
     </style>
 
-    <div class="fdo">
+    <div class="ob">
 
-        <!-- ===== Welcome banner ===== -->
-        <div class="fdo-banner">
-            <div>
-                <div class="eyebrow"><i class="bi bi-hospital"></i> Organization Dashboard &middot; {{ now()->format('l, F j') }}</div>
-                <h1>Welcome back, {{ auth()->user()->name ?? 'Organization' }}</h1>
-                <p>Here's what's happening with your blood bank today.</p>
+        <div class="ob-head">
+            <div class="ob-avatar" aria-hidden="true">{{ strtoupper(substr($org->org_name, 0, 1)) }}</div>
+            <div class="me-auto">
+                <div class="ob-eyebrow">Organization dashboard &middot; {{ now()->toDisplay()->format('l, F j') }}</div>
+                <h1>{{ $org->org_name }}</h1>
+                <p class="ob-head-sub">Signed in as {{ auth()->user()->name }}</p>
             </div>
-            <div class="fdo-banner-actions">
-                <a href="#stock" class="fdo-btn-ghost"><i class="bi bi-box-seam"></i> View Stock</a>
-                <button type="button" class="fdo-btn-white" data-bs-toggle="collapse" data-bs-target="#newDriveForm"><i class="bi bi-plus-lg"></i> New Drive</button>
-            </div>
+            <a href="{{ route('organization.requests.index') }}" class="ob-btn"><i class="bi bi-clipboard2-pulse"></i> Blood requests</a>
+            <a href="{{ route('organization.stock.index') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet-half"></i> Manage stock</a>
         </div>
 
-        @if (session('success'))
-            <div class="fdo-alert fdo-alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
-        @endif
+        @include('organization.partials.ui')
 
-        @if (session('error'))
-            <div class="fdo-alert fdo-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div class="fdo-alert fdo-alert-danger">
-                <i class="bi bi-exclamation-triangle-fill"></i>
-                <div>
-                    @foreach ($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
+        <!-- KPI tiles -->
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('organization.requests.index') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Awaiting priority</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['pendingRequests']) }}</div>
+                        <div class="ob-kpi-caption">{{ $stats['pendingRequests'] > 0 ? 'Requests that need your confirmation' : 'Nothing waiting on you' }}</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('organization.stock.index') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Units in stock</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>
+                        <div class="ob-kpi-caption">{{ $lowCount }} of 8 blood types under {{ $lowStockThreshold }} units</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('organization.drives.index') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-megaphone-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Upcoming drives</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['upcomingDrives']) }}</div>
+                        <div class="ob-kpi-caption">Scheduled for today or later</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-heart-pulse-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Collected this week</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['donationsThisWeek']) }}</div>
+                        <div class="ob-kpi-caption">Units from drive donations, last 7 days</div>
+                    </div>
                 </div>
             </div>
-        @endif
-
-        @if ($stats['pendingRequests'] > 0)
-            <div class="fdo-alert fdo-alert-warning">
-                <i class="bi bi-exclamation-triangle-fill"></i>
-                {{ $stats['pendingRequests'] }} request{{ $stats['pendingRequests'] > 1 ? 's' : '' }} awaiting priority confirmation — review below.
-            </div>
-        @endif
-
-        <!-- ===== KPI cards ===== -->
-        <div class="row g-3 mb-4">
-            @foreach ($statMeta as $key => $meta)
-                <div class="col-6 col-md-3">
-                    <div class="fdo-kpi">
-                        @if ($key === 'totalStock')
-                            <span class="auto-tag"><i class="bi bi-arrow-repeat me-1"></i>Auto</span>
-                        @endif
-                        <div class="ic" style="background: {{ $meta['gradient'] }};"><i class="bi {{ $meta['icon'] }}"></i></div>
-                        <div>
-                            <div class="num">{{ $stats[$key] }}</div>
-                            <div class="lbl">{{ $meta['label'] }}</div>
-                            <div class="sub">{{ $meta['sub'] }}</div>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
         </div>
 
-        <!-- ===== New drive form (collapsible) ===== -->
-        <div id="newDriveForm" class="collapse mb-4">
-            <div class="fdo-panel">
-                <p class="fdo-panel-title"><i class="bi bi-calendar-plus"></i> Post a New Drive <span class="fdo-panel-sub ms-1">— announce a donation event to donors near you</span></p>
-                <form method="POST" action="{{ route('organization.drives.store') }}">
-                    @csrf
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="fdo-label">Title</label>
-                            <input type="text" name="title" class="fdo-input form-control" placeholder="e.g. Community Blood Drive" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="fdo-label">City</label>
-                            <input type="text" name="city" class="fdo-input form-control" placeholder="e.g. Davao City" required>
-                        </div>
+        <div class="row g-3 mb-3">
+            <!-- Latest requests -->
+            <div class="col-xl-7">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-clipboard2-pulse"></i> Latest blood requests</p>
+                        <a href="{{ route('organization.requests.index') }}" class="ob-link">View all {{ $requestTotal }}</a>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Pin This Drive's Location (optional)</label>
-                        <div id="driveLocationMap" style="height: 280px; border-radius: 12px; border: 1px solid #EFEAE6; overflow: hidden;"></div>
-                        <div class="form-text small mt-2">Click the map to set this drive's exact location. Leave unpinned to default to your organization's registered address.</div>
-                        <input type="hidden" name="latitude" id="driveLatitude">
-                        <input type="hidden" name="longitude" id="driveLongitude">
-                        <div id="driveLatLngPreview" class="small text-secondary mt-2" style="display:none;">
-                            <i class="bi bi-geo-alt-fill" style="color:#7a231d;"></i> Pinned: <span id="driveLatLngText"></span>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="fdo-label">Description</label>
-                        <textarea name="description" class="fdo-input form-control" rows="2" placeholder="Optional details about the drive..."></textarea>
-                    </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
-                            <label class="fdo-label">Date</label>
-                            <input type="date" name="date" class="fdo-input form-control" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="fdo-label">Start Time</label>
-                            <input type="time" name="start_time" class="fdo-input form-control">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="fdo-label">End Time</label>
-                            <input type="time" name="end_time" class="fdo-input form-control">
-                        </div>
-                    </div>
-                    <button type="submit" class="fdo-btn-primary"><i class="bi bi-send"></i> Post Drive</button>
-                </form>
-            </div>
-        </div>
-
-        <!-- ===== Requests (preview) ===== -->
-        <div id="requests" class="mb-4">
-            <div class="fdo-section">
-                <p class="fdo-section-title"><i class="bi bi-clipboard2-pulse"></i> Blood Requests Targeting You</p>
-                <a href="{{ route('organization.requests.index') }}" class="fdo-section-link">View all ({{ $requests->total() }}) →</a>
-            </div>
-            <div class="fdo-table-wrap">
-                <div class="table-responsive">
-                    <table class="fdo-table">
-                        <thead>
-                            <tr>
-                                <th class="ps-3">Requester</th>
-                                <th>Type</th>
-                                <th>Status</th>
-                                <th class="pe-3">Priority</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse (collect($requests->items())->take(4) as $req)
-                                @php
-                                    $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
-                                    $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                @endphp
+                    <div class="table-responsive">
+                        <table class="ob-table">
+                            <thead>
                                 <tr>
-                                    <td class="ps-3 fdo-rq-name">{{ $req->requester->name ?? '—' }}</td>
-                                    <td><span class="fdo-bt-chip">{{ $req->blood_type_needed }}</span></td>
-                                    <td><span class="fdo-badge {{ $sb['class'] }}"><i class="bi {{ $sb['icon'] }}"></i> {{ ucfirst(str_replace('_', ' ', $req->status)) }}</span></td>
-                                    <td class="pe-3">
-                                        <span class="fdo-urgency">
-                                            <span class="udot" style="background: {{ $urgencyDot[$urgency] ?? '#9A968F' }};"></span>
-                                            {{ ucfirst($urgency) }}
-                                        </span>
-                                    </td>
+                                    <th>Requester</th>
+                                    <th>Type</th>
+                                    <th>Units</th>
+                                    <th>Urgency</th>
+                                    <th>Status</th>
                                 </tr>
-                            @empty
-                                <tr><td colspan="4" class="text-center text-secondary py-4">No requests yet.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @forelse ($requests as $req)
+                                    @php
+                                        [$statusLabel, $statusClass] = $statusBadges[$req->status] ?? [ucfirst($req->status), 'ob-badge-grey'];
+                                        $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
+                                    @endphp
+                                    <tr>
+                                        <td>
+                                            <a href="{{ route('organization.requests.show', $req) }}" class="od-item-title">{{ $req->requester->name ?? 'Deleted account' }}</a>
+                                            <div class="ob-muted">{{ $req->created_at->toDisplay()->format('M j, g:i A') }}</div>
+                                        </td>
+                                        <td><span class="ob-bt">{{ $req->blood_type_needed }}</span></td>
+                                        <td>{{ $req->units_needed }}</td>
+                                        <td>
+                                            {{ ucfirst($urgency) }}
+                                            @unless ($req->priority_confirmed)
+                                                <div class="ob-muted">not confirmed</div>
+                                            @endunless
+                                        </td>
+                                        <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="5" class="text-center ob-muted py-4">No requests have been sent to you yet.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stock by blood type -->
+            <div class="col-xl-5">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Stock by blood type</p>
+                        <a href="{{ route('organization.stock.index') }}" class="ob-link">Manage</a>
+                    </div>
+                    @foreach ($bloodTypes as $type)
+                        <div class="od-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}">
+                            <span class="ob-bt">{{ $type }}</span>
+                            <div class="od-bar-track">
+                                @if ($units[$type] > 0)
+                                    <div class="od-bar-fill" style="width: {{ round($units[$type] / $maxStock * 100) }}%;"></div>
+                                @endif
+                            </div>
+                            <span class="od-bar-num">{{ $units[$type] }}</span>
+                            <span class="od-bar-flag">{{ $units[$type] < $lowStockThreshold ? 'Low' : '' }}</span>
+                        </div>
+                    @endforeach
+                    <p class="ob-muted mt-2 mb-0">Units available now. A type under {{ $lowStockThreshold }} units is marked low.</p>
                 </div>
             </div>
         </div>
 
-        <!-- ===== Stock + Drives side by side ===== -->
-        <div class="row g-4 mb-2">
-
-            <!-- Stock: auto-tracked, read-only -->
-            <div class="col-lg-5" id="stock">
-                <div class="fdo-panel h-100">
-                    <p class="fdo-panel-title">
-                        <i class="bi bi-box-seam"></i> Blood Stock
-                        <span class="fdo-panel-sub ms-1">— auto-tracked, no manual entry</span>
-                    </p>
-                    @foreach ($bloodTypes as $type)
-                        @php
-                            $units = (int) ($stock[$type]->units_available ?? 0);
-                            $isLow = $units < $lowStockThreshold;
-                            $pct = round($units / $maxStock * 100);
-                        @endphp
-                        <div class="fdo-stock-row">
-                            <span class="fdo-stock-bt">{{ $type }}</span>
-                            <div class="fdo-stock-bar"><div class="fill" style="width: {{ $pct }}%;"></div></div>
-                            <div class="fdo-stock-meta">
-                                <span class="fdo-stock-num {{ $isLow ? 'low' : '' }}">{{ $units }}</span>
-                                <span class="fdo-stock-src">unit{{ $units == 1 ? '' : 's' }} on hand</span>
-                            </div>
-                        </div>
-                    @endforeach
-                    <p class="fdo-panel-sub mt-3 mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Stock updates automatically when donations are logged and requests are fulfilled.
-                        Types under {{ $lowStockThreshold }} units are flagged as low.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Drives -->
-            <div class="col-lg-7" id="drives">
-                <div class="fdo-panel h-100">
-                    <div class="fdo-section">   
-                        <p class="fdo-section-title"><i class="bi bi-megaphone"></i> Donation Drives</p>
-                        <a href="{{ route('organization.drives.index') }}" class="fdo-section-link">View all ({{ $drives->count() }}) →</a>
+        <div class="row g-3">
+            <!-- Upcoming drives -->
+            <div class="col-md-6 col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-megaphone"></i> Upcoming drives</p>
+                        <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
                     </div>
-
-                    @forelse ($drives->take(3) as $drive)
-                        <div class="fdo-drive">
-                            <div class="fdo-drive-date">
+                    @forelse ($drives as $drive)
+                        <div class="od-item">
+                            <div class="od-date">
                                 <span class="m">{{ $drive->date->format('M') }}</span>
                                 <span class="d">{{ $drive->date->format('j') }}</span>
                             </div>
-                            <div class="fdo-drive-body">
-                                <a href="{{ route('organization.drives.show', $drive) }}" class="fdo-drive-title text-decoration-none" style="color:inherit;">{{ $drive->title }}</a>
-                                <div class="fdo-drive-meta"><span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span></div>
+                            <div style="min-width:0;">
+                                <a href="{{ route('organization.drives.show', $drive) }}" class="od-item-title">{{ $drive->title }}</a>
+                                <div class="ob-muted">{{ $drive->city }} &middot; {{ $drive->active_signups_count }} signed up</div>
                             </div>
-                            <span class="fdo-badge fdo-badge-fulfilled fdo-drive-count"><i class="bi bi-droplet-fill"></i> {{ $drive->drive_donations_count }}</span>
                         </div>
                     @empty
-                        <p class="text-secondary small mb-0">No drives posted yet.</p>
+                        <p class="ob-muted mb-2">No drives scheduled.</p>
+                        <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-sm">Post a drive</a>
                     @endforelse
                 </div>
             </div>
 
+            <!-- Requests by status -->
+            <div class="col-md-6 col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
+                        <span class="ob-muted">{{ number_format($requestTotal) }} received</span>
+                    </div>
+                    @if ($requestTotal > 0)
+                        <div class="od-stack" role="img" aria-label="Requests by status: {{ collect($statusBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}">
+                            @foreach ($statusBar as [$label, $count, $fill])
+                                @if ($count > 0)
+                                    <span style="flex: {{ $count }} 1 0; background: {{ $fill }};" title="{{ $label }}: {{ $count }} of {{ $requestTotal }}"></span>
+                                @endif
+                            @endforeach
+                        </div>
+                        <ul class="od-legend">
+                            @foreach ($statusBar as [$label, $count, $fill])
+                                <li><span class="sw" style="background: {{ $fill }};"></span> {{ $label }} <span class="num">{{ $count }}</span></li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="ob-muted mb-0">No requests received yet.</p>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Latest stock movements -->
+            <div class="col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-arrow-left-right"></i> Latest stock movements</p>
+                        <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all</a>
+                    </div>
+                    @forelse ($movements as $mv)
+                        <div class="od-item">
+                            <span class="ob-bt">{{ $mv->blood_type }}</span>
+                            <div style="min-width:0;" class="me-auto">
+                                <div style="font-size:.86rem; font-weight:600;">{{ ucfirst(strtolower($mv->type)) }}</div>
+                                <div class="ob-muted">{{ $mv->created_at->diffForHumans() }}</div>
+                            </div>
+                            <span class="od-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>
+                        </div>
+                    @empty
+                        <p class="ob-muted mb-0">No units have moved in or out yet.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
     </div>
-
-
-
-@push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    
-<script>
-    (function () {
-        const mapEl = document.getElementById('driveLocationMap');
-        if (!mapEl) return;
-
-        const orgLat = {{ $org->latitude ?? 10.3157 }};
-        const orgLng = {{ $org->longitude ?? 123.8854 }};
-
-        const map = L.map('driveLocationMap').setView([orgLat, orgLng], 13);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }).addTo(map);
-
-        let marker = null;
-        const latInput = document.getElementById('driveLatitude');
-        const lngInput = document.getElementById('driveLongitude');
-        const preview = document.getElementById('driveLatLngPreview');
-        const previewText = document.getElementById('driveLatLngText');
-
-        function setPin(lat, lng) {
-            if (marker) {
-                marker.setLatLng([lat, lng]);
-            } else {
-                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                marker.on('dragend', () => {
-                    const pos = marker.getLatLng();
-                    updateCoords(pos.lat, pos.lng);
-                });
-            }
-            updateCoords(lat, lng);
-        }
-
-        function updateCoords(lat, lng) {
-            latInput.value = lat.toFixed(7);
-            lngInput.value = lng.toFixed(7);
-            previewText.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-            preview.style.display = 'block';
-        }
-
-        map.on('click', (e) => setPin(e.latlng.lat, e.latlng.lng));
-
-        // The form sits inside a Bootstrap collapse (starts hidden) — Leaflet
-        // sizes itself incorrectly if initialized while hidden, so fix it
-        // once the collapse actually opens.
-        const collapseEl = document.getElementById('newDriveForm');
-        if (collapseEl) {
-            collapseEl.addEventListener('shown.bs.collapse', () => map.invalidateSize());
-        }
-    })();
-</script>
-@endpush
-
 
 </x-landingPage.orgSidebar>

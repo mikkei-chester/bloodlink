@@ -1,0 +1,90 @@
+{{-- Shared look for the organization portal pages: slim header, white tiles and panels. --}}
+<style>
+    .ob { color: #1C1C1E; }
+
+    /* Page header */
+    .ob-head { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .ob-head h1 { font-weight: 800; font-size: 1.45rem; margin: 0; letter-spacing: -0.01em; }
+    .ob-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9A968F; }
+    .ob-head-sub { color: #6B6862; font-size: .84rem; margin: .1rem 0 0; }
+    .ob-avatar { width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
+    .ob-back { display: inline-flex; align-items: center; gap: .35rem; color: #6B6862; font-size: .84rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }
+    .ob-back:hover { color: #7A231D; }
+
+    /* Buttons */
+    .ob-btn { border: 1px solid #E4E1DC; background: #fff; color: #4A4744; border-radius: 10px; padding: .5rem .95rem; font-size: .84rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; white-space: nowrap; }
+    .ob-btn:hover { background: #F7F4F1; color: #1C1C1E; }
+    .ob-btn-primary { background: #7A231D; border-color: #7A231D; color: #fff; }
+    .ob-btn-primary:hover { background: #611B16; border-color: #611B16; color: #fff; }
+    .ob-btn-sm { padding: .35rem .7rem; font-size: .78rem; border-radius: 8px; }
+    .ob-link { font-size: .8rem; font-weight: 700; color: #7A231D; text-decoration: none; white-space: nowrap; }
+    .ob-link:hover { color: #611B16; text-decoration: underline; }
+
+    /* KPI tiles */
+    .ob-kpi { position: relative; display: flex; align-items: flex-start; gap: .85rem; width: 100%; height: 100%; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.1rem; color: inherit; text-decoration: none; text-align: left; transition: box-shadow .15s ease, border-color .15s ease; }
+    a.ob-kpi:hover, button.ob-kpi:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
+    .ob-kpi-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+    .ob-kpi-label { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
+    .ob-kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }
+    .ob-kpi-caption { font-size: .78rem; color: #6B6862; margin-top: .1rem; }
+
+    /* Panels */
+    .ob-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1.1rem 1.25rem; }
+    .ob-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+    .ob-panel-title { font-weight: 700; font-size: .98rem; margin: 0; display: flex; align-items: center; gap: .45rem; }
+    .ob-panel-title i { color: #A6322F; }
+    .ob-muted { color: #6B6862; font-size: .8rem; }
+
+    /* Tables */
+    .ob-table { width: 100%; margin: 0; font-size: .86rem; }
+    .ob-table thead th { color: #6B6862; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .5rem .6rem; border-bottom: 1px solid #F1EDE9; white-space: nowrap; }
+    .ob-table tbody td { padding: .6rem; border-bottom: 1px solid #F5F2EF; vertical-align: middle; }
+    .ob-table tbody tr:last-child td { border-bottom: 0; }
+    .ob-table th:first-child, .ob-table td:first-child { padding-left: 0; }
+    .ob-table th:last-child, .ob-table td:last-child { padding-right: 0; }
+
+    /* Chips and badges */
+    .ob-bt { display: inline-flex; min-width: 38px; height: 26px; padding: 0 .45rem; align-items: center; justify-content: center; border-radius: 7px; background: #FBE3E1; color: #7A231D; font-weight: 800; font-size: .78rem; }
+    .ob-badge { font-size: .72rem; font-weight: 700; padding: .22rem .6rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+    .ob-badge-amber { background: #FCF3D9; color: #7A5200; }
+    .ob-badge-blue { background: #DCE9F7; color: #1F4E7C; }
+    .ob-badge-green { background: #DCEEE0; color: #1F5C36; }
+    .ob-badge-grey { background: #F1EDE9; color: #4A4744; }
+    .ob-badge-red { background: #FBE3E1; color: #7A231D; }
+
+    /* Forms */
+    .ob-label { font-size: .76rem; font-weight: 700; color: #4A4744; margin-bottom: .25rem; }
+    .ob-input { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .55rem .8rem; }
+    .form-select.ob-input { padding-right: 2.25rem; }
+    .ob-input:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
+    .ob-hint { color: #6B6862; font-size: .76rem; margin-top: .25rem; }
+
+    /* Flash messages */
+    .ob-alert { border-radius: 10px; padding: .6rem .9rem; font-size: .86rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: flex-start; gap: .5rem; }
+    .ob-alert-success { background: #DCEEE0; color: #1F5C36; }
+    .ob-alert-danger { background: #FBE3E1; color: #7A231D; }
+    .ob-alert-warning { background: #FCF3D9; color: #7A5200; }
+
+    /* Pagination */
+    .ob-pagination .page-link { color: #7A231D; border-color: #EFEAE6; font-size: .84rem; font-weight: 600; }
+    .ob-pagination .page-item.active .page-link { background: #7A231D; border-color: #7A231D; color: #fff; }
+</style>
+
+@if (session('success'))
+    <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>{{ session('success') }}</span></div>
+@endif
+
+@if (session('error'))
+    <div class="ob-alert ob-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> <span>{{ session('error') }}</span></div>
+@endif
+
+@if ($errors->any())
+    <div class="ob-alert ob-alert-danger">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div>
+            @foreach ($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
+        </div>
+    </div>
+@endif

@@ -708,4 +708,60 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('cancelled', $cancelled->fresh()->status);
         $this->assertSame(1, $member->notifications()->where('type', DriveReminder::class)->count());
     }
+
+    // ---- Organization portal pages ----
+
+    public function test_the_organization_pages_render_and_lead_with_the_organization_name(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'A+', 3);
+        $this->bloodRequest($org);
+        $this->drive($org);
+
+        foreach (['/organization/dashboard', '/organization/blood-stock', '/organization/blood-stock/movements?type=INTAKE',
+            '/organization/donation-drive', '/organization/donation-drive/create', '/organization/audit-log?q=drive',
+            '/organization/settings', '/profile'] as $page) {
+            $this->actingAs($org->user)->get($page)->assertOk()->assertSee('Test Blood Bank');
+        }
+
+        // The drive form lives on its own page, not on the dashboard.
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertDontSee('driveLocationMap');
+        $this->actingAs($org->user)->get('/organization/donation-drive/create')->assertSee('driveLocationMap');
+    }
+
+    public function test_posting_a_drive_opens_its_page_and_keeps_the_pin_and_limit(): void
+    {
+        $org = $this->organization();
+
+        $response = $this->actingAs($org->user)->post('/organization/donation-drive', [
+            'title' => 'Plaza Drive',
+            'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(5)->toDateString(),
+            'start_time' => '09:00',
+            'latitude' => 7.3081234,
+            'longitude' => 125.6842345,
+            'max_signups' => 30,
+        ]);
+
+        $drive = DonationDrive::firstOrFail();
+        $response->assertRedirect("/organization/donation-drive/{$drive->id}");
+        $this->assertSame(30, $drive->max_signups);
+        $this->assertEqualsWithDelta(7.3081234, (float) $drive->latitude, 0.0000001);
+    }
+
+    public function test_the_stock_page_shows_only_the_latest_movements_and_the_rest_on_their_own_page(): void
+    {
+        $org = $this->organization();
+        foreach (range(1, 9) as $i) {
+            StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => 1, 'reference' => "batch-{$i}"]);
+        }
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'type' => 'DISCARD', 'change' => -1, 'reference' => 'spoiled']);
+
+        $stock = $this->actingAs($org->user)->get('/organization/blood-stock')->assertOk();
+        $this->assertCount(6, $stock->viewData('movements'));
+        $this->assertSame(10, $stock->viewData('movementTotal'));
+
+        $this->actingAs($org->user)->get('/organization/blood-stock/movements')->assertOk()->assertSee('batch-1')->assertSee('spoiled');
+        $this->actingAs($org->user)->get('/organization/blood-stock/movements?type=DISCARD')->assertOk()->assertSee('spoiled')->assertDontSee('batch-1');
+    }
 }

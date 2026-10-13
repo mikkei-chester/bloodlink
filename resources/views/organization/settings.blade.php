@@ -1,91 +1,120 @@
 <x-landingPage.orgSidebar heading="Organization Settings" subheading="Update your organization's profile information">
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
+    @php
+        $typeLabels = ['hospital' => 'Hospital', 'blood_bank' => 'Blood bank', 'ngo' => 'NGO', 'other' => 'Organization'];
+        $statusBadge = [
+            'approved' => ['Verified', 'ob-badge-green', 'bi-patch-check-fill'],
+            'pending' => ['Pending review', 'ob-badge-amber', 'bi-hourglass-split'],
+            'rejected' => ['Not approved', 'ob-badge-red', 'bi-x-circle-fill'],
+        ][$org->verification_status] ?? ['Pending review', 'ob-badge-amber', 'bi-hourglass-split'];
+    @endphp
 
-    @if ($errors->any())
-        <div class="alert alert-danger">
-            <strong>Please fix the following:</strong>
-            <ul class="mb-0 mt-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+    <div class="ob" style="max-width: 68rem; margin: 0 auto;">
+
+        <div class="ob-head">
+            <div class="ob-avatar" aria-hidden="true">{{ strtoupper(substr($org->org_name, 0, 1)) }}</div>
+            <div class="me-auto">
+                <div class="ob-eyebrow">Organization settings</div>
+                <h1>{{ $org->org_name }}</h1>
+                <p class="ob-head-sub">
+                    {{ collect([$typeLabels[$org->org_type] ?? 'Organization', $org->city])->filter()->join(' · ') }}
+                    <span class="ob-badge {{ $statusBadge[1] }} ms-1"><i class="bi {{ $statusBadge[2] }}"></i> {{ $statusBadge[0] }}</span>
+                </p>
+            </div>
+            <a href="{{ route('profile.edit') }}" class="ob-btn"><i class="bi bi-person-gear"></i> Account settings</a>
         </div>
-    @endif
 
-    <div class="card p-4" style="max-width: 720px;">
+        @include('organization.partials.ui')
+
         <form method="POST" action="{{ route('organization.settings.update') }}">
             @csrf
             @method('PATCH')
 
             <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label small fw-semibold">Organization Name</label>
-                    <input type="text" name="org_name" class="form-control" value="{{ old('org_name', $org->org_name) }}" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label small fw-semibold">City</label>
-                    <input type="text" name="city" class="form-control" value="{{ old('city', $org->city) }}" required>
-                </div>
-            </div>
+                <!-- Organization -->
+                <div class="col-lg-6">
+                    <div class="ob-panel h-100">
+                        <p class="ob-panel-title mb-1"><i class="bi bi-building"></i> Organization</p>
+                        <p class="ob-muted mb-3">The name and description donors and requesters see.</p>
 
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label small fw-semibold">Contact Number</label>
-                    <input type="text" name="phone" class="form-control" value="{{ old('phone', $org->phone) }}" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label small fw-semibold">Representative</label>
-                    <input type="text" name="representative" class="form-control" value="{{ old('representative', $org->representative) }}" required>
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Position / Role</label>
-                <input type="text" name="position" class="form-control" value="{{ old('position', $org->position) }}" required>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Description</label>
-                <textarea name="description" class="form-control" rows="3">{{ old('description', $org->description) }}</textarea>
-            </div>
-
-            @if ($org->has_blood_storage)
-                <hr class="my-4">
-                <p class="fw-semibold mb-3">Storage Facility Details</p>
-
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Facility Name</label>
-                        <input type="text" name="facility_name" class="form-control" value="{{ old('facility_name', $org->facility_name) }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Facility Type</label>
-                        <input type="text" name="facility_type" class="form-control" value="{{ old('facility_type', $org->facility_type) }}">
+                        <div class="mb-3">
+                            <label class="ob-label" for="orgName">Organization name</label>
+                            <input type="text" id="orgName" name="org_name" class="ob-input form-control" value="{{ old('org_name', $org->org_name) }}" required>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="ob-label" for="orgCity">City</label>
+                                <input type="text" id="orgCity" name="city" class="ob-input form-control" value="{{ old('city', $org->city) }}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="ob-label" for="orgPhone">Contact number</label>
+                                <input type="text" id="orgPhone" name="phone" class="ob-input form-control" value="{{ old('phone', $org->phone) }}" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ob-label" for="orgDescription">Description</label>
+                            <textarea id="orgDescription" name="description" class="ob-input form-control" rows="4">{{ old('description', $org->description) }}</textarea>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Facility Address</label>
-                    <input type="text" name="facility_address" class="form-control" value="{{ old('facility_address', $org->facility_address) }}">
-                </div>
+                <!-- Representative -->
+                <div class="col-lg-6">
+                    <div class="ob-panel {{ $org->has_blood_storage ? 'mb-3' : '' }}">
+                        <p class="ob-panel-title mb-1"><i class="bi bi-person-badge"></i> Representative</p>
+                        <p class="ob-muted mb-3">The person who answers for this organization.</p>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Facility Contact</label>
-                        <input type="text" name="facility_contact" class="form-control" value="{{ old('facility_contact', $org->facility_contact) }}">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="ob-label" for="orgRep">Name</label>
+                                <input type="text" id="orgRep" name="representative" class="ob-input form-control" value="{{ old('representative', $org->representative) }}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="ob-label" for="orgPosition">Position / role</label>
+                                <input type="text" id="orgPosition" name="position" class="ob-input form-control" value="{{ old('position', $org->position) }}" required>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Responsible Person</label>
-                        <input type="text" name="facility_person" class="form-control" value="{{ old('facility_person', $org->facility_person) }}">
-                    </div>
-                </div>
-            @endif
 
-            <button type="submit" class="btn btn-primary fw-bold mt-2">Save Changes</button>
+                    @if ($org->has_blood_storage)
+                        <div class="ob-panel">
+                            <p class="ob-panel-title mb-1"><i class="bi bi-thermometer-snow"></i> Storage facility</p>
+                            <p class="ob-muted mb-3">Where blood is kept. The address is shown on drive pages.</p>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="ob-label" for="facName">Facility name</label>
+                                    <input type="text" id="facName" name="facility_name" class="ob-input form-control" value="{{ old('facility_name', $org->facility_name) }}">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="ob-label" for="facType">Facility type</label>
+                                    <input type="text" id="facType" name="facility_type" class="ob-input form-control" value="{{ old('facility_type', $org->facility_type) }}">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="ob-label" for="facAddress">Facility address</label>
+                                <input type="text" id="facAddress" name="facility_address" class="ob-input form-control" value="{{ old('facility_address', $org->facility_address) }}">
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="ob-label" for="facContact">Facility contact</label>
+                                    <input type="text" id="facContact" name="facility_contact" class="ob-input form-control" value="{{ old('facility_contact', $org->facility_contact) }}">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="ob-label" for="facPerson">Responsible person</label>
+                                    <input type="text" id="facPerson" name="facility_person" class="ob-input form-control" value="{{ old('facility_person', $org->facility_person) }}">
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
+            </div>
         </form>
+
     </div>
 
 </x-landingPage.orgSidebar>
