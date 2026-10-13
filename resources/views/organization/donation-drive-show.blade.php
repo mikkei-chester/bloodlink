@@ -72,6 +72,11 @@
         .fdo-table tbody tr:last-child td { border-bottom: 0; }
         .fdo-table tbody tr:hover { background: #FAF8F6; }
 
+        /* ===== Alerts ===== */
+        .fdo-alert { border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .55rem; }
+        .fdo-alert-success { background: #DFF3E6; color: #2F7B4C; }
+        .fdo-alert-danger { background: #FBE3E1; color: #A6322F; }
+
         /* ===== Design-mode badge ===== */
         .fdo-mock-tag { display: inline-flex; align-items: center; gap: .4rem; background: #FEF3D6; color: #92700F; font-size: .72rem; font-weight: 700; padding: .35rem .75rem; border-radius: 999px; margin-bottom: 1rem; }
 
@@ -116,6 +121,25 @@
                 </form>
             </div>
         </div>
+
+        @if (session('success'))
+            <div class="fdo-alert fdo-alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="fdo-alert fdo-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="fdo-alert fdo-alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <!-- ===== KPI cards ===== -->
         <div class="row g-3 mb-4">

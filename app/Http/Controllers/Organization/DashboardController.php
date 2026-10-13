@@ -614,9 +614,13 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
 
+        if ($drive->status === 'cancelled') {
+            return back()->with('error', 'Donations cannot be logged for a cancelled drive.');
+        }
+
         $data = $request->validate([
             'blood_type'    => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_donated' => 'required|integer|min:1',
+            'units_donated' => 'required|integer|min:1|max:100',
             'donor_id'      => [
                 'nullable',
                 'exists:users,id',
@@ -629,32 +633,34 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         ]);
 
         $data['drive_id'] = $drive->id;
-        $donation = DriveDonation::create($data);
 
-        $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
-        AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
+        DB::transaction(function () use ($org, $drive, $data) {
+            $donation = DriveDonation::create($data);
 
+            $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
+            AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
 
-        if ($data['attended']) {
-            BloodStock::firstOrCreate(
-                ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-                ['units_available' => 0]
-            )->increment('units_available', $data['units_donated']);
+            if ($data['attended']) {
+                BloodStock::firstOrCreate(
+                    ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
+                    ['units_available' => 0]
+                )->increment('units_available', $data['units_donated']);
 
-            if (!empty($data['donor_id'])) {
-                \App\Models\DonorProfile::updateOrCreate(
-                    ['user_id' => $data['donor_id']],
-                    [
-                        'blood_type'          => $data['blood_type'],
-                        'verification_status' => 'approved',
-                        'verified_at'         => now(),
-                        'verified_by'         => auth()->id(),
-                        'last_donation_date'  => $drive->date,
-                        'is_available'        => true,
-                    ]
-                );
+                if (!empty($data['donor_id'])) {
+                    \App\Models\DonorProfile::updateOrCreate(
+                        ['user_id' => $data['donor_id']],
+                        [
+                            'blood_type'          => $data['blood_type'],
+                            'verification_status' => 'approved',
+                            'verified_at'         => now(),
+                            'verified_by'         => auth()->id(),
+                            'last_donation_date'  => $drive->date,
+                            'is_available'        => true,
+                        ]
+                    );
+                }
             }
-        }
+        });
 
         return back()->with('success', 'Donation logged.');
     }
@@ -665,24 +671,40 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         abort_unless($drive->organization_id === $org->id, 403);
         abort_unless($donation->drive_id === $drive->id, 404);
 
-        // If donation was marked attended, reverse the stock increment
-        if ($donation->attended) {
-            $stockEntry = BloodStock::where('organization_id', $org->id)
-                ->where('blood_type', $donation->blood_type)
-                ->first();
+        $stockAdjusted = DB::transaction(function () use ($org, $drive, $donation) {
+            $stockAdjusted = false;
+
+            // If donation was marked attended, reverse the stock increment
+            if ($donation->attended) {
+                $stockEntry = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $donation->blood_type)
+                    ->lockForUpdate()
+                    ->first();
             
-            if ($stockEntry && $stockEntry->units_available >= $donation->units_donated) {
-                $stockEntry->decrement('units_available', $donation->units_donated);
+                if ($stockEntry && $stockEntry->units_available >= $donation->units_donated) {
+                    $stockEntry->decrement('units_available', $donation->units_donated);
+                    $stockAdjusted = true;
+                }
             }
+
+            $donorLabel = $donation->donor_id
+                ? ($donation->donor->name ?? "donor #{$donation->donor_id}")
+                : ($donation->walk_in_name ?? 'walk-in');
+
+            AuditLog::record('Donation Removed', "Deleted {$donation->units_donated} unit(s) of {$donation->blood_type} from {$donorLabel} at drive \"{$drive->title}\"" . ($donation->attended && ! $stockAdjusted ? ' (stock not reduced).' : '.'));
+
+            $donation->delete();
+
+            return $stockAdjusted;
+        });
+
+        if (! $donation->attended) {
+            return back()->with('success', 'Donation record removed.');
         }
 
-        $donorLabel = $donation->donor_id
-            ? ($donation->donor->name ?? "donor #{$donation->donor_id}")
-            : ($donation->walk_in_name ?? 'walk-in');
-
-        AuditLog::record('Donation Removed', "Deleted {$donation->units_donated} unit(s) of {$donation->blood_type} from {$donorLabel} at drive \"{$drive->title}\".");
-
-        $donation->delete();
+        if (! $stockAdjusted) {
+            return back()->with('success', "Donation record removed. Stock was not reduced, because fewer {$donation->blood_type} units remain than this donation added.");
+        }
 
         return back()->with('success', 'Donation record removed and stock adjusted.');
     }
