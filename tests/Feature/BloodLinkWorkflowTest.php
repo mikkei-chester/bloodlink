@@ -719,7 +719,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->drive($org);
 
         foreach (['/organization/dashboard', '/organization/blood-stock', '/organization/blood-stock/movements?type=INTAKE',
-            '/organization/donation-drive', '/organization/donation-drive/create', '/organization/audit-log?q=drive',
+            '/organization/donation-drive', '/organization/donation-drive/create', '/organization/blood-requests', '/organization/drive-report', '/organization/audit-log?q=drive',
             '/organization/settings', '/profile'] as $page) {
             $this->actingAs($org->user)->get($page)->assertOk()->assertSee('Test Blood Bank');
         }
