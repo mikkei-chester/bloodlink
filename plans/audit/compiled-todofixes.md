@@ -316,3 +316,24 @@ Checked:
 - 37 pages requested through the app, all HTTP 200: 8 public, 13 donor/requester, 10 organization, 6 admin. This includes `/confirm-password` and `/profile`.
 
 Left as is: the README feature list, admin setup instructions and the SQLite default in `.env.example` wait on decisions (E4, B9, A12).
+
+---
+
+## Batch 14: recent activity and activity log
+
+Commit `8204d17`, 2026-10-13. Raised by the owner; not a numbered item in `todofixes.md`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The donor dashboard's "Recent Activity" and the Activity Log listed only notifications, that is, things other people did to the account. A user's own actions never appeared, and with no notifications in the database both were empty for everyone. | New `UserActivityFeed::forUser()` builds one list, newest first, from: account created, donor card submitted, blood requests posted, drive donations recorded, and notifications. Both pages use it. | `app/Support/UserActivityFeed.php` (new), `app/Http/Controllers/ActivityLogController.php`, `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+| The Activity Log's "Donations" tab could never have an entry: it looked for a notification type that does not exist. | Drive donations recorded for the user are donation entries. | same |
+| The bell badge showed the number of recent items (up to 5) and never cleared. | The badge counts unread notifications; opening the Activity Log marks them read. The bell menu lists notifications only. | same |
+
+Checked (real pages for two existing users; notification part inside a rolled-back transaction):
+
+- A requester: Activity Log tabs "All 9, Account 2, Requests 6, Donations 1", with rows such as "Blood request posted - 1 unit(s) of A+ · Rivera Hospital" and "Donation recorded - 3 unit(s) of O+ at Dug-an ta Busseng". Dashboard shows 5 Recent Activity rows. Before this change both were empty.
+- A drive donor: tabs "All 2, Account 1, Requests 0, Donations 1".
+- After two notifications: bell badge 2, two bell items. After opening the Activity Log: unread 0, badge gone, the two items still listed.
+- Notifications in the database after rollback: 0, as before.
+
+Left as is: times are shown in UTC, 8 hours behind Philippine time (see "Found while working" in `todofixes.md`).
