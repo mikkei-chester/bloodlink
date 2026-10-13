@@ -101,6 +101,7 @@ erDiagram
 
     MEMBER |o--o{ BLOOD_REQUESTS : "posts"
     MEMBER ||--o{ NOTIFICATIONS : "receives"
+    MEMBER ||--o{ DRIVE_SIGNUPS : "signs up"
 
     DONOR |o--o{ RESPONSES : "offers to help"
     DONOR |o--o{ DONATIONS : "gives"
@@ -117,6 +118,7 @@ erDiagram
     BLOOD_REQUESTS |o--o{ DONATIONS : "is helped by"
     BLOOD_REQUESTS |o--o{ BLOOD_UNITS : "is issued"
     DONATION_DRIVES ||--o{ DRIVE_DONATIONS : "collects"
+    DONATION_DRIVES ||--o{ DRIVE_SIGNUPS : "is signed up for"
     DRIVE_DONATIONS |o--o{ BLOOD_UNITS : "yields"
     DONATIONS |o--o{ BLOOD_UNITS : "yields"
 ```
@@ -166,6 +168,8 @@ erDiagram
     organizations ||--o{ stock_movements : "logs"
     organizations ||--o{ donation_drives : "hosts"
     donation_drives ||--o{ drive_donations : "collects"
+    donation_drives ||--o{ drive_signups : "is signed up for"
+    users ||--o{ drive_signups : "signs up"
     users |o--o{ drive_donations : "donates at"
     blood_requests ||--o{ responses : "gets"
     users |o--o{ responses : "offers"
@@ -272,6 +276,14 @@ erDiagram
         time start_time "nullable"
         time end_time "nullable"
         enum status "upcoming, ongoing, completed, cancelled"
+        int max_signups "nullable (no limit)"
+    }
+    drive_signups {
+        bigint id PK
+        bigint drive_id FK
+        bigint user_id FK
+        enum status "signed_up, cancelled"
+        timestamp reminded_at "nullable"
     }
     drive_donations {
         bigint id PK
@@ -349,6 +361,8 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | organizations | donation_drives (`organization_id`) | 1 : many | cascade | Drives an organization hosts. |
 | donation_drives | drive_donations (`drive_id`) | 1 : many | cascade | Donations logged at a drive. |
 | users | drive_donations (`donor_id`) | 0..1 : many | set null | The registered donor; null for a walk-in. |
+| donation_drives | drive_signups (`drive_id`) | 1 : many | cascade | Members who signed up for a drive. |
+| users | drive_signups (`user_id`) | 1 : many | cascade | The member who signed up. A sign-up is a plan, not history, so it goes with the account; the donation itself is kept in `drive_donations`. |
 | organizations | blood_stock (`organization_id`) | 1 : many | cascade | One total per blood type. |
 | organizations | blood_units (`organization_id`) | 1 : many | cascade | Each unit of blood held. |
 | users | blood_units (`donor_id`) | 0..1 : many | set null | Who the unit came from, if known. |
@@ -375,12 +389,14 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | Unique (`organization_id`, `blood_type`) | blood_stock | One total per blood type per organization. |
 | Unique (`drive_id`, `donor_id`) | drive_donations | A registered donor is logged once per drive. Walk-ins (null donor) are not limited. |
 | Unique (`blood_request_id`, `donor_id`) | responses | A donor responds to a request once. |
+| Unique (`drive_id`, `user_id`) | drive_signups | A member signs up for a drive once; cancelling and signing up again reuses the row. |
 | Enumerations | blood types, statuses, urgency, roles, sources, movement types | The database rejects any value outside the list. |
 
 Rules enforced by the application, not by the database:
 
 - An account is exactly one of admin, organization account or member, and only a member can hold a donor card or post a blood request (section 1.4).
 - A unit's `drive_donation_id` and `donation_id` are never both set: a unit comes from one source.
+- `drive_signups` resolves the many-to-many between MEMBER and DONATION_DRIVES. It stores only `signed_up` or `cancelled`. Attended and no-show are derived, not stored: a member attended if `drive_donations` has a row for the same drive and donor, and is a no-show if there is none once the drive is completed. Any member may sign up; a donor card is not required. The application enforces `max_signups` and closes sign-up when the drive starts.
 - `blood_stock.units_available` equals the number of `blood_units` with status `available` for that organization and blood type. Every stock change writes the units, the total and a `stock_movements` row in one transaction.
 - A request is dispatched only after its priority is confirmed, and only from unexpired units, oldest expiry first.
 

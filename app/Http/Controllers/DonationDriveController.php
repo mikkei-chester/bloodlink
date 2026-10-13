@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DonationDrive;
+use App\Models\DriveSignup;
 
 class DonationDriveController extends Controller
 {
@@ -15,7 +16,13 @@ class DonationDriveController extends Controller
 
         $soonestId = $driveModels->first()?->id;
 
+        $signedUpIds = DriveSignup::where('user_id', auth()->id())
+            ->where('status', 'signed_up')
+            ->pluck('drive_id')
+            ->all();
+
         $drives = $driveModels->map(fn ($d) => [
+            'signed_up' => in_array($d->id, $signedUpIds),
             'id' => $d->id,
             'name' => $d->title,
             'org' => $d->organization->org_name ?? 'Unknown',
@@ -67,6 +74,10 @@ class DonationDriveController extends Controller
 
         $soonestId = DonationDrive::upcoming()->orderBy('date')->value('id');
 
+        $signupCount = $drive->activeSignups()->count();
+        $signedUp = $drive->activeSignups()->where('user_id', auth()->id())->exists();
+        $isFull = $drive->max_signups !== null && $signupCount >= $drive->max_signups;
+
         $driveData = [
             'id' => $drive->id,
             'name' => $drive->title,
@@ -82,6 +93,12 @@ class DonationDriveController extends Controller
             'description' => $drive->description ?: 'No additional details provided for this drive.',
             'contact_phone' => $org->phone ?? 'Not provided',
             'donations_logged' => $drive->driveDonations->count(),
+            'status' => $drive->status,
+            'signup_count' => $signupCount,
+            'max_signups' => $drive->max_signups,
+            'signed_up' => $signedUp,
+            'signups_open' => $drive->signupsOpen(),
+            'is_full' => $isFull,
         ];
 
         return view('ui.donationDriveDetails', ['drive' => $driveData]);

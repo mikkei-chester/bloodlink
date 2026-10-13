@@ -819,3 +819,24 @@ Commit `0545b7c`, 2026-10-14, on branch `fix/member-ui-polish`.
 Checked: rendered for a real member and screenshotted in headless Edge at 1640 x 870; the bottom banner and the full eligibility list are visible without scrolling. `php artisan view:cache` passes.
 
 Noted, not changed: the "Sign-up Coming Soon" button is still disabled; there is no drive sign-up. Drives 1 and 2 in the dev database are past their dates (Sep 30 and Oct 6) and still have status `upcoming`, because nothing changes a drive's status automatically.
+
+---
+
+## Batch 33: drive sign-up and automatic drive status
+
+2026-10-14, on branch `feature/drive-signups`. A new feature, not a fix. Migration `2026_10_14_000002_create_drive_signups_table` was run on the dev database at the owner's request.
+
+| What | How it works | Files |
+|---|---|---|
+| Sign-up | Any member can sign up for a drive from its details page and cancel until the drive starts. A donor card is not needed. One sign-up per member per drive; an optional limit per drive (`max_signups`) is set when the drive is posted. The finder marks drives the member is signed up for, and the sign-up shows in their activity. | `app/Http/Controllers/DriveSignupController.php`, `app/Models/DriveSignup.php`, `app/Models/DonationDrive.php`, `app/Http/Controllers/DonationDriveController.php`, `resources/views/ui/donationDriveDetails.blade.php`, `resources/views/ui/findDonationDrive.blade.php`, `app/Support/UserActivityFeed.php`, `routes/web.php` |
+| Organization side | The drive page lists who signed up, with the blood type on their card if they have one. "Log donation" on a row fills the existing log form with that member. Each sign-up shows Expected, Attended or No-show; the last two are read from the logged donations, not stored. Setting a drive to Cancelled notifies everyone signed up; a drive with sign-ups cannot be deleted. | `app/Http/Controllers/Organization/DashboardController.php`, `resources/views/organization/donation-drive-show.blade.php`, `resources/views/organization/donation-drive.blade.php`, `app/Notifications/DriveCancelled.php` |
+| Automatic status | `bloodlink:update-drives`, scheduled daily at 00:05 Philippine time: a drive becomes ongoing on its date and completed from the day after; cancelled drives are left alone. The same job reminds members signed up for a drive happening tomorrow, once each. | `routes/console.php`, `app/Notifications/DriveReminder.php` |
+| Schema | New table `drive_signups` (`drive_id`, `user_id`, `status` signed_up or cancelled, `reminded_at`; unique on drive and user; both keys cascade). New nullable column `donation_drives.max_signups`. | `database/migrations/2026_10_14_000002_create_drive_signups_table.php`, `plans/EERD-current.md` |
+
+Checked:
+
+- `php artisan test`: 58 tests, 58 passed. Five new tests cover sign-up and cancel without a donor card, refusal when the drive is full, started or cancelled or the account is not a member, the organization's list and cancel notification, attended and no-show outcomes, and the daily command (run twice: statuses correct, one reminder).
+- The command was run once on the dev database: drives 1 and 2 (Sep 30, Oct 6) went from upcoming to completed, drive 3 (Oct 14) to ongoing.
+- Not checked in a browser: the sign-up button and the organization's sign-up table as rendered, and whether the drive details page still fits one screen with the new banner text.
+
+Left as it was: donations can still be logged on a completed drive, so staff can enter late paperwork. "Back to results" on the drive page now always goes to the drive finder; it used to go to the previous page, which after signing up would have been the same page.

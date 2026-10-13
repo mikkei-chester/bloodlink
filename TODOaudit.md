@@ -114,12 +114,13 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 > ⚠️ This is the donor-facing side (`DonationDriveController`, likely `/ui/findDonationDrive` + `ui.donationDriveDetails`) — **I never saw this controller's actual contents in our sessions**, only its route registration, so I genuinely can't confirm current state on any of these. Treat all as unverified.
 
-- [ ] ⚠️ Public drive detail CTA disabled: "Sign-up Coming Soon"
+- [x] ✅ **BUILT 2026-10-14**: the drive details CTA is a working "Sign up" / "Cancel sign-up" button
 - [x] ✅ **FIXED**: share button now uses the Web Share API with clipboard-copy fallback
 - [ ] ⚠️ Eligibility / what-to-bring lists are hardcoded in the view, not org/admin-managed
 - [ ] ⚠️ "Blood types needed" derived from current org stock rather than the drive's actual target types — worth a real design decision here, not just a fix
-- [ ] ❌ No donor RSVP/sign-up routes
-- [ ] ❌ No cancel-RSVP or mark-attended-from-RSVP routes
+- [x] ✅ **BUILT 2026-10-14**: sign-up and cancel routes (`ui.drives.signup`, `ui.drives.signup.cancel`), open to any member
+- [x] ✅ **BUILT 2026-10-14**: the organization's drive page lists sign-ups; "Log donation" on a row fills the existing log form, and attendance is read from the logged donation
+- [x] ✅ **BUILT 2026-10-14**: `bloodlink:update-drives` moves drives to ongoing and completed by date and sends the day-before reminder
 - [ ] ❌ No share behavior (Web Share API or copy-link fallback)
 - [ ] ❌ No org/admin controls for drive-specific eligibility instructions
 - [ ] ❌ No RSVP table (`drive_id`, `user_id`, status, timestamps)

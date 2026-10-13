@@ -114,7 +114,7 @@
                         <button type="submit" class="fdo-btn-white" style="white-space: nowrap;"><i class="bi bi-check-lg"></i> Update</button>
                     </div>
                 </form>
-                <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="d-inline mt-3" onsubmit="return confirm('Delete this drive? This cannot be undone. Drives with donations cannot be deleted.');">
+                <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="d-inline mt-3" onsubmit="return confirm('Delete this drive? This cannot be undone. Drives with donations or sign-ups cannot be deleted.');">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-sm btn-outline-light" style="font-size: .8rem; padding: .4rem .8rem;"><i class="bi bi-trash"></i> Delete Drive</button>
@@ -169,7 +169,7 @@
                     <div>
                         <div class="num">{{ $stats['noShows'] }}</div>
                         <div class="lbl">No-Shows</div>
-                        <div class="sub">registered, didn't attend</div>
+                        <div class="sub">signed up or logged, didn't attend</div>
                     </div>
                 </div>
             </div>
@@ -209,7 +209,7 @@
                 <div class="fdo-panel h-100">
                     <p class="fdo-panel-title"><i class="bi bi-plus-circle"></i> Record Donation <span class="fdo-panel-sub ms-1">— logged to this drive</span></p>
 
-                    <form method="POST" action="{{ route('organization.drives.log', $drive) }}">
+                    <form method="POST" action="{{ route('organization.drives.log', $drive) }}" id="logDonationForm">
                         @csrf
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
@@ -247,6 +247,64 @@
                         <button type="submit" class="fdo-btn-primary w-100 justify-content-center"><i class="bi bi-plus-lg"></i> Log Donation</button>
                     </form>
                 </div>
+            </div>
+        </div>
+
+        <!-- ===== Sign-ups ===== -->
+        <div class="fdo-table-wrap mb-4">
+            <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
+                <p class="fdo-panel-title mb-0"><i class="bi bi-person-lines-fill"></i> Signed Up <span class="fdo-panel-sub ms-1">— members expecting to donate</span></p>
+                <span class="fdo-panel-sub">{{ $signups->count() }}{{ $drive->max_signups ? ' of ' . $drive->max_signups . ' places' : ' signed up' }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="fdo-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-3">Member</th>
+                            <th>Blood Type</th>
+                            <th>Signed Up</th>
+                            <th>Status</th>
+                            <th class="pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($signups as $signup)
+                            @php $cardType = $signup->user?->donorProfile?->blood_type; @endphp
+                            <tr>
+                                <td class="ps-3">{{ $signup->user->name ?? 'Deleted account' }}</td>
+                                <td>
+                                    @if ($cardType)
+                                        <span class="fdo-stock-bt" style="width:38px;height:30px;font-size:.75rem;">{{ $cardType }}</span>
+                                    @else
+                                        <span class="text-secondary small">No donor card yet</span>
+                                    @endif
+                                </td>
+                                <td class="text-secondary small">{{ $signup->updated_at->toDisplay()->format('M j, g:i A') }}</td>
+                                <td>
+                                    @if ($signup->outcome === 'attended')
+                                        <span class="fdo-badge fdo-badge-attended"><i class="bi bi-check-circle-fill"></i> Attended</span>
+                                    @elseif ($signup->outcome === 'no_show')
+                                        <span class="fdo-badge fdo-badge-noshow"><i class="bi bi-x-circle-fill"></i> No-show</span>
+                                    @else
+                                        <span class="fdo-badge fdo-badge-upcoming"><i class="bi bi-hourglass-split"></i> Expected</span>
+                                    @endif
+                                </td>
+                                <td class="pe-3">
+                                    @if ($signup->outcome === 'signed_up' && $signup->user && $drive->status !== 'cancelled')
+                                        <button type="button" class="btn btn-sm btn-link p-0 fw-bold js-log-signup" style="color:#7A231D; text-decoration:none;"
+                                                data-donor-id="{{ $signup->user->id }}"
+                                                data-donor-name="{{ $signup->user->name }}"
+                                                data-blood-type="{{ $cardType }}">
+                                            <i class="bi bi-plus-circle"></i> Log donation
+                                        </button>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-secondary py-4">No one has signed up for this drive yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
 
@@ -351,6 +409,23 @@
                         results.style.display = 'block';
                     });
             }, 300);
+        });
+
+        // "Log donation" on a sign-up fills the form above with that member.
+        document.querySelectorAll('.js-log-signup').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                hiddenField.value = btn.dataset.donorId;
+                input.value = btn.dataset.donorName;
+                selectedLabel.textContent = `Selected: ${btn.dataset.donorName}`;
+                selectedLabel.style.display = 'block';
+
+                const typeSelect = document.querySelector('#logDonationForm select[name="blood_type"]');
+                if (btn.dataset.bloodType) {
+                    typeSelect.value = btn.dataset.bloodType;
+                }
+
+                document.getElementById('logDonationForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
         });
 
         // Close the dropdown if clicking elsewhere
