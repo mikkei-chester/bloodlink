@@ -222,3 +222,27 @@ Checked (pages rendered through the app; drive dates moved inside a rolled-back 
 - Browser: the date and search filters run in JavaScript and were not clicked through.
 
 Left as is: drives without coordinates do not appear on the public page.
+
+---
+
+## Batch 10: schema (migrations written, not yet applied)
+
+Commit: BATCH10HASH, 2026-10-13. Items B7, D6, D8, part of D9. **These three migrations have not been run.** The items stay unchecked in `todofixes.md` until they are.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B7 | Nothing stopped a user having two donor profiles or two organizations, or a donor being logged twice on one drive. | New migration adds unique constraints on `donor_profiles.user_id`, `organizations.user_id` and `drive_donations (drive_id, donor_id)`. `/become-donor` sends a user who already has a profile to their card. | `database/migrations/2026_10_13_000001_add_unique_constraints_for_profiles_and_drive_donations.php` (new), `app/Http/Controllers/DonorRegisteredUserController.php` |
+| D6 | Columns filtered on every page load had no index. | New migration adds `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)`. | `database/migrations/2026_10_13_000002_add_filter_indexes.php` (new) |
+| D8 | `donor_profiles.verification_status` was a free string while the organization column is an enum. | New migration changes it to an enum of `pending`, `approved`, `rejected`. | `database/migrations/2026_10_13_000003_change_donor_verification_status_to_enum.php` (new) |
+| D9 (part) | `db:seed` failed on a second run (duplicate email). | The seeder creates the test user only if it is missing. | `database/seeders/DatabaseSeeder.php` |
+
+Checked:
+
+- `php -l` passes on all three migrations; `php artisan migrate:status` lists all three as Pending.
+- Dev database, read-only: 0 users with more than one donor profile, 0 with more than one organization, 0 repeated drive/donor pairs; donor `verification_status` values present are `approved` and `rejected`. So none of the three migrations should hit a conflict here.
+- An existing donor posting `/become-donor` again is redirected to `/donors/1` with "You have already submitted a donor card."; profile count 5 before and after.
+- Not checked: the migrations themselves (not run), and the seeder (not run).
+
+To apply: `php artisan migrate`. To preview the SQL first without changing anything: `php artisan migrate --pretend`.
+
+Left as is: a rejected donor has no way to re-apply (the guard sends them to their card). The existing `2026_09_18_065719` migration is untouched (A12, B15).

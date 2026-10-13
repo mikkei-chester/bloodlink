@@ -21,6 +21,12 @@ class DonorRegisteredUserController extends Controller
 
     public function store(Request $request)
     {
+        // One donor profile per user (donor_profiles.user_id is unique).
+        if ($existing = auth()->user()->donorProfile) {
+            return redirect()->route('donors.show', $existing)
+                ->with('success', 'You have already submitted a donor card.');
+        }
+
         $validated = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'last_donation_date' => 'nullable|date',
