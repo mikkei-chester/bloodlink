@@ -269,7 +269,19 @@ class DashboardController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            $available = $stock->units_available ?? 0;
+            // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+            $batch = BloodUnit::where('organization_id', $org->id)
+                ->where('blood_type', $bloodRequest->blood_type_needed)
+                ->where('status', 'available')
+                ->whereDate('expires_at', '>=', now()->toDateString())
+                ->orderBy('expires_at')
+                ->orderBy('created_at')
+                ->lockForUpdate()
+                ->limit($bloodRequest->units_needed)
+                ->get();
+
+            // What can actually be issued: unexpired units, never more than the counter says.
+            $available = min($batch->count(), $stock->units_available ?? 0);
 
             if ($available < $bloodRequest->units_needed) {
                 $bloodRequest->update(['status' => 'awaiting_stock']);
@@ -283,7 +295,18 @@ class DashboardController extends Controller
                 return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock to dispatch (have {$available}, need {$bloodRequest->units_needed}). The request is now awaiting stock.");
             }
 
+            BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'used']);
             $stock->decrement('units_available', $bloodRequest->units_needed);
+
+            StockMovement::create([
+                'organization_id' => $org->id,
+                'blood_type'      => $bloodRequest->blood_type_needed,
+                'type'            => 'DISPATCH',
+                'change'          => -$bloodRequest->units_needed,
+                'user_id'         => auth()->id(),
+                'reference'       => "Request dispatch · req:#{$bloodRequest->id}",
+            ]);
+
             $bloodRequest->update(['status' => 'fulfilled']);
 
             $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
@@ -335,7 +358,8 @@ class DashboardController extends Controller
         $expiringUnits = BloodUnit::with('donor')
             ->where('organization_id', $org->id)
             ->where('status', 'available')
-            ->whereBetween('expires_at', [now()->toDateString(), now()->addDays(7)->toDateString()])
+            // Already expired units are included so they can be discarded.
+            ->whereDate('expires_at', '<=', now()->addDays(7)->toDateString())
             ->orderBy('expires_at')
             ->orderBy('created_at')
             ->get();
@@ -376,11 +400,12 @@ class DashboardController extends Controller
         $units = (int) $data['units'];
 
         // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
+        // A transfer's reference is another facility's number, never a donor.
         $donorId = null;
         $reference = null;
         if (! empty($data['reference_id'])) {
             $reference = (string) $data['reference_id'];
-            if (\App\Models\User::whereKey($data['reference_id'])->exists()) {
+            if ($source !== 'transfer' && \App\Models\User::whereKey($data['reference_id'])->exists()) {
                 $donorId = (int) $data['reference_id'];
             }
         }
@@ -403,7 +428,7 @@ class DashboardController extends Controller
             );
             $stock->increment('units_available', $data['units']);
 
-            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . ($data['source'] ?? 'manual entry') . ".");
+            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . str_replace('_', ' ', $source) . ".");
 
             StockMovement::create([
                 'organization_id' => $org->id,
@@ -459,11 +484,12 @@ class DashboardController extends Controller
 
         try {
             DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
-                // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+                // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
+                // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
                     ->where('status', 'available')
-                    ->whereDate('expires_at', '>=', now()->toDateString())
+                    ->when($data['reason'] !== 'expired_discarded', fn ($q) => $q->whereDate('expires_at', '>=', now()->toDateString()))
                     ->orderBy('expires_at')
                     ->orderBy('created_at')
                     ->lockForUpdate()
@@ -530,6 +556,13 @@ class DashboardController extends Controller
         }
 
         $isDiscard = $data['action'] === 'discard';
+
+        if (! $isDiscard && $unit->expires_at->lt(now()->startOfDay())) {
+            return back()
+                ->with('error', "Unit #{$unit->id} has expired and can only be discarded.")
+                ->with('open_expiring_panel', true);
+        }
+
         $movementType = $isDiscard ? 'DISCARD' : 'DISPATCH';
         $unitStatus = $isDiscard ? 'expired' : 'used';
         $reference = $isDiscard ? 'Expired/Discarded' : 'Priority Dispatch';
@@ -580,25 +613,6 @@ class DashboardController extends Controller
         return back()
             ->with('success', "{$label} 1 unit of {$unit->blood_type} (unit #{$unit->id}).")
             ->with('open_expiring_panel', true);
-    }
-
-    public function updateStock(Request $request)
-    {
-        $org = auth()->user()->organization;
-
-        $data = $request->validate([
-            'blood_type'      => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_available' => 'required|integer|min:0',
-        ]);
-
-        BloodStock::updateOrCreate(
-            ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-            ['units_available' => $data['units_available']]
-        );
-
-        AuditLog::record('Stock Manually Adjusted', "Set {$data['blood_type']} stock to {$data['units_available']} units.");
-
-        return back()->with('success', 'Stock updated.');
     }
 
     public function storeDrive(Request $request)
@@ -656,10 +670,31 @@ class DashboardController extends Controller
             AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
 
             if ($data['attended']) {
+                // One unit record per unit donated, expiring 42 days after the drive.
+                for ($i = 0; $i < $data['units_donated']; $i++) {
+                    BloodUnit::create([
+                        'organization_id' => $org->id,
+                        'blood_type'      => $data['blood_type'],
+                        'source'          => 'drive',
+                        'donor_id'        => $data['donor_id'] ?? null,
+                        'expires_at'      => $drive->date->copy()->addDays(42)->toDateString(),
+                        'status'          => 'available',
+                    ]);
+                }
+
                 BloodStock::firstOrCreate(
                     ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
                     ['units_available' => 0]
                 )->increment('units_available', $data['units_donated']);
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type'      => $data['blood_type'],
+                    'type'            => 'INTAKE',
+                    'change'          => $data['units_donated'],
+                    'user_id'         => auth()->id(),
+                    'reference'       => "donation drive · drive:#{$drive->id}",
+                ]);
 
                 if (!empty($data['donor_id'])) {
                     \App\Models\DonorProfile::updateOrCreate(
@@ -696,8 +731,38 @@ class DashboardController extends Controller
                     ->lockForUpdate()
                     ->first();
             
-                if ($stockEntry && $stockEntry->units_available >= $donation->units_donated) {
+                // The unit records this donation added: this donor's drive units first, then any drive units of the type.
+                $unitQuery = fn () => BloodUnit::where('organization_id', $org->id)
+                    ->where('blood_type', $donation->blood_type)
+                    ->where('source', 'drive')
+                    ->where('status', 'available')
+                    ->latest('id')
+                    ->lockForUpdate();
+
+                $unitIds = $unitQuery()
+                    ->where('donor_id', $donation->donor_id)
+                    ->limit($donation->units_donated)
+                    ->pluck('id');
+
+                if ($unitIds->count() < $donation->units_donated) {
+                    $unitIds = $unitIds->merge(
+                        $unitQuery()->whereNotIn('id', $unitIds)->limit($donation->units_donated - $unitIds->count())->pluck('id')
+                    );
+                }
+
+                if ($stockEntry && $stockEntry->units_available >= $donation->units_donated && $unitIds->count() >= $donation->units_donated) {
+                    BloodUnit::whereIn('id', $unitIds)->delete();
                     $stockEntry->decrement('units_available', $donation->units_donated);
+
+                    StockMovement::create([
+                        'organization_id' => $org->id,
+                        'blood_type'      => $donation->blood_type,
+                        'type'            => 'ADJUST',
+                        'change'          => -$donation->units_donated,
+                        'user_id'         => auth()->id(),
+                        'reference'       => "donation removed · drive:#{$drive->id}",
+                    ]);
+
                     $stockAdjusted = true;
                 }
             }
