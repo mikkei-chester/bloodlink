@@ -20,7 +20,8 @@ class AuditLogController extends Controller
                 ))
             ->when($request->action, fn ($q, $v) => $q->where('action', $v))
             ->latest()
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         $actions = AuditLog::distinct()->orderBy('action')->pluck('action');
 

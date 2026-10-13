@@ -30,6 +30,9 @@ class DonorController extends Controller
         return view('admin.donors.index', [
             'donors'       => $donors,
             'pendingCount' => DonorProfile::where('verification_status', 'pending')->count(),
+            'counts'       => DonorProfile::selectRaw('verification_status, count(*) as total')
+                ->groupBy('verification_status')
+                ->pluck('total', 'verification_status'),
         ]);
     }
 

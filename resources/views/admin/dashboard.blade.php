@@ -1,154 +1,283 @@
-<x-landingPage.adminSidebar heading="Admin Dashboard" subheading="Platform overview and pending reviews">
+<x-landingPage.adminSidebar heading="Dashboard" subheading="Platform overview and verification queue">
 
     @php
-        $statMeta = [
-            'pendingOrganizations' => ['label' => 'Pending Orgs', 'icon' => 'bi-hourglass-split', 'gradient' => 'linear-gradient(135deg,#E8B23A,#C98A0F)'],
-            'pendingDonors'        => ['label' => 'Pending Donors', 'icon' => 'bi-person-check', 'gradient' => 'linear-gradient(135deg,#5B8DD9,#2C5FA3)'],
-            'totalUsers'           => ['label' => 'Total Users', 'icon' => 'bi-people-fill', 'gradient' => 'linear-gradient(135deg,#5B8DBD,#2C6BA6)'],
-            'verifiedThisWeek'     => ['label' => 'Verified This Week', 'icon' => 'bi-check-circle-fill', 'gradient' => 'linear-gradient(135deg,#6FBF8B,#2F7B4C)'],
+        $waiting = $stats['pendingOrganizations'] + $stats['pendingDonors'];
+
+        // Fixed order and colours for request statuses, shared with the other dashboards.
+        $statusBar = [
+            ['Pending', $charts['requestsByStatus']['open'], '#B87A00'],
+            ['Awaiting stock', $charts['requestsByStatus']['awaiting_stock'], '#2C6BA6'],
+            ['Fulfilled', $charts['requestsByStatus']['fulfilled'], '#2F7B4C'],
+            ['Expired', $charts['requestsByStatus']['expired'], '#8A5FA8'],
         ];
+        $requestTotal = collect($statusBar)->sum(fn ($s) => $s[1]);
+
+        $orgBar = [
+            ['Approved', $charts['orgsByStatus']['approved'], '#2F7B4C'],
+            ['Pending', $charts['orgsByStatus']['pending'], '#B87A00'],
+            ['Rejected', $charts['orgsByStatus']['rejected'], '#A6322F'],
+        ];
+        $orgTotal = collect($orgBar)->sum(fn ($s) => $s[1]);
+
+        $maxDonors = max(1, $charts['donorsByType']->max());
+        $maxStock = max(1, $charts['stockByType']->max());
     @endphp
 
     <style>
-        .fdda { color: #1C1C1E; }
+        .da-chart { position: relative; height: 220px; }
+        .da-donut { position: relative; height: 150px; margin-bottom: .6rem; }
+        .da-donut-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; line-height: 1.1; }
+        .da-donut-total .n { font-size: 1.6rem; font-weight: 700; }
+        .da-donut-total .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
 
-        /* Banner */
-        .fdda-banner { position: relative; overflow: hidden; background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; margin-bottom: 1.5rem; }
-        .fdda-banner::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.06); }
-        .fdda-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fdda-banner h1 { color: #fff; font-weight: 800; font-size: 1.9rem; margin: .3rem 0 .6rem; letter-spacing: -0.01em; }
-        .fdda-banner p { color: rgba(255,255,255,.82); max-width: 36rem; margin: 0; }
+        .da-legend { list-style: none; margin: 0; padding: 0; }
+        .da-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: #4A4744; }
+        .da-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+        .da-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
+        .da-legend.inline { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+        .da-legend.inline .line { width: 16px; height: 3px; border-radius: 2px; }
 
-        /* Success alert */
-        .fdda-alert { background: #DFF3E6; color: #2F7B4C; border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .5rem; }
+        /* Bars by blood type: one hue, length carries the amount */
+        .da-bar-row { display: flex; align-items: center; gap: .65rem; padding: .24rem 0; }
+        .da-bar-track { flex: 1; height: 9px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .da-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
+        .da-bar-num { width: 30px; text-align: right; font-weight: 700; font-size: .86rem; font-variant-numeric: tabular-nums; }
 
-        /* Stat cards */
-        .fdda-stat { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; display: flex; align-items: center; gap: .8rem; height: 100%; transition: box-shadow .15s ease, transform .15s ease; }
-        .fdda-stat:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fdda-stat .ic { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; color: #fff; }
-        .fdda-stat .num { font-weight: 800; font-size: 1.35rem; line-height: 1.1; }
-        .fdda-stat .lbl { color: #6B6862; font-size: .76rem; }
+        .da-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
+        .da-stack span { min-width: 6px; }
 
-        /* Panels & charts */
-        .fdda-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; height: 100%; }
-        .fdda-panel-title { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: .4rem; margin-bottom: .25rem; }
-        .fdda-panel-title i { color: #A6322F; }
-        .fdda-chart-sub { color: #9A968F; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .75rem; }
-        .fdda-panel canvas { max-width: 100%; }
-
-        /* Pending lists */
-        .fdda-item { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: .95rem 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: .9rem; margin-bottom: .75rem; transition: box-shadow .15s ease, transform .15s ease; }
-        .fdda-item:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fdda-item .ic { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
-        .fdda-item .body { flex: 1; min-width: 0; }
-        .fdda-item .name { font-weight: 700; font-size: .9rem; }
-        .fdda-item .meta { color: #6B6862; font-size: .78rem; margin-top: .1rem; }
-        .fdda-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; background: #FEF3D6; color: #92700F; }
-        .fdda-viewall { font-size: .8rem; font-weight: 700; color: #7A231D; text-decoration: none; white-space: nowrap; }
-        .fdda-viewall:hover { color: #611B16; text-decoration: underline; }
+        .da-item { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }
+        .da-item:last-child { border-bottom: 0; }
+        .da-sub { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; margin-bottom: .2rem; }
     </style>
 
-    <div class="fdda">
+    <div class="ob">
 
-        <!-- Banner -->
-        <div class="fdda-banner">
-            <div class="eyebrow"><i class="bi bi-speedometer2"></i> ADMIN DASHBOARD</div>
-            <h1>Dashboard</h1>
-            <p>Platform overview, analytics, and accounts waiting for your review.</p>
+        <div class="ob-head">
+            <div class="me-auto">
+                <div class="ob-eyebrow">Admin console &middot; {{ now()->toDisplay()->format('l, F j') }}</div>
+                <h1>Platform overview</h1>
+                <p class="ob-head-sub">
+                    @if ($waiting > 0)
+                        {{ $waiting }} registration{{ $waiting === 1 ? '' : 's' }} waiting for your review.
+                    @else
+                        Nothing is waiting for your review.
+                    @endif
+                </p>
+            </div>
+            <a href="{{ route('admin.organizations.index') }}" class="ob-btn"><i class="bi bi-building"></i> Organizations</a>
+            <a href="{{ route('admin.donors.index') }}" class="ob-btn ob-btn-primary"><i class="bi bi-person-check"></i> Donor cards</a>
         </div>
 
-        @if (session('success'))
-            <div class="fdda-alert"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
-        @endif
+        @include('admin.partials.ui')
 
-        <!-- Stat cards -->
-        <div class="row g-3 mb-4">
-            @foreach ($statMeta as $key => $meta)
-                <div class="col-6 col-md-3">
-                    <div class="fdda-stat">
-                        <div class="ic" style="background: {{ $meta['gradient'] }};"><i class="bi {{ $meta['icon'] }}"></i></div>
-                        <div>
-                            <div class="num">{{ $stats[$key] }}</div>
-                            <div class="lbl">{{ $meta['label'] }}</div>
+        <!-- KPI tiles -->
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ $stats['pendingOrganizations'] >= $stats['pendingDonors'] ? route('admin.organizations.index', ['status' => 'pending']) : route('admin.donors.index', ['status' => 'pending']) }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Waiting for review</div>
+                        <div class="ob-kpi-value">{{ number_format($waiting) }}</div>
+                        <div class="ob-kpi-caption">{{ $stats['pendingOrganizations'] }} organization{{ $stats['pendingOrganizations'] === 1 ? '' : 's' }} &middot; {{ $stats['pendingDonors'] }} donor card{{ $stats['pendingDonors'] === 1 ? '' : 's' }}</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('admin.users.index') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-people-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Accounts</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['totalUsers']) }}</div>
+                        <div class="ob-kpi-caption">{{ $stats['members'] }} members &middot; {{ $stats['orgAccounts'] }} organizations &middot; {{ $stats['admins'] }} admin{{ $stats['admins'] === 1 ? '' : 's' }}</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Open requests</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['openRequests']) }}</div>
+                        <div class="ob-kpi-caption">{{ $charts['requestsByStatus']['open'] }} pending &middot; {{ $charts['requestsByStatus']['awaiting_stock'] }} awaiting stock</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-droplet-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Units in stock</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['unitsInStock']) }}</div>
+                        <div class="ob-kpi-caption">Held by {{ $stats['orgsWithStock'] }} organization{{ $stats['orgsWithStock'] === 1 ? '' : 's' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity over time + requests by status -->
+        <div class="row g-3 mb-3">
+            <div class="col-xl-8">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-graph-up"></i> Requests and donations, last 6 months</p>
+                        <ul class="da-legend inline" aria-hidden="true">
+                            <li><span class="line" style="background:#A6322F;"></span> Requests posted</li>
+                            <li><span class="line" style="background:#2C6BA6;"></span> Donations recorded</li>
+                        </ul>
+                    </div>
+                    <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Requests posted and donations recorded per month over the last six months"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
+                    </div>
+                    @if ($requestTotal > 0)
+                        <div class="da-donut">
+                            <canvas id="statusChart" role="img" aria-label="Requests by status: {{ collect($statusBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}"></canvas>
+                            <div class="da-donut-total"><span class="n">{{ number_format($requestTotal) }}</span><span class="l">requests</span></div>
+                        </div>
+                        <ul class="da-legend">
+                            @foreach ($statusBar as [$label, $count, $fill])
+                                <li><span class="sw" style="background: {{ $fill }};"></span> {{ $label }} <span class="num">{{ $count }}</span></li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="ob-muted mb-0">No blood requests have been posted yet.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- Supply and organizations -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6 col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-person-heart"></i> Donor cards by blood type</p>
+                        <span class="ob-muted">{{ number_format($stats['donorCards']) }} cards</span>
+                    </div>
+                    @foreach ($charts['bloodTypes'] as $type)
+                        @php $n = $charts['donorsByType'][$type]; @endphp
+                        <div class="da-bar-row" title="{{ $type }}: {{ $n }} donor card{{ $n === 1 ? '' : 's' }}">
+                            <span class="ob-bt">{{ $type }}</span>
+                            <div class="da-bar-track">@if ($n > 0)<div class="da-bar-fill" style="width: {{ round($n / $maxDonors * 100) }}%;"></div>@endif</div>
+                            <span class="da-bar-num">{{ $n }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-droplet-half"></i> Units in stock by blood type</p>
+                        <span class="ob-muted">{{ number_format($stats['unitsInStock']) }} units</span>
+                    </div>
+                    @foreach ($charts['bloodTypes'] as $type)
+                        @php $n = $charts['stockByType'][$type]; @endphp
+                        <div class="da-bar-row" title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}">
+                            <span class="ob-bt">{{ $type }}</span>
+                            <div class="da-bar-track">@if ($n > 0)<div class="da-bar-fill" style="width: {{ round($n / $maxStock * 100) }}%;"></div>@endif</div>
+                            <span class="da-bar-num">{{ $n }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <div class="col-xl-4">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-building-check"></i> Organizations</p>
+                        <a href="{{ route('admin.organizations.index') }}" class="ob-link">View all {{ $orgTotal }}</a>
+                    </div>
+                    @if ($orgTotal > 0)
+                        <div class="da-stack" role="img" aria-label="Organizations by verification: {{ collect($orgBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}">
+                            @foreach ($orgBar as [$label, $count, $fill])
+                                @if ($count > 0)
+                                    <span style="flex: {{ $count }} 1 0; background: {{ $fill }};" title="{{ $label }}: {{ $count }} of {{ $orgTotal }}"></span>
+                                @endif
+                            @endforeach
+                        </div>
+                        <ul class="da-legend mb-3">
+                            @foreach ($orgBar as [$label, $count, $fill])
+                                <li><span class="sw" style="background: {{ $fill }};"></span> {{ $label }} <span class="num">{{ $count }}</span></li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="ob-muted">No organizations have registered yet.</p>
+                    @endif
+                    <div class="da-sub">Verified in the last 7 days</div>
+                    <div style="font-size:1.35rem; font-weight:700; line-height:1.1;">{{ number_format($stats['verifiedThisWeek']) }}</div>
+                    <div class="ob-muted">Organizations and donor cards approved</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review queue + latest actions -->
+        <div class="row g-3">
+            <div class="col-xl-7">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-inbox"></i> Waiting for review</p>
+                        <span class="ob-muted">{{ $waiting }} in the queue</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="da-sub">Organizations</div>
+                            @forelse ($pendingOrganizations as $org)
+                                <div class="da-item">
+                                    <span class="ad-initial sq">{{ strtoupper(substr($org->org_name, 0, 1)) }}</span>
+                                    <div style="min-width:0;">
+                                        <div class="ad-name text-truncate">{{ $org->org_name }}</div>
+                                        <div class="ob-muted">{{ $org->user->name ?? 'Deleted account' }} &middot; {{ $org->created_at->diffForHumans() }}</div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="ob-muted mb-0">None waiting.</p>
+                            @endforelse
+                            @if ($stats['pendingOrganizations'] > 0)
+                                <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review organizations</a>
+                            @endif
+                        </div>
+                        <div class="col-md-6">
+                            <div class="da-sub">Donor cards</div>
+                            @forelse ($pendingDonors as $donor)
+                                <div class="da-item">
+                                    <span class="ob-bt">{{ $donor->blood_type }}</span>
+                                    <div style="min-width:0;">
+                                        <div class="ad-name text-truncate">{{ $donor->user->name ?? 'Deleted account' }}</div>
+                                        <div class="ob-muted">Submitted {{ $donor->created_at->diffForHumans() }}</div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="ob-muted mb-0">None waiting.</p>
+                            @endforelse
+                            @if ($stats['pendingDonors'] > 0)
+                                <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review donor cards</a>
+                            @endif
                         </div>
                     </div>
                 </div>
-            @endforeach
-        </div>
-
-        <!-- Analytics -->
-        <p class="fdda-panel-title mb-3"><i class="bi bi-bar-chart-fill"></i> Analytics</p>
-        <div class="row g-3 mb-4">
-            <div class="col-lg-6">
-                <div class="fdda-panel">
-                    <div class="fdda-chart-sub">Donors by Blood Type</div>
-                    <canvas id="donorTypeChart" height="200"></canvas>
-                </div>
             </div>
-            <div class="col-lg-6">
-                <div class="fdda-panel">
-                    <div class="fdda-chart-sub">Requests by Status</div>
-                    <canvas id="requestStatusChart" height="200"></canvas>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="fdda-panel">
-                    <div class="fdda-chart-sub">Organization Verification</div>
-                    <canvas id="orgStatusChart" height="200"></canvas>
-                </div>
-            </div>
-            <div class="col-lg-8">
-                <div class="fdda-panel">
-                    <div class="fdda-chart-sub">Aggregate Blood Stock by Type</div>
-                    <canvas id="stockChart" height="120"></canvas>
-                </div>
-            </div>
-            <div class="col-12">
-                <div class="fdda-panel">
-                    <div class="fdda-chart-sub">Requests Posted — Last 6 Months</div>
-                    <canvas id="trendChart" height="90"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- Pending reviews -->
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <p class="fdda-panel-title mb-0"><i class="bi bi-hospital"></i> Pending Organizations</p>
-                    <a href="{{ route('admin.organizations.index') }}" class="fdda-viewall">View all &rarr;</a>
-                </div>
-                @forelse ($pendingOrganizations as $org)
-                    <div class="fdda-item">
-                        <div class="ic"><i class="bi bi-hospital"></i></div>
-                        <div class="body">
-                            <div class="name">{{ $org->org_name }}</div>
-                            <div class="meta">{{ $org->user->name }} &middot; {{ $org->created_at->diffForHumans() }}</div>
-                        </div>
-                        <span class="fdda-badge"><i class="bi bi-hourglass-split"></i> Pending</span>
+            <div class="col-xl-5">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-journal-text"></i> Latest actions</p>
+                        <a href="{{ route('admin.audit.index') }}" class="ob-link">Audit log</a>
                     </div>
-                @empty
-                    <div class="fdda-item"><p class="text-secondary small mb-0">Nothing pending.</p></div>
-                @endforelse
-            </div>
-
-            <div class="col-lg-6">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <p class="fdda-panel-title mb-0"><i class="bi bi-person-heart"></i> Pending Donors</p>
-                    <a href="{{ route('admin.donors.index') }}" class="fdda-viewall">View all &rarr;</a>
-                </div>
-                @forelse ($pendingDonors as $donor)
-                    <div class="fdda-item">
-                        <div class="ic"><i class="bi bi-droplet-fill"></i></div>
-                        <div class="body">
-                            <div class="name">{{ $donor->user->name }}</div>
-                            <div class="meta">{{ $donor->blood_type }} &middot; {{ $donor->created_at->diffForHumans() }}</div>
+                    @forelse ($recentActions as $log)
+                        <div class="da-item">
+                            <div class="me-auto" style="min-width:0;">
+                                <div style="font-weight:700; font-size:.86rem;">{{ $log->action }}</div>
+                                <div class="ob-muted text-truncate">{{ $log->description }}</div>
+                            </div>
+                            <span class="ob-muted" style="white-space:nowrap;">{{ $log->created_at->diffForHumans(null, true, true) }}</span>
                         </div>
-                        <span class="fdda-badge"><i class="bi bi-hourglass-split"></i> Pending</span>
-                    </div>
-                @empty
-                    <div class="fdda-item"><p class="text-secondary small mb-0">Nothing pending.</p></div>
-                @endforelse
+                    @empty
+                        <p class="ob-muted mb-0">No actions recorded yet.</p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -156,93 +285,55 @@
 
     @push('scripts')
     <script>
-        const bloodTypes = @json($charts['bloodTypes']);
-        const palette = ['#A6322F','#C06A2C','#2E7D42','#2C6BA6','#7A716F','#1C1C1E','#E0A030','#6f42c1'];
-        const brand = '#7A231D';
-        const gridColor = '#F1EDE9';
-        const tickColor = '#9A968F';
+        (function () {
+            const ink = '#6B6862';
+            const grid = '#F1EDE9';
 
-        Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
-        Chart.defaults.color = tickColor;
+            Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+            Chart.defaults.font.size = 12;
+            Chart.defaults.color = ink;
 
-        new Chart(document.getElementById('donorTypeChart'), {
-            type: 'doughnut',
-            data: {
-                labels: bloodTypes,
-                datasets: [{ data: @json($charts['donorsByType']), backgroundColor: palette, borderWidth: 0 }]
-            },
-            options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, cutout: '62%' }
-        });
+            const line = (label, data, color) => ({
+                label, data,
+                borderColor: color, backgroundColor: color,
+                borderWidth: 2, tension: 0.3,
+                pointRadius: 4, pointHoverRadius: 6,
+                pointBackgroundColor: color, pointBorderColor: '#fff', pointBorderWidth: 2,
+            });
 
-        new Chart(document.getElementById('requestStatusChart'), {
-            type: 'bar',
-            data: {
-                labels: ['Open', 'Awaiting Stock', 'Fulfilled', 'Expired'],
-                datasets: [{
-                    data: Object.values(@json($charts['requestsByStatus'])),
-                    backgroundColor: ['#A6322F', '#E0A030', '#2E7D42', '#7A716F'],
-                    borderRadius: 6, maxBarThickness: 50
-                }]
-            },
-            options: {
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: gridColor }, border: { display: false } },
-                    x: { grid: { display: false }, border: { display: false } }
-                }
-            }
-        });
-
-        new Chart(document.getElementById('orgStatusChart'), {
-            type: 'pie',
-            data: {
-                labels: ['Pending', 'Approved', 'Rejected'],
-                datasets: [{ data: Object.values(@json($charts['orgsByStatus'])), backgroundColor: ['#E0A030', '#2E7D42', '#A6322F'], borderWidth: 0 }]
-            },
-            options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
-        });
-
-        new Chart(document.getElementById('stockChart'), {
-            type: 'bar',
-            data: {
-                labels: bloodTypes,
-                datasets: [{ data: @json($charts['stockByType']), backgroundColor: '#2C6BA6', borderRadius: 6, maxBarThickness: 40 }]
-            },
-            options: {
-                indexAxis: 'y',
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { beginAtZero: true, grid: { color: gridColor }, border: { display: false } },
-                    y: { grid: { display: false }, border: { display: false } }
-                }
-            }
-        });
-
-        new Chart(document.getElementById('trendChart'), {
-            type: 'line',
-            data: {
-                labels: @json($charts['trendLabels']),
-                datasets: [{
-                    label: 'Requests posted',
-                    data: @json($charts['trendData']),
-                    borderColor: brand,
-                    backgroundColor: (ctx) => {
-                        const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, ctx.chart.height);
-                        g.addColorStop(0, 'rgba(122,35,29,0.14)');
-                        g.addColorStop(1, 'rgba(122,35,29,0)');
-                        return g;
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: @json($charts['trendLabels']),
+                    datasets: [
+                        line('Requests posted', @json($charts['requestTrend']), '#A6322F'),
+                        line('Donations recorded', @json($charts['donationTrend']), '#2C6BA6'),
+                    ],
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false }, tooltip: { padding: 10, boxPadding: 4 } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 }, grid: { color: grid }, border: { display: false } },
+                        x: { grid: { display: false }, border: { display: false } },
                     },
-                    fill: true, tension: 0.35, pointRadius: 4, pointBackgroundColor: brand, pointBorderColor: '#fff', pointBorderWidth: 2
-                }]
-            },
-            options: {
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: gridColor }, border: { display: false } },
-                    x: { grid: { display: false }, border: { display: false } }
-                }
+                },
+            });
+
+            const statusCanvas = document.getElementById('statusChart');
+            if (statusCanvas) {
+                const status = @json(collect($statusBar)->filter(fn ($s) => $s[1] > 0)->values());
+                new Chart(statusCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: status.map((s) => s[0]),
+                        datasets: [{ data: status.map((s) => s[1]), backgroundColor: status.map((s) => s[2]), borderColor: '#fff', borderWidth: 2 }],
+                    },
+                    options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } },
+                });
             }
-        });
+        })();
     </script>
     @endpush
 

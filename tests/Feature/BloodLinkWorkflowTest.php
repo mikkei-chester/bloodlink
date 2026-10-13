@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
@@ -763,5 +764,36 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->actingAs($org->user)->get('/organization/blood-stock/movements')->assertOk()->assertSee('batch-1')->assertSee('spoiled');
         $this->actingAs($org->user)->get('/organization/blood-stock/movements?type=DISCARD')->assertOk()->assertSee('spoiled')->assertDontSee('batch-1');
+    }
+
+    // ---- Admin pages ----
+
+    public function test_the_admin_pages_render_with_their_data(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Root Admin']);
+        $org = $this->organization('pending');
+        $donor = $this->donor('AB-');
+        $this->bloodRequest($this->organization());
+        AuditLog::create(['admin_id' => $admin->id, 'action' => 'Organization Approved', 'description' => 'Sample entry.']);
+
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Platform overview')->assertSee('trendChart');
+        $this->actingAs($admin)->get('/admin/organizations?status=pending')->assertOk()->assertSee('Test Blood Bank')->assertSee('Approve');
+        $this->actingAs($admin)->get('/admin/donors?status=pending')->assertOk()->assertSee($donor->name)->assertSee('AB-');
+        $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('Root Admin')->assertSee('Organization');
+        $this->actingAs($admin)->get("/admin/users/{$donor->id}")->assertOk()->assertSee('Donor card')->assertSee('Delete this account');
+        $this->actingAs($admin)->get("/admin/users/{$org->user_id}")->assertOk()->assertSee('Organization account');
+        $this->actingAs($admin)->get("/admin/users/{$admin->id}")->assertOk()->assertSee('This is you')->assertDontSee('Delete this account');
+        $this->actingAs($admin)->get('/admin/audit-log?q=Sample')->assertOk()->assertSee('Sample entry.');
+    }
+
+    public function test_pagination_uses_bootstrap_markup(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        User::factory()->count(25)->create();
+
+        $this->actingAs($admin)->get('/admin/users')
+            ->assertOk()
+            ->assertSee('page-item', false)
+            ->assertDontSee('<svg', false);
     }
 }

@@ -26,17 +26,25 @@ class OrganizationController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
-        $organizations = Organization::with('user')->latest()->get();
+        $all = Organization::with('user')->latest()->get();
+        $status = in_array(request('status'), ['pending', 'approved', 'rejected'], true) ? request('status') : null;
+
+        // Pending registrations come first; they are the ones waiting on an admin.
+        $organizations = $all
+            ->when($status, fn ($list) => $list->where('verification_status', $status))
+            ->sortBy(fn ($org) => $org->verification_status === 'pending' ? 0 : 1)
+            ->values();
 
         $stats = [
-            'pending' => $organizations->where('verification_status', 'pending')->count(),
-            'approved' => $organizations->where('verification_status', 'approved')->count(),
-            'rejected' => $organizations->where('verification_status', 'rejected')->count(),
+            'total' => $all->count(),
+            'pending' => $all->where('verification_status', 'pending')->count(),
+            'approved' => $all->where('verification_status', 'approved')->count(),
+            'rejected' => $all->where('verification_status', 'rejected')->count(),
             'total_requests' => BloodRequest::count(),
             'awaiting_priority' => BloodRequest::where('status', 'open')->where('priority_confirmed', false)->count(),
         ];
 
-        return view('admin.organizations.index', compact('organizations', 'stats'));
+        return view('admin.organizations.index', compact('organizations', 'stats', 'status'));
     }   
 
     /**
