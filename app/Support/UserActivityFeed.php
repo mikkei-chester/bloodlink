@@ -68,13 +68,26 @@ class UserActivityFeed
             ]);
         }
 
+        $requestDonations = $user->donations()->latest()->when($limit, fn ($q) => $q->limit($limit))->get();
+        foreach ($requestDonations as $donation) {
+            $entries->push([
+                'type' => 'donation',
+                'icon' => 'droplet-fill',
+                'color' => 'success',
+                'label' => 'Donation recorded',
+                'desc' => ($donation->blood_type ? "{$donation->units} unit(s) of {$donation->blood_type} at " : 'At ') . $donation->location,
+                'at' => $donation->created_at,
+            ]);
+        }
+
         $notifications = $user->notifications()->latest()->when($limit, fn ($q) => $q->limit($limit))->get();
         foreach ($notifications as $notification) {
             $isRequest = str_contains($notification->type, 'BloodRequest');
+            $isResponse = str_contains($notification->type, 'DonorResponse');
 
             $entries->push([
-                'type' => $isRequest ? 'request' : 'account',
-                'icon' => $isRequest ? 'clipboard2-pulse' : 'check-circle-fill',
+                'type' => $isRequest ? 'request' : ($isResponse ? 'donation' : 'account'),
+                'icon' => $isRequest ? 'clipboard2-pulse' : ($isResponse ? 'heart-pulse-fill' : 'check-circle-fill'),
                 'color' => $isRequest ? 'primary' : 'success',
                 'label' => $notification->data['title'] ?? 'Notification',
                 'desc' => $notification->data['subtitle'] ?? $notification->data['message'] ?? '',

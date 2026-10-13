@@ -236,9 +236,109 @@
         </div>
     </div>
 
+    @php
+        $donorsWhoDonated = $bloodRequest->donations->pluck('donor_id')->all();
+        $responseBadges = [
+            'interested' => ['class' => 'fdo-badge-open', 'label' => 'Offered to help'],
+            'confirmed' => ['class' => 'fdo-badge-fulfilled', 'label' => 'Confirmed'],
+            'declined' => ['class' => 'fdo-badge-expired', 'label' => 'Declined'],
+        ];
+    @endphp
+
+    <div class="fdo-panel">
+        <h3 class="fdo-section-title">Donors Who Offered to Help ({{ $bloodRequest->responses->count() }})</h3>
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($bloodRequest->responses->isEmpty())
+            <p class="fdo-text mb-0">No donor has responded to this request yet.</p>
+        @else
+            <table class="fdo-table">
+                <thead>
+                    <tr>
+                        <th>Donor</th>
+                        <th>Blood Type</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($bloodRequest->responses as $response)
+                        @php
+                            $profile = $response->donor?->donorProfile;
+                            $hasDonated = in_array($response->donor_id, $donorsWhoDonated);
+                            $badge = $responseBadges[$response->status];
+                        @endphp
+                        <tr>
+                            <td>
+                                {{ $response->donor->name ?? 'Deleted account' }}
+                                @if ($profile?->verification_status === 'approved')
+                                    <i class="bi bi-patch-check-fill text-success" title="Verified donor"></i>
+                                @endif
+                                <div class="small text-secondary">{{ $response->donor->email ?? '' }}</div>
+                            </td>
+                            <td>{{ $profile->blood_type ?? 'Unknown' }}</td>
+                            <td>
+                                @if ($hasDonated)
+                                    <span class="fdo-badge-fulfilled"><i class="bi bi-droplet-fill"></i> Donated</span>
+                                @else
+                                    <span class="{{ $badge['class'] }}">{{ $badge['label'] }}</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($hasDonated)
+                                    <span class="small text-secondary">Donation recorded</span>
+                                @elseif ($response->status === 'confirmed')
+                                    <form method="POST" action="{{ route('organization.requests.responses.donation', [$bloodRequest, $response]) }}" class="d-flex flex-wrap gap-2 align-items-center">
+                                        @csrf
+                                        <select name="blood_type" class="form-select form-select-sm" style="width:auto;" aria-label="Blood type donated">
+                                            @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type)
+                                                <option value="{{ $type }}" @selected($type === ($profile->blood_type ?? $bloodRequest->blood_type_needed))>{{ $type }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="number" name="units" value="1" min="1" max="10" class="form-control form-control-sm" style="width:5rem;" aria-label="Units donated">
+                                        <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="bi bi-droplet-half"></i> Record donation</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}" class="mt-2">
+                                        @csrf
+                                        <input type="hidden" name="status" value="declined">
+                                        <button type="submit" class="btn btn-sm btn-link text-secondary p-0">Decline instead</button>
+                                    </form>
+                                @else
+                                    <div class="d-flex gap-2">
+                                        @if ($response->status !== 'confirmed')
+                                            <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
+                                                @csrf
+                                                <input type="hidden" name="status" value="confirmed">
+                                                <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="bi bi-check-lg"></i> Confirm</button>
+                                            </form>
+                                        @endif
+                                        @if ($response->status !== 'declined')
+                                            <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
+                                                @csrf
+                                                <input type="hidden" name="status" value="declined">
+                                                <button type="submit" class="fdo-btn-outline" style="padding:.4rem .8rem;"><i class="bi bi-x-lg"></i> Decline</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+
     @if($bloodRequest->donations->count() > 0)
         <div class="fdo-panel">
-            <h3 class="fdo-section-title">Related Donations ({{ $bloodRequest->donations->count() }})</h3>
+            <h3 class="fdo-section-title">Donations Made for This Request ({{ $bloodRequest->donations->count() }})</h3>
             <table class="fdo-table">
                 <thead>
                     <tr>
@@ -251,10 +351,10 @@
                 <tbody>
                     @foreach($bloodRequest->donations as $donation)
                         <tr>
-                            <td>{{ $donation->donor->name }}</td>
-                            <td>{{ $donation->blood_type }}</td>
-                            <td>{{ $donation->units }} units</td>
-                            <td>{{ $donation->created_at->format('M d, Y') }}</td>
+                            <td>{{ $donation->donor->name ?? 'Deleted account' }}</td>
+                            <td>{{ $donation->blood_type ?? '—' }}</td>
+                            <td>{{ $donation->units }} unit{{ $donation->units === 1 ? '' : 's' }}</td>
+                            <td>{{ $donation->donation_date->format('M d, Y') }}</td>
                         </tr>
                     @endforeach
                 </tbody>

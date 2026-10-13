@@ -421,3 +421,37 @@ Checked:
 To apply: `php artisan migrate`.
 
 Left as is, by design: deleting a user still removes their own donor profile and organization, and with the organization its stock, units, movements and drives. A request whose organization was deleted stays in the requester's list with the organization shown as "Unknown".
+
+---
+
+## Batch 18: donors responding to requests, and request donations (new feature)
+
+Commit: BATCH18HASH, 2026-10-13. Decision E4 (first part) and E5. **Includes a migration that has not been run; recording a donation does not work until it is.**
+
+Design, as agreed with the owner: anyone with a donor profile may respond; the open-requests list shows the need but never the requester; a recorded donation goes into stock and the request is still dispatched the normal way.
+
+| Step | What was built | Files |
+|---|---|---|
+| Donors browse and respond | `/requests` is rebuilt in the donor layout as "Open Blood Requests": blood type, units, urgency, hospital, city, needed-by date and the handling organization. "I can help" saves a response; "Withdraw my offer" removes it. A user with no donor card is pointed to Become a Donor. A donor sidebar link "Help a Request" leads to it. | `app/Http/Controllers/BloodRequestController.php` (`index`, `respond`, `withdraw`), `resources/views/requests/index.blade.php`, `resources/views/components/landingPage/sidebar.blade.php`, `routes/web.php` |
+| Organization reviews | The request detail page lists "Donors Who Offered to Help" with blood type and a verified tick, and Confirm / Decline buttons. The donor is notified either way. | `app/Http/Controllers/Organization/RequestResponseController.php` (new), `app/Notifications/DonorResponseUpdated.php` (new), `resources/views/organization/blood-request-show.blade.php`, `OrgDC` (`showRequest` loads the responses) |
+| Organization records the donation | For a confirmed donor: blood type and units (1 to 10). Saves a `donations` row linked to the request and donor, creates the unit records, raises the counter, writes an `INTAKE` movement, marks the donor verified (their recorded blood type is left alone), writes an audit entry and notifies the donor. One donation per donor per request. | `RequestResponseController::storeDonation`, `app/Models/Donation.php` |
+| Schema | `donations` gains `blood_type` and `units`; `responses` gets a unique (request, donor) pair. | `database/migrations/2026_10_13_000006_add_request_donation_fields_and_unique_responses.php` (new) |
+| Activity | Request donations and response notifications appear in Recent Activity and the Activity Log under Donations. | `app/Support/UserActivityFeed.php` |
+
+New routes (83 in total): `requests.respond`, `requests.withdraw`, `organization.requests.responses.update`, `organization.requests.responses.donation`.
+
+Checked (one rolled-back transaction; 0 responses, 0 donations, 21 audit rows, 0 notifications before and after):
+
+- `/requests` as a donor: HTTP 200, 6 request cards, 6 "I can help" buttons; the requester's name and email do not appear in the page.
+- As a user with no donor card: no "I can help" buttons, and the prompt to become a donor.
+- The requester responding to their own request: "You cannot respond to your own request." A user with no donor card: redirected to `/become-donor`.
+- Donor responds: thank-you message; responding again: "You have already responded to this request." The page then shows "You offered to help" with a Withdraw button.
+- Organization detail page lists the donor with a Confirm button. Recording a donation before confirming is refused.
+- Organization confirms: the donor gets one notification, "The blood bank confirmed you as a donor. Please arrange your visit with them." The page then offers the Record donation form.
+- A response used with a different request: HTTP 404.
+- Donor withdraws: the response is removed.
+- **Not checked: recording a donation.** It writes `donations.blood_type` and `units`, which do not exist until migration `000006` is run.
+
+To apply: `php artisan migrate`.
+
+Still to do for E4: the Donation History and Profile pages (C1, C2) still show invented data, and the README feature list is unchanged.

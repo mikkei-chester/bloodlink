@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
 
 
@@ -56,6 +57,8 @@ Route::middleware('auth')->group(function () {
     // --------------------
 
     Route::resource('requests', BloodRequestController::class)->only(['index', 'create', 'store']);
+    Route::post('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->name('requests.respond');
+    Route::delete('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'withdraw'])->name('requests.withdraw');
 
 
     // --------------------
@@ -167,6 +170,8 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::post('/requests/{bloodRequest}/priority',[OrgDashboardController::class, 'confirmPriority'])->name('requests.priority');
         Route::post('/requests/{bloodRequest}/dispatch', [OrgDashboardController::class, 'dispatchRequest'])->name('requests.dispatch');
         Route::post('/requests/{bloodRequest}/expire', [OrgDashboardController::class, 'expireRequest'])->name('requests.expire');
+        Route::post('/requests/{bloodRequest}/responses/{response}', [RequestResponseController::class, 'update'])->name('requests.responses.update');
+        Route::post('/requests/{bloodRequest}/responses/{response}/donation', [RequestResponseController::class, 'storeDonation'])->name('requests.responses.donation');
         // --------------------
         // Blood Stock
         // --------------------

@@ -206,7 +206,7 @@ class DashboardController extends Controller
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
-        $bloodRequest->load('requester', 'donations');
+        $bloodRequest->load('requester', 'donations.donor', 'responses.donor.donorProfile');
         
         // Calculate current stock for comparison
         $currentStock = BloodStock::where('organization_id', $org->id)
