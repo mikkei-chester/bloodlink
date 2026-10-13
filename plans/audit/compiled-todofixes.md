@@ -665,7 +665,7 @@ Still open, each needing the owner's call: an overdue request that nobody has ma
 
 ## Batch 27: remaining calls, made by Claude at the owner's request
 
-Commit: BATCH28HASH, 2026-10-13. Closes D9. The owner asked Claude to decide the remaining open questions.
+Commit `05cd3ef`, 2026-10-13. Closes D9. The owner asked Claude to decide the remaining open questions.
 
 | Question | Call | What changed | Files |
 |---|---|---|---|
