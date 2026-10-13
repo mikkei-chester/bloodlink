@@ -369,7 +369,7 @@ Left as is: the `role` column still exists with values `donor`, `requester`, `ad
 
 ## Batch 16: unit ledger
 
-Commit: BATCH16HASH, 2026-10-13. Decision E1; items B12, B13, D3, D15. **Includes one data migration that has not been run.**
+Commit `059e772`, 2026-10-13. Decision E1; items B12, B13, D3, D15. **Includes one data migration that has not been run.**
 
 Before this batch the stock page wrote unit and movement records, but drive donations and request dispatch only changed the `blood_stock` counter. In the dev database the two had drifted: A+ counter 4 with 3 units, O- 1 with 0, O+ 3 with 0.
 
