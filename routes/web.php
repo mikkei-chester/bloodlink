@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => view('landingPage.home'));
 Route::get('/about', fn () => view('landingPage.about'))->name('about');
 Route::get('/faq', fn () => view('landingPage.faq'))->name('faq');
-Route::get('/find-drive', fn () => view('landingPage.find-drive'))->name('find-drive');
+Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name('find-drive');
 
 
 // ============================================================

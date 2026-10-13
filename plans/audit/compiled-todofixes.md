@@ -198,3 +198,27 @@ Checked (pages rendered through the app with test values inside a rolled-back tr
 - Donor dashboard with a title-less notification: HTTP 200; days since last donation "10"; card reads "Dinuguan / Dug-an / ~ · Oct 14, 2026 / 08:00:00 – 17:00:00"; map data has `name`, `org`, and `url=/ui/donation-drives/3`; "View all activity" links to `/ui/activity-log`.
 
 Left as is: drive times still print as raw `08:00:00` (C21, next batch). The related-donations table on the request detail page waits on E4.
+
+---
+
+## Batch 9: drive listings
+
+Commit: BATCH9HASH, 2026-10-13. Items C3, C21, C25, C27.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C3 | The public "Find a drive" page always showed six invented drives with invented slot counts, although real drives exist. | A controller action supplies real upcoming drives that have map coordinates. Removed: the fake list, the "slots" badges, the "Needed" line (drives have no target blood types), the hardcoded city chips (now the cities that have drives), and the unread `?drive=` link suffix. | `routes/web.php`, `app/Http/Controllers/DonationDriveController.php`, `resources/views/landingPage/find-drive.blade.php` |
+| C21 | Drive times printed as raw `08:00:00–17:00:00`; the donor dashboard invented "8:00 AM – 5:00 PM" when a drive had no time. | New `DonationDrive::timeRange()` gives "8:00 AM – 5:00 PM", "From 1:30 PM" or "Time not specified". Used everywhere drive times are shown. | `app/Models/DonationDrive.php`, `app/Http/Controllers/DonationDriveController.php`, `app/Http/Controllers/DashboardController.php`, `resources/views/organization/donation-drive-show.blade.php` |
+| C25 | On the logged-in drive finder the date filter did nothing, search matched only the drive name, and a "Sort by" label had no control. | Date filter works (today, next 7 days, next 30 days); search also matches organization and city; the dead sort label and function are removed. | `resources/views/ui/findDonationDrive.blade.php`, `app/Http/Controllers/DonationDriveController.php` |
+| C27 | The drive report said "No donation drives have been posted yet" even when a filter was the cause. | Says "No donation drives match these filters." when any filter is filled. | `resources/views/organization/donation-report.blade.php` |
+
+Checked (pages rendered through the app; drive dates moved inside a rolled-back transaction):
+
+- `timeRange()`: `08:00:00`/`17:00:00` gives "8:00 AM – 5:00 PM"; `13:30:00`/none gives "From 1:30 PM"; none gives "Time not specified".
+- `/find-drive` as a guest: HTTP 200; 1 real drive in the page (the database has 1 upcoming drive with coordinates out of 3); no fake names; no "slots"; city chip "Carmen City".
+- `/ui/findDonationDrive`: cards carry `data-date` and a `data-name` of title, organization and city; time shows "10:00 AM – 4:00 PM"; no "Sort by".
+- No raw `HH:MM:SS` on the drive details page, the organization drive page or the donor dashboard.
+- Drive report with a search that matches nothing: "No donation drives match these filters."
+- Browser: the date and search filters run in JavaScript and were not clicked through.
+
+Left as is: drives without coordinates do not appear on the public page.

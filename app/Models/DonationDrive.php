@@ -41,6 +41,22 @@ class DonationDrive extends Model
     }
 
     /**
+     * Start and end time as "8:00 AM – 5:00 PM", for display.
+     */
+    public function timeRange(): string
+    {
+        if (! $this->start_time) {
+            return 'Time not specified';
+        }
+
+        $start = \Carbon\Carbon::parse($this->start_time)->format('g:i A');
+
+        return $this->end_time
+            ? $start . ' – ' . \Carbon\Carbon::parse($this->end_time)->format('g:i A')
+            : 'From ' . $start;
+    }
+
+    /**
      * Only drives happening today or later.
      */
     public function scopeUpcoming($query)
