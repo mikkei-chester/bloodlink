@@ -106,7 +106,8 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_an_unapproved_organization_cannot_use_the_organization_portal(): void
     {
-        $this->actingAs($this->organization('pending')->user)->get('/organization/dashboard')->assertForbidden();
+        $pending = $this->organization('pending');
+        $this->actingAs($pending->user)->get('/organization/dashboard')->assertRedirect(route('organizations.show', $pending));
         $this->actingAs($this->organization('approved')->user)->get('/organization/dashboard')->assertOk();
     }
 
@@ -946,5 +947,96 @@ class BloodLinkWorkflowTest extends TestCase
         // Only the real account is actually sent a link.
         \Illuminate\Support\Facades\Notification::assertSentTo($user, \Illuminate\Auth\Notifications\ResetPassword::class);
         \Illuminate\Support\Facades\Notification::assertCount(1);
+    }
+
+    // ---- Organization application ----
+
+    private function orgRegistration(array $overrides = []): array
+    {
+        return $overrides + [
+            'name' => 'Red Cross Obanap Chapter',
+            'type' => 'ngo',
+            'phone' => '0917 123 4567',
+            'representative' => 'Kharl Gaybes',
+            'position' => 'Medical Admin Facilitator',
+            'city' => 'Panabo City',
+            'latitude' => 7.3081,
+            'longitude' => 125.6842,
+            'has_blood_storage' => 'no',
+            'verification_document' => UploadedFile::fake()->create('license.pdf', 100, 'application/pdf'),
+            'account_name' => 'Kharl Gaybes',
+            'account_email' => 'kharl@example.test',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+            'terms' => '1',
+        ];
+    }
+
+    public function test_an_organization_registers_and_waits_on_its_application_page(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->post('/auth/registerOrganization', $this->orgRegistration(['account_email' => ' Kharl@Example.TEST ', 'phone' => '(082) 123-4567']));
+
+        $org = Organization::firstOrFail();
+        $response->assertRedirect(route('organizations.show', $org));
+        $this->assertSame('pending', $org->verification_status);
+        $this->assertSame('0821234567', $org->phone);
+        $this->assertSame('kharl@example.test', $org->user->email);
+
+        // The application page is its home while it waits; the portal sends it back there.
+        $this->actingAs($org->user)->get(route('organizations.show', $org))
+            ->assertOk()->assertSee('Your application is being reviewed')->assertSee('Log out');
+        $this->actingAs($org->user)->get('/organization/blood-stock')->assertRedirect(route('organizations.show', $org));
+        $this->actingAs($org->user)->post('/organization/donation-drive', [])->assertForbidden();
+
+        // Nobody else can open it.
+        $this->actingAs(User::factory()->create())->get(route('organizations.show', $org))->assertForbidden();
+    }
+
+    public function test_organization_registration_refuses_a_duplicate_a_bad_phone_and_a_weak_password(): void
+    {
+        Storage::fake('local');
+        Organization::create(['user_id' => User::factory()->create()->id, 'org_name' => 'Red Cross Obanap Chapter', 'org_type' => 'ngo', 'verification_status' => 'pending', 'city' => 'Panabo City']);
+
+        $this->post('/auth/registerOrganization', $this->orgRegistration())->assertSessionHasErrors('name');
+        $this->post('/auth/registerOrganization', $this->orgRegistration(['name' => 'Another Org', 'phone' => '+1 555 000 0000']))->assertSessionHasErrors('phone');
+        $this->post('/auth/registerOrganization', $this->orgRegistration(['name' => 'Another Org', 'password' => 'password', 'password_confirmation' => 'password']))->assertSessionHasErrors('password');
+
+        $this->assertDatabaseCount('organizations', 1);
+    }
+
+    public function test_a_rejected_organization_sees_the_reason_and_can_resubmit(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization('pending');
+
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/reject", ['note' => 'The license is expired.']);
+        $this->assertSame('rejected', $org->fresh()->verification_status);
+
+        $this->actingAs($org->user)->get(route('organizations.show', $org))
+            ->assertOk()->assertSee('The license is expired.')->assertSee('Send for review again');
+
+        $this->actingAs($org->user)->post("/organizations/{$org->id}/resubmit", [
+            'verification_document' => UploadedFile::fake()->create('new-license.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('success');
+
+        $org->refresh();
+        $this->assertSame('pending', $org->verification_status);
+        $this->assertNull($org->rejection_note);
+        $this->assertNull($org->verified_by);
+        Storage::disk('local')->assertExists($org->document_path);
+
+        // Only a rejected application can be resubmitted, and only by its owner.
+        $this->actingAs($org->user)->post("/organizations/{$org->id}/resubmit", [
+            'verification_document' => UploadedFile::fake()->create('again.pdf', 100, 'application/pdf'),
+        ])->assertSessionHas('error');
+        $this->actingAs(User::factory()->create())->post("/organizations/{$org->id}/resubmit", [])->assertForbidden();
+
+        // Approval opens the portal.
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertOk();
+        $this->actingAs($org->user)->get(route('organizations.show', $org))->assertSee('Go to your dashboard');
     }
 }

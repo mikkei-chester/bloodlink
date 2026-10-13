@@ -215,6 +215,7 @@ erDiagram
         enum verification_status "pending, approved, rejected"
         datetime verified_at "nullable"
         bigint verified_by FK "nullable"
+        text rejection_note "nullable"
         string document_path "nullable"
         string phone "nullable"
         string representative "nullable"

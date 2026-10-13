@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function () {
     // --------------------
 
     Route::resource('organizations', OrganizationController::class)->only(['show']);
+    Route::post('/organizations/{organization}/resubmit', [OrganizationController::class, 'resubmit'])->name('organizations.resubmit');
 
 
     // --------------------

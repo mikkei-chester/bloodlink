@@ -1004,3 +1004,26 @@ Second follow-up, same day, on account enumeration (finding out which emails hav
 What this does not do: the step-1 check and the final submit still behave differently for a taken email, so someone can still test one address at a time. Hiding that fully needs registration to accept every email and confirm by a link sent to it, which needs working outgoing mail. Login already answers wrong email and wrong password identically, and is limited to 5 attempts.
 
 72 tests pass.
+
+---
+
+## Batch 40: organization application page, rejection reason and resubmission
+
+2026-10-14, on branch `feature/org-application-status`.
+
+**Migration written, NOT yet run on the dev database:** `2026_10_14_000003_add_rejection_note_to_organizations_table` adds a nullable `organizations.rejection_note`. Until it is run, rejecting an organization and resubmitting will fail with a database error; the application page itself still loads.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The page shown after registering was a small card with no way to sign out, a promise to "notify you" that the app cannot keep (it sends no email), and nothing about what happens next. | It is now the organization's home while it waits: three status steps, what was submitted, what happens next, and a Log out button. It says plainly that there is no email and to sign in again to check. | `resources/views/organizations/show.blade.php` |
+| A pending organization opening any portal page got a bare 403 error. | It is sent to its application page. Anything other than opening a page (a form post) is still refused. | `app/Http/Middleware/EnsureOrganizationApproved.php` |
+| A rejected organization was told only to "contact support": no reason, no way to try again. | The administrator rejects with a reason (pop-up, as for donor cards). The applicant sees it and can upload a new verification document, which puts the application back to pending. | `app/Http/Controllers/OrganizationController.php`, `resources/views/admin/organizations/index.blade.php`, `routes/web.php`, `app/Models/Organization.php` |
+| Registration accepted any text as a phone number, compared emails case-sensitively, and let the same organization register twice. | Phone numbers must be Philippine numbers and are stored without spaces or dashes; the account email is lower-cased; an organization with the same name in the same city that is pending or approved is refused. The form states the password rule and uses a Philippine phone placeholder. | `app/Http/Controllers/OrganizationRegisteredUserController.php`, `resources/views/auth/registerOrganization.blade.php` |
+
+Checked:
+
+- `php artisan test`: 75 tests, 75 passed. Three new: registering lands on the application page, the portal redirects there, form posts are refused and nobody else can open the page; a duplicate organization, a foreign phone number and a weak password are refused; reject with a reason, the applicant sees it, resubmits, cannot resubmit twice, and approval opens the portal.
+- The application page was rendered for the pending organization in the dev database and screenshotted.
+- Not checked in a browser: the reject pop-up on the admin page and the resubmit upload (both need the migration).
+
+Worth knowing: a replaced verification document leaves the earlier file in private storage (nothing is deleted). Details other than the document cannot be edited while waiting; Organization Settings opens once approved.
