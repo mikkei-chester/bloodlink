@@ -101,17 +101,21 @@
                         <textarea name="description" class="fdo-input form-control" rows="2"></textarea>
                     </div>
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="fdo-label">Date</label>
                             <input type="date" name="date" class="fdo-input form-control" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="fdo-label">Start Time</label>
                             <input type="time" name="start_time" class="fdo-input form-control">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="fdo-label">End Time</label>
                             <input type="time" name="end_time" class="fdo-input form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="fdo-label">Sign-up Limit (optional)</label>
+                            <input type="number" name="max_signups" min="1" class="fdo-input form-control" placeholder="No limit">
                         </div>
                     </div>
                     <button type="submit" class="fdo-btn-primary"><i class="bi bi-send"></i> Post Drive</button>

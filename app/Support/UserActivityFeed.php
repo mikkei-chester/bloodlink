@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\DriveDonation;
+use App\Models\DriveSignup;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -63,8 +64,25 @@ class UserActivityFeed
                 'icon' => 'droplet-fill',
                 'color' => 'success',
                 'label' => 'Donation recorded',
-                'desc' => "{$donation->units_donated} unit(s) of {$donation->blood_type}" . ($donation->drive ? " at {$donation->drive->title}" : ''),
+                'desc' => "{$donation->units_donated} unit(s) of {$donation->blood_type}".($donation->drive ? " at {$donation->drive->title}" : ''),
                 'at' => $donation->created_at,
+            ]);
+        }
+
+        $signups = DriveSignup::with('drive')
+            ->where('user_id', $user->id)
+            ->where('status', 'signed_up')
+            ->latest('updated_at')
+            ->when($limit, fn ($q) => $q->limit($limit))
+            ->get();
+        foreach ($signups as $signup) {
+            $entries->push([
+                'type' => 'donation',
+                'icon' => 'calendar-check',
+                'color' => 'primary',
+                'label' => 'Signed up for a drive',
+                'desc' => $signup->drive ? "{$signup->drive->title} · {$signup->drive->date->format('M j, Y')}" : '',
+                'at' => $signup->updated_at,
             ]);
         }
 
@@ -75,7 +93,7 @@ class UserActivityFeed
                 'icon' => 'droplet-fill',
                 'color' => 'success',
                 'label' => 'Donation recorded',
-                'desc' => ($donation->blood_type ? "{$donation->units} unit(s) of {$donation->blood_type} at " : 'At ') . $donation->location,
+                'desc' => ($donation->blood_type ? "{$donation->units} unit(s) of {$donation->blood_type} at " : 'At ').$donation->location,
                 'at' => $donation->created_at,
             ]);
         }
@@ -83,7 +101,7 @@ class UserActivityFeed
         $notifications = $user->notifications()->latest()->when($limit, fn ($q) => $q->limit($limit))->get();
         foreach ($notifications as $notification) {
             $isRequest = str_contains($notification->type, 'BloodRequest');
-            $isResponse = str_contains($notification->type, 'DonorResponse') || str_contains($notification->type, 'DriveDonation');
+            $isResponse = str_contains($notification->type, 'DonorResponse') || str_contains($notification->type, 'Drive');
 
             $entries->push([
                 'type' => $isRequest ? 'request' : ($isResponse ? 'donation' : 'account'),

@@ -2,8 +2,11 @@
 
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
+use App\Models\DonationDrive;
+use App\Models\DriveSignup;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Notifications\DriveReminder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -85,9 +88,40 @@ Artisan::command('bloodlink:expire-units', function () {
         });
     }
 
-    $this->info($groups->sum('total') . ' expired unit(s) removed from stock.');
+    $this->info($groups->sum('total').' expired unit(s) removed from stock.');
 
     return 0;
 })->purpose('Mark blood units past their expiry date as expired and take them out of stock');
 
+Artisan::command('bloodlink:update-drives', function () {
+    $today = now()->localDate();
+
+    // A drive is ongoing on its date and completed from the day after. Cancelled drives are left alone.
+    $started = DonationDrive::where('status', 'upcoming')
+        ->whereDate('date', $today->toDateString())
+        ->update(['status' => 'ongoing']);
+
+    $finished = DonationDrive::whereIn('status', ['upcoming', 'ongoing'])
+        ->whereDate('date', '<', $today->toDateString())
+        ->update(['status' => 'completed']);
+
+    // Remind everyone signed up for a drive that happens tomorrow, once.
+    $signups = DriveSignup::with(['user', 'drive'])
+        ->where('status', 'signed_up')
+        ->whereNull('reminded_at')
+        ->whereHas('drive', fn ($q) => $q->where('status', 'upcoming')
+            ->whereDate('date', $today->copy()->addDay()->toDateString()))
+        ->get();
+
+    foreach ($signups as $signup) {
+        $signup->user?->notify(new DriveReminder($signup->drive));
+        $signup->update(['reminded_at' => now()]);
+    }
+
+    $this->info("{$started} drive(s) set to ongoing, {$finished} to completed, {$signups->count()} reminder(s) sent.");
+
+    return 0;
+})->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow');
+
+Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));

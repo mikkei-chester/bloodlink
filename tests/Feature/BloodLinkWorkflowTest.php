@@ -13,8 +13,13 @@ use App\Models\Organization;
 use App\Models\Response;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Notifications\DriveCancelled;
+use App\Notifications\DriveDonationRecorded;
+use App\Notifications\DriveReminder;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -107,7 +112,7 @@ class BloodLinkWorkflowTest extends TestCase
     public function test_a_donor_card_is_visible_only_to_its_owner_and_admins(): void
     {
         $donor = $this->donor();
-        $url = '/donors/' . $donor->donorProfile->id;
+        $url = '/donors/'.$donor->donorProfile->id;
 
         $this->get($url)->assertRedirect('/login');
         $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
@@ -223,7 +228,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseCount('drive_donations', 0);
         $this->assertDatabaseCount('donor_profiles', 0);
 
-        $found = $this->actingAs($org->user)->getJson('/organization/donors/search?q=' . urlencode($admin->name))->json();
+        $found = $this->actingAs($org->user)->getJson('/organization/donors/search?q='.urlencode($admin->name))->json();
         $this->assertNotContains($admin->id, array_column($found, 'id'));
     }
 
@@ -350,7 +355,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(2, $this->counter($org, 'B+'));
         $this->assertSame('approved', $donor->donorProfile->verification_status);
         $this->assertSame('B+', $donor->donorProfile->blood_type);
-        $this->assertSame(1, $donor->notifications()->where('type', \App\Notifications\DriveDonationRecorded::class)->count());
+        $this->assertSame(1, $donor->notifications()->where('type', DriveDonationRecorded::class)->count());
 
         $donation = DriveDonation::firstOrFail();
         $this->assertSame(2, BloodUnit::where('drive_donation_id', $donation->id)->count());
@@ -530,7 +535,7 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_the_demo_seeder_builds_consistent_data_and_runs_only_once(): void
     {
-        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $this->seed(DemoSeeder::class);
 
         $org = Organization::where('org_name', 'Demo City Blood Bank')->firstOrFail();
         foreach (BloodStock::where('organization_id', $org->id)->get() as $stock) {
@@ -540,7 +545,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(3, BloodRequest::count());
 
         $users = User::count();
-        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $this->seed(DemoSeeder::class);
         $this->assertSame($users, User::count());
 
         // The demo organization can sign in to its portal and see its pages.
@@ -566,7 +571,7 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_new_accounts_default_to_the_requester_role(): void
     {
-        $id = \Illuminate\Support\Facades\DB::table('users')->insertGetId(['name' => 'Raw Insert', 'email' => 'raw@example.test', 'password' => 'x']);
+        $id = DB::table('users')->insertGetId(['name' => 'Raw Insert', 'email' => 'raw@example.test', 'password' => 'x']);
 
         $this->assertSame('requester', User::findOrFail($id)->role);
     }
@@ -580,5 +585,127 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->assertNotNull($request->fresh());
         $this->assertNull($request->fresh()->requester_id);
+    }
+
+    // ---- Drive sign-ups and automatic drive status ----
+
+    private function drive(Organization $org, array $attributes = []): DonationDrive
+    {
+        return DonationDrive::create($attributes + [
+            'organization_id' => $org->id,
+            'title' => 'Barangay Drive',
+            'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(3)->toDateString(),
+            'start_time' => '08:00:00',
+            'status' => 'upcoming',
+        ]);
+    }
+
+    public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
+    {
+        $drive = $this->drive($this->organization());
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup")->assertSessionHas('success');
+        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+
+        $this->assertDatabaseCount('drive_signups', 1);
+        $this->assertDatabaseHas('drive_signups', ['drive_id' => $drive->id, 'user_id' => $member->id, 'status' => 'signed_up']);
+        $this->actingAs($member)->get("/ui/donation-drives/{$drive->id}")->assertOk()->assertSee('Cancel sign-up');
+        $this->actingAs($member)->get('/ui/findDonationDrive')->assertOk()->assertSee('signed up', false);
+
+        $this->actingAs($member)->delete("/ui/donation-drives/{$drive->id}/signup")->assertSessionHas('success');
+        $this->assertDatabaseHas('drive_signups', ['user_id' => $member->id, 'status' => 'cancelled']);
+
+        // Signing up again reuses the same row.
+        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->assertDatabaseCount('drive_signups', 1);
+        $this->assertDatabaseHas('drive_signups', ['user_id' => $member->id, 'status' => 'signed_up']);
+    }
+
+    public function test_sign_up_is_refused_when_the_drive_is_full_started_or_cancelled_and_to_non_members(): void
+    {
+        $org = $this->organization();
+        $full = $this->drive($org, ['max_signups' => 1]);
+        $started = $this->drive($org, ['date' => now()->localDate()->toDateString(), 'start_time' => '00:00:00', 'status' => 'ongoing']);
+        $cancelled = $this->drive($org, ['status' => 'cancelled']);
+
+        $this->actingAs(User::factory()->create())->post("/ui/donation-drives/{$full->id}/signup");
+        $late = User::factory()->create();
+
+        $this->actingAs($late)->post("/ui/donation-drives/{$full->id}/signup")->assertSessionHas('error');
+        $this->actingAs($late)->post("/ui/donation-drives/{$started->id}/signup")->assertSessionHas('error');
+        $this->actingAs($late)->post("/ui/donation-drives/{$cancelled->id}/signup")->assertSessionHas('error');
+        $this->actingAs($org->user)->post("/ui/donation-drives/{$this->drive($org)->id}/signup");
+
+        $this->assertDatabaseCount('drive_signups', 1);
+    }
+
+    public function test_the_organization_sees_sign_ups_and_cancelling_a_drive_notifies_them(): void
+    {
+        $org = $this->organization();
+        $drive = $this->drive($org);
+        $member = User::factory()->create(['name' => 'Signed Up Sam']);
+        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+
+        $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")
+            ->assertOk()
+            ->assertSee('Signed Up Sam')
+            ->assertSee('Expected');
+
+        // A drive with sign-ups is cancelled, not deleted.
+        $this->actingAs($org->user)->delete("/organization/donation-drive/{$drive->id}")->assertSessionHas('error');
+        $this->assertNotNull($drive->fresh());
+
+        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/status", ['status' => 'cancelled']);
+        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/status", ['status' => 'cancelled']);
+
+        $this->assertSame(1, $member->notifications()->where('type', DriveCancelled::class)->count());
+    }
+
+    public function test_a_signed_up_member_is_attended_once_logged_and_a_no_show_once_the_drive_is_completed(): void
+    {
+        $org = $this->organization();
+        $drive = $this->drive($org);
+        $came = User::factory()->create(['name' => 'Came Along']);
+        $missed = User::factory()->create(['name' => 'Missed It']);
+        $this->actingAs($came)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->actingAs($missed)->post("/ui/donation-drives/{$drive->id}/signup");
+
+        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+            'blood_type' => 'O+',
+            'units_donated' => 1,
+            'attended' => 1,
+            'donor_id' => $came->id,
+        ]);
+        $drive->update(['status' => 'completed']);
+
+        $signups = $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")->assertOk()->viewData('signups');
+
+        $this->assertSame('attended', $signups->firstWhere('user_id', $came->id)->outcome);
+        $this->assertSame('no_show', $signups->firstWhere('user_id', $missed->id)->outcome);
+        $this->assertSame(1, $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")->viewData('stats')['noShows']);
+    }
+
+    public function test_the_daily_command_moves_drives_by_date_and_reminds_sign_ups_once(): void
+    {
+        $org = $this->organization();
+        $today = now()->localDate();
+        $past = $this->drive($org, ['date' => $today->copy()->subDays(2)->toDateString()]);
+        $now = $this->drive($org, ['date' => $today->toDateString()]);
+        $tomorrow = $this->drive($org, ['date' => $today->copy()->addDay()->toDateString()]);
+        $cancelled = $this->drive($org, ['date' => $today->copy()->subDays(2)->toDateString(), 'status' => 'cancelled']);
+
+        $member = User::factory()->create();
+        $this->actingAs($member)->post("/ui/donation-drives/{$tomorrow->id}/signup");
+
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+
+        $this->assertSame('completed', $past->fresh()->status);
+        $this->assertSame('ongoing', $now->fresh()->status);
+        $this->assertSame('upcoming', $tomorrow->fresh()->status);
+        $this->assertSame('cancelled', $cancelled->fresh()->status);
+        $this->assertSame(1, $member->notifications()->where('type', DriveReminder::class)->count());
     }
 }

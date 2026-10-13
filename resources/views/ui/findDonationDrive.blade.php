@@ -159,6 +159,9 @@
                             </div>
                             <div class="fdd-card-content">
                                 <div class="name">{{ $drive['name'] }}</div>
+                                @if ($drive['signed_up'])
+                                    <div class="meta" style="color:#2F7B4C; font-weight:700;"><i class="bi bi-check-circle-fill"></i> You're signed up</div>
+                                @endif
                                 <div class="meta"><i class="bi bi-geo-alt"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
                                 <div class="meta"><i class="bi bi-calendar3"></i> {{ $drive['date'] }} &nbsp;&middot;&nbsp; {{ $drive['time'] }}</div>
                                 <div class="fdd-tags">

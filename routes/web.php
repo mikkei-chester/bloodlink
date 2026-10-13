@@ -14,6 +14,7 @@ use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
 use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
+use App\Http\Controllers\DriveSignupController;
 use App\Http\Controllers\DonorPageController;
 use App\Http\Controllers\LandingPageController;
 
@@ -99,6 +100,8 @@ Route::middleware(['auth', 'member'])->group(function () {
         Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
         Route::get('/findDonationDrive', [DonationDriveController::class, 'index'])->name('findDonationDrive');
         Route::get('/donation-drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
+        Route::post('/donation-drives/{drive}/signup', [DriveSignupController::class, 'store'])->name('drives.signup');
+        Route::delete('/donation-drives/{drive}/signup', [DriveSignupController::class, 'destroy'])->name('drives.signup.cancel');
     });
 
 

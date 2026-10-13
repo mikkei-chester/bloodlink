@@ -71,6 +71,13 @@
         .fddd-cta-action { flex-shrink: 0; }
         .fddd-btn-primary { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .75rem 1.85rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
         .fddd-btn-primary:hover { background: #FDEDEF; }
+        .fddd-btn-primary:disabled { opacity: .7; }
+        .fddd-btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 10px; padding: .7rem 1.5rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
+        .fddd-btn-ghost:hover { background: rgba(255,255,255,.12); }
+        .fddd-cta-note { font-weight: 700; font-size: .875rem; color: rgba(255,255,255,.9); white-space: nowrap; }
+        .fddd-flash { border-radius: 10px; padding: .55rem .9rem; font-size: .85rem; font-weight: 600; margin-bottom: .6rem; }
+        .fddd-flash-success { background: #DFF3E6; color: #2F7B4C; }
+        .fddd-flash-error { background: #FBE3E1; color: #A6322F; }
         @media (max-width: 575.98px) {
             .fddd-cta { flex-direction: column; align-items: stretch; }
             .fddd-progress-track { max-width: none; }
@@ -105,7 +112,14 @@
 
     <div class="fdd">
 
-        <a href="{{ url()->previous() }}" class="fddd-back"><i class="bi bi-chevron-left"></i> Back to results</a>
+        <a href="{{ route('ui.findDonationDrive') }}" class="fddd-back"><i class="bi bi-chevron-left"></i> Back to results</a>
+
+        @if (session('success'))
+            <div class="fddd-flash fddd-flash-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="fddd-flash fddd-flash-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+        @endif
 
         <div class="row g-3 fddd-cols">
             <div class="col-lg-8">
@@ -170,11 +184,45 @@
                 <!-- CTA -->
                 <div class="fddd-cta">
                     <div class="fddd-cta-info">
-                        <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Ready to Donate?</p>
-                        <p>Walk-ins are welcome at this drive. {{ $drive['donations_logged'] }} donation(s) logged so far.</p>
+                        @if ($drive['signed_up'])
+                            <p class="fdd-panel-title"><i class="bi bi-check-circle-fill"></i> You're signed up</p>
+                        @else
+                            <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Ready to Donate?</p>
+                        @endif
+                        <p>
+                            @if ($drive['status'] === 'cancelled')
+                                This drive was cancelled by the organizer.
+                            @elseif ($drive['status'] === 'completed')
+                                This drive has ended. {{ $drive['donations_logged'] }} donation(s) were logged.
+                            @elseif ($drive['signed_up'])
+                                See you on {{ $drive['date'] }}. We'll remind you the day before.
+                            @else
+                                Sign up so the organizer knows to expect you. Walk-ins are welcome too.
+                            @endif
+                            @if (in_array($drive['status'], ['upcoming', 'ongoing']))
+                                {{ $drive['signup_count'] }}{{ $drive['max_signups'] ? ' of ' . $drive['max_signups'] . ' places taken' : ' signed up so far' }}.
+                            @endif
+                        </p>
                     </div>
                     <div class="fddd-cta-action">
-                        <button type="button" class="fddd-btn-primary" disabled title="Sign-up coming soon">Sign-up Coming Soon</button>
+                        @if ($drive['signed_up'] && $drive['signups_open'])
+                            <form method="POST" action="{{ route('ui.drives.signup.cancel', $drive['id']) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="fddd-btn-ghost">Cancel sign-up</button>
+                            </form>
+                        @elseif ($drive['signed_up'])
+                            <span class="fddd-cta-note"><i class="bi bi-check-lg"></i> Signed up</span>
+                        @elseif (! $drive['signups_open'])
+                            <span class="fddd-cta-note">Sign-up closed</span>
+                        @elseif ($drive['is_full'])
+                            <button type="button" class="fddd-btn-primary" disabled>No places left</button>
+                        @else
+                            <form method="POST" action="{{ route('ui.drives.signup', $drive['id']) }}">
+                                @csrf
+                                <button type="submit" class="fddd-btn-primary">Sign up</button>
+                            </form>
+                        @endif
                     </div>
                 </div>
 

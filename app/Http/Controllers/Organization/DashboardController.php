@@ -80,10 +80,27 @@ class DashboardController extends Controller
         $attended = $donations->where('attended', true);
         $byType = $attended->groupBy('blood_type')->map->sum('units_donated');
 
+        // Sign-ups, each with what became of it. Attendance is read from the logged donations:
+        // a sign-up with no donation on a completed drive is a no-show.
+        $loggedByDonor = $donations->whereNotNull('donor_id')->keyBy('donor_id');
+        $signups = $drive->activeSignups()->with('user.donorProfile')->oldest()->get()
+            ->map(function ($signup) use ($loggedByDonor, $drive) {
+                $logged = $loggedByDonor->get($signup->user_id);
+
+                $signup->outcome = match (true) {
+                    $logged && $logged->attended => 'attended',
+                    (bool) $logged, $drive->status === 'completed' => 'no_show',
+                    default => 'signed_up',
+                };
+
+                return $signup;
+            });
+
         $stats = [
             'unitsCollected' => $attended->sum('units_donated'),
             'donorsAttended' => $attended->count(),
-            'noShows' => $donations->where('attended', false)->count(),
+            'noShows' => $donations->where('attended', false)->count()
+                + $signups->filter(fn ($s) => $s->outcome === 'no_show' && ! $loggedByDonor->has($s->user_id))->count(),
             'totalLogged' => $donations->count(),
         ];
 
@@ -91,6 +108,7 @@ class DashboardController extends Controller
             'org' => $org,
             'drive' => $drive,
             'donations' => $donations,
+            'signups' => $signups,
             'byType' => $byType,
             'stats' => $stats,
             'bloodTypes' => $this->bloodTypes,
@@ -635,6 +653,7 @@ class DashboardController extends Controller
             'end_time'    => 'nullable|date_format:H:i|after:start_time',
             'latitude'    => 'nullable|numeric|between:-90,90',
             'longitude'   => 'nullable|numeric|between:-180,180',
+            'max_signups' => 'nullable|integer|min:1|max:10000',
         ]);
 
         $data['organization_id'] = $org->id;
@@ -830,6 +849,13 @@ class DashboardController extends Controller
             return back()->with('error', "Cannot delete drive with {$donationCount} donation record(s). Remove donations first.");
         }
 
+        // Deleting would silently drop the sign-ups; cancelling tells the people who signed up.
+        $signupCount = $drive->activeSignups()->count();
+
+        if ($signupCount > 0) {
+            return back()->with('error', "{$signupCount} member(s) signed up for this drive. Set its status to Cancelled instead, so they are notified.");
+        }
+
         $title = $drive->title;
         AuditLog::record('Drive Deleted', "Deleted donation drive \"{$title}\" ({$drive->city}, {$drive->date->format('M j, Y')}).");
 
@@ -904,9 +930,17 @@ class DashboardController extends Controller
             'status' => 'required|in:upcoming,ongoing,completed,cancelled',
         ]);
 
+        $wasCancelled = $drive->status === 'cancelled';
+
         $drive->update($data);
 
         AuditLog::record('Drive Status Updated', "Drive \"{$drive->title}\" set to {$data['status']}.");
+
+        // Tell everyone who signed up when a drive is called off.
+        if ($data['status'] === 'cancelled' && ! $wasCancelled) {
+            $drive->activeSignups()->with('user')->get()
+                ->each(fn ($signup) => $signup->user?->notify(new \App\Notifications\DriveCancelled($drive)));
+        }
 
         return back()->with('success', 'Drive status updated.');
     }
