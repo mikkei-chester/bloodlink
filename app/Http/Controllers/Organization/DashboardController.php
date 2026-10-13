@@ -234,7 +234,7 @@ class DashboardController extends Controller
             'priority_confirmed' => true,
         ]);
 
-        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+        $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
             $bloodRequest, 'priority_confirmed', $data['confirmed_urgency']
         ));
 
@@ -286,7 +286,7 @@ class DashboardController extends Controller
             if ($available < $bloodRequest->units_needed) {
                 $bloodRequest->update(['status' => 'awaiting_stock']);
 
-                $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+                $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
                     $bloodRequest, 'awaiting_stock'
                 ));
 
@@ -309,7 +309,7 @@ class DashboardController extends Controller
 
             $bloodRequest->update(['status' => 'fulfilled']);
 
-            $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+            $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
                 $bloodRequest, 'dispatched'
             ));
 
@@ -334,7 +334,7 @@ class DashboardController extends Controller
 
         $bloodRequest->update(['status' => 'expired']);
 
-        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+        $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
             $bloodRequest, 'expired'
         ));
 

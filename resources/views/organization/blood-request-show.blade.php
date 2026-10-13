@@ -129,12 +129,12 @@
 
             <div class="fdo-info-item">
                 <span class="fdo-info-label">Requester</span>
-                <span class="fdo-info-value">{{ $bloodRequest->requester->name }}</span>
+                <span class="fdo-info-value">{{ $bloodRequest->requester->name ?? 'Deleted account' }}</span>
             </div>
 
             <div class="fdo-info-item">
                 <span class="fdo-info-label">Contact</span>
-                <span class="fdo-info-value">{{ $bloodRequest->requester->email }}</span>
+                <span class="fdo-info-value">{{ $bloodRequest->requester->email ?? '—' }}</span>
             </div>
 
             <div class="fdo-info-item">

@@ -399,3 +399,25 @@ Checked (one rolled-back transaction; counter 11, units 6, movements 6, donation
 To apply: `php artisan migrate`. Until the backfill runs, stock that came from earlier drive donations cannot be dispatched to a request.
 
 Left as is: backfilled units get 42 days from the migration date, since their real collection dates are unknown. Movement type `ADJUST` is new in the data (the column is a free string).
+
+---
+
+## Batch 17: keep history when a user is deleted (migration written, not yet applied)
+
+Commit: BATCH17HASH, 2026-10-13. Decision E3; item B8. **The migration has not been run**, so B8 stays unchecked in `todofixes.md`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| Deleting a user cascaded away their audit entries, their blood requests and their donations. Deleting an organization's user also deleted every request other people had sent to that organization. | New migration makes `audit_logs.admin_id`, `blood_requests.requester_id`, `blood_requests.organization_id` and `donations.donor_id` nullable and switches them from cascade to set-null. | `database/migrations/2026_10_13_000005_keep_history_when_users_are_deleted.php` (new) |
+| Request pages and notifications assumed a request always has a requester. | The organization's request list and detail page show "Deleted account"; the four requester notifications are skipped when there is no requester. | `OrgDC`, `resources/views/organization/blood-request-show.blade.php`, `resources/views/organization/blood-requests.blade.php` |
+
+Checked:
+
+- `php -l` passes on the migration; `php artisan migrate:status` lists it as Pending.
+- Detail view rendered with the requester set to null in memory: the name cell reads "Deleted account". List row: "— | Deleted account". Notifying a request with no requester is skipped without error.
+- The audit pages already used `$log->admin->name ?? '—'`.
+- Not checked: the migration itself (not run), and an actual user deletion.
+
+To apply: `php artisan migrate`.
+
+Left as is, by design: deleting a user still removes their own donor profile and organization, and with the organization its stock, units, movements and drives. A request whose organization was deleted stays in the requester's list with the organization shown as "Unknown".
