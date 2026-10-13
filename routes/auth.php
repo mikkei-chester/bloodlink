@@ -15,11 +15,12 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:10,1');
 
-    // Asked by step 1 of the form. Limited so it cannot be used to test long lists of addresses.
+    // Asked by step 1 of the form. Limited to 10 a minute so it cannot be used to test lists of addresses.
     Route::post('register/check-email', [RegisteredUserController::class, 'checkEmail'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:10,1')
         ->name('register.check-email');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])

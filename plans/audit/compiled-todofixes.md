@@ -994,3 +994,13 @@ Worth knowing:
 - Organization registration got the password rule and the working links, nothing else.
 
 Follow-up, same day: a taken email was only caught when the whole form was submitted at step 4. Step 1 now asks the server (`POST /register/check-email`, limited to 20 a minute) when Next is pressed, and stops there with a message and a link to log in. If the check cannot be made, the form carries on and the final submit still refuses the duplicate. Checked in headless Edge by filling step 1 with an existing email and pressing Next; 71 tests pass.
+
+Second follow-up, same day, on account enumeration (finding out which emails have accounts):
+
+- The "email already exists" wording on member registration, on step 1 and on organization registration is replaced by one neutral sentence that does not say why the address cannot be used.
+- Forgot password answered "We can't find a user with that email address" for an unknown email. It now gives the same answer either way; only a real account is sent a link.
+- Registration is limited to 10 submissions a minute and the step-1 check to 10 a minute (was 20).
+
+What this does not do: the step-1 check and the final submit still behave differently for a taken email, so someone can still test one address at a time. Hiding that fully needs registration to accept every email and confirm by a link sent to it, which needs working outgoing mail. Login already answers wrong email and wrong password identically, and is limited to 5 attempts.
+
+72 tests pass.

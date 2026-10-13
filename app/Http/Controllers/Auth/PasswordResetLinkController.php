@@ -37,9 +37,8 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        // The same answer whether or not the address has an account (or was asked too recently),
+        // so this form cannot be used to find out which emails are registered.
+        return back()->with('status', 'If an account exists for that email address, a password reset link has been sent to it.');
     }
 }

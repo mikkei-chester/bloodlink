@@ -62,7 +62,8 @@ class RegisteredUserController extends Controller
             'blood_type' => ['nullable', 'required_with:id_document', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
             'id_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
-            'email.unique' => 'An account with this email already exists. Log in instead, or use a different email.',
+            // Deliberately does not say why, so the message itself never confirms that an account exists.
+            'email.unique' => "This email address can't be used for a new account. If it is yours, log in or reset your password.",
             'phone.regex' => 'Enter a Philippine phone number, like 0917 123 4567 or +63 917 123 4567.',
             'city.required' => 'Tell us your city so blood banks and drives near you can be shown.',
             'terms.accepted' => 'You need to agree to the Terms of Service and Privacy Policy to create an account.',
