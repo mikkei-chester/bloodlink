@@ -26,13 +26,23 @@ class DashboardController extends Controller
 
         $requests = BloodRequest::with('requester')
             ->where('organization_id', $org->id)
-            ->latest()->paginate(10, ['*'], 'requests_page');
+            ->latest()->limit(4)->get();
+
+        $requestCounts = BloodRequest::where('organization_id', $org->id)
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
         $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
 
+        // Drives still to come, soonest first.
         $drives = DonationDrive::where('organization_id', $org->id)
-            ->withCount('driveDonations')
-            ->orderBy('date', 'desc')->get();
+            ->whereIn('status', ['upcoming', 'ongoing'])
+            ->whereDate('date', '>=', now()->localDate()->toDateString())
+            ->withCount(['driveDonations', 'activeSignups'])
+            ->orderBy('date')->limit(4)->get();
+
+        $movements = StockMovement::where('organization_id', $org->id)->latest()->limit(5)->get();
 
         $stats = [
             'pendingRequests' => BloodRequest::where('organization_id', $org->id)
@@ -49,8 +59,10 @@ class DashboardController extends Controller
         return view('organization.dashboard', [
             'org' => $org,
             'requests' => $requests,
+            'requestCounts' => $requestCounts,
             'stock' => $stock,
             'drives' => $drives,
+            'movements' => $movements,
             'stats' => $stats,
             'bloodTypes' => $this->bloodTypes,
         ]);
@@ -61,13 +73,20 @@ class DashboardController extends Controller
         $org = auth()->user()->organization;
 
         $drives = DonationDrive::where('organization_id', $org->id)
-            ->withCount('driveDonations')
+            ->withCount(['driveDonations', 'activeSignups'])
             ->orderBy('date', 'desc')
             ->get();
 
         return view('organization.donation-drive', [
             'org' => $org,
             'drives' => $drives,
+        ]);
+    }
+
+    public function createDrive()
+    {
+        return view('organization.donation-drive-create', [
+            'org' => auth()->user()->organization,
         ]);
     }
 
@@ -369,10 +388,14 @@ class DashboardController extends Controller
 
         $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
 
+        // Only the latest few are shown here; the full history has its own page.
         $movements = StockMovement::with('actor')
             ->where('organization_id', $org->id)
             ->latest()
-            ->paginate(15);
+            ->limit(6)
+            ->get();
+
+        $movementTotal = StockMovement::where('organization_id', $org->id)->count();
 
         $expiringUnits = BloodUnit::with('donor')
             ->where('organization_id', $org->id)
@@ -396,9 +419,36 @@ class DashboardController extends Controller
             'org'           => $org,
             'stock'         => $stock,
             'movements'     => $movements,
+            'movementTotal' => $movementTotal,
             'expiringUnits' => $expiringUnits,
             'stats'         => $stats,
             'bloodTypes'    => $this->bloodTypes,
+        ]);
+    }
+
+    public function stockMovements(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $types = ['INTAKE', 'DISPATCH', 'DISCARD', 'ADJUST'];
+        $type = in_array($request->input('type'), $types, true) ? $request->input('type') : null;
+        $bloodType = in_array($request->input('blood_type'), $this->bloodTypes, true) ? $request->input('blood_type') : null;
+
+        $movements = StockMovement::with('actor')
+            ->where('organization_id', $org->id)
+            ->when($type, fn ($q) => $q->where('type', $type))
+            ->when($bloodType, fn ($q) => $q->where('blood_type', $bloodType))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('organization.stock-movements', [
+            'org' => $org,
+            'movements' => $movements,
+            'types' => $types,
+            'type' => $type,
+            'bloodType' => $bloodType,
+            'bloodTypes' => $this->bloodTypes,
         ]);
     }
 
@@ -661,7 +711,7 @@ class DashboardController extends Controller
 
         AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
 
-        return back()->with('success', 'Donation drive posted.');
+        return redirect()->route('organization.drives.show', $drive)->with('success', 'Donation drive posted.');
     }
 
     public function logDonation(Request $request, DonationDrive $drive)
@@ -946,15 +996,20 @@ class DashboardController extends Controller
     }
 
 
-    public function auditLog()
+    public function auditLog(Request $request)
     {
         $org = auth()->user()->organization;
+        $search = trim((string) $request->input('q', ''));
 
         $logs = AuditLog::where('admin_id', auth()->id())
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('action', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")))
             ->latest()
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('organization.audit-log', compact('org', 'logs'));
+        return view('organization.audit-log', compact('org', 'logs', 'search'));
     }
 
 

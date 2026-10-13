@@ -840,3 +840,28 @@ Checked:
 - Not checked in a browser: the sign-up button and the organization's sign-up table as rendered, and whether the drive details page still fits one screen with the new banner text.
 
 Left as it was: donations can still be logged on a completed drive, so staff can enter late paperwork. "Back to results" on the drive page now always goes to the drive finder; it used to go to the previous page, which after signing up would have been the same page.
+
+---
+
+## Batch 34: organization portal revamp
+
+2026-10-14, on branch `feature/org-portal-revamp`. No schema change.
+
+| What was asked | What changed | Files |
+|---|---|---|
+| The organization's name is nowhere; the handler's name is everywhere. | The sidebar profile shows the organization name with the signed-in person beneath it, and every revamped page leads with the organization name. | `resources/views/components/landingPage/orgSidebar.blade.php`, the views below |
+| Dashboard: remove New Drive and its map; apply the reference design. | Rebuilt on reference design 3 (Apex): four tiles, latest requests, stock by blood type as bars, upcoming drives with sign-up counts, requests by status as one stacked bar, latest stock movements. The drive form and map are gone. The date is now the Philippine date. | `resources/views/organization/dashboard.blade.php`, `app/Http/Controllers/Organization/DashboardController.php` |
+| A better way to post a drive. | A dedicated page, `organization.drives.create`: details on the left, a large map on the right with zoom, place search (OpenStreetMap Nominatim, Philippines only), "My location", "Our address" and a draggable pin. Posting opens the new drive's page. The drive list shows status and the signed-up and logged counts. | `resources/views/organization/donation-drive-create.blade.php`, `resources/views/organization/donation-drive.blade.php`, `routes/web.php` |
+| Blood Stock is cluttered and long; movements pile up. | Record Intake and Log Dispatch are pop-ups opened from the header. The page is four tiles, the stock bars and the latest 6 movements. The full history has its own page with type and blood-type filters, 20 per page. | `resources/views/organization/blood-stock.blade.php`, `resources/views/organization/stock-movements.blade.php` |
+| Activity Log and Organization Settings look plain. | The log is grouped by day with an icon per kind of action, exact times and a search box. Settings shows the organization name, type and verification badge, with fields in panels. | `resources/views/organization/audit-log.blade.php`, `resources/views/organization/settings.blade.php` |
+| Account Settings sits to the left. | Centred. | `resources/views/profile/edit.blade.php` |
+
+Shared styles and flash messages for these pages are in `resources/views/organization/partials/ui.blade.php`.
+
+Checked:
+
+- `php artisan test`: 61 tests, 61 passed. Three new tests: every organization page renders and shows the organization name; posting a drive redirects to its page and keeps the pin and the limit; the stock page carries only 6 movements while the history page lists and filters all of them.
+- Rendered for the Dug-an account and screenshotted in headless Edge at 1640 x 900: dashboard, stock, new drive, drive list, activity log, settings.
+- Not checked in a browser: the intake and dispatch pop-ups opening and submitting, place search and "My location" on the map, and phone widths.
+
+Not restyled in this batch: Blood Requests, the request page, the drive page and Reports still have the older maroon banner.

@@ -197,6 +197,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // --------------------
 
         Route::get('/blood-stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
+        Route::get('/blood-stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
         Route::post('/blood-stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
         Route::post('/blood-stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
         Route::post('/blood-stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
@@ -207,6 +208,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // --------------------
 
         Route::get('/donation-drive', [OrgDashboardController::class, 'driveIndex'])->name('drives.index');
+        Route::get('/donation-drive/create', [OrgDashboardController::class, 'createDrive'])->name('drives.create');
         Route::post('/donation-drive',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
         Route::post('/donation-drive/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
         Route::post('/donation-drive/{drive}/status', [OrgDashboardController::class, 'updateDriveStatus'])->name('drives.status');

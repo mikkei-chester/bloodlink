@@ -30,7 +30,7 @@
         .sidebar-footer .profile-row { display: flex; align-items: center; gap: .65rem; }
         .sidebar-footer .avatar { width: 36px; height: 36px; border-radius: 50%; background: #3A3A3D; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #C9C5C4; font-weight: 700; font-size: .9rem; }
         .sidebar-footer .user-name { font-size: .85rem; font-weight: 500; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .sidebar-footer .user-role { font-size: .75rem; color: #8C8788; }
+        .sidebar-footer .user-role { font-size: .75rem; color: #8C8788; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .sidebar-footer .chevron { margin-left: auto; color: #6E6A6C; font-size: .7rem; transition: transform .18s ease, color .15s ease; flex-shrink: 0; }
         .sidebar-footer:hover .chevron { color: #A8A4A2; }
         .sidebar-footer.open .chevron { transform: rotate(180deg); color: #fff; }
@@ -86,7 +86,7 @@
                         <span class="nav-badge">{{ $lowStockCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.show') ? 'active' : '' }}">
+                <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.create', 'organization.drives.show') ? 'active' : '' }}">
                     <span><i class="bi bi-megaphone"></i> Donation Drives</span>
                 </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
@@ -100,10 +100,11 @@
 
             <div class="sidebar-footer" id="sidebarFooter">
                 <div class="profile-row">
-                    <div class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'O', 0, 1)) }}</div>
+                    @php $sidebarOrg = auth()->user()->organization; @endphp
+                    <div class="avatar">{{ strtoupper(substr($sidebarOrg->org_name ?? auth()->user()->name ?? 'O', 0, 1)) }}</div>
                     <div class="flex-grow-1" style="min-width:0;">
-                        <div class="user-name">{{ auth()->user()->name ?? 'Organization' }}</div>
-                        <div class="user-role">Organization</div>
+                        <div class="user-name" title="{{ $sidebarOrg->org_name ?? '' }}">{{ $sidebarOrg->org_name ?? 'Organization' }}</div>
+                        <div class="user-role">{{ auth()->user()->name }}</div>
                     </div>
                     <i class="bi bi-chevron-up chevron"></i>
                 </div>

@@ -17,7 +17,7 @@
         .fda-danger p { color: #6B6862; font-size: .8rem; margin: .2rem 0 0; }
     </style>
 
-    <div style="max-width: 68rem;">
+    <div style="max-width: 68rem; margin: 0 auto;">
 
         <div class="fda-head">
             <div class="ic"><i class="bi bi-gear-fill"></i></div>
