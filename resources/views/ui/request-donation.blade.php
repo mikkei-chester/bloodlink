@@ -36,6 +36,8 @@
         .rb-popup .meta { color: #6B6862; font-size: .76rem; }
         .rb-popup-btn { display: inline-flex; align-items: center; gap: .3rem; margin-top: .5rem; border: 0; background: #7A231D; color: #fff; border-radius: 7px; padding: .3rem .7rem; font-size: .76rem; font-weight: 700; }
         .rb-popup-btn:hover { background: #611B16; }
+        .rb-map-btn { border: 1px solid #E4E1DC; background: #fff; color: #1C1C1E; border-radius: 8px; padding: .4rem .7rem; font-size: .8rem; font-weight: 700; box-shadow: 0 2px 8px rgba(28,28,30,.15); display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+        .rb-map-btn:hover { background: #F7F4F1; }
 
         /* On a desktop-sized window the list scrolls beside a full-height map. */
         @media (min-width: 992px) and (min-height: 640px) {
@@ -122,7 +124,7 @@
                             </div>
 
                             <div class="rb-foot">
-                                <span class="ob-muted"><i class="bi bi-cursor"></i> Click the card to see it on the map</span>
+                                <span class="ob-muted"><i class="bi bi-cursor"></i> Click the card to zoom to it on the map</span>
                                 <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="bi bi-send"></i> File a request</button>
                             </div>
                         </div>
@@ -322,26 +324,60 @@
             }
 
             const markers = facilities.map((f, i) => {
-                const marker = L.marker([f.lat, f.lng], { icon: facilityIcon }).addTo(map).bindPopup(`
+                // The bubble is built once as real elements, so its button keeps working however
+                // often Leaflet redraws the bubble. (Leaflet keeps clicks inside a bubble to itself,
+                // which is why the button is wired up here and not from the page.)
+                const bubble = document.createElement('div');
+                bubble.innerHTML = `
                     <div class="name">${esc(f.name)}</div>
                     <div class="meta">${esc(where(f))}</div>
                     <button type="button" class="rb-popup-btn"><i class="bi bi-send"></i> File a request</button>
-                `, { className: 'rb-popup' });
-
-                // Leaflet keeps clicks inside a popup to itself, so the button is wired up directly.
-                marker.on('popupopen', () => {
-                    selectCard(i);
-                    marker.getPopup().getElement().querySelector('.rb-popup-btn')
-                        .addEventListener('click', () => { map.closePopup(); openRequest(i); });
+                `;
+                bubble.querySelector('.rb-popup-btn').addEventListener('click', () => {
+                    map.closePopup();
+                    openRequest(i);
                 });
+
+                const marker = L.marker([f.lat, f.lng], { icon: facilityIcon, title: f.name })
+                    .addTo(map)
+                    .bindPopup(bubble, { className: 'rb-popup' });
+                marker.on('popupopen', () => selectCard(i));
 
                 return marker;
             });
 
+            // Zoom out far enough to see every pin that is currently listed.
+            function showAllPins() {
+                const shown = markers.filter((m) => map.hasLayer(m)).map((m) => m.getLatLng());
+                if (shown.length === 0) return;
+                map.closePopup();
+                selectCard(-1);
+                if (shown.length === 1) {
+                    map.flyTo(shown[0], 14, { duration: 0.6 });
+                } else {
+                    map.flyToBounds(L.latLngBounds(shown).pad(0.2), { maxZoom: 14, duration: 0.6 });
+                }
+            }
+
+            const ShowAll = L.Control.extend({
+                options: { position: 'topright' },
+                onAdd() {
+                    const btn = L.DomUtil.create('button', 'rb-map-btn');
+                    btn.type = 'button';
+                    btn.innerHTML = '<i class="bi bi-arrows-fullscreen"></i> Show all facilities';
+                    btn.title = 'Zoom out to see every facility on the map';
+                    L.DomEvent.disableClickPropagation(btn);
+                    L.DomEvent.on(btn, 'click', showAllPins);
+                    return btn;
+                },
+            });
+            map.addControl(new ShowAll());
+
             if (facilities.length > 1) {
                 map.fitBounds(L.latLngBounds(facilities.map((f) => [f.lat, f.lng])).pad(0.2), { maxZoom: 14 });
             }
-            window.addEventListener('load', () => map.invalidateSize());
+            // Keep the map filled whenever its box changes size.
+            new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('rbMap'));
 
             // Clicking a card shows that facility on the map.
             cards.forEach((card) => {
@@ -417,7 +453,7 @@
 
                 selectCard(i);
                 showStep('form');
-                trigger.click();
+                if (!modalEl.classList.contains('show')) trigger.click();
             }
 
             document.querySelectorAll('[data-file-request]').forEach((btn) => {
