@@ -21,9 +21,8 @@ class DonationDriveController extends Controller
             'org' => $d->organization->org_name ?? 'Unknown',
             'city' => $d->city,
             'date' => $d->date->format('M j, Y'),
-            'time' => $d->start_time && $d->end_time
-                ? "{$d->start_time}–{$d->end_time}"
-                : 'Time not specified',
+            'date_iso' => $d->date->toDateString(),
+            'time' => $d->timeRange(),
             'featured' => $d->id === $soonestId,
             'types' => $d->organization
             ? $d->organization->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values()->toArray()
@@ -31,6 +30,36 @@ class DonationDriveController extends Controller
         ]);
 
         return view('ui.findDonationDrive', compact('drives'));
+    }
+
+    /**
+     * Public landing-page finder: upcoming drives that have map coordinates.
+     */
+    public function publicIndex()
+    {
+        $drives = DonationDrive::with('organization')
+            ->upcoming()
+            ->whereIn('status', ['upcoming', 'ongoing'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->orderBy('date')
+            ->get()
+            ->map(fn ($d) => [
+                'id' => $d->id,
+                'name' => $d->title,
+                'org' => $d->organization->org_name ?? 'Unknown',
+                'address' => $d->organization?->facility_address ?: $d->city,
+                'city' => $d->city,
+                'lat' => (float) $d->latitude,
+                'lng' => (float) $d->longitude,
+                'date' => $d->date->toDateString(),
+                'time' => $d->timeRange(),
+            ])
+            ->values();
+
+        $cities = $drives->pluck('city')->unique()->take(3)->values();
+
+        return view('landingPage.find-drive', compact('drives', 'cities'));
     }
 
     public function show(DonationDrive $drive)
@@ -49,9 +78,7 @@ class DonationDriveController extends Controller
             'lat' => (float) ($drive->latitude ?? $org->latitude ?? 10.3157),
             'lng' => (float) ($drive->longitude ?? $org->longitude ?? 123.8854),
             'date' => $drive->date->format('M j, Y'),
-            'time' => $drive->start_time && $drive->end_time
-                ? "{$drive->start_time}–{$drive->end_time}"
-                : 'Time not specified',
+            'time' => $drive->timeRange(),
             'featured' => $drive->id === $soonestId,
             'types' => $org ? $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values() : collect(),
             'description' => $drive->description ?: 'No additional details provided for this drive.',

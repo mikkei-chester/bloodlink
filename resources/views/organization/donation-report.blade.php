@@ -199,7 +199,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-secondary py-4">No donation drives have been posted yet.</td></tr>
+                            <tr><td colspan="6" class="text-center text-secondary py-4">{{ request()->anyFilled(['status', 'search', 'from', 'to']) ? 'No donation drives match these filters.' : 'No donation drives have been posted yet.' }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

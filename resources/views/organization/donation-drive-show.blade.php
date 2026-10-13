@@ -97,7 +97,7 @@
                 <div class="fdo-banner-meta">
                     <span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span>
                     <span><i class="bi bi-calendar3"></i> {{ $drive->date->format('M j, Y') }}</span>
-                    <span><i class="bi bi-clock"></i> {{ $drive->start_time }}&ndash;{{ $drive->end_time }}</span>
+                    <span><i class="bi bi-clock"></i> {{ $drive->timeRange() }}</span>
                 </div>
             </div>
             <div style="position: relative; z-index: 1;">

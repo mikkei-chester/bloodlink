@@ -61,7 +61,7 @@ class DashboardController extends Controller
                     'lng' => (float) $drive->longitude,
                     'distance' => '~', // Placeholder until geolocation calculation is added
                     'date' => $drive->date->format('M d, Y'),
-                    'time' => ($drive->start_time ?? '8:00 AM') . ' – ' . ($drive->end_time ?? '5:00 PM'),
+                    'time' => $drive->timeRange(),
                 ];
             });
 
