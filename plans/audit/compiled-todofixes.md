@@ -497,7 +497,7 @@ Left as is: the reminder "You can donate again after 45 days" on the profile pag
 
 ## Batch 20: owner decisions on small items (rules and forms)
 
-Commit: BATCH21HASH, 2026-10-13. Items A7, C9, D7, E6, E7, part of C32. (An earlier small commit, `50b4fe9`, updated the README feature list and closed C13.)
+Commit `2198c8f`, 2026-10-13. Items A7, C9, D7, E6, E7, part of C32. (An earlier small commit, `50b4fe9`, updated the README feature list and closed C13.)
 
 | Item | Decision | What changed | Files |
 |---|---|---|---|
