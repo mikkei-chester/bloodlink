@@ -1,120 +1,155 @@
 <x-landingPage.adminSidebar heading="User Detail" :subheading="$user->name">
 
     @php
-        $roleMeta = [
-            'admin'     => ['class' => 'fdds-badge-admin', 'icon' => 'bi-shield-fill', 'label' => 'Administrator'],
-            'donor'     => ['class' => 'fdds-badge-donor', 'icon' => 'bi-droplet-fill', 'label' => 'Blood Donor'],
-            'requester' => ['class' => 'fdds-badge-requester', 'icon' => 'bi-clipboard2-pulse', 'label' => 'Requester'],
+        $type = $user->accountType();
+        $typeBadge = [
+            'admin' => ['Administrator', 'ob-badge-red', 'bi-shield-fill'],
+            'organization' => ['Organization account', 'ob-badge-blue', 'bi-building'],
+            'member' => ['Member', 'ob-badge-grey', 'bi-person'],
+        ][$type];
+
+        $verifyBadge = [
+            'approved' => ['Verified', 'ob-badge-green'],
+            'pending' => ['Pending review', 'ob-badge-amber'],
+            'rejected' => ['Rejected', 'ob-badge-red'],
         ];
-        $role = $roleMeta[$user->role] ?? ['class' => 'fdds-badge-requester', 'icon' => 'bi-person', 'label' => ucfirst($user->role)];
+
+        $isSelf = $user->id === auth()->id();
     @endphp
 
     <style>
-        .fdds { color: #1C1C1E; }
+        .us-hero { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1.25rem 1.4rem; margin-bottom: 1rem; }
+        .us-avatar { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; }
+        .us-hero h1 { font-weight: 800; font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
+        .us-facts { display: flex; gap: 1.75rem; flex-wrap: wrap; margin-left: auto; }
+        .us-fact { text-align: right; line-height: 1.15; }
+        .us-fact .n { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .us-fact .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
 
-        /* Banner */
-        .fdds-banner { position: relative; overflow: hidden; background: #7A231D; border-radius: 20px; padding: 2rem 2.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
-        .fdds-banner::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.06); }
-        .fdds-avatar { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
-        .fdds-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fdds-banner h1 { color: #fff; font-weight: 800; font-size: 1.75rem; margin: .25rem 0 .35rem; letter-spacing: -0.01em; }
-        .fdds-banner .sub { color: rgba(255,255,255,.82); font-size: .85rem; margin: 0; display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
-        .fdds-banner .sub i { color: #F0B8AE; }
+        .us-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
+        .us-row:last-child { border-bottom: 0; }
+        .us-row .k { color: #6B6862; }
+        .us-row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 
-        .fdds-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-        .fdds-badge-admin     { background: rgba(255,255,255,.15); color: #fff; }
-        .fdds-badge-donor     { background: rgba(255,255,255,.15); color: #fff; }
-        .fdds-badge-requester { background: rgba(255,255,255,.15); color: #fff; }
-
-        /* Panels */
-        .fdds-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
-        .fdds-panel-title { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: .4rem; margin-bottom: .25rem; }
-        .fdds-panel-title i { color: #A6322F; }
-        .fdds-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
-        .fdds-row:last-child { border-bottom: 0; }
-        .fdds-row .k { color: #6B6862; display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
-        .fdds-row .v { font-weight: 600; text-align: right; word-break: break-word; }
-
-        /* Forms */
-        .fdds-select { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .6rem .85rem; flex: 1; }
-        .fdds-select:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-        .fdds-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.3rem; font-weight: 700; font-size: .88rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdds-btn-primary:hover { background: #611B16; color: #fff; }
-        .fdds-btn-danger { background: #fff; border: 1px solid #A6322F; color: #A6322F; border-radius: 10px; font-size: .82rem; font-weight: 700; padding: .5rem 1rem; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdds-btn-danger:hover { background: #A6322F; color: #fff; }
-        .fdds-back { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 600; color: #7A231D; text-decoration: none; margin-bottom: 1rem; }
-        .fdds-back:hover { color: #611B16; text-decoration: underline; }
+        .us-danger { background: #FFF8F7; border: 1px solid #F3C9C5; border-radius: 14px; padding: 1rem 1.25rem; }
+        .us-danger-btn { border: 1px solid #A6322F; background: #fff; color: #A6322F; border-radius: 10px; padding: .5rem .95rem; font-size: .84rem; font-weight: 700; white-space: nowrap; }
+        .us-danger-btn:hover { background: #A6322F; color: #fff; }
     </style>
 
-    <div class="fdds">
+    <div class="ob" style="max-width: 72rem; margin: 0 auto;">
 
-        <a href="{{ route('admin.users.index') }}" class="fdds-back"><i class="bi bi-arrow-left"></i> Back to users</a>
+        <a href="{{ route('admin.users.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to users</a>
 
-        @if (session('success'))
-            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
-        @endif
+        @include('admin.partials.ui')
 
-        @if (session('error'))
-            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
-
-        <!-- Profile banner -->
-        <div class="fdds-banner">
-            <div class="fdds-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-            <div style="position:relative;z-index:1;">
-                <div class="eyebrow"><i class="bi bi-person-fill"></i> USER DETAIL</div>
+        <!-- Who this is -->
+        <div class="us-hero">
+            <div class="us-avatar" aria-hidden="true">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+            <div style="min-width:0;">
                 <h1>{{ $user->name }}</h1>
-                <p class="sub">
-                    <span><i class="bi bi-envelope"></i> {{ $user->email }}</span>
-                    <span class="fdds-badge {{ $role['class'] }}"><i class="bi {{ $role['icon'] }}"></i> {{ $role['label'] }}</span>
-                </p>
+                <div class="ob-muted" style="font-size:.88rem;">{{ $user->email }}</div>
+                <div class="mt-2 d-flex gap-2 flex-wrap">
+                    <span class="ob-badge {{ $typeBadge[1] }}"><i class="bi {{ $typeBadge[2] }}"></i> {{ $typeBadge[0] }}</span>
+                    @if ($user->donorProfile)
+                        <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> Donor, {{ $user->donorProfile->blood_type }}</span>
+                    @endif
+                    @if ($isSelf)
+                        <span class="ob-badge ob-badge-amber">This is you</span>
+                    @endif
+                </div>
+            </div>
+            <div class="us-facts">
+                <div class="us-fact"><div class="n">{{ number_format($user->blood_requests_count) }}</div><div class="l">Requests posted</div></div>
+                <div class="us-fact"><div class="n">{{ number_format($user->donations_count + $driveDonations) }}</div><div class="l">Donations</div></div>
+                <div class="us-fact"><div class="n">{{ $user->created_at->toDisplay()->format('M Y') }}</div><div class="l">Joined</div></div>
             </div>
         </div>
 
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="fdds-panel">
-                    <p class="fdds-panel-title"><i class="bi bi-person-lines-fill"></i> Account Information</p>
-                    <div class="mt-2">
-                        <div class="fdds-row"><span class="k"><i class="bi bi-person"></i> Name</span><span class="v">{{ $user->name }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-person-badge"></i> Role</span><span class="v text-capitalize">{{ $user->role }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?? '—' }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('F j, Y') }}</span></div>
-                    </div>
+        <div class="row g-3">
+            <!-- Account -->
+            <div class="col-lg-7">
+                <div class="ob-panel mb-3">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Account</p>
+                    <div class="us-row"><span class="k">Full name</span><span class="v">{{ $user->name }}</span></div>
+                    <div class="us-row"><span class="k">Email</span><span class="v">{{ $user->email }}</span></div>
+                    <div class="us-row"><span class="k">Phone</span><span class="v">{{ $user->phone ?: 'Not given' }}</span></div>
+                    <div class="us-row"><span class="k">City</span><span class="v">{{ $user->city ?: 'Not given' }}</span></div>
+                    <div class="us-row"><span class="k">Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('F j, Y') }}</span></div>
                 </div>
+
+                @if ($user->donorProfile)
+                    @php [$label, $class] = $verifyBadge[$user->donorProfile->verification_status] ?? ['Pending review', 'ob-badge-amber']; @endphp
+                    <div class="ob-panel mb-3">
+                        <div class="ob-panel-head mb-2">
+                            <p class="ob-panel-title"><i class="bi bi-droplet-half"></i> Donor card</p>
+                            <span class="ob-badge {{ $class }}">{{ $label }}</span>
+                        </div>
+                        <div class="us-row"><span class="k">Blood type</span><span class="v"><span class="ob-bt">{{ $user->donorProfile->blood_type }}</span></span></div>
+                        <div class="us-row"><span class="k">Last donation</span><span class="v">{{ $user->donorProfile->last_donation_date ? \Carbon\Carbon::parse($user->donorProfile->last_donation_date)->format('F j, Y') : 'None on record' }}</span></div>
+                        <div class="us-row">
+                            <span class="k">Card file</span>
+                            <span class="v">
+                                @if ($user->donorProfile->id_document_path)
+                                    <a href="{{ route('admin.donors.document', $user->donorProfile) }}" target="_blank" rel="noopener" class="ad-doc"><i class="bi bi-file-earmark-text"></i> Open</a>
+                                @else
+                                    None uploaded
+                                @endif
+                            </span>
+                        </div>
+                    </div>
+                @endif
+
+                @if ($user->organization)
+                    @php [$label, $class] = $verifyBadge[$user->organization->verification_status] ?? ['Pending review', 'ob-badge-amber']; @endphp
+                    <div class="ob-panel">
+                        <div class="ob-panel-head mb-2">
+                            <p class="ob-panel-title"><i class="bi bi-building"></i> Organization</p>
+                            <span class="ob-badge {{ $class }}">{{ $label }}</span>
+                        </div>
+                        <div class="us-row"><span class="k">Name</span><span class="v">{{ $user->organization->org_name }}</span></div>
+                        <div class="us-row"><span class="k">Type</span><span class="v">{{ ucfirst(str_replace('_', ' ', $user->organization->org_type)) }}</span></div>
+                        <div class="us-row"><span class="k">City</span><span class="v">{{ $user->organization->city ?: 'Not given' }}</span></div>
+                        <div class="us-row"><span class="k">Representative</span><span class="v">{{ $user->organization->representative ?: 'Not given' }}</span></div>
+                    </div>
+                @endif
             </div>
 
-            <div class="col-lg-6">
-                <div class="fdds-panel mb-4">
-                    <p class="fdds-panel-title"><i class="bi bi-arrow-left-right"></i> Change Role</p>
-                    <form method="POST" action="{{ route('admin.users.role', $user) }}" class="d-flex gap-2 mt-3">
+            <!-- Actions -->
+            <div class="col-lg-5">
+                <div class="ob-panel mb-3">
+                    <p class="ob-panel-title mb-1"><i class="bi bi-person-gear"></i> Role</p>
+                    <p class="ob-muted mb-3">
+                        @if ($type === 'organization')
+                            This account manages an organization, so it cannot be made an administrator.
+                        @elseif ($user->donorProfile && $type !== 'admin')
+                            This account holds a donor card, so it cannot be made an administrator.
+                        @else
+                            Administrators can verify organizations and donor cards and manage accounts.
+                        @endif
+                    </p>
+                    <form method="POST" action="{{ route('admin.users.role', $user) }}" class="d-flex gap-2">
                         @csrf
                         @method('PATCH')
-                        <select name="role" class="fdds-select">
-                            <option value="donor" {{ $user->role === 'donor' ? 'selected' : '' }}>Donor</option>
-                            <option value="requester" {{ $user->role === 'requester' ? 'selected' : '' }}>Requester</option>
-                            <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>Admin</option>
+                        <select name="role" class="ob-input form-select" aria-label="Role">
+                            <option value="donor" @selected($user->role === 'donor')>Donor</option>
+                            <option value="requester" @selected($user->role === 'requester')>Requester</option>
+                            <option value="admin" @selected($user->role === 'admin')>Admin</option>
                         </select>
-                        <button type="submit" class="fdds-btn-primary"><i class="bi bi-check-lg"></i> Save</button>
+                        <button type="submit" class="ob-btn ob-btn-primary">Save role</button>
                     </form>
+                </div>
 
-                    @if ($user->id !== auth()->id())
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="mt-4 pt-3" style="border-top:1px solid #F5F2EF;" onsubmit="return confirm('Delete this user permanently?')">
+                @unless ($isSelf)
+                    <div class="us-danger">
+                        <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="bi bi-exclamation-triangle-fill"></i> Delete account</p>
+                        <p class="ob-muted mb-3">Removes the account{{ $user->donorProfile ? ' and its donor card' : '' }}{{ $user->organization ? ' and its organization' : '' }} for good. Requests and donations are kept without the name.</p>
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete {{ addslashes($user->name) }} permanently? This cannot be undone.');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="fdds-btn-danger"><i class="bi bi-trash3"></i> Delete User</button>
+                            <button type="submit" class="us-danger-btn"><i class="bi bi-trash3"></i> Delete this account</button>
                         </form>
-                    @endif
-                </div>
+                    </div>
+                @endunless
             </div>
         </div>
 

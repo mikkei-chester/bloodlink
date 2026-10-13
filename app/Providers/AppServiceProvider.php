@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\View;
 use App\View\Components\Composers\AdminSidebarComposer;
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The default pagination view is written for Tailwind, which this app does not compile.
+        Paginator::useBootstrapFive();
+
         // Dates are stored in UTC; ->toDisplay() converts one to the timezone users see.
         Carbon::macro('toDisplay', function () {
             return $this->copy()->setTimezone(config('app.display_timezone'));

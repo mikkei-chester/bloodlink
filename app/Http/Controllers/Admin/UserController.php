@@ -14,7 +14,7 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
-        $users = User::query()
+        $users = User::with(['organization:id,user_id,org_name', 'donorProfile:id,user_id,blood_type'])
             ->when($request->q, fn ($q, $v) =>
                 $q->where(fn ($qq) =>
                     $qq->where('name', 'like', "%{$v}%")
@@ -32,7 +32,12 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
-        return view('admin.users.show', compact('user'));
+        $user->load(['organization', 'donorProfile'])
+            ->loadCount(['bloodRequests', 'donations']);
+
+        $driveDonations = \App\Models\DriveDonation::where('donor_id', $user->id)->where('attended', true)->count();
+
+        return view('admin.users.show', compact('user', 'driveDonations'));
     }
 
     public function changeRole(Request $request, User $user)

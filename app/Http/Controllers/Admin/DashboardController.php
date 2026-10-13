@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
+use App\Models\Donation;
 use App\Models\DonorProfile;
+use App\Models\DriveDonation;
 use App\Models\Organization;
 use App\Models\User;
 
@@ -37,44 +40,65 @@ class DashboardController extends Controller
             ->groupBy('blood_type')
             ->pluck('total', 'blood_type');
 
-        // Requests posted per month, last 6 months
-        $months = collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
-        $trendRaw = BloodRequest::where('created_at', '>=', now()->startOfMonth()->subMonths(5))
-            ->pluck('created_at')
-            ->countBy(fn ($date) => $date->format('Y-m'));
-        $requestsTrend = $months->mapWithKeys(fn ($m) => [$m => $trendRaw[$m] ?? 0]);
+        // Requests posted and donations recorded per month, last 6 months (months as users see them)
+        $since = now()->startOfMonth()->subMonths(5);
+        $months = collect(range(5, 0))->map(fn ($i) => now()->toDisplay()->startOfMonth()->subMonths($i)->format('Y-m'));
+        $byMonth = fn ($dates) => $dates->countBy(fn ($date) => $date->toDisplay()->format('Y-m'));
+
+        $requestTrend = $byMonth(BloodRequest::where('created_at', '>=', $since)->pluck('created_at'));
+        $donationTrend = $byMonth(
+            DriveDonation::where('attended', true)->where('created_at', '>=', $since)->pluck('created_at')
+                ->concat(Donation::where('created_at', '>=', $since)->pluck('created_at'))
+        );
+
+        // Every account is exactly one of: admin, organization account, member.
+        $totalUsers = User::count();
+        $admins = User::where('role', 'admin')->count();
+        $orgAccounts = User::where('role', '!=', 'admin')->whereHas('organization')->count();
+
+        $pendingOrganizations = Organization::where('verification_status', 'pending')->count();
+        $pendingDonors = DonorProfile::where('verification_status', 'pending')->count();
 
         return view('admin.dashboard', [
             'stats' => [
-                'pendingOrganizations' => Organization::where('verification_status', 'pending')->count(),
-                'pendingDonors'        => DonorProfile::where('verification_status', 'pending')->count(),
-                'totalUsers'           => User::count(),
+                'pendingOrganizations' => $pendingOrganizations,
+                'pendingDonors'        => $pendingDonors,
+                'totalUsers'           => $totalUsers,
+                'admins'               => $admins,
+                'orgAccounts'          => $orgAccounts,
+                'members'              => $totalUsers - $admins - $orgAccounts,
+                'donorCards'           => (int) $donorsByType->sum(),
+                'openRequests'         => (int) ($requestsByStatus['open'] ?? 0) + (int) ($requestsByStatus['awaiting_stock'] ?? 0),
+                'unitsInStock'         => (int) $stockByType->sum(),
+                'orgsWithStock'        => BloodStock::where('units_available', '>', 0)->distinct()->count('organization_id'),
                 'verifiedThisWeek'     => Organization::where('verification_status', 'approved')
                                             ->where('verified_at', '>=', now()->subWeek())->count()
                                         + DonorProfile::where('verification_status', 'approved')
                                             ->where('verified_at', '>=', now()->subWeek())->count(),
             ],
             'pendingOrganizations' => Organization::where('verification_status', 'pending')
-                                        ->with('user')->latest()->take(5)->get(),
+                                        ->with('user')->latest()->take(4)->get(),
             'pendingDonors'        => DonorProfile::where('verification_status', 'pending')
-                                        ->with('user')->latest()->take(5)->get(),
+                                        ->with('user')->latest()->take(4)->get(),
+            'recentActions'        => AuditLog::with('admin')->latest()->take(5)->get(),
             'charts' => [
-                'donorsByType'     => collect($bloodTypes)->map(fn ($t) => $donorsByType[$t] ?? 0),
+                'donorsByType'     => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($donorsByType[$t] ?? 0)]),
                 'requestsByStatus' => [
-                    'open'           => $requestsByStatus['open'] ?? 0,
-                    'awaiting_stock' => $requestsByStatus['awaiting_stock'] ?? 0,
-                    'fulfilled'      => $requestsByStatus['fulfilled'] ?? 0,
-                    'expired'        => $requestsByStatus['expired'] ?? 0,
+                    'open'           => (int) ($requestsByStatus['open'] ?? 0),
+                    'awaiting_stock' => (int) ($requestsByStatus['awaiting_stock'] ?? 0),
+                    'fulfilled'      => (int) ($requestsByStatus['fulfilled'] ?? 0),
+                    'expired'        => (int) ($requestsByStatus['expired'] ?? 0),
                 ],
                 'orgsByStatus' => [
-                    'pending'  => $orgsByStatus['pending'] ?? 0,
-                    'approved' => $orgsByStatus['approved'] ?? 0,
-                    'rejected' => $orgsByStatus['rejected'] ?? 0,
+                    'approved' => (int) ($orgsByStatus['approved'] ?? 0),
+                    'pending'  => (int) ($orgsByStatus['pending'] ?? 0),
+                    'rejected' => (int) ($orgsByStatus['rejected'] ?? 0),
                 ],
-                'stockByType'   => collect($bloodTypes)->map(fn ($t) => $stockByType[$t] ?? 0),
-                'trendLabels'   => $months->map(fn ($m) => \Carbon\Carbon::parse($m . '-01')->format('M')),
-                'trendData'     => $requestsTrend->values(),
-                'bloodTypes'    => $bloodTypes,
+                'stockByType'    => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)]),
+                'trendLabels'    => $months->map(fn ($m) => \Carbon\Carbon::parse($m . '-01')->format('M Y')),
+                'requestTrend'   => $months->map(fn ($m) => $requestTrend[$m] ?? 0),
+                'donationTrend'  => $months->map(fn ($m) => $donationTrend[$m] ?? 0),
+                'bloodTypes'     => $bloodTypes,
             ],
         ]);
     }

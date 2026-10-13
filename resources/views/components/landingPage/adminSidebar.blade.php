@@ -15,14 +15,17 @@
         .app-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         /* ===== Sidebar: sticky, full height, footer always visible ===== */
         .sidebar { width: 240px; flex-shrink: 0; background: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; }
-        .sidebar-brand { display: flex; align-items: center; gap: .6rem; padding: 1.5rem 1.5rem 1rem; font-weight: 700; font-size: 1.15rem; color: #fff; }
-        .sidebar-brand .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; }
+        .sidebar-brand { display: flex; align-items: center; gap: .7rem; padding: 1.35rem 1.25rem 1.1rem; color: #fff; }
+        .sidebar-brand .brand-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .sidebar-brand .brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: .03em; line-height: 1.15; }
+        .sidebar-brand .brand-sub { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; line-height: 1.3; color: #D98A4E; }
+        .sidebar-nav a i { display: inline-block; width: 1.15rem; margin-right: .5rem; text-align: center; }
         .sidebar-brand .admin-tag { font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; color: #C06A2C; background: rgba(192,106,44,.15); padding: 2px 8px; border-radius: 999px; margin-left: auto; }
         .sidebar-nav { flex: 1; overflow-y: auto; padding: 0 1rem .5rem; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
         .sidebar-nav::-webkit-scrollbar { width: 5px; }
         .sidebar-nav::-webkit-scrollbar-thumb { background: #3A3A3D; border-radius: 999px; }
         .sidebar-nav .nav-section-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #7A7678; padding: 1rem .75rem .35rem; }
-        .sidebar-nav a { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .55rem .75rem; border-radius: 6px; color: #C9C5C4; font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
+        .sidebar-nav a { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .6rem .8rem; border-radius: 8px; color: #C9C5C4; font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
         .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-nav a.active { background: var(--bs-primary); color: #fff; font-weight: 500; }
         .sidebar-nav a .nav-badge { background: #C06A2C; color: #fff; font-size: .68rem; padding: 1px 7px; border-radius: 999px; }
@@ -97,8 +100,10 @@
         <aside class="sidebar">
             <div class="sidebar-brand">
                 <span class="brand-icon"><i class="bi bi-droplet-fill text-white"></i></span>
-                BLOODLINK
-                <span class="admin-tag">Admin</span>
+                <div>
+                    <div class="brand-name">BLOODLINK</div>
+                    <div class="brand-sub">Admin console</div>
+                </div>
             </div>
 
             <nav class="sidebar-nav">

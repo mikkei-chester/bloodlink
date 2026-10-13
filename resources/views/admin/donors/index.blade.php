@@ -1,157 +1,161 @@
 <x-landingPage.adminSidebar heading="Donor Verification" subheading="Review submitted blood donor cards">
 
-    <style>
-        .fddd { color: #1C1C1E; }
+    @php
+        $current = request('status', '');
+        $tabs = [
+            '' => ['All', (int) $counts->sum()],
+            'pending' => ['Pending', (int) ($counts['pending'] ?? 0)],
+            'approved' => ['Verified', (int) ($counts['approved'] ?? 0)],
+            'rejected' => ['Rejected', (int) ($counts['rejected'] ?? 0)],
+        ];
+        $isFiltered = request()->anyFilled(['q', 'blood_type', 'status']);
+    @endphp
 
-        /* Banner */
-        .fddd-banner { position: relative; overflow: hidden; background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
-        .fddd-banner::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.06); }
-        .fddd-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fddd-banner h1 { color: #fff; font-weight: 800; font-size: 1.9rem; margin: .3rem 0 .6rem; letter-spacing: -0.01em; }
-        .fddd-banner p { color: rgba(255,255,255,.82); max-width: 36rem; margin: 0; }
-        .fddd-banner .count { background: rgba(255,255,255,.15); color: #fff; border-radius: 999px; padding: .3rem .9rem; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+    <div class="ob">
 
-        /* Success alert */
-        .fddd-alert { background: #DFF3E6; color: #2F7B4C; border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .5rem; }
-
-        /* Filter panel */
-        .fddd-filter { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; margin-bottom: 1.5rem; }
-        .fddd-filter .form-label { font-size: .78rem; font-weight: 700; color: #4A4744; margin-bottom: .35rem; }
-        .fddd-filter .form-control, .fddd-filter .form-select { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .88rem; padding: .6rem .85rem; }
-        .fddd-filter .form-control:focus, .fddd-filter .form-select:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-        .fddd-btn-filter { width: 100%; background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1rem; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
-        .fddd-btn-filter:hover { background: #611B16; color: #fff; }
-
-        /* Section header */
-        .fddd-panel-title { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
-        .fddd-panel-title i { color: #A6322F; }
-        .fddd-badge { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-        .fddd-badge-pending    { background: #FEF3D6; color: #92700F; }
-        .fddd-badge-approved   { background: #DFF3E6; color: #2F7B4C; }
-        .fddd-badge-rejected   { background: #FBE3E1; color: #A6322F; }
-        .fddd-badge-unverified { background: #F1EDE9; color: #6B6862; }
-
-        /* Donor rows */
-        .fddd-item { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: .9rem; margin-bottom: .75rem; transition: box-shadow .15s ease, transform .15s ease; }
-        .fddd-item:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fddd-item .bt { min-width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #C85A54 0%, #A6322F 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .92rem; padding: 0 .5rem; }
-        .fddd-item .body { flex: 1; min-width: 0; }
-        .fddd-item .name { font-weight: 700; font-size: .9rem; }
-        .fddd-item .meta { color: #6B6862; font-size: .78rem; margin-top: .15rem; }
-        .fddd-item .meta a { color: #7A231D; font-weight: 600; text-decoration: none; }
-        .fddd-item .meta a:hover { text-decoration: underline; }
-
-        /* Action buttons */
-        .fddd-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
-        .fddd-btn-approve { background: #2F7B4C; border: 0; color: #fff; border-radius: 8px; font-size: .78rem; font-weight: 700; padding: .4rem .95rem; display: inline-flex; align-items: center; gap: .35rem; }
-        .fddd-btn-approve:hover { background: #276A41; color: #fff; }
-        .fddd-btn-reject { background: #fff; border: 1px solid #A6322F; color: #A6322F; border-radius: 8px; font-size: .78rem; font-weight: 700; padding: .4rem .95rem; display: inline-flex; align-items: center; gap: .35rem; }
-        .fddd-btn-reject:hover { background: #A6322F; color: #fff; }
-
-        /* Pagination */
-        .fddd-pagination .page-link { color: #7A231D; border: 1px solid #EFEAE6; font-size: .85rem; font-weight: 600; padding: .45rem .8rem; }
-        .fddd-pagination .page-item.active .page-link { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .fddd-pagination .page-item.disabled .page-link { color: #B8B3AC; background: #FAF8F6; }
-        .fddd-pagination .page-link:focus { box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-
-        @media (max-width: 575.98px) {
-            .fddd-item { flex-wrap: wrap; }
-            .fddd-actions { width: 100%; justify-content: flex-end; }
-        }
-    </style>
-
-    <div class="fddd">
-
-        <!-- Banner -->
-        <div class="fddd-banner">
-            <div>
-                <div class="eyebrow"><i class="bi bi-person-heart"></i> DONOR VERIFICATION</div>
-                <h1>Donor Verification</h1>
-                <p>Review submitted blood donor cards and verify donor accounts.</p>
+        <div class="ob-head">
+            <div class="me-auto">
+                <div class="ob-eyebrow">Admin console</div>
+                <h1>Donor cards</h1>
+                <p class="ob-head-sub">
+                    @if ($pendingCount > 0)
+                        {{ $pendingCount }} card{{ $pendingCount === 1 ? '' : 's' }} waiting. Open the card, then verify or reject it.
+                    @else
+                        No donor cards are waiting for review.
+                    @endif
+                </p>
             </div>
-            <span class="count"><i class="bi bi-hourglass-split"></i> {{ $pendingCount }} pending</span>
         </div>
 
-        @if (session('success'))
-            <div class="fddd-alert"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
-        @endif
+        @include('admin.partials.ui')
 
-        <!-- Filters -->
-        <form method="GET" class="fddd-filter">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">Search</label>
-                    <input type="text" name="q" class="form-control" value="{{ request('q') }}" placeholder="Name or email...">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Blood Type</label>
-                    <select name="blood_type" class="form-select">
-                        <option value="">All</option>
-                        @foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type)
-                            <option value="{{ $type }}" {{ request('blood_type') === $type ? 'selected' : '' }}>{{ $type }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="form-select">
-                        <option value="">All</option>
-                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Approved</option>
-                        <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="fddd-btn-filter"><i class="bi bi-funnel"></i> Filter</button>
-                </div>
+        <div class="ob-panel">
+            <div class="ad-tabs">
+                @foreach ($tabs as $key => [$label, $count])
+                    <a href="{{ route('admin.donors.index', array_filter(['status' => $key, 'q' => request('q'), 'blood_type' => request('blood_type')])) }}" class="ad-tab {{ $current === $key ? 'active' : '' }}" @if ($current === $key) aria-current="true" @endif>
+                        {{ $label }} <span class="cnt">{{ $count }}</span>
+                    </a>
+                @endforeach
             </div>
-        </form>
 
-        <!-- Donor list -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <p class="fddd-panel-title"><i class="bi bi-people-fill"></i> Donors</p>
-            <span class="fddd-badge fddd-badge-pending"><i class="bi bi-hourglass-split"></i> {{ $pendingCount }} pending</span>
+            <form method="GET" action="{{ route('admin.donors.index') }}" class="ad-toolbar">
+                <input type="hidden" name="status" value="{{ $current }}">
+                <input type="search" name="q" class="ob-input form-control search" value="{{ request('q') }}" placeholder="Search by name or email..." aria-label="Search by name or email">
+                <select name="blood_type" class="ob-input form-select" style="width:auto;" aria-label="Blood type">
+                    <option value="">All blood types</option>
+                    @foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type)
+                        <option value="{{ $type }}" @selected(request('blood_type') === $type)>{{ $type }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                @if ($isFiltered)
+                    <a href="{{ route('admin.donors.index') }}" class="ob-btn">Clear</a>
+                @endif
+            </form>
+
+            <div class="table-responsive">
+                <table class="ob-table">
+                    <thead>
+                        <tr>
+                            <th>Donor</th>
+                            <th>Blood type</th>
+                            <th>Submitted</th>
+                            <th>Card</th>
+                            <th class="text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($donors as $donor)
+                            <tr>
+                                <td>
+                                    <div class="ad-who">
+                                        <span class="ad-initial">{{ strtoupper(substr($donor->user->name ?? '?', 0, 1)) }}</span>
+                                        <div style="min-width:0;">
+                                            @if ($donor->user)
+                                                <a href="{{ route('admin.users.show', $donor->user) }}" class="ad-name">{{ $donor->user->name }}</a>
+                                                <div class="ob-muted">{{ $donor->user->email }}</div>
+                                            @else
+                                                <span class="ob-muted">Deleted account</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="ob-bt">{{ $donor->blood_type }}</span></td>
+                                <td title="{{ $donor->created_at->diffForHumans() }}">{{ $donor->created_at->toDisplay()->format('M j, Y') }}</td>
+                                <td>
+                                    @if ($donor->id_document_path)
+                                        <a href="{{ route('admin.donors.document', $donor) }}" target="_blank" rel="noopener" class="ad-doc"><i class="bi bi-file-earmark-text"></i> Open</a>
+                                    @else
+                                        <span class="ob-muted">None uploaded</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    @if ($donor->verification_status === 'pending')
+                                        <div class="d-flex gap-2 justify-content-end">
+                                            <form method="POST" action="{{ route('admin.donors.approve', $donor) }}">
+                                                @csrf
+                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="bi bi-check-lg"></i> Verify</button>
+                                            </form>
+                                            <button type="button" class="ob-btn ob-btn-sm js-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                    data-action="{{ route('admin.donors.reject', $donor) }}" data-name="{{ $donor->user->name ?? 'this donor' }}">Reject</button>
+                                        </div>
+                                    @elseif ($donor->verification_status === 'approved')
+                                        <span class="ob-badge ob-badge-green"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                        @if ($donor->verifier)
+                                            <div class="ob-muted mt-1">by {{ $donor->verifier->name }}</div>
+                                        @endif
+                                    @else
+                                        <span class="ob-badge ob-badge-red"><i class="bi bi-x-circle-fill"></i> Rejected</span>
+                                        @if ($donor->rejection_note)
+                                            <div class="ob-muted mt-1" style="max-width: 16rem; margin-left: auto;">{{ $donor->rejection_note }}</div>
+                                        @endif
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center ob-muted py-4">{{ $isFiltered ? 'No donor cards match these filters.' : 'No donor cards have been submitted yet.' }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        @forelse ($donors as $donor)
-            <div class="fddd-item">
-                <div class="d-flex align-items-center gap-3" style="min-width:0;">
-                    <div class="bt">{{ $donor->blood_type }}</div>
-                    <div class="body">
-                        <div class="name">{{ $donor->user->name }}</div>
-                        <div class="meta">
-                            {{ $donor->user->email }}
-                            @if ($donor->id_document_path)
-                                &middot; <a href="{{ route('admin.donors.document', $donor) }}" target="_blank"><i class="bi bi-paperclip"></i> view card</a>
-                            @endif
+        <div class="mt-3 ob-pagination">{{ $donors->links() }}</div>
+
+        <!-- Reject with an optional reason -->
+        <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" class="modal-content" id="rejectForm" style="border:0; border-radius:16px;">
+                    @csrf
+                    <div class="modal-header" style="border-bottom:1px solid #F1EDE9;">
+                        <h2 class="modal-title" id="rejectModalTitle" style="font-weight:800; font-size:1.05rem;">Reject donor card</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="ob-muted" id="rejectWho"></p>
+                        <label class="ob-label" for="rejectNote">Reason (optional, shown to the donor)</label>
+                        <textarea id="rejectNote" name="note" class="ob-input form-control" rows="3" maxlength="1000" placeholder="e.g. The photo of the card is unreadable."></textarea>
+                        <div class="d-flex gap-2 justify-content-end mt-3">
+                            <button type="button" class="ob-btn" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="ob-btn ob-btn-primary">Reject card</button>
                         </div>
                     </div>
-                </div>
-
-                <div class="fddd-actions">
-                    @if ($donor->verification_status === 'pending')
-                        <form method="POST" action="{{ route('admin.donors.approve', $donor) }}">
-                            @csrf
-                            <button type="submit" class="fddd-btn-approve"><i class="bi bi-check-lg"></i> Approve</button>
-                        </form>
-                        <form method="POST" action="{{ route('admin.donors.reject', $donor) }}">
-                            @csrf
-                            <input type="text" name="note" class="form-control form-control-sm mb-1" maxlength="1000" placeholder="Reason for rejection (optional)" aria-label="Reason for rejection">
-                            <button type="submit" class="fddd-btn-reject"><i class="bi bi-x-lg"></i> Reject</button>
-                        </form>
-                    @elseif ($donor->verification_status === 'approved')
-                        <span class="fddd-badge fddd-badge-approved"><i class="bi bi-check-circle-fill"></i> Verified</span>
-                    @elseif ($donor->verification_status === 'rejected')
-                        <span class="fddd-badge fddd-badge-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>
-                    @endif
-                </div>
+                </form>
             </div>
-        @empty
-            <div class="fddd-item"><p class="text-secondary small mb-0">No donors match your filters.</p></div>
-        @endforelse
-
-        <div class="mt-3 fddd-pagination">{{ $donors->links() }}</div>
+        </div>
 
     </div>
+
+    @push('scripts')
+    <script>
+        document.querySelectorAll('.js-reject').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.getElementById('rejectForm').action = btn.dataset.action;
+                document.getElementById('rejectWho').textContent = `${btn.dataset.name} will be told their card was not accepted and can submit a new one.`;
+                document.getElementById('rejectNote').value = '';
+            });
+        });
+    </script>
+    @endpush
 
 </x-landingPage.adminSidebar>

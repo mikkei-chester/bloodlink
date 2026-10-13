@@ -869,3 +869,28 @@ Follow-up, same day: Blood Requests and Reports were restyled to match (`resourc
 Second follow-up, same day: the drive details page was restyled (`resources/views/organization/donation-drive-show.blade.php`). The maroon banner is replaced by the slim header with the status control and delete link; the record-donation form is a pop-up opened by "Log donation" in the header or on a sign-up row (which fills in that member); the page is tiles, sign-ups beside units by blood type, then recorded donations. The "Total logged" tile became "Signed up"; the logged count is on the recorded donations panel. Screenshotted at 1640 x 900; 61 tests pass. Not clicked through in a browser: the pop-up opening, filling and submitting.
 
 Not restyled: the single request page still has the older maroon banner.
+
+---
+
+## Batch 35: admin portal revamp
+
+2026-10-14, on branch `feature/admin-portal-revamp`. No schema change.
+
+| What was asked | What changed | Files |
+|---|---|---|
+| Pagination on the audit log is broken (giant arrows, doubled text). | Laravel's default pagination view is written for Tailwind, which this app does not compile. `Paginator::useBootstrapFive()` is now set once, so every paginated page in all three portals gets Bootstrap markup. | `app/Providers/AppServiceProvider.php` |
+| The sidebar logo looks compressed. | The brand is a fixed-size icon with the name and a small "Admin console" line beneath; the squeezed "ADMIN" pill is gone. Menu icons have their own column. The organization sidebar got the same treatment ("Organization portal"). | `resources/views/components/landingPage/adminSidebar.blade.php`, `resources/views/components/landingPage/orgSidebar.blade.php` |
+| Compress the analytics; make them readable. | Rebuilt on reference design 1 (Admindek layout, brand colours): four tiles; a two-line chart of requests posted and donations recorded per month beside a requests-by-status donut with a counted legend; donor cards and units in stock by blood type as compact bars; organizations by verification; the review queue; latest actions. Five full-size charts became two small charts and three bar lists. New: donations per month, accounts by type, units in stock, organizations holding stock. | `resources/views/admin/dashboard.blade.php`, `app/Http/Controllers/Admin/DashboardController.php` |
+| Revamp Organizations, Donors, Users, Audit Log. | Slim header, status tabs with counts, one panel holding filters and a table. Organizations: pending first, with type, submitter, date and document. Donors: reject opens a pop-up for the optional reason; verified rows show who verified. Users: account type (member, organization, administrator) beside the role. Audit log: grouped by day with who and exact time. | `resources/views/admin/organizations/index.blade.php`, `resources/views/admin/donors/index.blade.php`, `resources/views/admin/users/index.blade.php`, `resources/views/admin/audit/index.blade.php`, the matching controllers |
+| User detail: improve the look, not from the reference. | A summary card (name, email, account type, requests posted, donations, joined), then account details, the donor card and organization where the account has one, the role form with the reason an account cannot be made admin, and a separate delete box. | `resources/views/admin/users/show.blade.php`, `app/Http/Controllers/Admin/UserController.php` |
+
+Shared styles: `resources/views/admin/partials/ui.blade.php` (which includes the organization partial).
+
+Checked:
+
+- The two-series chart colours (`#A6322F` requests, `#2C6BA6` donations) pass the dataviz validator on a white surface; the status donut reuses the validated status palette.
+- `php artisan test`: 63 tests, 63 passed. Two new tests: every admin page renders with its data, and pagination produces Bootstrap markup with no inline SVG arrows.
+- Rendered for the admin account and screenshotted in headless Edge at 1640 px wide: dashboard, organizations, donors, users, user detail, audit log.
+- Not checked in a browser: chart tooltips, the reject pop-up submitting, approve and reject actions, phone widths.
+
+Unchanged behaviour worth knowing: the admin audit log lists every account's recorded actions (members and organizations too), as before.
