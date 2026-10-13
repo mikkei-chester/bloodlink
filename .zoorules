@@ -19,7 +19,7 @@
 - users.role is only donor | requester | admin.
 - An organization is a normal user with an organizations row; organizations.org_type says what kind. Do not model "organization" or "facility" as a user role.
 - Model the User hierarchy as OVERLAPPING. One user can have a donor_profiles row, an organizations row, and be an admin at once. Admin has no child table.
-- Stock model: [CHOOSE ONE: aggregate blood_stock counter only | blood_units + stock_movements ledger]. Do not draw or build the other.
+- Stock model: blood_units + stock_movements ledger (decided 2026-10-13). The blood_stock counter is kept as a running total; every stock change writes the units, the counter and a movement together. Do not add a code path that changes one without the others.
 - Donor search is intentionally not limited to verified donors. Logging a drive donation is what verifies a donor.
 
 # Project and Code Management (Code Mode)

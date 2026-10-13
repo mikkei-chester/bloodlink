@@ -1,0 +1,604 @@
+# Compiled fix log
+
+A record of the fixes made from `plans/todofixes.md`, in the order they were done. Each entry says what was wrong, what changed, which files, and how it was checked. The open items and the decisions still needed stay in `plans/todofixes.md`.
+
+- Branch: `fix/todo-batches`
+- No migration has been added or run so far.
+- "Checked" means a command was run and its result seen. Database checks ran inside a transaction that was rolled back, or stopped at validation, so nothing was written. Anything marked "browser" still needs a person to click through it.
+- `php artisan test` cannot run on this machine: PHP has no `pdo_sqlite` driver, so 23 of 25 tests fail with "could not find driver" before and after every change.
+- `OrgDC` means `app/Http/Controllers/Organization/DashboardController.php`.
+
+---
+
+## Batch 1: broken routes and actions
+
+Commit `ce7b7a9`, 2026-10-13. Items A1-A6.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| A1 | Posting a blood request saved it, then crashed: the redirect used the route name `'ui.   my-requests'` (spaces). Each retry made a duplicate. | Redirect uses `ui.my-requests`. | `app/Http/Controllers/BloodRequestController.php` |
+| A2 | Donor search called `$this->org()`, which does not exist, so every search was a 500. | Removed the call. | `OrgDC` |
+| A3 | `deleteDonation` took one parameter but its route has two (`{drive}`, `{donation}`), so every delete was a type error. | Signature is `deleteDonation(DonationDrive $drive, DriveDonation $donation)`; returns 404 if the donation is not from that drive. | `OrgDC` |
+| A4 | `Route::resource('requests')` registered `show`, `edit`, `update`, `destroy`, which have no methods; the list page linked to `show`. | Resource limited to `index`, `create`, `store`; "View details" link removed. | `routes/web.php`, `resources/views/requests/index.blade.php` |
+| A5 | `/organizations/create` returned a view that does not exist; `POST /organizations` had no duplicate guard. | Resource limited to `show`. | `routes/web.php` |
+| A6 | `/ui/requestForm` rendered a view without the `$drive` it needs. Nothing linked to it. | Route deleted. | `routes/web.php` |
+
+Checked:
+
+- `php artisan route:list`: 85 routes before, 78 after (the seven removed).
+- `route('ui.my-requests')` resolves to `/ui/my-requests`.
+- Donor search called read-only as an approved organization: HTTP 200, 6 results for `q=gmail`.
+- `deleteDonation` parameters match the route's `drive, donation`; later exercised in batch 3 (row removed; donation from another drive returns 404).
+- Browser: post a request and land on My Requests; search a donor on a drive page; `/requests/1`, `/organizations/create`, `/ui/requestForm` give 404.
+
+Left as is: the `create` and `store` methods on `OrganizationController` are now unrouted dead code.
+
+---
+
+## Batch 2: auth pages and donor-card registration
+
+Commit `4344f61`, 2026-10-13. Items A8, A9, A10, C29.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| A8 | Registering with an ID document but no blood type crashed: the donor profile needs a blood type. | `blood_type` is `required_with:id_document`. | `app/Http/Controllers/Auth/RegisteredUserController.php` |
+| A9 | `confirm-password.blade.php` was a copy of the reset-password form and read a `$request` it never receives. | The file now holds the confirm-password form (which had been sitting in `verify-email.blade.php`). | `resources/views/auth/confirm-password.blade.php` |
+| A10 | `verify-email.blade.php` showed the confirm-password form. | Replaced with the verification notice: resend button and log out, modelled on the Breeze stub, using the existing auth styles. | `resources/views/auth/verify-email.blade.php` |
+| C29 | The guest layout linked `css/style.css`, which does not exist, and loaded a second Bootstrap from a CDN on top of the Vite build. | Both links removed. | `resources/views/layouts/guest.blade.php` |
+
+Checked:
+
+- A document with no blood type returns "The blood type field is required when id document is present."; user count unchanged (10/10).
+- Both views render: confirm-password has one form posting to `/confirm-password`; verify-email has forms posting to `/email/verification-notification` and `/logout`.
+- `php artisan view:cache` passes.
+- Browser: `/login` and `/register` should look the same as before the layout change.
+
+---
+
+## Batch 3: drive donations
+
+Commit `65a3ad9`, 2026-10-13. Items B10, B11, C17.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B10 | `logDonation` wrote the donation, the stock increase and the donor profile as separate statements; units had no upper limit; cancelled drives accepted donations. | Runs in one transaction; `units_donated` capped at 100; a cancelled drive returns an error. | `OrgDC` |
+| B11 | `deleteDonation` said "stock adjusted" even when it skipped the adjustment, and had no transaction. | Runs in a transaction with a row lock; the message and the audit entry say whether stock was reduced. | `OrgDC` |
+| C17 | The drive detail page showed no success, error or validation messages. | Added the three message blocks and their styles. | `resources/views/organization/donation-drive-show.blade.php` |
+
+Checked (rolled-back transaction; donations/stock/audit counts 4/11/20 before and after):
+
+- 101 units: "The units donated field must not be greater than 100."
+- Log 2 units: "Donation logged."; O+ stock 3 to 5. Delete: "Donation record removed and stock adjusted."; stock back to 3; row gone.
+- Delete with 1 unit left: "Donation record removed. Stock was not reduced, because fewer O+ units remain than this donation added."
+- Cancelled drive: "Donations cannot be logged for a cancelled drive."
+- Browser: the green and red bars appear on the drive page.
+
+Left as is: deleting a donation does not revert the donor profile it approved (decision E7).
+
+---
+
+## Batch 4: blood request submission
+
+Commit `4f4c53e`, 2026-10-13. Items B14, C10, part of C18.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B14 | Requests could target a pending or rejected organization, carry a past expiry date, and ask for any number of units. | Organization must be approved; `expires_at` must be today or later; `units_needed` capped at 100. | `app/Http/Controllers/BloodRequestController.php` |
+| C10 | The facility badge compared its status with `'Open Now'`, but the controller always sends `'Verified'`, so every facility was styled as closed. | The three comparisons use `'Verified'`. | `resources/views/ui/request-donation.blade.php` |
+| C18 (part) | The request form showed no validation errors; My Requests showed no success message. | Error list added to the request page; success bar added to My Requests. | `resources/views/ui/request-donation.blade.php`, `resources/views/ui/my-requests.blade.php` |
+
+Checked (validation only, nothing written; request count 6/6):
+
+- A missing organization id, 101 units and yesterday's date are each rejected.
+- An approved organization, 100 units and today's date pass.
+- Not exercised: the dev database has no pending or rejected organization, so the approved-only rule was tested against a missing id only.
+- Browser: a past "needed by" date shows the red box; a valid request shows the green bar on My Requests; facility badges are green.
+
+Still open in C18: `organization/dashboard`, `organization/donation-drive`, `organization/blood-stock`, `admin/users/show`.
+
+---
+
+## Batch 5: private documents and exposed pages
+
+Commit `d70f0ed`, 2026-10-13. Items B1, B2, B3, B4.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B1 | The admin "view document" and "view card" links used `Storage::url()` on files kept on the private disk, so admins could not open what they were approving. | Two admin-only routes serve the files: `admin.organizations.document` and `admin.donors.document`. Both links use them; the organization link is hidden when there is no document. | `routes/web.php`, `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/Admin/DonorController.php`, `resources/views/admin/organizations/index.blade.php`, `resources/views/admin/donors/index.blade.php` |
+| B2 | `/donors/{donor}` was a public closure: anyone could read any donor's name, blood type, status and rejection note. | Moved behind `auth`, into `DonorRegisteredUserController::show`, limited to the owner or an admin. | `routes/web.php`, `app/Http/Controllers/DonorRegisteredUserController.php` |
+| B3 | Any logged-in user could open any organization's status page. | Limited to the organization's own user or an admin. | `app/Http/Controllers/OrganizationController.php` |
+| B4 | Organization and drive names were inserted unescaped into map popups, so an organization account could run script in a donor's browser. | Popup text goes through an `esc()` helper; the drive title is emitted with `@json`, not `addslashes()`. | `resources/views/ui/request-donation.blade.php`, `resources/views/ui/dashboard.blade.php`, `resources/views/ui/donationDriveDetails.blade.php` |
+
+Checked (real requests through the app, read-only):
+
+- `route:list`: 80 routes (78 plus the two document routes; `donors.show` moved, not added).
+- `/donors/2`: guest 302 to `/login`; unrelated user 403; owner 200; admin 200.
+- `/organizations/1`: unrelated user 403; owner 200; admin 200.
+- `/admin/donors/2/document` and `/admin/organizations/1/document`: unrelated user 403; admin 200 with `application/pdf`.
+- No `Storage::url` or `addslashes` remains in `app`, `resources` or `routes`.
+- A drive title of ``Drive `${alert(1)}` <img src=x onerror=alert(2)> O'Neil`` (in memory only) is emitted as `"Drive `${alert(1)}` \u003Cimg ... \u003E O\u0027Neil"` and passed to `esc()`.
+- Browser: the admin document links open the PDF; the three maps still show their popups.
+
+---
+
+## Batch 6: request handling
+
+Commit `4789dc2`, 2026-10-13. Items B5, C11, C12, C15, C22, plus one item from "Found while working".
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B5 | `dispatchRequest` read stock, checked it and deducted it with no transaction or lock, so two dispatches could both pass. A request already marked `expired` could still be dispatched. | The whole action runs in a transaction that locks the request row, then the stock row. A request with status `expired` is refused. | `OrgDC` |
+| C11 | Confirming priority notified the requester twice, and worked on closed requests. | Duplicate removed; only `open` requests can be confirmed. | `OrgDC` |
+| C12 | The `expired` notification had no message and showed "Your blood request was updated." | Added "Your request has expired and was closed." | `app/Notifications/BloodRequestStatusUpdated.php` |
+| C15 | The "pending requests" stat and sidebar badge counted expired, unconfirmed requests. | Both counts require `status = open`. | `OrgDC`, `app/View/Components/Composers/OrgSidebarComposer.php` |
+| C22 | Dispatch was disabled on the detail page when stock was short, but clickable on the list page. That click is what moves a request to `awaiting_stock`. | The Dispatch button is always clickable on the detail page. Retry Dispatch is unchanged. | `resources/views/organization/blood-request-show.blade.php` |
+| Found | A blocked dispatch showed staff the literal message `"..."`. | The message states the blood type, units on hand and units needed. | `OrgDC` |
+
+Checked (rolled-back transaction; request statuses, stock 11, notifications 0 and audit 20 identical before and after):
+
+- Confirm priority on an expired request: "Priority can only be confirmed on open requests."
+- Confirm priority on an open request: "Priority confirmed."; notifications added: 1.
+- Sidebar pending count: 3 while a request is expired and unconfirmed, 4 once it is open.
+- Dispatch with 0 in stock: "Not enough A+ stock to dispatch (have 0, need 1). The request is now awaiting stock."; status `awaiting_stock`.
+- Dispatch with 2 in stock: dispatched; status `fulfilled`; 1 left.
+- Dispatch again: "This request has already been dispatched."; still 1 left.
+- Dispatch an expired request: "This request has expired and can no longer be dispatched."; status and stock unchanged.
+- Not tested: two dispatches at the same moment. The locking is in place but was not exercised with concurrent requests.
+
+Left as is: the `expires_at` date is not checked, so an overdue request that nobody has marked expired can still be dispatched. `OrganizationController::adminIndex` still counts closed requests as awaiting priority.
+
+---
+
+## Batch 7: messages and admin pages
+
+Commit `fd1f2b3`, 2026-10-13. Items C8, C16, C18 (remainder), C19, C26.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C8 | The donor status filter offered `unverified`, a value nothing stores. The reject form sent no reason, so `rejection_note` was always empty. | Option removed; an optional reason field added to the reject form (the controller already saved it). | `resources/views/admin/donors/index.blade.php` |
+| C16 | The admin sidebar expected pending counts that nothing supplied, so its badges never showed. | New `AdminSidebarComposer`, registered the same way as `OrgSidebarComposer`. | `app/View/Components/Composers/AdminSidebarComposer.php` (new), `app/Providers/AppServiceProvider.php` |
+| C18 | Four pages hid error or validation messages. | Message blocks added. | `resources/views/organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `admin/users/show.blade.php` |
+| C19 | The audit log's search box and action filter were ignored by the controller. | The controller filters by `q` (action or description) and by exact action; the dropdown lists the action names actually in the table. | `app/Http/Controllers/Admin/AuditLogController.php`, `resources/views/admin/audit/index.blade.php` |
+| C26 | A donor whose card was rejected got no donor link in the sidebar. | Added a "Donor Card - Not approved" link to their status page. | `resources/views/components/landingPage/sidebar.blade.php` |
+
+Checked (page requests through the app; writes inside rolled-back transactions):
+
+- Sidebar badges: none with nothing pending; `[1, 2]` with 1 organization and 2 donors set to pending.
+- Audit log: 20 rows unfiltered; 1 row for action "Donation Removed" (database has 1); none for a nonsense search. Dropdown lists the 8 action names present.
+- Reject with a note: status `rejected`, `rejection_note` "ID photo is unreadable". Reason field renders once per pending donor.
+- A rejected donor's sidebar shows the "Not approved" link to `/donors/{id}`.
+- `/organization/dashboard`, `/organization/donation-drive`, `/organization/blood-stock`, `/admin/users/2` all return HTTP 200.
+- Browser: trigger a validation error on each of the four pages and confirm the red box appears.
+
+Left as is: the unreachable "Unverified" badge on the donors page; the audit page's empty state says "No actions logged yet" even when a filter is the cause.
+
+---
+
+## Batch 8: display fixes on request pages and the donor dashboard
+
+Commit `87329f1`, 2026-10-13. Items C5, C6, C14, C20, C23, C24, part of C7, part of C32.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C5 | The donor dashboard computed two stats from `responses.status` values that do not exist; nothing displayed them. | Both removed. | `app/Http/Controllers/DashboardController.php` |
+| C6 | The nearby-drives card read `organization->name`, a column that does not exist, so the organization never showed. | The drive title is the main line; the organization name is a smaller line below it, on the card and in the map popup. | `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+| C7 (part) | The request detail page read `reason`; the column is `notes`. | Reads `notes`. | `resources/views/organization/blood-request-show.blade.php` |
+| C14 | A notification without `title` or `subtitle` would crash the dashboard. | Fallbacks added. | `resources/views/ui/dashboard.blade.php` |
+| C20 | `diffInDays()` was shown uncast: "4.62 days left", a long decimal for days since last donation, and "-3d left" for overdue requests. | Whole-day differences wrapped in `(int) floor()`; the list says "3d overdue". | `app/Http/Controllers/DashboardController.php`, `organization/blood-request-show.blade.php`, `organization/blood-requests.blade.php`, `organization/blood-stock.blade.php` |
+| C23 | My Requests had no count, tab, summary row or progress entry for expired requests. | All four added. | `resources/views/ui/my-requests.blade.php` |
+| C24 | The active status card's inline style was HTML-escaped and lost. | Emitted with `@if`. | `resources/views/organization/blood-requests.blade.php` |
+| C32 (part) | On the donor dashboard, notification items, "View all activity" and the map's "View Details" were dead links. | The first two go to the activity log; "View Details" opens the drive's page. | `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+
+Checked (pages rendered through the app with test values inside a rolled-back transaction):
+
+- Detail page, needed in 4 days: "Oct 17, 2026 (4 days left)"; the notes text shows.
+- Same request 3 days overdue: detail page "(3 days overdue)"; list page "3d overdue".
+- List page: the active card has a real `style` attribute; no escaped `style=&quot;` remains.
+- My Requests with one expired request: Expired tab 1, summary row 1.
+- Donor dashboard with a title-less notification: HTTP 200; days since last donation "10"; card reads "Dinuguan / Dug-an / ~ · Oct 14, 2026 / 08:00:00 – 17:00:00"; map data has `name`, `org`, and `url=/ui/donation-drives/3`; "View all activity" links to `/ui/activity-log`.
+
+Left as is: drive times still print as raw `08:00:00` (C21, next batch). The related-donations table on the request detail page waits on E4.
+
+---
+
+## Batch 9: drive listings
+
+Commit `ed6aa3e`, 2026-10-13. Items C3, C21, C25, C27.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C3 | The public "Find a drive" page always showed six invented drives with invented slot counts, although real drives exist. | A controller action supplies real upcoming drives that have map coordinates. Removed: the fake list, the "slots" badges, the "Needed" line (drives have no target blood types), the hardcoded city chips (now the cities that have drives), and the unread `?drive=` link suffix. | `routes/web.php`, `app/Http/Controllers/DonationDriveController.php`, `resources/views/landingPage/find-drive.blade.php` |
+| C21 | Drive times printed as raw `08:00:00–17:00:00`; the donor dashboard invented "8:00 AM – 5:00 PM" when a drive had no time. | New `DonationDrive::timeRange()` gives "8:00 AM – 5:00 PM", "From 1:30 PM" or "Time not specified". Used everywhere drive times are shown. | `app/Models/DonationDrive.php`, `app/Http/Controllers/DonationDriveController.php`, `app/Http/Controllers/DashboardController.php`, `resources/views/organization/donation-drive-show.blade.php` |
+| C25 | On the logged-in drive finder the date filter did nothing, search matched only the drive name, and a "Sort by" label had no control. | Date filter works (today, next 7 days, next 30 days); search also matches organization and city; the dead sort label and function are removed. | `resources/views/ui/findDonationDrive.blade.php`, `app/Http/Controllers/DonationDriveController.php` |
+| C27 | The drive report said "No donation drives have been posted yet" even when a filter was the cause. | Says "No donation drives match these filters." when any filter is filled. | `resources/views/organization/donation-report.blade.php` |
+
+Checked (pages rendered through the app; drive dates moved inside a rolled-back transaction):
+
+- `timeRange()`: `08:00:00`/`17:00:00` gives "8:00 AM – 5:00 PM"; `13:30:00`/none gives "From 1:30 PM"; none gives "Time not specified".
+- `/find-drive` as a guest: HTTP 200; 1 real drive in the page (the database has 1 upcoming drive with coordinates out of 3); no fake names; no "slots"; city chip "Carmen City".
+- `/ui/findDonationDrive`: cards carry `data-date` and a `data-name` of title, organization and city; time shows "10:00 AM – 4:00 PM"; no "Sort by".
+- No raw `HH:MM:SS` on the drive details page, the organization drive page or the donor dashboard.
+- Drive report with a search that matches nothing: "No donation drives match these filters."
+- Browser: the date and search filters run in JavaScript and were not clicked through.
+
+Left as is: drives without coordinates do not appear on the public page.
+
+---
+
+## Batch 10: schema (migrations written, not yet applied)
+
+Commit `d29861f`, 2026-10-13. Items B7, D6, D8, part of D9. **These three migrations have not been run.** The items stay unchecked in `todofixes.md` until they are.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B7 | Nothing stopped a user having two donor profiles or two organizations, or a donor being logged twice on one drive. | New migration adds unique constraints on `donor_profiles.user_id`, `organizations.user_id` and `drive_donations (drive_id, donor_id)`. `/become-donor` sends a user who already has a profile to their card. | `database/migrations/2026_10_13_000001_add_unique_constraints_for_profiles_and_drive_donations.php` (new), `app/Http/Controllers/DonorRegisteredUserController.php` |
+| D6 | Columns filtered on every page load had no index. | New migration adds `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)`. | `database/migrations/2026_10_13_000002_add_filter_indexes.php` (new) |
+| D8 | `donor_profiles.verification_status` was a free string while the organization column is an enum. | New migration changes it to an enum of `pending`, `approved`, `rejected`. | `database/migrations/2026_10_13_000003_change_donor_verification_status_to_enum.php` (new) |
+| D9 (part) | `db:seed` failed on a second run (duplicate email). | The seeder creates the test user only if it is missing. | `database/seeders/DatabaseSeeder.php` |
+
+Checked:
+
+- `php -l` passes on all three migrations; `php artisan migrate:status` lists all three as Pending.
+- Dev database, read-only: 0 users with more than one donor profile, 0 with more than one organization, 0 repeated drive/donor pairs; donor `verification_status` values present are `approved` and `rejected`. So none of the three migrations should hit a conflict here.
+- An existing donor posting `/become-donor` again is redirected to `/donors/1` with "You have already submitted a donor card."; profile count 5 before and after.
+- Not checked: the migrations themselves (not run), and the seeder (not run).
+
+To apply: `php artisan migrate`. To preview the SQL first without changing anything: `php artisan migrate --pretend`.
+
+Left as is: a rejected donor has no way to re-apply (the guard sends them to their card). The existing `2026_09_18_065719` migration is untouched (A12, B15).
+
+---
+
+## Batch 11: audit entries, login portal check, admin chart
+
+Commit `7a71c77`, 2026-10-13. Items D10, D11, most of C13.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C13 (most) | Seven state-changing actions wrote nothing to the audit log. | `AuditLog::record()` added to: stock dispatch, per-unit stock action, drive status change, posting a blood request, submitting a donor card, user registration and organization registration. In the two registration controllers it is written after login, because `audit_logs.admin_id` cannot be null. | `OrgDC`, `app/Http/Controllers/BloodRequestController.php`, `DonorRegisteredUserController.php`, `Auth/RegisteredUserController.php`, `OrganizationRegisteredUserController.php` |
+| D10 | The admin dashboard chart used MySQL-only `DATE_FORMAT`, and `now()->subMonths($i)` could repeat or skip a month on the 29th to 31st. | Months are counted in PHP and anchored to the first of the month. | `app/Http/Controllers/Admin/DashboardController.php` |
+| D11 | Signing in on the wrong portal logged the user out but kept the session and CSRF token; `portal` had no validation. | The session is invalidated and the token regenerated; `portal` must be `donor`, `organization`, `admin` or absent. | `app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `app/Http/Requests/Auth/LoginRequest.php` |
+
+Checked (rolled-back transaction; 20 audit rows and 10 users before and after):
+
+- Drive status change writes "[Drive Status Updated] Drive "Dug-anona" set to ongoing."
+- Posting a request writes "[Request Posted] Request #7 for 2 unit(s) of O+ was posted."
+- Submitting a donor card writes "[Donor Card Submitted] ... submitted a donor card for verification."
+- Registering writes "[Account Registered] Zz Reg created an account.", with `admin_id` equal to the new user.
+- `portal` values `donor`, `organization`, `admin` and none are accepted; `bogus` is rejected.
+- A non-admin on the admin tab: "This account does not have administrator access."; not logged in; session id and CSRF token both changed.
+- Chart: old and new queries both give `2026-09: 2, 2026-10: 5`. `/admin` returns HTTP 200.
+- Not exercised: the audit entries on the two stock-page actions and on organization registration.
+
+Left as is: `OrganizationController::store` has no audit call; it is no longer routed. Ordinary users' actions (posting a request, registering) now show on the admin audit page.
+
+---
+
+## Batch 12: layout and assets
+
+Commit `46e10b0`, 2026-10-13. Items C30, C31, D4, D12, part of D13.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C30 | Home, About and FAQ each loaded the Bootstrap bundle a second time on top of the layout's copy. | The page copies are removed. The FAQ deep-link code waits for `DOMContentLoaded`, since the layout's bundle loads after it. | `resources/views/landingPage/home.blade.php`, `about.blade.php`, `faq.blade.php` |
+| C31 | The organization Settings "Save Changes" button used `btn-brand`, a class the organization layout never loads, so it rendered unstyled. | Uses `btn-primary`. | `resources/views/organization/settings.blade.php` |
+| D4 | Two organization pages had their scripts inline in the page body. On the stock page the script ran before the "Expiring" drawer existed, so the button did nothing. | Both scripts moved into `@push('scripts')`. | `resources/views/organization/dashboard.blade.php`, `organization/blood-stock.blade.php` |
+| D12 | The public drive finder loaded Leaflet from a different CDN with no integrity hash; Chart.js was loaded on every donor and organization page though only the admin dashboard uses it. | Leaflet tags match the rest of the app; Chart.js removed from the donor and organization sidebars. | `resources/views/landingPage/find-drive.blade.php`, `components/landingPage/sidebar.blade.php`, `components/landingPage/orgSidebar.blade.php` |
+| D13 (part) | Organization sidebar links carried stale `#anchors` and never highlighted; two stale comments. | Anchors removed, active state added, comments removed. | `components/landingPage/orgSidebar.blade.php`, `components/landingPage/sidebar.blade.php`, `ui/findDonationDrive.blade.php` |
+
+Checked (pages rendered through the app):
+
+- `/`, `/about`, `/faq`, `/find-drive`: HTTP 200, Bootstrap bundle loaded exactly once each.
+- `/organization/blood-stock`: the script that looks up the drawer now comes after the drawer markup; Chart.js not loaded; the active sidebar link is "Blood Stock".
+- `/organization/dashboard`: HTTP 200; the Leaflet script comes after the map element.
+- `/organization/settings`: button class `btn btn-primary fw-bold mt-2`.
+- `/admin`: HTTP 200, Chart.js still loaded.
+- Browser: the FAQ accordion and `/faq#...` links; the New Drive map on the organization dashboard; the "Expiring" button on the stock page.
+
+Left as is: the auth and landing layouts have no `@stack('scripts')`, so their pages still carry inline scripts.
+
+---
+
+## Batch 13: dead code and docs
+
+Commit `9dca08a`, 2026-10-13. Items D1, D2, part of D14.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| D1 | Ten views and components were rendered by nothing. | Deleted: `layouts/sidebar`, `requests/create`, `admin/donors/create`, `admin/donors/show`, `auth/registerDonor`, and the components `dropdown`, `dropdown-link`, `nav-link`, `responsive-nav-link`, `landingPage/brand-logo`. | ten files under `resources/views/` |
+| D2 | Dead code: a commented-out `dd()` block, commented-out routes, an orphaned docblock, an unused import, two `Route::has()` checks that were always false. | Removed. | `app/Http/Controllers/OrganizationRegisteredUserController.php`, `routes/auth.php`, `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/ActivityLogController.php`, `resources/views/auth/login.blade.php` |
+| D14 (part) | README said PHP 8.2+ and listed six of twelve models; `.env.example` named the app "Laravel". | README says PHP 8.3+ and lists all twelve models; `APP_NAME=BloodLink`. | `README.md`, `.env.example` |
+
+Checked:
+
+- Before deleting: no reference to any of the ten files in `app`, `routes`, `resources` or `tests`.
+- `php artisan view:cache` passes; `route:list` still shows 80 routes.
+- 37 pages requested through the app, all HTTP 200: 8 public, 13 donor/requester, 10 organization, 6 admin. This includes `/confirm-password` and `/profile`.
+
+Left as is: the README feature list, admin setup instructions and the SQLite default in `.env.example` wait on decisions (E4, B9, A12).
+
+---
+
+## Batch 14: recent activity and activity log
+
+Commit `8204d17`, 2026-10-13. Raised by the owner; not a numbered item in `todofixes.md`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The donor dashboard's "Recent Activity" and the Activity Log listed only notifications, that is, things other people did to the account. A user's own actions never appeared, and with no notifications in the database both were empty for everyone. | New `UserActivityFeed::forUser()` builds one list, newest first, from: account created, donor card submitted, blood requests posted, drive donations recorded, and notifications. Both pages use it. | `app/Support/UserActivityFeed.php` (new), `app/Http/Controllers/ActivityLogController.php`, `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+| The Activity Log's "Donations" tab could never have an entry: it looked for a notification type that does not exist. | Drive donations recorded for the user are donation entries. | same |
+| The bell badge showed the number of recent items (up to 5) and never cleared. | The badge counts unread notifications; opening the Activity Log marks them read. The bell menu lists notifications only. | same |
+
+Checked (real pages for two existing users; notification part inside a rolled-back transaction):
+
+- A requester: Activity Log tabs "All 9, Account 2, Requests 6, Donations 1", with rows such as "Blood request posted - 1 unit(s) of A+ · Rivera Hospital" and "Donation recorded - 3 unit(s) of O+ at Dug-an ta Busseng". Dashboard shows 5 Recent Activity rows. Before this change both were empty.
+- A drive donor: tabs "All 2, Account 1, Requests 0, Donations 1".
+- After two notifications: bell badge 2, two bell items. After opening the Activity Log: unread 0, badge gone, the two items still listed.
+- Notifications in the database after rollback: 0, as before.
+
+Left as is: times are shown in UTC, 8 hours behind Philippine time (see "Found while working" in `todofixes.md`).
+
+---
+
+## Decisions made by the owner, 2026-10-13
+
+- **E1 Stock model:** unit ledger. Drive donations and request dispatch create and consume `blood_units` and `stock_movements`.
+- **E2 Donor:** a donor is a user with a donor profile; `users.role` no longer decides it.
+- **E3 Deleting a user:** keep their history, with the user reference set to null.
+- **E4 Donation history:** build both features (request-linked donations and the "I can help" response flow).
+
+---
+
+## Batch 15: who counts as a donor
+
+Commit `13c11ad`, 2026-10-13. Item B6 (decision E2), part of D9.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| Donor search filtered on `role = 'donor'`. Registration always set `requester`, and organization accounts defaulted to `donor`, so the search returned organization accounts and missed real donors. | The search covers every personal account (organization accounts excluded) and lists users who already have a donor profile first. First-time donors with no profile stay findable, because logging their donation is what creates the profile. | `OrgDC` |
+| Organization accounts were created with no role and got the database default `donor`. | Created with `role = requester`. | `app/Http/Controllers/OrganizationRegisteredUserController.php` |
+| `UserFactory` set no role. | Sets `role = requester`. | `database/factories/UserFactory.php` |
+
+Checked (read-only call as an approved organization; the database has 10 users, 2 organization accounts, 5 with a donor profile):
+
+- `q=gmail`: 7 results, the 4 profiled donors first with their blood types (verified ones ticked), then 3 without a profile; no organization account among them.
+
+Left as is: the `role` column still exists with values `donor`, `requester`, `admin`, and existing accounts keep whatever role they have. The admin user pages still show and edit it.
+
+---
+
+## Batch 16: unit ledger
+
+Commit `059e772`, 2026-10-13. Decision E1; items B12, B13, D3, D15. **Includes one data migration that has not been run.**
+
+Before this batch the stock page wrote unit and movement records, but drive donations and request dispatch only changed the `blood_stock` counter. In the dev database the two had drifted: A+ counter 4 with 3 units, O- 1 with 0, O+ 3 with 0.
+
+| What | What changed | Files |
+|---|---|---|
+| Drive donations | An attended donation creates one `blood_units` row per unit (source `drive`, the donor if known, expiring 42 days after the drive date) and an `INTAKE` movement, as well as raising the counter. | `OrgDC` (`logDonation`) |
+| Request dispatch | Dispatch takes unexpired available units, soonest expiry first, marks them `used`, lowers the counter and writes a `DISPATCH` movement. What can be issued is the number of unexpired units, never more than the counter. | `OrgDC` (`dispatchRequest`) |
+| Removing a donation | Deletes the unit records the donation added (that donor's drive units first), lowers the counter and writes an `ADJUST` movement. If the units have already been used it changes nothing and says so. | `OrgDC` (`deleteDonation`) |
+| B13 | A discard on the stock page now takes expired units too, soonest-expired first; orders and transfers still take only unexpired ones. The Expiring list includes units past their date, labelled "Expired N days ago". An expired unit can be discarded but not priority-dispatched. | `OrgDC` (`recordDispatch`, `recordUnitAction`, `stock`), `resources/views/organization/blood-stock.blade.php` |
+| B12 | A transfer's reference number is never turned into a donor; the audit text names the stored source. | `OrgDC` (`recordIntake`) |
+| D3 | Removed the unused manual override (`organization.stock.update`, `updateStock`), which changed the counter with no unit or movement record. | `routes/web.php`, `OrgDC` |
+| Backfill | New data migration creates unit records for stock that exists only in the counter, and writes one `ADJUST` movement per blood type explaining it. | `database/migrations/2026_10_13_000004_backfill_blood_units_from_stock_counter.php` (new) |
+| D15 | `.zoorules`, `CLAUDE.md` and `TODOaudit.md` now state the unit ledger and the donor definition. | those three files |
+
+Checked (one rolled-back transaction; counter 11, units 6, movements 6, donations 4 before and after):
+
+- Before the backfill, dispatching 2 O+ (counter 3, units 0) is refused: "Not enough O+ stock to dispatch (have 0, need 2)."
+- After running the backfill's `up()`: counter equals available units for every blood type.
+- Dispatch 2 O+: counter 3 to 1, 2 units `used`, movement "DISPATCH -2 (Request dispatch · req:#1)".
+- Log 2 AB+ at a drive dated 2026-09-30: counter 2, 2 units with source `drive` expiring 2026-11-11, movement "INTAKE 2".
+- Delete that donation: "Donation record removed and stock adjusted."; counter 0, units 0, movement "ADJUST -2".
+- With one B+ unit 3 days past expiry: a hospital order for all B+ is refused; a discard of 1 marks that unit `expired`.
+- Priority-dispatching an expired unit: "Unit #1 has expired and can only be discarded."; the stock page lists it as "Expired 2 days ago".
+- Transfer intake whose reference equals a real user id: `donor_id` is null.
+- After every step the counter matched the available units.
+
+To apply: `php artisan migrate`. Until the backfill runs, stock that came from earlier drive donations cannot be dispatched to a request.
+
+Left as is: backfilled units get 42 days from the migration date, since their real collection dates are unknown. Movement type `ADJUST` is new in the data (the column is a free string).
+
+---
+
+## Batch 17: keep history when a user is deleted (migration written, not yet applied)
+
+Commit `9ed66b6`, 2026-10-13. Decision E3; item B8. **The migration has not been run**, so B8 stays unchecked in `todofixes.md`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| Deleting a user cascaded away their audit entries, their blood requests and their donations. Deleting an organization's user also deleted every request other people had sent to that organization. | New migration makes `audit_logs.admin_id`, `blood_requests.requester_id`, `blood_requests.organization_id` and `donations.donor_id` nullable and switches them from cascade to set-null. | `database/migrations/2026_10_13_000005_keep_history_when_users_are_deleted.php` (new) |
+| Request pages and notifications assumed a request always has a requester. | The organization's request list and detail page show "Deleted account"; the four requester notifications are skipped when there is no requester. | `OrgDC`, `resources/views/organization/blood-request-show.blade.php`, `resources/views/organization/blood-requests.blade.php` |
+
+Checked:
+
+- `php -l` passes on the migration; `php artisan migrate:status` lists it as Pending.
+- Detail view rendered with the requester set to null in memory: the name cell reads "Deleted account". List row: "— | Deleted account". Notifying a request with no requester is skipped without error.
+- The audit pages already used `$log->admin->name ?? '—'`.
+- Not checked: the migration itself (not run), and an actual user deletion.
+
+To apply: `php artisan migrate`.
+
+Left as is, by design: deleting a user still removes their own donor profile and organization, and with the organization its stock, units, movements and drives. A request whose organization was deleted stays in the requester's list with the organization shown as "Unknown".
+
+---
+
+## Batch 18: donors responding to requests, and request donations (new feature)
+
+Commit `277c369`, 2026-10-13. Decision E4 (first part) and E5. **Includes a migration that has not been run; recording a donation does not work until it is.**
+
+Design, as agreed with the owner: anyone with a donor profile may respond; the open-requests list shows the need but never the requester; a recorded donation goes into stock and the request is still dispatched the normal way.
+
+| Step | What was built | Files |
+|---|---|---|
+| Donors browse and respond | `/requests` is rebuilt in the donor layout as "Open Blood Requests": blood type, units, urgency, hospital, city, needed-by date and the handling organization. "I can help" saves a response; "Withdraw my offer" removes it. A user with no donor card is pointed to Become a Donor. A donor sidebar link "Help a Request" leads to it. | `app/Http/Controllers/BloodRequestController.php` (`index`, `respond`, `withdraw`), `resources/views/requests/index.blade.php`, `resources/views/components/landingPage/sidebar.blade.php`, `routes/web.php` |
+| Organization reviews | The request detail page lists "Donors Who Offered to Help" with blood type and a verified tick, and Confirm / Decline buttons. The donor is notified either way. | `app/Http/Controllers/Organization/RequestResponseController.php` (new), `app/Notifications/DonorResponseUpdated.php` (new), `resources/views/organization/blood-request-show.blade.php`, `OrgDC` (`showRequest` loads the responses) |
+| Organization records the donation | For a confirmed donor: blood type and units (1 to 10). Saves a `donations` row linked to the request and donor, creates the unit records, raises the counter, writes an `INTAKE` movement, marks the donor verified (their recorded blood type is left alone), writes an audit entry and notifies the donor. One donation per donor per request. | `RequestResponseController::storeDonation`, `app/Models/Donation.php` |
+| Schema | `donations` gains `blood_type` and `units`; `responses` gets a unique (request, donor) pair. | `database/migrations/2026_10_13_000006_add_request_donation_fields_and_unique_responses.php` (new) |
+| Activity | Request donations and response notifications appear in Recent Activity and the Activity Log under Donations. | `app/Support/UserActivityFeed.php` |
+
+New routes (83 in total): `requests.respond`, `requests.withdraw`, `organization.requests.responses.update`, `organization.requests.responses.donation`.
+
+Checked (one rolled-back transaction; 0 responses, 0 donations, 21 audit rows, 0 notifications before and after):
+
+- `/requests` as a donor: HTTP 200, 6 request cards, 6 "I can help" buttons; the requester's name and email do not appear in the page.
+- As a user with no donor card: no "I can help" buttons, and the prompt to become a donor.
+- The requester responding to their own request: "You cannot respond to your own request." A user with no donor card: redirected to `/become-donor`.
+- Donor responds: thank-you message; responding again: "You have already responded to this request." The page then shows "You offered to help" with a Withdraw button.
+- Organization detail page lists the donor with a Confirm button. Recording a donation before confirming is refused.
+- Organization confirms: the donor gets one notification, "The blood bank confirmed you as a donor. Please arrange your visit with them." The page then offers the Record donation form.
+- A response used with a different request: HTTP 404.
+- Donor withdraws: the response is removed.
+- **Not checked: recording a donation.** It writes `donations.blood_type` and `units`, which do not exist until migration `000006` is run.
+
+To apply: `php artisan migrate`.
+
+Still to do for E4: the Donation History and Profile pages (C1, C2) still show invented data, and the README feature list is unchanged.
+
+---
+
+## Migrations applied by the owner, 2026-10-13
+
+All six `2026_10_13_*` migrations have run. Verified afterwards:
+
+- B7: unique indexes on `donor_profiles.user_id`, `organizations.user_id`, `drive_donations (drive_id, donor_id)`, `responses (blood_request_id, donor_id)`. The database refuses a second donor profile for one user.
+- D6: indexes `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)`.
+- D8: `donor_profiles.verification_status` is `enum('pending','approved','rejected')`.
+- B8: `audit_logs.admin_id`, `blood_requests.requester_id`, `blood_requests.organization_id` and `donations.donor_id` are `SET NULL`. Deleting a test user (rolled back) kept their request and audit entry with the reference null.
+- Ledger: after the backfill (3 ADJUST movements), the counter equals the available units for every blood type (11 units).
+- Batch 18, the step that could not be tested before: recording a request donation (rolled back) gives "Donation recorded: 2 unit(s) of O+ added to stock."; O+ 3 to 5; movement "INTAKE 2 (request donation · req:#1)"; donor status `approved`. Recording it again is refused, and the donor can no longer withdraw. The request detail page shows "Donations Made for This Request (1)" (C7).
+
+---
+
+## Batch 19: donation history and profile pages
+
+Commit `06f8a6c`, 2026-10-13. Items C1, C2, A11, part of C9 (decision E4, second part).
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C1 | Donation History showed the same three invented donations to every user, with invented batch numbers, coordinators and certificates. | Served by a controller with the user's real donations: attended drive donations and donations made for a request. Fields nothing records were removed (donation type, volume, batch, next eligible date, certificate, coordinator, email, status filter, progress timeline). An empty state explains when donations appear. | `app/Support/UserDonationHistory.php` (new), `app/Http/Controllers/DonorPageController.php` (new), `routes/web.php`, `resources/views/ui/donation-history.blade.php` |
+| C2 | The profile page showed an invented donation list, "Verified Donor" for everyone, blood type "A+" for everyone, and a fixed next-donation date. | Blood type and badge come from the donor card; the list is the user's real donations (latest five, with a link to the rest); the eligibility box shows the last donation date on record. | `resources/views/ui/profile.blade.php`, `DonorPageController` |
+| A11 | The profile Edit button did nothing (its script looked up a missing element), the form sent PUT to a PATCH route, and phone and city were discarded. | The button works, the form sends PATCH, phone and city are saved, and saving returns to the donor profile with "Profile updated." Blood type is not editable there. | `resources/views/ui/profile.blade.php`, `app/Http/Requests/ProfileUpdateRequest.php`, `app/Http/Controllers/ProfileController.php` |
+
+Checked (real pages; writes inside a rolled-back transaction):
+
+- Donation History for a donor with one drive donation: HTTP 200, 1 card ("Dug-anona A+ Dug-an · Panabo City · Donation ID: DRV-0003"); the invented name is gone.
+- A user with no donations: "No donations recorded yet".
+- With a request donation added: 2 cards, newest "Donation for a blood request O+".
+- Profile for a user with no donor card: blood type "-", no Verified badge; no hardcoded "Oct 24, 2026".
+- Edit form: method PATCH, no blood type field, no lookup of the missing button id.
+- Saving phone "0917 000 1111" and city "Panabo City": redirect to `/ui/profile`, both stored.
+- Browser: click Edit on the profile page and confirm the dialog opens.
+
+Left as is: the reminder "You can donate again after 45 days" on the profile page, which disagrees with "3 months" on the public drive finder. `/ui/donation-history` and `/ui/profile` no longer use `Route::view`.
+
+---
+
+## Batch 20: owner decisions on small items (rules and forms)
+
+Commit `2198c8f`, 2026-10-13. Items A7, C9, D7, E6, E7, part of C32. (An earlier small commit, `50b4fe9`, updated the README feature list and closed C13.)
+
+| Item | Decision | What changed | Files |
+|---|---|---|---|
+| A7 | Remove "Clinic" | Removed from the organization form and its validation rule, so it can no longer reach the database and crash. | `resources/views/auth/registerOrganization.blade.php`, `app/Http/Controllers/OrganizationRegisteredUserController.php` |
+| C9 | Remove the organization email field | Field and rule removed; it was validated and then discarded. | same two files |
+| D7 | Drop the email-verified check | The `verified` middleware is removed from the dashboard route; it did nothing because verification is off in the User model. | `routes/web.php` |
+| E6 | Protect the last admin | An admin cannot demote themselves; the last admin cannot be demoted or deleted. The admin user pages show the reason. | `app/Http/Controllers/Admin/UserController.php`, `resources/views/admin/users/show.blade.php`, `resources/views/admin/users/index.blade.php` |
+| E7 | Keep a donor's recorded blood type | Logging a drive donation sets the blood type only when the donor has no card yet. | `OrgDC` (`logDonation`) |
+| C32 (part) | Remove social login buttons | Google and Facebook buttons and the divider removed from the login page. Other dead links stay, at the owner's request. | `resources/views/auth/login.blade.php` |
+| Wording | 2 months between donations | Profile page and public drive finder both say 2 months. | `resources/views/ui/profile.blade.php`, `resources/views/landingPage/find-drive.blade.php` |
+
+Checked (writes inside a rolled-back transaction; 10 users, 1 admin, 4 drive donations before and after):
+
+- Organization form: no Clinic option, no organization email field; `clinic` fails validation.
+- Login page: no social buttons. Dashboard route has no `verified` middleware and returns 200.
+- Admin demotes self: "You cannot remove your own administrator role." Another admin demoting or deleting the only admin: refused. Demoting one of two admins: allowed.
+- A donor card saying O+ stays O+ after staff log an AB- donation; a donor with no card gets one with the logged type and status approved.
+
+---
+
+## Batch 21: first admin, and tests that run
+
+Commit `72ca6ff`, 2026-10-13. Items A12, B9, B15, D14.
+
+| Item | Decision | What changed | Files |
+|---|---|---|---|
+| B9 | Artisan command | `php artisan bloodlink:make-admin <email>` gives an existing account the administrator role. | `routes/console.php`, `README.md` |
+| A12 | Test against MySQL | Tests use a separate MySQL database, `bloodlink_test`. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`, so a stale config cache cannot point the tests (which wipe their database) at real data. The old MySQL-only migration is not edited. | `phpunit.xml`, `tests/TestCase.php`, `README.md`, `CLAUDE.md` |
+| D14 | | README documents the admin command and how to run tests; `.env.example` is set up for MySQL. | `README.md`, `.env.example` |
+| B15 | Closed without a code change | The old migration can only lose data on a database that already held requests before it ran. On an empty database it is harmless: the test run builds all 29 migrations from scratch. | none |
+
+Checked:
+
+- `php artisan test`: 25 tests, 25 passed. This is the first time the suite has run in this project.
+- The run created the `bloodlink_test` database automatically (21 tables, 29 migrations, 0 users). The dev database was not touched: 10 users, 7 requests, 23 audit rows, 11 units.
+- `bloodlink:make-admin` with an unknown email: error, exit code 1. With the existing admin's email: "already an administrator", exit code 0.
+- Not run: promoting a real non-admin account, and the guard's refusal path (running the suite against a non-test database on purpose was not worth the risk).
+
+---
+
+## Batch 22: account settings page
+
+Commit `bb5c0ce`, 2026-10-13. Item C28.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| `/profile` (change password, delete account) was built with Tailwind classes, which the project never compiles, so it rendered unstyled, and nothing linked to it. | Rebuilt as "Account Settings" in the donor layout with Bootstrap: account details (name, email, phone, city), change password, delete account. The donor sidebar's Settings entry opens it. | `resources/views/profile/edit.blade.php`, `resources/views/components/landingPage/sidebar.blade.php` |
+| Leftover Tailwind-based files had no other use. | Deleted: `profile/partials/*`, `layouts/app.blade.php`, `layouts/navigation.blade.php`, `app/View/Components/AppLayout.php`, the components `application-logo`, `danger-button`, `input-label`, `modal`, `primary-button`, `secondary-button`, `text-input`, and `tailwind.config.js`. Each was checked for references first. | those files |
+
+Checked:
+
+- `/profile` returns HTTP 200 inside the donor layout, with the three forms; the sidebar links to it.
+- `php artisan test`: 25 of 25 pass, including profile update, password update and account deletion.
+- `php artisan view:cache` passes.
+- Browser: change a password and confirm the green message; the delete form asks for confirmation.
+
+Left as is: `@tailwindcss/vite` is still listed in `package.json`. Organization and admin accounts reach this page only by URL, and it uses the donor sidebar.
+
+---
+
+## Batch 23: live figures on the landing pages
+
+Commit `7b9b6a6`, 2026-10-13. Item C4.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The home and about pages showed invented totals (25,000 units, 15,000 lives saved, 120 drives, 1,000 volunteers; 50 hospitals, 12,000 donors, 40 cities, 6 years). | A controller supplies real totals. Home: units donated, lives helped (units x 3, the donor dashboard's estimate), blood drives, registered donors. About: verified organizations, registered donors, cities served, blood drives. "Volunteers" and "Years of Impact" had no data behind them and were replaced. The "+" after each number is gone. | `app/Http/Controllers/LandingPageController.php` (new), `routes/web.php`, `resources/views/landingPage/home.blade.php`, `resources/views/landingPage/about.blade.php` |
+| The "Supply pulse" chart and the "Urgent! O- Critical supply" note were fixed text. | The chart shows real units in stock per blood type across verified organizations: none is Critical, fewer than 5 is Low, otherwise Stable. The note names the type with the least stock, and is hidden when nothing is short. | same |
+
+Checked (pages rendered as a guest, compared with the database):
+
+- Home: "Units of Blood Donated 6, Lives Helped (est.) 18, Blood Drives 3, Registered Donors 5". Database: 6 attended drive units, 0 request donation units, 3 drives, 5 donor profiles.
+- About: "Verified Organizations 2, Registered Donors 5, Cities Served 1, Blood Drives 3".
+- Supply: O+ 3 Low, O- 1 Low, A+ 4 Low, A- 0 Critical, B+ 2 Low, B- 1 Low, AB+ 0 Critical, AB- 0 Critical, matching `blood_stock`. Sticky note: "A- Out of stock".
+- None of the old figures remain.
+
+Left as is: other marketing copy and testimonials on the landing pages are unchanged.
+
+---
+
+## Batch 24: times shown in Philippine time
+
+Commit `215e5c2`, 2026-10-13. Raised during the activity-log work; owner chose "display in Philippine time".
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The app stores and showed times in UTC, 8 hours behind the Philippines (3:41 PM showed as 7:41 AM). | Storage stays UTC. A new setting, `app.display_timezone` (default `Asia/Manila`, override with `APP_DISPLAY_TIMEZONE`), and a Carbon macro `->toDisplay()` convert a timestamp when it is printed. Applied to the nine places that print a stored timestamp. | `config/app.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Controllers/ActivityLogController.php`, `app/Http/Controllers/BloodRequestController.php`, and the views `admin/audit/index`, `admin/users/index`, `admin/users/show`, `organization/blood-request-show`, `organization/blood-requests`, `organization/donation-drive-show` |
+
+Checked:
+
+- A request stored as "Oct 13, 2026 7:41 AM" UTC is shown as "Oct 13, 2026 3:41 PM"; the stored value is unchanged.
+- The Activity Log's first row reads "Oct 13, 2026 · 3:41 PM".
+- `php artisan test`: 25 of 25 pass. `php artisan view:cache` passes.
+
+Left as is: "x minutes ago" style times were already correct. Drive start and end times are entered as local times and are not converted. Anything computed from `now()` (for example "today" in expiry checks, or the date stamped on a recorded donation) still uses the UTC day, so between midnight and 8 AM Philippine time it is the previous day.
+
+---
+
+## Where the list stands, 2026-10-13
+
+79 of 81 items in `plans/todofixes.md` are closed. Two remain open, both optional:
+
+- **D9:** no sample data is seeded, there are no factories beyond `UserFactory`, and no tests cover the organization or admin flows.
+- **D13:** an empty avatar image on the donor dashboard, and FAQ wording that mentions a "High" urgency and donors being notified.

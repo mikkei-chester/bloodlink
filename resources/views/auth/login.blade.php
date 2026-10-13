@@ -177,23 +177,6 @@
                         {{ __('Log In') }}
                     </button>
 
-                    <div class="divider mb-3">or continue with</div>
-
-                    <div class="row g-2 mb-4">
-                        <div class="col-6">
-                            <button type="button" class="social-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.3-1.7 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.9 2 2.7 6.1 2.7 11.2S6.9 20.4 12 20.4c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/></svg>
-                                Google
-                            </button>
-                        </div>
-                        <div class="col-6">
-                            <button type="button" class="social-btn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="#1877F2"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></svg>
-                                Facebook
-                            </button>
-                        </div>
-                    </div>
-
                     <p class="text-center small text-secondary mb-0">
                         Don't have an account?
                         <a href="{{ route('register') }}" class="fw-semibold text-brand">Sign up</a>
@@ -201,7 +184,7 @@
                 </form>
 
                 <!-- ================= ORGANIZATION FORM ================= -->
-                <form method="POST" action="{{ Route::has('organization.login') ? route('organization.login') : route('login') }}" data-portal-form="organization" @if($activePortal !== 'organization') style="display:none;" @endif>
+                <form method="POST" action="{{ route('login') }}" data-portal-form="organization" @if($activePortal !== 'organization') style="display:none;" @endif>
                     @csrf
                     <input type="hidden" name="portal" value="organization">
 
@@ -270,7 +253,7 @@
                 </form>
 
                 <!-- ================= ADMIN FORM ================= -->
-                <form method="POST" action="{{ Route::has('admin.login') ? route('admin.login') : route('login') }}" data-portal-form="admin" @if($activePortal !== 'admin') style="display:none;" @endif>
+                <form method="POST" action="{{ route('login') }}" data-portal-form="admin" @if($activePortal !== 'admin') style="display:none;" @endif>
                     @csrf
                     <input type="hidden" name="portal" value="admin">
 

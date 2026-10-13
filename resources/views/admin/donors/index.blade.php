@@ -99,7 +99,6 @@
                         <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                         <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Approved</option>
                         <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
-                        <option value="unverified" {{ request('status') === 'unverified' ? 'selected' : '' }}>Unverified</option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -123,7 +122,7 @@
                         <div class="meta">
                             {{ $donor->user->email }}
                             @if ($donor->id_document_path)
-                                &middot; <a href="{{ Storage::url($donor->id_document_path) }}" target="_blank"><i class="bi bi-paperclip"></i> view card</a>
+                                &middot; <a href="{{ route('admin.donors.document', $donor) }}" target="_blank"><i class="bi bi-paperclip"></i> view card</a>
                             @endif
                         </div>
                     </div>
@@ -137,6 +136,7 @@
                         </form>
                         <form method="POST" action="{{ route('admin.donors.reject', $donor) }}">
                             @csrf
+                            <input type="text" name="note" class="form-control form-control-sm mb-1" maxlength="1000" placeholder="Reason for rejection (optional)" aria-label="Reason for rejection">
                             <button type="submit" class="fddd-btn-reject"><i class="bi bi-x-lg"></i> Reject</button>
                         </form>
                     @elseif ($donor->verification_status === 'approved')

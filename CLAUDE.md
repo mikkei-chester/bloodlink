@@ -21,8 +21,9 @@ vendor/bin/pint                # code style
 php artisan route:list         # check route names before using one
 ```
 
-- `.env.example` defaults to SQLite, but the project runs on MySQL (database `bloodlink`); set the `DB_*` values per the README.
-- Tests run on in-memory SQLite (`phpunit.xml`). The migration `2026_09_18_065719_modify_blood_requests_table.php` uses a raw MySQL `ALTER TABLE ... MODIFY ... ENUM` statement, so anything using `RefreshDatabase` may fail on SQLite. Only the Breeze tests exist; there are no tests or seeders for the organization/admin workflows.
+- The project runs on MySQL (database `bloodlink`); `.env.example` is set up for it.
+- Tests run against a separate MySQL database, `bloodlink_test` (`phpunit.xml`), which they rebuild from the migrations on every run. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`. Only the Breeze tests exist; there are no tests for the organization or admin workflows.
+- `php artisan bloodlink:make-admin <email>` promotes an existing account to administrator (the only way to create the first one).
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 
 ## Architecture
@@ -48,9 +49,10 @@ Public pages use `<x-landingPage.navigationAndFooter>`; auth pages use the Breez
 Nearly all organization behaviour lives in one large controller, `app/Http/Controllers/Organization/DashboardController.php`: dashboard, blood requests, stock, donation drives, drive reports, donor search, audit log, and settings. Splitting it is a known open item, not something to do in passing.
 
 - **Verification**: organizations and donor profiles each have `verification_status` (`pending | approved | rejected`), approved by an admin. An unapproved organization is redirected to `organizations.show` on login and gets a 403 from every `organization.*` route.
-- **Blood request flow**: status is `open → awaiting_stock → fulfilled | expired`. An organization must confirm priority (`confirmPriority`) before `dispatchRequest` will run. Dispatch decrements the aggregate `blood_stock` row, or sets `awaiting_stock` if there is not enough. Each transition notifies the requester through database notifications (`BloodRequestStatusUpdated`), shown by the dashboard bell.
-- **Donor verification by donation**: `logDonation` on a drive, when `attended` is true, increments stock and upserts the donor's profile to `approved`. For this reason donor search is intentionally not limited to verified donors. Do not "fix" that.
-- **Stock has two overlapping models**: the aggregate `blood_stock` counter (one row per organization and blood type) is what requests, drives, the dashboard, and the sidebar read and write. The stock page's intake, dispatch, and unit-action endpoints also write `blood_units` and `stock_movements`. `TODOaudit.md` records the full unit ledger as out of scope, and `.zoorules` leaves the choice between the two as an unfilled placeholder. Ask before extending either side; drive donations and request dispatch do not create unit or movement rows.
+- **Blood request flow**: status is `open → awaiting_stock → fulfilled | expired`. An organization must confirm priority (`confirmPriority`) before `dispatchRequest` will run. Dispatch consumes unexpired `blood_units` oldest-expiry first, or sets `awaiting_stock` if there are not enough. Each transition notifies the requester through database notifications (`BloodRequestStatusUpdated`), shown by the dashboard bell.
+- **Donors**: a donor is a user with a `donor_profiles` row, whatever their `role`. `logDonation` on a drive, when `attended` is true, adds stock and upserts the donor's profile to `approved`, so first-time donors have no profile until then. For this reason donor search covers every personal account (organization accounts excluded) and is not limited to verified donors or to people who already have a profile. Do not "fix" that.
+- **Stock is a unit ledger** (decided 2026-10-13): each unit of blood is a `blood_units` row with a source, expiry date and status, and every change writes a `stock_movements` row. `blood_stock` (one row per organization and blood type) is a running total kept in step with the available units. Intake, drive donations, request dispatch, stock-page dispatch and discards all write units, counter and movement together inside one transaction; any new stock code must do the same.
+- **Donor responses**: donors with a profile offer to help on `/requests` (`BloodRequestController::respond`), which lists the need but never the requester. The organization confirms or declines each response and records the donation in `Organization/RequestResponseController`; a recorded donation goes into the unit ledger and the request is still dispatched the normal way.
 - **Audit log**: `AuditLog::record($action, $description)` writes to `audit_logs` with `admin_id = auth()->id()`. Despite the column name it is used for organization actions too; the org audit page filters by that column.
 
 ### Other notes

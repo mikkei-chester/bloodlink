@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DonationDrive;
+use App\Support\UserActivityFeed;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -21,8 +22,6 @@ class DashboardController extends Controller
         
         $stats = [
             'total_donations' => $totalDonations + $totalDriveDonations,
-            'fulfilled' => $user->responses()->where('status', 'fulfilled')->count(),
-            'pending' => $user->responses()->where('status', 'pending')->count(),
             'expired' => $user->bloodRequests()->where('status', 'expired')->count(),
         ];
 
@@ -32,7 +31,7 @@ class DashboardController extends Controller
         // Days since last donation
         $daysSinceLast = 0;
         if ($donorProfile && $donorProfile->last_donation_date) {
-            $daysSinceLast = \Carbon\Carbon::parse($donorProfile->last_donation_date)->diffInDays(now());
+            $daysSinceLast = (int) floor(\Carbon\Carbon::parse($donorProfile->last_donation_date)->diffInDays(now()));
         }
 
         // Donor status based on activity
@@ -56,20 +55,23 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($drive) {
                 return [
-                    'name' => $drive->organization->name ?? $drive->title,
+                    'name' => $drive->title,
+                    'org' => $drive->organization->org_name ?? null,
+                    'url' => route('ui.donationDriveDetails', $drive),
                     'lat' => (float) $drive->latitude,
                     'lng' => (float) $drive->longitude,
                     'distance' => '~', // Placeholder until geolocation calculation is added
                     'date' => $drive->date->format('M d, Y'),
-                    'time' => ($drive->start_time ?? '8:00 AM') . ' – ' . ($drive->end_time ?? '5:00 PM'),
+                    'time' => $drive->timeRange(),
                 ];
             });
 
-        // FIX 2: Recent activity from notifications (already correct query)
-        $recentActivity = $user->notifications()
-            ->latest()
-            ->take(5)
-            ->get();
+        // Recent activity: the user's own actions plus notifications sent to them
+        $recentActivity = UserActivityFeed::forUser($user, 5);
+
+        // Bell: latest notifications, with a badge for the unread ones
+        $notifications = $user->notifications()->latest()->take(5)->get();
+        $unreadCount = $user->unreadNotifications()->count();
 
         return view('ui.dashboard', compact(
             'stats',
@@ -77,7 +79,9 @@ class DashboardController extends Controller
             'daysSinceLast',
             'donorStatus',
             'nearbyDrives',
-            'recentActivity'
+            'recentActivity',
+            'notifications',
+            'unreadCount'
         ));
     }
 }

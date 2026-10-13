@@ -90,20 +90,20 @@
     <div class="container">
       <div class="row text-center text-white">
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="50">0+</h2>
-          <p class="text-white-50 small mb-0">Partner Hospitals</p>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['organizations'] }}">0</h2>
+          <p class="text-white-50 small mb-0">Verified Organizations</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="12000">0+</h2>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['donors'] }}">0</h2>
           <p class="text-white-50 small mb-0">Registered Donors</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="40">0+</h2>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['cities'] }}">0</h2>
           <p class="text-white-50 small mb-0">Cities Served</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="6">0+</h2>
-          <p class="text-white-50 small mb-0">Years of Impact</p>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['drives'] }}">0</h2>
+          <p class="text-white-50 small mb-0">Blood Drives</p>
         </div>
       </div>
     </div>
@@ -182,7 +182,6 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>
   </button>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     // Sticky nav shadow on scroll
     const nav = document.getElementById('mainNav');
@@ -215,7 +214,7 @@
         const progress = Math.min((now - start) / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         const value = Math.round(eased * target);
-        el.textContent = value.toLocaleString() + '+';
+        el.textContent = value.toLocaleString();
         if (progress < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

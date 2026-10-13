@@ -84,7 +84,7 @@
                 </div>
             @endif
 
-            <button type="submit" class="btn btn-brand fw-bold mt-2">Save Changes</button>
+            <button type="submit" class="btn btn-primary fw-bold mt-2">Save Changes</button>
         </form>
     </div>
 

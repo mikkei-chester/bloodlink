@@ -237,14 +237,15 @@
                 iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24],
             });
 
+            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             L.marker([lat, lng], { icon: driveIcon })
                 .addTo(map)
-                .bindPopup(`<div class="popup-title">{{ addslashes($drive['name']) }}</div>`);
+                .bindPopup('<div class="popup-title">' + esc(@json($drive['name'])) + '</div>');
         })();
 
         document.getElementById('fdddShareBtn')?.addEventListener('click', async () => {
             const shareData = {
-                title: '{{ addslashes($drive['name']) }}',
+                title: @json($drive['name']),
                 text: 'Check out this blood donation drive on BloodLink.',
                 url: window.location.href,
             };

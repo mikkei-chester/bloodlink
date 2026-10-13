@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['donor_id', 'blood_request_id', 'donation_date', 'location'])]
+#[Fillable(['donor_id', 'blood_request_id', 'blood_type', 'units', 'donation_date', 'location'])]
 class Donation extends Model
 {
     /**

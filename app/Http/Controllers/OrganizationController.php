@@ -6,6 +6,7 @@ use App\Models\Organization;
 use Illuminate\Http\Request;
 use App\Models\BloodRequest;
 use App\Models\AuditLog;
+use Illuminate\Support\Facades\Storage;
 
 class OrganizationController extends Controller
 {
@@ -48,17 +49,15 @@ class OrganizationController extends Controller
      */
     public function show(Organization $organization)
     {
+        abort_unless($organization->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
         return view('organizations.show', compact('organization'));
     }
 
     /**
-     * Admin: list all organizations awaiting review.
-     */
-
-    /**
      * Admin: dashboard showing platform stats + verification queue.
      */
-   public function adminIndex()
+    public function adminIndex()
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
@@ -109,5 +108,20 @@ class OrganizationController extends Controller
         AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
+    }
+
+    /**
+     * Admin: view an organization's verification document.
+     */
+    public function adminDocument(Organization $organization)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+        abort_unless($organization->document_path, 404);
+
+        if (! Storage::disk('local')->exists($organization->document_path)) {
+            return back()->with('error', 'The verification document is missing from storage.');
+        }
+
+        return Storage::disk('local')->response($organization->document_path);
     }
 }

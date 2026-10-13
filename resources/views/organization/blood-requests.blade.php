@@ -166,7 +166,7 @@
                 <div class="col-6 col-md">
                     <a href="{{ route('organization.requests.index', array_merge(request()->query(), ['status' => $key, 'page' => null])) }}"
                        class="text-decoration-none">
-                        <div class="fdo-stat {{ $filterStatus === $key ? 'border-danger' : '' }}" {{ $filterStatus === $key ? 'style="border-color:#7A231D !important;"' : '' }}>
+                        <div class="fdo-stat {{ $filterStatus === $key ? 'border-danger' : '' }}" @if ($filterStatus === $key) style="border-color:#7A231D !important;" @endif>
                             <div class="sic" style="background: {{ $meta['gradient'] }};"><i class="bi {{ $meta['icon'] }}"></i></div>
                             <div>
                                 <div class="snum">{{ $counts[$key] ?? $requests->total() }}</div>
@@ -234,7 +234,7 @@
                             @php
                                 $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                 $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                $daysLeft = $req->expires_at ? now()->startOfDay()->diffInDays($req->expires_at->startOfDay(), false) : null;
+                                $daysLeft = $req->expires_at ? (int) floor(now()->startOfDay()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
                                 $suggested = $suggestUrgency($req);
                                 $isCriticalRow = !$req->priority_confirmed && $req->status === 'open';
                             @endphp
@@ -246,10 +246,12 @@
                                         </a>
                                     </div>
                                     <div class="fdo-rq-sub">
-                                        @if ($req->requester->phone)
+                                        @if ($req->requester?->phone)
                                             <i class="bi bi-telephone"></i> {{ $req->requester->phone }}
-                                        @else
+                                        @elseif ($req->requester)
                                             <i class="bi bi-envelope"></i> {{ $req->requester->email }}
+                                        @else
+                                            Deleted account
                                         @endif
                                     </div>
                                     <a href="{{ route('organization.requests.show', $req) }}" class="fdo-rq-sub d-block mt-1" style="color:#7A231D;">
@@ -283,11 +285,11 @@
                                     <div class="fdo-days-left {{ $daysLeft !== null && $daysLeft <= 5 && $req->status === 'open' ? 'urgent' : '' }}">
                                         <i class="bi bi-calendar3"></i>
                                         @if ($req->status === 'expired')
-                                            expired {{ $req->expires_at ? $req->expires_at->format('M j') : $req->created_at->format('M j') }}
+                                            expired {{ $req->expires_at ? $req->expires_at->format('M j') : $req->created_at->toDisplay()->format('M j') }}
                                         @else
-                                            {{ $req->created_at->format('M j') }}
+                                            {{ $req->created_at->toDisplay()->format('M j') }}
                                             @if ($daysLeft !== null)
-                                                &middot; {{ $daysLeft }}d left
+                                                &middot; {{ $daysLeft >= 0 ? $daysLeft . 'd left' : abs($daysLeft) . 'd overdue' }}
                                             @else
                                                 &middot; no deadline set
                                             @endif

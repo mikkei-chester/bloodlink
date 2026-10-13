@@ -45,6 +45,8 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 ## Blood Stock and Unit Ledger Module
 
+> 🔁 **Superseded 2026-10-13.** The owner chose the unit ledger. `blood_units` and `stock_movements` exist, and drive donations (`logDonation`), request dispatch (`dispatchRequest`) and donation removal now write them, as the stock page already did. Statements below that the tables do not exist, or that stock is an aggregate counter only, are out of date. See `plans/todofixes.md` (E1) and `plans/audit/compiled-todofixes.md` (batch 16).
+>
 > ⚪ **DECIDED: out of scope.** We deliberately chose to keep the simple aggregate `blood_stock` counter rather than build a full `blood_units`/`stock_movements` ledger — not worth the build time for a capstone given it doesn't change user-facing behavior. Everything below is intentionally **not being fixed**, not a bug backlog. If asked in a defense: "we track aggregate stock per blood type; a full batch/expiry ledger is a noted future enhancement."
 
 - [ ] ⚠️ `Record Intake` source field (`donation drive / registered donor`) uses donor/user search but doesn't actually link to a drive

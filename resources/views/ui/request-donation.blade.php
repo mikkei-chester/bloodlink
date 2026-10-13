@@ -182,6 +182,17 @@
             <div class="art"><span class="art-icon"><i class="bi bi-hospital"></i></span></div>
         </div>
 
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill"></i> Your request was not submitted. Please fix the following and try again:</div>
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- Search bar -->
         <div class="fdd-search-row mb-3">
             <div class="search-field">
@@ -205,7 +216,7 @@
                                     <div class="name">{{ $f['name'] }}</div>
                                     <div class="meta"><i class="bi bi-geo-alt"></i> {{ $f['address'] }}</div>
                                 </div>
-                                <span class="fddf-status {{ $f['status'] === 'Open Now' ? 'fddf-status-open' : 'fddf-status-closed' }}">{{ $f['status'] }}</span>
+                                <span class="fddf-status {{ $f['status'] === 'Verified' ? 'fddf-status-open' : 'fddf-status-closed' }}">{{ $f['status'] }}</span>
                             </div>
 
                             <div class="fddf-tags">
@@ -400,15 +411,16 @@
                 iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26],
             });
 
+            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const markers = [];
 
             facilities.forEach((f, i) => {
                 const popupHtml = `
                     <div class="fddm-popup-inner">
-                        <div class="name">${f.name}</div>
-                        <div class="meta"><i class="bi bi-geo-alt"></i> ${f.address}</div>
-                        <div class="meta"><i class="bi bi-geo-alt"></i> ${f.city}</div>
-                        <span class="fddm-popup-status ${f.status === 'Open Now' ? 'fddm-status-open' : 'fddm-status-closed'}">${f.status}</span>
+                        <div class="name">${esc(f.name)}</div>
+                        <div class="meta"><i class="bi bi-geo-alt"></i> ${esc(f.address)}</div>
+                        <div class="meta"><i class="bi bi-geo-alt"></i> ${esc(f.city)}</div>
+                        <span class="fddm-popup-status ${f.status === 'Verified' ? 'fddm-status-open' : 'fddm-status-closed'}">${esc(f.status)}</span>
                         <a href="#" class="fddm-popup-btn" data-file-request data-index="${i}"><i class="bi bi-send"></i> File a Request</a>
                     </div>
                 `;
@@ -530,7 +542,7 @@
 
                 const statusEl = modalEl.querySelector('.fddf-status[data-fac="status"]');
                 statusEl.textContent = f.status;
-                statusEl.className = 'fddf-status ' + (f.status === 'Open Now' ? 'fddf-status-open' : 'fddf-status-closed');
+                statusEl.className = 'fddf-status ' + (f.status === 'Verified' ? 'fddf-status-open' : 'fddf-status-closed');
 
                 // Tint the blood types this facility lists.
                 modalEl.querySelectorAll('.fddr-chip').forEach((chip) => {

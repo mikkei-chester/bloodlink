@@ -33,7 +33,7 @@ class User extends Authenticatable
     }
 
     /**
-     * A user has one donor profile (only relevant if their role is 'donor').
+     * A user has one donor profile. Having one is what makes them a donor, whatever their role.
      */
     public function donorProfile(): HasOne
     {

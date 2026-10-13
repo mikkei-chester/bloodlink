@@ -169,22 +169,22 @@
                 <div class="dropdown">
                     <button class="ls-notif-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
                         <i class="bi bi-bell-fill"></i>
-                        @if(count($recentActivity))
-                            <span class="ls-notif-badge">{{ count($recentActivity) }}</span>
+                        @if($unreadCount > 0)
+                            <span class="ls-notif-badge">{{ $unreadCount }}</span>
                         @endif
                     </button>
                     <div class="dropdown-menu dropdown-menu-end ls-notif-menu">
                         <div class="ls-notif-menu-title">Notifications</div>
-                        @forelse ($recentActivity as $activity)
-                            <a href="#" class="ls-notif-item">
-                                <div class="ls-notif-item-title">{{ $activity->data['title'] }}</div>
-                                <div class="ls-notif-item-sub">{{ $activity->data['subtitle'] }}</div>
-                                <div class="ls-notif-item-time">{{ $activity->created_at->diffForHumans() }}</div>
+                        @forelse ($notifications as $notification)
+                            <a href="{{ route('ui.activity-log') }}" class="ls-notif-item">
+                                <div class="ls-notif-item-title">{{ $notification->data['title'] ?? 'Notification' }}</div>
+                                <div class="ls-notif-item-sub">{{ $notification->data['subtitle'] ?? '' }}</div>
+                                <div class="ls-notif-item-time">{{ $notification->created_at->diffForHumans() }}</div>
                             </a>
                         @empty
-                            <div class="ls-notif-item-sub px-2">No recent activity.</div>
+                            <div class="ls-notif-item-sub px-2">No notifications yet.</div>
                         @endforelse
-                        <a href="#" class="ls-notif-view-all">View all activity</a>
+                        <a href="{{ route('ui.activity-log') }}" class="ls-notif-view-all">View all activity</a>
                     </div>
                 </div>
             </div>
@@ -266,11 +266,14 @@
                                             </span>
                                             <div>
                                                 <div class="ls-drive-name">{{ $drive['name'] }}</div>
+                                                @if ($drive['org'])
+                                                    <div class="ls-drive-meta"><i class="bi bi-building"></i> {{ $drive['org'] }}</div>
+                                                @endif
                                                 <div class="ls-drive-meta">
                                                     <i class="bi bi-geo-alt"></i> {{ $drive['distance'] }}
                                                     &middot; {{ $drive['date'] }}
                                                 </div>
-                                                <div class="ls-drive-meta">{{ $drive['time'] }}</div>
+                                                <div class="ls-drive-meta"><i class="bi bi-clock"></i> {{ $drive['time'] }}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -294,49 +297,26 @@
                         <p class="ls-panel-title mb-0">Recent Activity</p>
                         <a href="{{ route('ui.activity-log') }}" class="small fw-semibold" style="color:#7A231D;">View All</a>
                     </div>
+                    @php
+                        $activityColors = [
+                            'success' => ['#DCEEE0', '#2E7D42'],
+                            'primary' => ['#FBE3E1', '#C0362D'],
+                            'warning' => ['#FCF3D9', '#A98218'],
+                            'muted'   => ['#EBE3F7', '#7B4FC9'],
+                        ];
+                    @endphp
                     @forelse ($recentActivity as $activity)
-                        @php
-                            // Determine icon based on notification type
-                            $notifType = $activity->type ?? '';
-                            $icon = 'bell';
-                            $iconBg = '#EBE3F7';
-                            $iconColor = '#7B4FC9';
-                            
-                            if (str_contains($notifType, 'BloodRequest')) {
-                                $icon = 'drop';
-                                $iconBg = '#FBE3E1';
-                                $iconColor = '#C0362D';
-                            } elseif (str_contains($notifType, 'Verification')) {
-                                $icon = 'check';
-                                $iconBg = '#DCEEE0';
-                                $iconColor = '#2E7D42';
-                            } elseif (str_contains($notifType, 'Drive')) {
-                                $icon = 'users';
-                                $iconBg = '#DCE9F7';
-                                $iconColor = '#2C6BA6';
-                            }
-                        @endphp
+                        @php [$iconBg, $iconColor] = $activityColors[$activity['color']] ?? $activityColors['muted']; @endphp
                         <div class="ls-activity-row">
                             <span class="ls-activity-icon" style="background:{{ $iconBg }};">
-                                @if($icon === 'check')
-                                    <i class="bi bi-check-lg" style="color:{{ $iconColor }};"></i>
-                                @elseif($icon === 'drop')
-                                    <i class="bi bi-droplet-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
-                                @elseif($icon === 'users')
-                                    <i class="bi bi-people-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
-                                @else
-                                    <i class="bi bi-bell-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
-                                @endif
+                                <i class="bi bi-{{ $activity['icon'] }}" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
                             </span>
                             <div class="flex-grow-1">
                                 <div class="d-flex justify-content-between gap-2">
-                                    <span class="ls-activity-title">{{ $activity->data['title'] ?? 'Notification' }}</span>
-                                    <span class="ls-activity-time">{{ $activity->created_at->diffForHumans() }}</span>
+                                    <span class="ls-activity-title">{{ $activity['label'] }}</span>
+                                    <span class="ls-activity-time">{{ $activity['at']->diffForHumans() }}</span>
                                 </div>
-                                <div class="ls-activity-sub">{{ $activity->data['subtitle'] ?? $activity->data['message'] ?? '' }}</div>
-                                @if(isset($activity->data['meta']))
-                                    <div class="ls-activity-sub" style="color:#B7B2AB;">{{ $activity->data['meta'] }}</div>
-                                @endif
+                                <div class="ls-activity-sub">{{ $activity['desc'] }}</div>
                             </div>
                         </div>
                     @empty
@@ -389,12 +369,14 @@
             popupAnchor: [0, -24],
         });
 
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const driveMarkers = drives.map((drive, i) => {
             const marker = L.marker([drive.lat, drive.lng], { icon: driveIcon }).addTo(map);
             marker.bindPopup(`
-                <div class="popup-title">${drive.name}</div>
-                <div class="popup-meta">${drive.date} &middot; ${drive.time}</div>
-                <a href="#" class="popup-btn">View Details</a>
+                <div class="popup-title">${esc(drive.name)}</div>
+                ${drive.org ? `<div class="popup-meta">${esc(drive.org)}</div>` : ''}
+                <div class="popup-meta">${esc(drive.date)} &middot; ${esc(drive.time)}</div>
+                <a href="${esc(drive.url)}" class="popup-btn">View Details</a>
             `);
             return marker;
         });

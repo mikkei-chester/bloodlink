@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
 
@@ -12,8 +13,21 @@ class DonorRegisteredUserController extends Controller
         return view('donors.create');
     }
 
+    public function show(DonorProfile $donor)
+    {
+        abort_unless($donor->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
+        return view('donors.show', compact('donor'));
+    }
+
     public function store(Request $request)
     {
+        // One donor profile per user (donor_profiles.user_id is unique).
+        if ($existing = auth()->user()->donorProfile) {
+            return redirect()->route('donors.show', $existing)
+                ->with('success', 'You have already submitted a donor card.');
+        }
+
         $validated = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'last_donation_date' => 'nullable|date',
@@ -28,6 +42,8 @@ class DonorRegisteredUserController extends Controller
         $validated['is_available'] = true;
 
         $donor = DonorProfile::create($validated);
+
+        AuditLog::record('Donor Card Submitted', auth()->user()->name . ' submitted a donor card for verification.');
 
         return redirect()->route('donors.show', $donor)
             ->with('success', 'Your donor card has been submitted for verification.');

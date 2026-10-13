@@ -1,8 +1,6 @@
 <x-landingPage.sidebar heading="Find a Donation Drive" subheading="Discover upcoming blood donation drives near you and help save lives in your community.">
 
     @php
-        // Placeholder data — replace with a real `drives` table query once one exists.
-        
 
         $tips = [
             ['icon' => 'bi-cup-straw', 'text' => 'Drink plenty of water in the hours before you donate.'],
@@ -142,21 +140,15 @@
 
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <span class="fdd-count" id="fddCount">Showing {{ count($drives) }} donation drives</span>
-                    <div class="fdd-sort d-flex align-items-center gap-2">
-                        <span class="fdd-count mb-0">Sort by</span>
-                        <!-- <select id="fddSort" onchange="applySort()">
-                            <option value="closest">Closest</option>
-                            <option value="soonest">Soonest</option>
-                        </select> -->
-                    </div>
                 </div>
 
                 <div id="fddList" class="fdd-list-grid">
                     @foreach ($drives as $i => $drive)
                         <div class="fdd-card"
                              data-index="{{ $i }}"
-                             data-name="{{ strtolower($drive['name']) }}"
+                             data-name="{{ strtolower($drive['name'] . ' ' . $drive['org'] . ' ' . $drive['city']) }}"
                              data-city="{{ $drive['city'] }}"
+                             data-date="{{ $drive['date_iso'] }}"
                              
                              data-types="{{ implode(',', $drive['types']) }}">
                             <div class="fdd-card-img">
@@ -248,13 +240,21 @@
         window.applyFilters = function () {
             const term = document.getElementById('fddSearch').value.trim().toLowerCase();
             const location = document.getElementById('fddLocationFilter').value;
+            const range = document.getElementById('fddDateFilter').value;
+
+            // Date filter: today, the next 7 days, or the next 30 days.
+            const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const today = new Date();
+            const until = new Date();
+            until.setDate(today.getDate() + ({ today: 0, week: 6, month: 29 }[range] ?? 0));
 
             let visible = 0;
             cards.forEach((card) => {
                 const matchesTerm = card.dataset.name.includes(term);
                 const matchesCity = !location || card.dataset.city === location;
+                const matchesDate = !range || (card.dataset.date >= iso(today) && card.dataset.date <= iso(until));
 
-                const show = matchesTerm && matchesCity;
+                const show = matchesTerm && matchesCity && matchesDate;
                 card.style.display = show ? '' : 'none';
                 if (show) visible++;
             });
@@ -268,18 +268,6 @@
             document.getElementById('fddLocationFilter').value = '';
             document.getElementById('fddDateFilter').value = '';
             applyFilters();
-        };
-
-        window.applySort = function () {
-            const mode = document.getElementById('fddSort').value;
-            const list = document.getElementById('fddList');
-            const sorted = cards.slice().sort((a, b) => {
-                if (mode === 'closest') {
-                    return parseFloat(a.dataset.distance) - parseFloat(b.dataset.distance);
-                }
-                return parseInt(a.dataset.index) - parseInt(b.dataset.index); // "soonest" = original date order
-            });
-            sorted.forEach(card => list.appendChild(card));
         };
     </script>
     @endpush
