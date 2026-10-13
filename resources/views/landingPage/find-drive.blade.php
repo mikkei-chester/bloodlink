@@ -1,16 +1,6 @@
 <x-landingPage.navigationAndFooter>
-@php
-  $drives = $drives ?? [
-    ['id'=>1,'name'=>'Downtown Community Blood Drive','org'=>'City Health Office','address'=>'Freedom Park, Davao City','lat'=>7.0731,'lng'=>125.6128,'date'=>now()->addDays(3)->format('Y-m-d'),'time'=>'8:00 AM – 3:00 PM','slots'=>14,'needs'=>['O−','A−']],
-    ['id'=>2,'name'=>'University Bayanihan Drive','org'=>'Student Volunteers','address'=>'Main Gymnasium, Davao City','lat'=>7.0560,'lng'=>125.5900,'date'=>now()->addDays(6)->format('Y-m-d'),'time'=>'9:00 AM – 4:00 PM','slots'=>40,'needs'=>['O+','B+']],
-    ['id'=>3,'name'=>'Riverside Barangay Drive','org'=>'Barangay Health Workers','address'=>'Barangay Hall, Davao City','lat'=>7.1010,'lng'=>125.6450,'date'=>now()->addDays(9)->format('Y-m-d'),'time'=>'8:00 AM – 12:00 PM','slots'=>8,'needs'=>['AB−','O−']],
-    ['id'=>4,'name'=>'Harbor Hospital Donor Day','org'=>'Harbor General Hospital','address'=>'Blood Bank, Cebu City','lat'=>10.3157,'lng'=>123.8854,'date'=>now()->addDays(4)->format('Y-m-d'),'time'=>'7:30 AM – 2:00 PM','slots'=>22,'needs'=>['A+','O+']],
-    ['id'=>5,'name'=>'Metro Plaza Mobile Drive','org'=>'BloodLink Volunteers','address'=>'Central Plaza, Quezon City','lat'=>14.6760,'lng'=>121.0437,'date'=>now()->addDays(5)->format('Y-m-d'),'time'=>'10:00 AM – 6:00 PM','slots'=>31,'needs'=>['B−','O−']],
-    ['id'=>6,'name'=>'Parish Life-Giving Sunday','org'=>'St. Joseph Parish','address'=>'Parish Hall, Quezon City','lat'=>14.6500,'lng'=>121.0500,'date'=>now()->addDays(11)->format('Y-m-d'),'time'=>'9:00 AM – 1:00 PM','slots'=>6,'needs'=>['AB+','A−']],
-  ];
-@endphp
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
 <section id="find-drive" class="sec-v2 sec-v2--finder finder-v3" aria-labelledby="find-drive-title">
   <div class="container sec-v2__inner">
@@ -23,7 +13,7 @@
       <div class="finder-v3__hero-content">
         <span class="hero-v2__eyebrow"><span class="hero-v2__pulse"></span>Explore drives with ease</span>
       <h2 id="find-drive-title" class="sec-v2__title mb-3">Find your next chance to <span class="text-brand">give back.</span></h2>
-      <p class="sec-v2__lead mx-auto mb-0">Search your city or share your location. We’ll surface welcoming local drives with open slots and the blood types needed most.</p>
+      <p class="sec-v2__lead mx-auto mb-0">Search your city or share your location. We’ll surface welcoming local drives near you, with their dates, times and locations.</p>
       </div>
     </div>
 
@@ -58,12 +48,14 @@
           </button>
         </div>
       </div>
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <span class="small text-secondary me-1">Popular:</span>
-        @foreach (['Davao City','Cebu City','Quezon City'] as $city)
-          <button type="button" class="faq-chip js-city" data-city="{{ $city }}">{{ $city }}</button>
-        @endforeach
-      </div>
+      @if ($cities->isNotEmpty())
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+          <span class="small text-secondary me-1">Cities with drives:</span>
+          @foreach ($cities as $city)
+            <button type="button" class="faq-chip js-city" data-city="{{ $city }}">{{ $city }}</button>
+          @endforeach
+        </div>
+      @endif
       <p id="finderStatus" class="small text-secondary mb-0 mt-3" role="status" aria-live="polite">Showing all upcoming drives. Search a place to see the closest ones.</p>
     </form>
 
@@ -87,7 +79,7 @@
     <div class="row g-4 mb-5 finder-v3__workspace">
       @foreach ([
         ['Search your area','Type a city or tap Near me. The map jumps to the closest drives.','<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>'],
-        ['Tap a pin','Hover or tap any pin to see the date, time, address, open slots and the blood types needed.','<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
+        ['Tap a pin','Hover or tap any pin to see the date, time and address.','<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
         ['Check you’re eligible','Most healthy adults can give. The checklist below covers weight, age and rest.','<path d="M9 12l2 2 4-4"/><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/>'],
         ['Book your slot','Log in or create a free account to reserve a time. It takes about a minute.','<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/>'],
       ] as $i => [$title, $text, $icon])
@@ -106,7 +98,7 @@
     <div class="row g-4 mb-5 finder-v3__workspace">
       @foreach ([
         'Before you donate' => ['Eat a healthy meal and drink extra water','Sleep at least 6 hours the night before','Wear a top with sleeves that roll above the elbow','Bring a valid government ID','Skip alcohol for 24 hours'],
-        'You can usually donate if you' => ['Are 16–65 years old (16–17 needs guardian consent)','Weigh at least 50 kg (110 lb)','Feel well today, with no fever or cold','Haven’t donated whole blood in the last 3 months','Haven’t had a tattoo or piercing in the last 6 months'],
+        'You can usually donate if you' => ['Are 16–65 years old (16–17 needs guardian consent)','Weigh at least 50 kg (110 lb)','Feel well today, with no fever or cold','Haven’t donated whole blood in the last 2 months','Haven’t had a tattoo or piercing in the last 6 months'],
       ] as $heading => $items)
         <div class="col-md-6">
           <div class="glass-card finder-v3__check-card p-4 h-100">
@@ -165,11 +157,11 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function () {
   const drives = @json($drives);
-  const loginUrl = @json(route('login')), signupUrl = @json(route('register'));
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const day = d => new Date(d + 'T00:00:00');
@@ -185,14 +177,11 @@
   let origin = null, originMarker = null, markers = {};
 
   function popup(d) {
-    const few = d.slots <= 10;
     return `<div class="drive-popup">
-      <span class="badge-status ${few ? 'badge-urgent' : 'badge-success'} mb-2">${few ? 'Only ' + d.slots + ' slots left' : d.slots + ' slots open'}</span>
       <h4 class="h6 fw-bold mb-1">${esc(d.name)}</h4>
       <p class="small text-secondary mb-2">${esc(d.org)}</p>
       <p class="small mb-1"><strong>${nice(d.date)}</strong> · ${esc(d.time)}</p>
-      <p class="small text-secondary mb-2">${esc(d.address)}${d.dist != null ? ' · ' + d.dist.toFixed(1) + ' km away' : ''}</p>
-      <p class="small mb-3">Needed: ${d.needs.map(n => `<span class="badge-status badge-high">${esc(n)}</span>`).join(' ')}</p>
+      <p class="small text-secondary mb-3">${esc(d.address)}${d.dist != null ? ' · ' + d.dist.toFixed(1) + ' km away' : ''}</p>
       <button type="button" class="btn btn-brand btn-sm fw-bold w-100 js-book" data-id="${d.id}">Book an appointment</button>
     </div>`;
   }
@@ -217,14 +206,14 @@
       const m = L.marker([d.lat, d.lng], { icon: pinIcon, title: d.name }).bindPopup(popup(d), { maxWidth: 260 }).addTo(layer);
       m.on('mouseover', () => m.openPopup()).on('popupopen', () => setActive(d.id));
       markers[d.id] = m;
-      const dt = day(d.date), few = d.slots <= 10;
+      const dt = day(d.date);
       list.insertAdjacentHTML('beforeend', `
         <div class="list-item d-flex align-items-center gap-3" data-id="${d.id}" tabindex="0" role="button" aria-label="Show ${esc(d.name)} on the map">
           <div class="list-item-icon finder-day"><span>${dt.getDate()}<small>${dt.toLocaleDateString(undefined, { month: 'short' })}</small></span></div>
           <div class="flex-grow-1 min-w-0">
             <h4 class="h6 fw-bold mb-1">${esc(d.name)}</h4>
             <p class="small text-secondary mb-1">${esc(d.address)}</p>
-            <span class="badge-status ${few ? 'badge-urgent' : 'badge-success'}">${few ? 'Few slots' : 'Open'}</span>
+            <span class="small text-secondary">${esc(d.time)}</span>
             ${d.dist != null ? `<span class="small text-secondary ms-1">${d.dist.toFixed(1)} km</span>` : ''}
           </div>
         </div>`);
@@ -282,13 +271,11 @@
   $('#driveList').addEventListener('click', e => pick(e.target.closest('.list-item')));
   $('#driveList').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('.list-item')); } });
 
-  // book -> login/sign-up prompt (?drive=ID lets your auth pages send them back after signing in)
+  // book -> login/sign-up prompt
   document.addEventListener('click', e => {
     const b = e.target.closest('.js-book'); if (!b) return;
     const d = drives.find(x => x.id == b.dataset.id); if (!d) return;
     $('#bookDriveName').textContent = d.name;
-    $('#bookLogin').href = loginUrl + '?drive=' + d.id;
-    $('#bookSignup').href = signupUrl + '?drive=' + d.id;
     bootstrap.Modal.getOrCreateInstance('#bookModal').show();
   });
 

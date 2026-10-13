@@ -66,14 +66,17 @@
     </div>
     <div class="hero-v2__veil" aria-hidden="true"></div>
 
-    <!-- sticky-note supply alert (desktop only) -->
-    <div class="hero-v2__alert d-none d-xl-block" aria-hidden="true">
-      <span class="hero-v2__alert-pin"></span>
-      <span class="hero-v2__alert-eyebrow">Urgent!</span>
-      <span class="hero-v2__alert-type">O−</span>
-      <span class="hero-v2__alert-title">Critical supply</span>
-      <span class="hero-v2__alert-text">Donors needed this week</span>
-    </div>
+    <!-- sticky-note supply alert (desktop only): the blood type with the least stock, when one is short -->
+    @php $shortest = collect($supply)->where(1, '!=', 'Stable')->sortBy(3)->first(); @endphp
+    @if ($shortest)
+      <div class="hero-v2__alert d-none d-xl-block" aria-hidden="true">
+        <span class="hero-v2__alert-pin"></span>
+        <span class="hero-v2__alert-eyebrow">{{ $shortest[1] === 'Critical' ? 'Urgent!' : 'Running low' }}</span>
+        <span class="hero-v2__alert-type">{{ $shortest[0] }}</span>
+        <span class="hero-v2__alert-title">{{ $shortest[1] === 'Critical' ? 'Out of stock' : 'Low supply' }}</span>
+        <span class="hero-v2__alert-text">Donors needed</span>
+      </div>
+    @endif
 
     <div class="container hero-v2__inner">
 
@@ -130,7 +133,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2Z"/></svg>
             </span>
             <div>
-              <h2 class="hero-stat-number hero-v2__stat-number" data-count="25000">0+</h2>
+              <h2 class="hero-stat-number hero-v2__stat-number" data-count="{{ $stats['unitsDonated'] }}">0</h2>
               <p class="hero-v2__stat-label">Units of Blood Donated</p>
             </div>
           </div>
@@ -139,8 +142,8 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 8.5c0 5-8.5 10.5-8.5 10.5S3.5 13.5 3.5 8.5a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2z"/></svg>
             </span>
             <div>
-              <h2 class="hero-stat-number hero-v2__stat-number" data-count="15000">0+</h2>
-              <p class="hero-v2__stat-label">Lives Saved</p>
+              <h2 class="hero-stat-number hero-v2__stat-number" data-count="{{ $stats['livesHelped'] }}">0</h2>
+              <p class="hero-v2__stat-label">Lives Helped (est.)</p>
             </div>
           </div>
           <div class="col-6 col-md-3 hero-v2__stat">
@@ -148,7 +151,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/></svg>
             </span>
             <div>
-              <h2 class="hero-stat-number hero-v2__stat-number" data-count="120">0+</h2>
+              <h2 class="hero-stat-number hero-v2__stat-number" data-count="{{ $stats['drives'] }}">0</h2>
               <p class="hero-v2__stat-label">Blood Drives</p>
             </div>
           </div>
@@ -157,8 +160,8 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.4c1.9.8 3 2.6 3 5.6"/></svg>
             </span>
             <div>
-              <h2 class="hero-stat-number hero-v2__stat-number" data-count="1000">0+</h2>
-              <p class="hero-v2__stat-label">Volunteers</p>
+              <h2 class="hero-stat-number hero-v2__stat-number" data-count="{{ $stats['donors'] }}">0</h2>
+              <p class="hero-v2__stat-label">Registered Donors</p>
             </div>
           </div>
         </div>
@@ -267,30 +270,21 @@
           </p>
 
           @php
-            $supply = [
-              ['O+',  'Stable',   78],
-              ['O−',  'Critical', 22],
-              ['A+',  'Stable',   82],
-              ['A−',  'Low',      45],
-              ['B+',  'Stable',   70],
-              ['B−',  'Low',      40],
-              ['AB+', 'Stable',   74],
-              ['AB−', 'Critical', 18],
-            ];
             $tone = ['Stable' => 'success', 'Critical' => 'danger', 'Low' => 'warning'];
           @endphp
 
           <div class="glass-card supply-card p-4">
             <p class="supply-card__title">Supply pulse</p>
+            <p class="small text-secondary mb-3">Units in stock right now across verified blood banks.</p>
 
             <div class="d-flex flex-column gap-3">
-              @foreach ($supply as [$type, $status, $level])
+              @foreach ($supply as [$type, $status, $level, $units])
                 <div class="d-flex align-items-center gap-3">
                   <span class="small fw-bold" style="width:38px;">{{ $type }}</span>
                   <div class="progress flex-grow-1" style="height:8px;" role="progressbar" aria-label="{{ $type }} supply level" aria-valuenow="{{ $level }}" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-{{ $tone[$status] }}" style="width:{{ $level }}%;"></div>
                   </div>
-                  <span class="small fw-semibold {{ $status === 'Low' ? 'text-warning-emphasis' : 'text-'.$tone[$status] }}" style="width:52px;">{{ $status }}</span>
+                  <span class="small fw-semibold {{ $status === 'Low' ? 'text-warning-emphasis' : 'text-'.$tone[$status] }}" style="width:52px;" title="{{ $units }} unit{{ $units === 1 ? '' : 's' }} in stock">{{ $status }}</span>
                 </div>
               @endforeach
             </div>
@@ -588,7 +582,7 @@
         const progress = Math.min((now - start) / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         const value = Math.round(eased * target);
-        el.textContent = value.toLocaleString() + '+';
+        el.textContent = value.toLocaleString();
         if (progress < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

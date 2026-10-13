@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -33,7 +34,7 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
 
             // Optional donor fields — only required together if a document is attached
-            'blood_type' => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
+            'blood_type' => ['nullable', 'required_with:id_document', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
             'id_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
@@ -65,6 +66,8 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+
+        AuditLog::record('Account Registered', "{$user->name} created an account" . ($wantsDonor ? ' and submitted a donor card.' : '.'));
 
         return redirect(route('dashboard', absolute: false))
             ->with('success', $wantsDonor

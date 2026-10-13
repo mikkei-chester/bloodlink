@@ -114,14 +114,11 @@
                 <input type="text" name="q" class="form-control" placeholder="Search actions or descriptions…"
                        value="{{ request('q') }}">
             </div>
-            <select name="action" class="form-select" style="max-width: 180px;">
+            <select name="action" class="form-select" style="max-width: 220px;">
                 <option value="">All actions</option>
-                <option value="approved"   {{ request('action') === 'approved' ? 'selected' : '' }}>Approvals</option>
-                <option value="rejected"   {{ request('action') === 'rejected' ? 'selected' : '' }}>Rejections</option>
-                <option value="created"    {{ request('action') === 'created' ? 'selected' : '' }}>Created</option>
-                <option value="updated"    {{ request('action') === 'updated' ? 'selected' : '' }}>Updated</option>
-                <option value="deleted"    {{ request('action') === 'deleted' ? 'selected' : '' }}>Deleted</option>
-                <option value="login"      {{ request('action') === 'login' ? 'selected' : '' }}>Auth / Login</option>
+                @foreach ($actions as $action)
+                    <option value="{{ $action }}" {{ request('action') === $action ? 'selected' : '' }}>{{ $action }}</option>
+                @endforeach
             </select>
             <button type="submit" class="btn-fdda"><i class="bi bi-funnel-fill"></i> Filter</button>
             @if (request()->hasAny(['q', 'action']))
@@ -158,7 +155,7 @@
                                 </span>
                             </td>
                             <td class="pe-3 text-end">
-                                <span class="fdda-time" title="{{ $log->created_at->format('M d, Y h:i A') }}">
+                                <span class="fdda-time" title="{{ $log->created_at->toDisplay()->format('M d, Y h:i A') }}">
                                     <i class="bi bi-clock"></i>{{ $log->created_at->diffForHumans() }}
                                 </span>
                             </td>

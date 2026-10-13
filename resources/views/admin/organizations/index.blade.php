@@ -104,7 +104,9 @@
                             {{ str_replace('_', ' ', $org->org_type) }}
                             &middot; Submitted by {{ $org->user->name }}
                             &middot; {{ $org->created_at->diffForHumans() }}
-                            &middot; <a href="{{ Storage::url($org->document_path) }}" target="_blank"><i class="bi bi-paperclip"></i> view document</a>
+                            @if ($org->document_path)
+                                &middot; <a href="{{ route('admin.organizations.document', $org) }}" target="_blank"><i class="bi bi-paperclip"></i> view document</a>
+                            @endif
                         </div>
                     </div>
                 </div>

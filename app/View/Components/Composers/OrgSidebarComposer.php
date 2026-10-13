@@ -22,6 +22,7 @@ class OrgSidebarComposer
         $view->with([
             'pendingRequestCount' => $org
                 ? BloodRequest::where('organization_id', $org->id)
+                    ->where('status', 'open')
                     ->where('priority_confirmed', false)
                     ->count()
                 : 0,

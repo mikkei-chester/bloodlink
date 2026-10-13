@@ -118,7 +118,6 @@
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
 
-                {{-- Not yet wired to a route — visual placeholder to match the reference nav. --}}
                 <a href="{{ route('ui.findDonationDrive') }}">
                     <i class="bi bi-search"></i> Find Donation Drive
                 </a>
@@ -135,7 +134,15 @@
                     <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
                         <i class="bi bi-patch-check-fill text-success"></i> Verified Donor
                     </a>
+                @else
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                        <i class="bi bi-x-circle"></i> Donor Card <span class="badge-status badge-urgent ms-auto">Not approved</span>
+                    </a>
                 @endif
+
+                <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
+                    <i class="bi bi-heart-pulse"></i> Help a Request
+                </a>
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
                     <i class="bi bi-droplet"></i> Request Blood
@@ -168,7 +175,7 @@
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
-                    <a href="#"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
+                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
                 </div>
             </div>
 
@@ -189,7 +196,6 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
         (function () {
             const footer = document.getElementById('sidebarFooter');

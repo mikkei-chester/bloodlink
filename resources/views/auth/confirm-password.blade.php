@@ -33,37 +33,20 @@
         <div class="fdd-auth-card">
 
             <div class="fdd-auth-logo"><i class="bi bi-shield-lock-fill"></i></div>
-            <p class="fdd-auth-eyebrow">Blood Donation</p>
-            <h1>Reset your password</h1>
-            <p class="fdd-auth-desc">Choose a new password for your account to get back to saving lives.</p>
+            <p class="fdd-auth-eyebrow">Secure Area</p>
+            <h1>Confirm your password</h1>
+            <p class="fdd-auth-desc">This is a secure area of the application. Please confirm your password before continuing.</p>
 
-            <form method="POST" action="{{ route('password.store') }}">
+            <form method="POST" action="{{ route('password.confirm') }}">
                 @csrf
 
-                <!-- Password Reset Token -->
-                <input type="hidden" name="token" value="{{ $request->route('token') }}">
-
-                <!-- Email Address -->
+                <!-- Password -->
                 <div class="fdd-auth-field">
-                    <label for="email">Email address</label>
-                    <div class="input-wrap">
-                        <i class="bi bi-envelope"></i>
-                        <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}"
-                               placeholder="you@example.com" required autofocus autocomplete="username"
-                               class="{{ $errors->has('email') ? 'is-invalid' : '' }}">
-                    </div>
-                    @error('email')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- New Password -->
-                <div class="fdd-auth-field">
-                    <label for="password">New password</label>
+                    <label for="password">Password</label>
                     <div class="input-wrap">
                         <i class="bi bi-lock"></i>
-                        <input id="password" type="password" name="password" placeholder="At least 8 characters"
-                               required autocomplete="new-password"
+                        <input id="password" type="password" name="password" placeholder="Enter your password"
+                               required autocomplete="current-password"
                                class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
                         <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
                     </div>
@@ -72,23 +55,8 @@
                     @enderror
                 </div>
 
-                <!-- Confirm Password -->
-                <div class="fdd-auth-field">
-                    <label for="password_confirmation">Confirm new password</label>
-                    <div class="input-wrap">
-                        <i class="bi bi-lock-fill"></i>
-                        <input id="password_confirmation" type="password" name="password_confirmation"
-                               placeholder="Repeat your new password" required autocomplete="new-password"
-                               class="{{ $errors->has('password_confirmation') ? 'is-invalid' : '' }}">
-                        <button type="button" class="toggle-pass" data-toggle="password_confirmation" aria-label="Show password"><i class="bi bi-eye"></i></button>
-                    </div>
-                    @error('password_confirmation')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
-                    @enderror
-                </div>
-
                 <button type="submit" class="fdd-auth-btn">
-                    <i class="bi bi-check-lg"></i> Reset Password
+                    <i class="bi bi-check-lg"></i> Confirm
                 </button>
             </form>
 

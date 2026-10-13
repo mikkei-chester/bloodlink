@@ -50,6 +50,22 @@
 
         <a href="{{ route('admin.users.index') }}" class="fdds-back"><i class="bi bi-arrow-left"></i> Back to users</a>
 
+        @if (session('success'))
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
         <!-- Profile banner -->
         <div class="fdds-banner">
             <div class="fdds-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
@@ -72,7 +88,7 @@
                         <div class="fdds-row"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
                         <div class="fdds-row"><span class="k"><i class="bi bi-person-badge"></i> Role</span><span class="v text-capitalize">{{ $user->role }}</span></div>
                         <div class="fdds-row"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?? '—' }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->format('F j, Y') }}</span></div>
+                        <div class="fdds-row"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('F j, Y') }}</span></div>
                     </div>
                 </div>
             </div>

@@ -9,16 +9,18 @@ A blood donation matching platform connecting donors with urgent blood requests,
 - MySQL
 
 ## Features (in progress)
-- Donor registration & profiles (blood type, city, availability)
-- Post & browse blood requests (individual or verified organization)
+- Donor registration & profiles (blood type, city, donor card verification)
+- Post blood requests to a verified organization; donors browse open requests
 - Organization verification workflow (admin-approved)
-- Donation history tracking
-- Donor response system ("I can help")
+- Donor response system ("I can help"): the organization confirms donors and records their donations
+- Donation drives with donation logging
+- Blood stock tracked per unit (source, expiry, movements)
+- Donation history and activity log for each user
 
 ## Local Setup
 
 ### Prerequisites
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - Node.js 18+ and npm
 - MySQL (e.g. via XAMPP)
@@ -75,10 +77,29 @@ php artisan serve
 
    Visit `http://127.0.0.1:8000`
 
+### Creating the first administrator
+
+Register a normal account in the browser, then promote it from the terminal:
+
+    php artisan bloodlink:make-admin you@example.com
+
+After that, sign in on the Admin tab of the login page. Further admins can be promoted from the admin Users page.
+
+### Running the tests
+
+Tests run against a separate MySQL database so they never touch your data.
+
+1. Create an empty database named `bloodlink_test` (phpMyAdmin, or `CREATE DATABASE bloodlink_test;`).
+2. Run:
+
+    composer test
+
+The tests rebuild `bloodlink_test` from the migrations on every run. They refuse to start if the configured database name does not end in `_test`.
+
 ## Project Structure Notes
 - Uses Blade templates (not Vue/React) with Bootstrap for styling
 - Brand colors are overridden via Sass variables in `resources/css/app.scss` before Bootstrap's import
-- Core models: `User`, `DonorProfile`, `Organization`, `BloodRequest`, `Donation`, `Response`
+- Core models: `User`, `DonorProfile`, `Organization`, `BloodRequest`, `BloodStock`, `BloodUnit`, `StockMovement`, `DonationDrive`, `DriveDonation`, `AuditLog`, `Donation`, `Response`
 
 ## Team
 - [MIKE CHESTER DUMAIL]

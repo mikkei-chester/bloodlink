@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -20,19 +21,10 @@ class OrganizationRegisteredUserController extends Controller
 
     public function store(Request $request)
     {
-
-    // dd(
-    //     ini_get('upload_tmp_dir'),
-    //     sys_get_temp_dir(),
-    //     $request->hasFile('verification_document'),
-    //     $request->file('verification_document')?->getError()
-    // );
-        
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:hospital,clinic,blood_bank,ngo,other',
+            'type' => 'required|in:hospital,blood_bank,ngo,other',
             'phone' => 'required|string|max:30',
-            'email' => 'required|email|max:255',
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
@@ -63,6 +55,7 @@ class OrganizationRegisteredUserController extends Controller
                 'name' => $validated['account_name'],
                 'email' => $validated['account_email'],
                 'password' => Hash::make($validated['password']),
+                'role' => 'requester',
             ]);
 
             $organization = Organization::create([
@@ -91,6 +84,8 @@ class OrganizationRegisteredUserController extends Controller
 
         event(new Registered($user));
         Auth::login($user);
+
+        AuditLog::record('Organization Registered', "{$organization->org_name} registered and is awaiting verification.");
 
         return redirect()->route('organizations.show', $organization)
             ->with('success', 'Your organization has been submitted for verification.');

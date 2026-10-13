@@ -103,13 +103,16 @@
                                 <label for="org_name" class="form-label small fw-semibold">Organization name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="org_name" name="name" value="{{ old('name') }}" placeholder="e.g. Cebu General Hospital" required autofocus>
                             </div>
-                            <div class="col-sm-6">
-                                <label for="org_type" class="form-label small fw-semibold">Organization type <span class="text-danger">*</span></label>
-                                <select class="form-select" id="org_type" name="type" required>
-                                    <option value="">Select type</option>
-                                    @foreach (['hospital' => 'Hospital', 'clinic' => 'Clinic', 'blood_bank' => 'Blood bank', 'ngo' => 'NGO / Charity', 'other' => 'Other'] as $orgTypeValue => $orgTypeLabel)
-                                        <option value="{{ $orgTypeValue }}" @selected(old('type') === $orgTypeValue)>{{ $orgTypeLabel }}</option>
-                                    @endforeach
+
+                            <div class="col-md-6">
+                                <label for="type" class="form-label small fw-semibold">Organization Type <span class="text-danger">*</span></label>
+                                <select id="type" name="type" class="form-select" required>
+                                    <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select type</option>
+                                    <option value="hospital"   {{ old('type') == 'hospital'   ? 'selected' : '' }}>Hospital</option>
+                                    <option value="blood_bank" {{ old('type') == 'blood_bank' ? 'selected' : '' }}>Blood Bank</option>
+                                    <option value="ngo"        {{ old('type') == 'ngo'        ? 'selected' : '' }}>NGO / Charity</option>
+                                    <option value="other"      {{ old('type') == 'other'      ? 'selected' : '' }}>Other</option>
+
                                 </select>
                             </div>
                             <div class="col-sm-6">
@@ -119,16 +122,13 @@
                                     <input type="tel" class="form-control" id="phone" name="phone" value="{{ old('phone') }}" placeholder="+63 900 000 0000" required>
                                 </div>
                             </div>
-                            <div class="col-sm-6">
-                                <label for="email" class="form-label small fw-semibold">Official email address <span class="text-danger">*</span></label>
-                                <div class="input-icon-group">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-                                    <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="contact@organization.org" required autocomplete="username">
-                                </div>
-                            </div>
-                            <div class="col-sm-6">
-                                <label for="representative" class="form-label small fw-semibold">Organization representative <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="representative" name="representative" value="{{ old('representative') }}" placeholder="Full name" required>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="representative" class="form-label small fw-semibold">Organization Representative <span class="text-danger">*</span></label>
+                                <input id="representative" type="text" class="form-control" name="representative" value="{{ old('representative') }}" placeholder="Enter full name" required>
+                                <x-input-error :messages="$errors->get('representative')" class="mt-2" />
+>>>>>>> fix/todo-batches
                             </div>
                             <div class="col-sm-6">
                                 <label for="position" class="form-label small fw-semibold">Position / role <span class="text-danger">*</span></label>
@@ -495,6 +495,98 @@
                     if (!fallback.classList.contains('d-none')) fallback.querySelector('input').focus();
                     else openLocationPicker();
                     return false;
+            }
+
+            const invalid = [...step.querySelectorAll('input, select, textarea')].find(el => !el.checkValidity());
+            if (invalid) { invalid.reportValidity(); invalid.focus(); return false; }
+            return true;
+        }
+
+        form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => {
+            const n = +btn.dataset.next;
+            if (n === 3) {
+                const pw  = form.password.value;
+                const pwc = form.password_confirmation.value;
+                const msg = document.getElementById('pwMismatch');
+                if (pw !== pwc) { msg.classList.remove('d-none'); form.password_confirmation.focus(); return; }
+                msg.classList.add('d-none');
+            }
+            if (validateStep(n - 1)) showStep(n);
+        }));
+        form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
+        document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
+
+        const facilityBox = document.getElementById('facilityFields');
+        const noNote      = document.getElementById('noStorageNote');
+        function syncStorage() {
+            const sel = form.querySelector('[name="has_blood_storage"]:checked');
+            const yes = sel && sel.value === 'yes';
+            if (facilityBox) {
+                facilityBox.classList.toggle('d-none', !yes);
+                facilityBox.querySelectorAll('input:not([type=file]), select').forEach(el => el.required = yes);
+            }
+            if (noNote) noNote.classList.toggle('d-none', !(sel && sel.value === 'no'));
+        }
+        form.querySelectorAll('[name="has_blood_storage"]').forEach(r => r.addEventListener('change', syncStorage));
+        syncStorage();
+
+        let nameTouched  = false;
+        let emailTouched = false;
+        form.representative.addEventListener('input', () => { if (!nameTouched)  form.account_name.value  = form.representative.value; });
+        form.email.addEventListener('input',         () => { if (!emailTouched) form.account_email.value = form.email.value; });
+        form.account_name.addEventListener('input',  () => { nameTouched  = true; });
+        form.account_email.addEventListener('input', () => { emailTouched = true; });
+
+        form.querySelectorAll('.wz-file input').forEach(inp => {
+            inp.addEventListener('change', () => {
+                const nameEl = inp.closest('.wz-file').querySelector('.wz-file-name');
+                nameEl.textContent = inp.files[0] ? inp.files[0].name : 'Drag and drop file here, or click to upload';
+            });
+        });
+
+        function buildReview() {
+            form.querySelectorAll('[data-review]').forEach(el => {
+                const field = form.querySelector(`[name="${el.dataset.review}"]`);
+                if (!field) return;
+                let val;
+                if (field.type === 'file')            val = field.files[0] ? field.files[0].name : 'Not attached';
+                else if (field.type === 'password')   val = field.value ? '••••••••' : '—';
+                else if (field.tagName === 'SELECT')  val = field.selectedOptions[0] && field.value ? field.selectedOptions[0].text : '—';
+                else                                  val = field.value;
+                el.textContent = val || '—';
+            });
+            const sel = form.querySelector('[name="has_blood_storage"]:checked');
+            const owns = sel && sel.value === 'yes';
+            document.getElementById('rvStorage').textContent = !sel ? '—' : (owns ? 'Yes — own storage' : 'No own storage');
+            document.getElementById('rvFacilityRows').classList.toggle('d-none', !owns);
+            document.getElementById('rvStorageBadge').innerHTML = owns
+                ? '<span class="wz-badge wz-badge-amber">Pending Verification</span>'
+                : '<span class="text-secondary">Not applicable</span>';
+        }
+
+        document.querySelectorAll('.toggle-password').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.parentElement.querySelector('input');
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        });
+
+        const stepFieldMap = {
+            1: ['name','type','phone','representative','position','description',
+                'has_blood_storage','facility_name','facility_address','facility_type',
+                'facility_contact','facility_person','verification_document'],
+            2: ['account_name','account_email','password','password_confirmation'],
+            3: ['terms'],
+        };
+        const errorFields = @json(array_keys($errors->getMessages()));
+        if (errorFields.length) {
+            let targetStep = 1;
+            outer:
+            for (const [step, fields] of Object.entries(stepFieldMap)) {
+                for (const f of fields) {
+                    if (errorFields.includes(f)) { targetStep = +step; break outer; }
                 }
                 if (problem === 'mismatch') {
                     pwMismatch.classList.remove('d-none');

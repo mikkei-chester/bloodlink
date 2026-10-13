@@ -36,6 +36,7 @@ class DashboardController extends Controller
 
         $stats = [
             'pendingRequests' => BloodRequest::where('organization_id', $org->id)
+                ->where('status', 'open')
                 ->where('priority_confirmed', false)->count(),
             'totalStock' => $stock->sum('units_available'),
             'upcomingDrives' => DonationDrive::where('organization_id', $org->id)
@@ -205,7 +206,7 @@ class DashboardController extends Controller
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
-        $bloodRequest->load('requester', 'donations');
+        $bloodRequest->load('requester', 'donations.donor', 'responses.donor.donorProfile');
         
         // Calculate current stock for comparison
         $currentStock = BloodStock::where('organization_id', $org->id)
@@ -220,6 +221,10 @@ class DashboardController extends Controller
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
+        if ($bloodRequest->status !== 'open') {
+            return back()->with('error', 'Priority can only be confirmed on open requests.');
+        }
+
         $data = $request->validate([
             'confirmed_urgency' => 'required|in:low,medium,critical',
         ]);
@@ -229,13 +234,9 @@ class DashboardController extends Controller
             'priority_confirmed' => true,
         ]);
 
-        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+        $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
             $bloodRequest, 'priority_confirmed', $data['confirmed_urgency']
         ));
-
-$bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
-    $bloodRequest, 'priority_confirmed', $data['confirmed_urgency']
-));
 
         AuditLog::record('Priority Confirmed', "Request #{$bloodRequest->id} ({$bloodRequest->blood_type_needed}) set to {$data['confirmed_urgency']}.");
 
@@ -247,42 +248,75 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
-        if (!$bloodRequest->priority_confirmed) {
-            return back()->with('error', 'You must confirm priority before dispatching.');
-        }
+        return DB::transaction(function () use ($org, $bloodRequest) {
+            // Lock the request, then its stock row, so two dispatches cannot both pass the checks.
+            $bloodRequest = BloodRequest::whereKey($bloodRequest->id)->lockForUpdate()->first();
 
-        if ($bloodRequest->status === 'fulfilled') {
-            return back()->with('error', 'This request has already been dispatched.');
-        }
+            if (!$bloodRequest->priority_confirmed) {
+                return back()->with('error', 'You must confirm priority before dispatching.');
+            }
 
-        $stock = BloodStock::where('organization_id', $org->id)
-            ->where('blood_type', $bloodRequest->blood_type_needed)
-            ->first();
+            if ($bloodRequest->status === 'fulfilled') {
+                return back()->with('error', 'This request has already been dispatched.');
+            }
 
-        $available = $stock->units_available ?? 0;
+            if ($bloodRequest->status === 'expired') {
+                return back()->with('error', 'This request has expired and can no longer be dispatched.');
+            }
 
-        if ($available < $bloodRequest->units_needed) {
-            $bloodRequest->update(['status' => 'awaiting_stock']);
+            $stock = BloodStock::where('organization_id', $org->id)
+                ->where('blood_type', $bloodRequest->blood_type_needed)
+                ->lockForUpdate()
+                ->first();
 
-            $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
-                $bloodRequest, 'awaiting_stock'
+            // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+            $batch = BloodUnit::where('organization_id', $org->id)
+                ->where('blood_type', $bloodRequest->blood_type_needed)
+                ->where('status', 'available')
+                ->whereDate('expires_at', '>=', now()->toDateString())
+                ->orderBy('expires_at')
+                ->orderBy('created_at')
+                ->lockForUpdate()
+                ->limit($bloodRequest->units_needed)
+                ->get();
+
+            // What can actually be issued: unexpired units, never more than the counter says.
+            $available = min($batch->count(), $stock->units_available ?? 0);
+
+            if ($available < $bloodRequest->units_needed) {
+                $bloodRequest->update(['status' => 'awaiting_stock']);
+
+                $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
+                    $bloodRequest, 'awaiting_stock'
+                ));
+
+                AuditLog::record('Dispatch Blocked', "Request #{$bloodRequest->id} blocked — insufficient {$bloodRequest->blood_type_needed} stock (had {$available}, needed {$bloodRequest->units_needed}).");
+
+                return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock to dispatch (have {$available}, need {$bloodRequest->units_needed}). The request is now awaiting stock.");
+            }
+
+            BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'used']);
+            $stock->decrement('units_available', $bloodRequest->units_needed);
+
+            StockMovement::create([
+                'organization_id' => $org->id,
+                'blood_type'      => $bloodRequest->blood_type_needed,
+                'type'            => 'DISPATCH',
+                'change'          => -$bloodRequest->units_needed,
+                'user_id'         => auth()->id(),
+                'reference'       => "Request dispatch · req:#{$bloodRequest->id}",
+            ]);
+
+            $bloodRequest->update(['status' => 'fulfilled']);
+
+            $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
+                $bloodRequest, 'dispatched'
             ));
 
-            AuditLog::record('Dispatch Blocked', "Request #{$bloodRequest->id} blocked — insufficient {$bloodRequest->blood_type_needed} stock (had {$available}, needed {$bloodRequest->units_needed}).");
+            AuditLog::record('Request Dispatched', "Request #{$bloodRequest->id} fulfilled — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted.");
 
-            return back()->with('error', "...");
-        }
-
-        $stock->decrement('units_available', $bloodRequest->units_needed);
-        $bloodRequest->update(['status' => 'fulfilled']);
-
-        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
-            $bloodRequest, 'dispatched'
-        ));
-
-        AuditLog::record('Request Dispatched', "Request #{$bloodRequest->id} fulfilled — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted.");
-
-        return back()->with('success', "Blood request dispatched — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted from stock.");
+            return back()->with('success', "Blood request dispatched — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted from stock.");
+        });
     }
 
     public function expireRequest(BloodRequest $bloodRequest)
@@ -300,7 +334,7 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
 
         $bloodRequest->update(['status' => 'expired']);
 
-        $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdated(
+        $bloodRequest->requester?->notify(new \App\Notifications\BloodRequestStatusUpdated(
             $bloodRequest, 'expired'
         ));
 
@@ -324,7 +358,8 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         $expiringUnits = BloodUnit::with('donor')
             ->where('organization_id', $org->id)
             ->where('status', 'available')
-            ->whereBetween('expires_at', [now()->toDateString(), now()->addDays(7)->toDateString()])
+            // Already expired units are included so they can be discarded.
+            ->whereDate('expires_at', '<=', now()->addDays(7)->toDateString())
             ->orderBy('expires_at')
             ->orderBy('created_at')
             ->get();
@@ -365,11 +400,12 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         $units = (int) $data['units'];
 
         // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
+        // A transfer's reference is another facility's number, never a donor.
         $donorId = null;
         $reference = null;
         if (! empty($data['reference_id'])) {
             $reference = (string) $data['reference_id'];
-            if (\App\Models\User::whereKey($data['reference_id'])->exists()) {
+            if ($source !== 'transfer' && \App\Models\User::whereKey($data['reference_id'])->exists()) {
                 $donorId = (int) $data['reference_id'];
             }
         }
@@ -392,7 +428,7 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
             );
             $stock->increment('units_available', $data['units']);
 
-            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . ($data['source'] ?? 'manual entry') . ".");
+            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . str_replace('_', ' ', $source) . ".");
 
             StockMovement::create([
                 'organization_id' => $org->id,
@@ -448,11 +484,12 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
 
         try {
             DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
-                // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+                // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
+                // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
                     ->where('status', 'available')
-                    ->whereDate('expires_at', '>=', now()->toDateString())
+                    ->when($data['reason'] !== 'expired_discarded', fn ($q) => $q->whereDate('expires_at', '>=', now()->toDateString()))
                     ->orderBy('expires_at')
                     ->orderBy('created_at')
                     ->lockForUpdate()
@@ -488,6 +525,8 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
                     'user_id'         => auth()->id(),
                     'reference'       => $reference,
                 ]);
+
+                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed {$units} unit(s) of {$data['blood_type']} from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
             return back()
@@ -517,6 +556,13 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         }
 
         $isDiscard = $data['action'] === 'discard';
+
+        if (! $isDiscard && $unit->expires_at->lt(now()->startOfDay())) {
+            return back()
+                ->with('error', "Unit #{$unit->id} has expired and can only be discarded.")
+                ->with('open_expiring_panel', true);
+        }
+
         $movementType = $isDiscard ? 'DISCARD' : 'DISPATCH';
         $unitStatus = $isDiscard ? 'expired' : 'used';
         $reference = $isDiscard ? 'Expired/Discarded' : 'Priority Dispatch';
@@ -553,6 +599,8 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
                     'user_id'         => auth()->id(),
                     'reference'       => "{$reference} · unit:#{$locked->id}",
                 ]);
+
+                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed unit #{$locked->id} ({$locked->blood_type}) from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
             return back()
@@ -565,25 +613,6 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         return back()
             ->with('success', "{$label} 1 unit of {$unit->blood_type} (unit #{$unit->id}).")
             ->with('open_expiring_panel', true);
-    }
-
-    public function updateStock(Request $request)
-    {
-        $org = auth()->user()->organization;
-
-        $data = $request->validate([
-            'blood_type'      => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_available' => 'required|integer|min:0',
-        ]);
-
-        BloodStock::updateOrCreate(
-            ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-            ['units_available' => $data['units_available']]
-        );
-
-        AuditLog::record('Stock Manually Adjusted', "Set {$data['blood_type']} stock to {$data['units_available']} units.");
-
-        return back()->with('success', 'Stock updated.');
     }
 
     public function storeDrive(Request $request)
@@ -614,9 +643,13 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
 
+        if ($drive->status === 'cancelled') {
+            return back()->with('error', 'Donations cannot be logged for a cancelled drive.');
+        }
+
         $data = $request->validate([
             'blood_type'    => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_donated' => 'required|integer|min:1',
+            'units_donated' => 'required|integer|min:1|max:100',
             'donor_id'      => [
                 'nullable',
                 'exists:users,id',
@@ -629,60 +662,132 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         ]);
 
         $data['drive_id'] = $drive->id;
-        $donation = DriveDonation::create($data);
 
-        $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
-        AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
+        DB::transaction(function () use ($org, $drive, $data) {
+            $donation = DriveDonation::create($data);
 
+            $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
+            AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
 
-        if ($data['attended']) {
-            BloodStock::firstOrCreate(
-                ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-                ['units_available' => 0]
-            )->increment('units_available', $data['units_donated']);
+            if ($data['attended']) {
+                // One unit record per unit donated, expiring 42 days after the drive.
+                for ($i = 0; $i < $data['units_donated']; $i++) {
+                    BloodUnit::create([
+                        'organization_id' => $org->id,
+                        'blood_type'      => $data['blood_type'],
+                        'source'          => 'drive',
+                        'donor_id'        => $data['donor_id'] ?? null,
+                        'expires_at'      => $drive->date->copy()->addDays(42)->toDateString(),
+                        'status'          => 'available',
+                    ]);
+                }
 
-            if (!empty($data['donor_id'])) {
-                \App\Models\DonorProfile::updateOrCreate(
-                    ['user_id' => $data['donor_id']],
-                    [
-                        'blood_type'          => $data['blood_type'],
+                BloodStock::firstOrCreate(
+                    ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
+                    ['units_available' => 0]
+                )->increment('units_available', $data['units_donated']);
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type'      => $data['blood_type'],
+                    'type'            => 'INTAKE',
+                    'change'          => $data['units_donated'],
+                    'user_id'         => auth()->id(),
+                    'reference'       => "donation drive · drive:#{$drive->id}",
+                ]);
+
+                if (!empty($data['donor_id'])) {
+                    // Donating verifies the donor. A blood type already on their card is kept;
+                    // the type logged here is only used when they have no card yet.
+                    $profile = \App\Models\DonorProfile::firstOrNew(
+                        ['user_id' => $data['donor_id']],
+                        ['blood_type' => $data['blood_type']]
+                    );
+
+                    $profile->fill([
                         'verification_status' => 'approved',
                         'verified_at'         => now(),
                         'verified_by'         => auth()->id(),
                         'last_donation_date'  => $drive->date,
                         'is_available'        => true,
-                    ]
-                );
+                    ])->save();
+                }
             }
-        }
+        });
 
         return back()->with('success', 'Donation logged.');
     }
 
-    public function deleteDonation(DriveDonation $donation)
+    public function deleteDonation(DonationDrive $drive, DriveDonation $donation)
     {
         $org = auth()->user()->organization;
-        $drive = $donation->drive;
         abort_unless($drive->organization_id === $org->id, 403);
+        abort_unless($donation->drive_id === $drive->id, 404);
 
-        // If donation was marked attended, reverse the stock increment
-        if ($donation->attended) {
-            $stockEntry = BloodStock::where('organization_id', $org->id)
-                ->where('blood_type', $donation->blood_type)
-                ->first();
+        $stockAdjusted = DB::transaction(function () use ($org, $drive, $donation) {
+            $stockAdjusted = false;
+
+            // If donation was marked attended, reverse the stock increment
+            if ($donation->attended) {
+                $stockEntry = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $donation->blood_type)
+                    ->lockForUpdate()
+                    ->first();
             
-            if ($stockEntry && $stockEntry->units_available >= $donation->units_donated) {
-                $stockEntry->decrement('units_available', $donation->units_donated);
+                // The unit records this donation added: this donor's drive units first, then any drive units of the type.
+                $unitQuery = fn () => BloodUnit::where('organization_id', $org->id)
+                    ->where('blood_type', $donation->blood_type)
+                    ->where('source', 'drive')
+                    ->where('status', 'available')
+                    ->latest('id')
+                    ->lockForUpdate();
+
+                $unitIds = $unitQuery()
+                    ->where('donor_id', $donation->donor_id)
+                    ->limit($donation->units_donated)
+                    ->pluck('id');
+
+                if ($unitIds->count() < $donation->units_donated) {
+                    $unitIds = $unitIds->merge(
+                        $unitQuery()->whereNotIn('id', $unitIds)->limit($donation->units_donated - $unitIds->count())->pluck('id')
+                    );
+                }
+
+                if ($stockEntry && $stockEntry->units_available >= $donation->units_donated && $unitIds->count() >= $donation->units_donated) {
+                    BloodUnit::whereIn('id', $unitIds)->delete();
+                    $stockEntry->decrement('units_available', $donation->units_donated);
+
+                    StockMovement::create([
+                        'organization_id' => $org->id,
+                        'blood_type'      => $donation->blood_type,
+                        'type'            => 'ADJUST',
+                        'change'          => -$donation->units_donated,
+                        'user_id'         => auth()->id(),
+                        'reference'       => "donation removed · drive:#{$drive->id}",
+                    ]);
+
+                    $stockAdjusted = true;
+                }
             }
+
+            $donorLabel = $donation->donor_id
+                ? ($donation->donor->name ?? "donor #{$donation->donor_id}")
+                : ($donation->walk_in_name ?? 'walk-in');
+
+            AuditLog::record('Donation Removed', "Deleted {$donation->units_donated} unit(s) of {$donation->blood_type} from {$donorLabel} at drive \"{$drive->title}\"" . ($donation->attended && ! $stockAdjusted ? ' (stock not reduced).' : '.'));
+
+            $donation->delete();
+
+            return $stockAdjusted;
+        });
+
+        if (! $donation->attended) {
+            return back()->with('success', 'Donation record removed.');
         }
 
-        $donorLabel = $donation->donor_id
-            ? ($donation->donor->name ?? "donor #{$donation->donor_id}")
-            : ($donation->walk_in_name ?? 'walk-in');
-
-        AuditLog::record('Donation Removed', "Deleted {$donation->units_donated} unit(s) of {$donation->blood_type} from {$donorLabel} at drive \"{$drive->title}\".");
-
-        $donation->delete();
+        if (! $stockAdjusted) {
+            return back()->with('success', "Donation record removed. Stock was not reduced, because fewer {$donation->blood_type} units remain than this donation added.");
+        }
 
         return back()->with('success', 'Donation record removed and stock adjusted.');
     }
@@ -709,21 +814,26 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
 
     public function searchDonors(Request $request)
     {
-        $this->org();
-
         $query = trim($request->get('q', ''));
         if (strlen($query) < 2) {
             return response()->json([]);
         }
 
-        $donors = \App\Models\User::where('role', 'donor')
+        // A donor is anyone with a donor profile, but first-time donors have none yet
+        // (logging their donation creates it), so search every personal account and
+        // list the ones that already have a profile first. Organization accounts are left out.
+        $donors = \App\Models\User::select('id', 'name', 'email')
+            ->whereDoesntHave('organization')
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
                 ->orWhere('email', 'like', "%{$query}%");
             })
             ->with('donorProfile:user_id,blood_type,verification_status')
+            ->withCount('donorProfile')
+            ->orderByDesc('donor_profile_count')
+            ->orderBy('name')
             ->limit(8)
-            ->get(['id', 'name', 'email']);
+            ->get();
 
         // Enrich results with blood type and verification badge
         $enriched = $donors->map(function ($user) {
@@ -767,6 +877,8 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         ]);
 
         $drive->update($data);
+
+        AuditLog::record('Drive Status Updated', "Drive \"{$drive->title}\" set to {$data['status']}.");
 
         return back()->with('success', 'Drive status updated.');
     }

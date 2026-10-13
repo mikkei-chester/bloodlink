@@ -1,42 +1,6 @@
 <x-landingPage.sidebar heading="Donation History" subheading="View your past donations and the lives you've helped">
 
-    @php
-        // Placeholder — replace with the authenticated user's real donations,
-        // e.g. auth()->user()->donations()->latest()->get().
-        $history = [
-            [
-                'id' => 'DON-2026-1234-1223', 'name' => 'Rene Baterbonia', 'drive' => 'Community Blood Drive', 'org' => 'Rivera Hospital', 'city' => 'Panabo, Davao',
-                'address' => 'Rivera Hospital, J.P. Laurel Ave, Panabo City, Davao del Norte', 'phone' => '(084) 123 4567', 'email' => 'bloodbank@riverahospital.ph', 'coordinator' => 'Dr. A. Villaruel',
-                'date' => 'Aug 19, 2026', 'year' => '2026', 'type' => 'O+', 'units' => 1,
-                'donation_type' => 'Whole Blood', 'volume' => '450 ml', 'batch' => 'BB-2026-0442', 'next_eligible' => 'Nov 19, 2026',
-                'status' => 'Completed', 'certificate' => 'donation-certificate-1223.pdf',
-            ],
-            [
-                'id' => 'DON-2026-1234-1198', 'name' => 'Rene Baterbonia', 'drive' => 'Quarterly Blood Bank Replenishment', 'org' => 'Red Cross Chapter', 'city' => 'Davao City',
-                'address' => 'Red Cross Chapter, C.M. Recto St, Davao City', 'phone' => '(082) 226 1234', 'email' => 'davao@redcross.org.ph', 'coordinator' => 'J. Manalo',
-                'date' => 'May 3, 2026', 'year' => '2026', 'type' => 'O+', 'units' => 1,
-                'donation_type' => 'Whole Blood', 'volume' => '450 ml', 'batch' => 'BB-2026-0198', 'next_eligible' => 'Aug 3, 2026',
-                'status' => 'Processing', 'certificate' => null,
-            ],
-            [
-                'id' => 'DON-2025-1234-0876', 'name' => 'Rene Baterbonia', 'drive' => 'Hospital Walk-In Blood Drive', 'org' => 'Davao Doctors Hospital', 'city' => 'Davao City',
-                'address' => 'Davao Doctors Hospital, E. Quirino Ave, Davao City', 'phone' => '(082) 222 8000', 'email' => 'bloodservices@ddh.com.ph', 'coordinator' => 'Dr. L. Ferrer',
-                'date' => 'Nov 12, 2025', 'year' => '2025', 'type' => 'O+', 'units' => 1,
-                'donation_type' => 'Whole Blood', 'volume' => '450 ml', 'batch' => 'BB-2025-0876', 'next_eligible' => 'Feb 11, 2026',
-                'status' => 'Completed', 'certificate' => 'donation-certificate-0876.pdf',
-            ],
-        ];
-
-        $statusMeta = [
-            'Processing' => ['class' => 'fdd-status-processing', 'icon' => 'bi-hourglass-split'],
-            'Completed' => ['class' => 'fdd-status-completed', 'icon' => 'bi-check-circle-fill'],
-            'Cancelled' => ['class' => 'fdd-status-cancelled', 'icon' => 'bi-x-circle-fill'],
-        ];
-
-        $years = collect($history)->pluck('year')->unique()->sortDesc()->values();
-        $statuses = collect($history)->pluck('status')->unique()->values();
-        $totalUnits = collect($history)->sum('units');
-    @endphp
+    {{-- Data is provided by DonorPageController::history --}}
 
     <style>
         .fdd { color: #1C1C1E; }
@@ -162,10 +126,10 @@
         <!-- Filters -->
         <div class="fdd-panel mb-3">
             <div class="row g-2">
-                <div class="col-md-6">
+                <div class="col-md-9">
                     <div class="fdd-search">
                         <i class="bi bi-search"></i>
-                        <input type="text" id="fddDonSearch" placeholder="Search by name, hospital, location...">
+                        <input type="text" id="fddDonSearch" placeholder="Search by drive, organization or city...">
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -176,14 +140,6 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <select class="fdd-select" id="fddDonStatus">
-                        <option value="all">All Status</option>
-                        @foreach ($statuses as $s)
-                            <option value="{{ $s }}">{{ $s }}</option>
-                        @endforeach
-                    </select>
-                </div>
             </div>
         </div>
 
@@ -191,7 +147,6 @@
             @foreach ($history as $row)
                 <div class="fdd-don-card"
                      data-year="{{ $row['year'] }}"
-                     data-status="{{ $row['status'] }}"
                      data-search="{{ strtolower($row['drive'].' '.$row['org'].' '.$row['city']) }}">
                     <div class="fdd-don-icon"><i class="bi bi-droplet-fill"></i></div>
                     <div class="fdd-don-body">
@@ -201,15 +156,21 @@
                     <div class="fdd-don-side">
                         <div class="fdd-don-date">
                             {{ $row['date'] }}<br>
-                            <span class="fdd-status {{ $statusMeta[$row['status']]['class'] }}">
-                                <i class="bi {{ $statusMeta[$row['status']]['icon'] }}"></i> {{ $row['status'] }}
-                            </span>
+                            <span class="small text-secondary">{{ $row['units'] }} unit{{ $row['units'] === 1 ? '' : 's' }}</span>
                         </div>
                         <a href="#" class="fdd-btn-outline-sm" data-view-donation data-index="{{ $loop->index }}">View</a>
                     </div>
                 </div>
             @endforeach
         </div>
+
+        @if ($history->isEmpty())
+            <div class="fdd-panel text-center py-5 text-secondary">
+                <i class="bi bi-droplet" style="font-size:2rem; opacity:.3;"></i>
+                <p class="mb-1 mt-2 fw-semibold">No donations recorded yet</p>
+                <p class="small mb-0">Donations appear here once a blood bank records them, at a drive or for a blood request.</p>
+            </div>
+        @endif
 
         <p id="fddDonEmpty" class="text-secondary text-center py-4" style="display:none;">
             No donations match your search or filters.
@@ -235,7 +196,6 @@
                             <div class="id" data-d="drive"></div>
                             <div class="sub">Donation #<span data-d="id"></span> &middot; Donated on <span data-d="date"></span></div>
                         </div>
-                        <span class="fdd-status" id="fddDonStatusBadge"></span>
                     </div>
 
                     <div class="row g-3 align-items-stretch">
@@ -243,12 +203,9 @@
                             <div class="fddr-block h-100">
                                 <div class="fddr-block-title"><i class="bi bi-droplet"></i> Donation details</div>
                                 <div class="fddr-row"><span class="k">Blood type</span><span class="v"><span class="fddr-tag" data-d="type"></span></span></div>
-                                <div class="fddr-row"><span class="k">Donation type</span><span class="v" data-d="donation_type"></span></div>
+                                <div class="fddr-row"><span class="k">Recorded at</span><span class="v" data-d="kind"></span></div>
                                 <div class="fddr-row"><span class="k">Units donated</span><span class="v"><span data-d="units"></span> unit(s)</span></div>
-                                <div class="fddr-row"><span class="k">Volume</span><span class="v" data-d="volume"></span></div>
-                                <div class="fddr-row"><span class="k">Batch / Reference No.</span><span class="v" data-d="batch"></span></div>
-                                <div class="fddr-row"><span class="k">Next eligible date</span><span class="v" data-d="next_eligible"></span></div>
-                                <div class="fddr-row"><span class="k">Certificate</span><span class="v"><i class="bi bi-paperclip"></i> <span data-d="certificate"></span></span></div>
+                                <div class="fddr-row"><span class="k">Date</span><span class="v" data-d="date"></span></div>
                             </div>
                         </div>
 
@@ -263,23 +220,15 @@
                                     </div>
                                 </div>
                                 <div class="fddr-row"><span class="k">Address</span><span class="v" data-d="address"></span></div>
-                                <div class="fddr-row"><span class="k">Coordinator</span><span class="v" data-d="coordinator"></span></div>
                                 <div class="fddr-row"><span class="k">Phone</span><span class="v" data-d="phone"></span></div>
-                                <div class="fddr-row"><span class="k">Email</span><span class="v" data-d="email"></span></div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="fddr-block mt-3">
-                        <div class="fddr-block-title"><i class="bi bi-signpost-split"></i> Progress</div>
-                        <ul class="fddr-tlh" id="fddDonTimeline"></ul>
                     </div>
 
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="fdd-btn-secondary" data-fdd-close>Close</button>
-                    <a href="#" class="fdd-btn-primary" id="fddDonCertBtn"><i class="bi bi-download"></i> Download certificate</a>
                 </div>
 
             </div>
@@ -290,26 +239,22 @@
     <script>
         (function () {
             const history = @json($history);
-            const statusMeta = @json($statusMeta);
 
             /* ---------- Search + filters ---------- */
             const search = document.getElementById('fddDonSearch');
             const yearSel = document.getElementById('fddDonYear');
-            const statusSel = document.getElementById('fddDonStatus');
             const cards = Array.from(document.querySelectorAll('#fddDonList .fdd-don-card'));
             const emptyMsg = document.getElementById('fddDonEmpty');
 
             function applyFilters() {
                 const q = search.value.trim().toLowerCase();
                 const year = yearSel.value;
-                const status = statusSel.value;
                 let visible = 0;
 
                 cards.forEach((card) => {
                     const matchesQ = !q || card.dataset.search.includes(q);
                     const matchesYear = year === 'all' || card.dataset.year === year;
-                    const matchesStatus = status === 'all' || card.dataset.status === status;
-                    const show = matchesQ && matchesYear && matchesStatus;
+                    const show = matchesQ && matchesYear;
                     card.style.display = show ? '' : 'none';
                     if (show) visible++;
                 });
@@ -319,23 +264,10 @@
 
             search.addEventListener('input', applyFilters);
             yearSel.addEventListener('change', applyFilters);
-            statusSel.addEventListener('change', applyFilters);
 
             /* ================= Donation details modal ================= */
             const modalEl = document.getElementById('fddDonModal');
             document.body.appendChild(modalEl); // avoids stacking-context problems inside the layout
-
-            const steps = [
-                ['Donation received', 'Recorded and prepared for screening.'],
-                ['Screening completed', 'Checked for safety before it enters the blood bank.'],
-                ['Added to blood bank stock', 'Ready to be used for a future patient.'],
-            ];
-            // Which step is done / current for each status.
-            const progress = {
-                'Processing': ['done', 'current', 'todo'],
-                'Completed':  ['done', 'done', 'done'],
-                'Cancelled':  ['done', 'todo', 'todo'],
-            };
 
             function openModal() {
                 modalEl.classList.add('show');
@@ -362,40 +294,8 @@
                 if (!d) return;
 
                 modalEl.querySelectorAll('[data-d]').forEach((el) => {
-                    const key = el.dataset.d;
-                    if (key === 'certificate') {
-                        el.textContent = d.certificate || 'Not available';
-                    } else {
-                        el.textContent = d[key] ?? '—';
-                    }
+                    el.textContent = d[el.dataset.d] ?? '—';
                 });
-
-                const meta = statusMeta[d.status] || {};
-                const statusEl = document.getElementById('fddDonStatusBadge');
-                statusEl.className = 'fdd-status ' + (meta.class || '');
-                statusEl.innerHTML = '<i class="bi ' + (meta.icon || '') + '"></i> ' + d.status;
-
-                const states = progress[d.status] || ['todo', 'todo', 'todo'];
-                document.getElementById('fddDonTimeline').innerHTML = steps.map((s, n) => `
-                    <li class="${states[n]}">
-                        <span class="dot">${states[n] === 'done' ? '<i class="bi bi-check-lg"></i>' : (n + 1)}</span>
-                        <div><strong>${s[0]}</strong><span>${s[1]}</span></div>
-                    </li>
-                `).join('');
-
-                const call = document.getElementById('fddDonCertBtn');
-                if (d.certificate) {
-                    call.classList.remove('disabled');
-                    call.removeAttribute('aria-disabled');
-                    call.innerHTML = '<i class="bi bi-download"></i> Download certificate';
-                    // TODO: point this at the real certificate file/route, e.g. route('donations.certificate', $d['id']).
-                    call.href = '#';
-                } else {
-                    call.classList.add('disabled');
-                    call.setAttribute('aria-disabled', 'true');
-                    call.innerHTML = '<i class="bi bi-download"></i> Not available yet';
-                    call.href = '#';
-                }
 
                 openModal();
             }

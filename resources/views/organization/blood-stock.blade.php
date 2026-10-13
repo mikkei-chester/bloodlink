@@ -171,6 +171,17 @@
             <div class="fdo-alert fdo-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
         @endif
 
+        @if ($errors->any())
+            <div class="fdo-alert fdo-alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         @if ($lowTypes->isNotEmpty())
             <div class="fdo-alert fdo-alert-danger">
                 <i class="bi bi-exclamation-triangle-fill"></i>
@@ -411,6 +422,7 @@
             </div>
         </div>
 
+        @push('scripts')
         <script>
             (function () {
                 const tabs = document.querySelectorAll('[data-stock-tab]');
@@ -562,6 +574,7 @@
                 @endif
             })();
         </script>
+        @endpush
 
         <!-- ===== Recent movements ===== -->
         <div id="movements" class="mb-2">
@@ -620,8 +633,10 @@
             <div class="fdo-drawer-body">
                 @forelse ($expiringUnits as $unit)
                     @php
-                        $daysLeft = (int) now()->startOfDay()->diffInDays($unit->expires_at->copy()->startOfDay(), false);
-                        $daysLabel = $daysLeft <= 0 ? 'Expires today' : ($daysLeft === 1 ? '1 day left' : "{$daysLeft} days left");
+                        $daysLeft = (int) floor(now()->startOfDay()->diffInDays($unit->expires_at->copy()->startOfDay(), false));
+                        $daysLabel = $daysLeft < 0
+                            ? 'Expired ' . abs($daysLeft) . (abs($daysLeft) === 1 ? ' day ago' : ' days ago')
+                            : ($daysLeft === 0 ? 'Expires today' : ($daysLeft === 1 ? '1 day left' : "{$daysLeft} days left"));
                         $sourceLabel = str_replace('_', ' ', $unit->source);
                     @endphp
                     <div class="fdo-expire-item">

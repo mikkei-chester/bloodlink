@@ -12,6 +12,7 @@
             'Pending' => $requests->where('status', 'Pending')->count(),
             'Awaiting Stock' => $requests->where('status', 'Awaiting Stock')->count(),
             'Fulfilled' => $requests->where('status', 'Fulfilled')->count(),
+            'Expired' => $requests->where('status', 'Expired')->count(),
         ];
     @endphp
 
@@ -126,6 +127,10 @@
             <a href="{{ route('requests.create') }}" class="fdd-banner-new"><i class="bi bi-plus-lg"></i> New Request</a>
         </div>
 
+        @if (session('success'))
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
         <div class="row g-4">
             <div class="col-lg-8">
 
@@ -135,6 +140,7 @@
                     <button type="button" class="fdd-pill" data-status="Pending">Pending <span class="count">{{ $counts['Pending'] }}</span></button>
                     <button type="button" class="fdd-pill" data-status="Awaiting Stock">Awaiting Stock <span class="count">{{ $counts['Awaiting Stock'] }}</span></button>
                     <button type="button" class="fdd-pill" data-status="Fulfilled">Fulfilled <span class="count">{{ $counts['Fulfilled'] }}</span></button>
+                    <button type="button" class="fdd-pill" data-status="Expired">Expired <span class="count">{{ $counts['Expired'] }}</span></button>
                 </div>
 
                 <div id="fddReqList">
@@ -168,6 +174,7 @@
                         <div class="fdd-summary-row"><span class="k"><span class="dot" style="background:#92700F;"></span>Pending</span><span class="v">{{ $counts['Pending'] }}</span></div>
                         <div class="fdd-summary-row"><span class="k"><span class="dot" style="background:#2C5FA3;"></span>Awaiting Stock</span><span class="v">{{ $counts['Awaiting Stock'] }}</span></div>
                         <div class="fdd-summary-row"><span class="k"><span class="dot" style="background:#2F7B4C;"></span>Fulfilled</span><span class="v">{{ $counts['Fulfilled'] }}</span></div>
+                        <div class="fdd-summary-row"><span class="k"><span class="dot" style="background:#9A968F;"></span>Expired</span><span class="v">{{ $counts['Expired'] }}</span></div>
                     </div>
                 </div>
             </div>
@@ -280,6 +287,7 @@
                 'Pending':        ['current', 'todo', 'todo'],
                 'Awaiting Stock': ['done', 'current', 'todo'],
                 'Fulfilled':      ['done', 'done', 'done'],
+                'Expired':        ['todo', 'todo', 'todo'],
             };
 
             function openModal() {
