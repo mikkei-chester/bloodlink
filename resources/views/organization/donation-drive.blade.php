@@ -1,5 +1,8 @@
 <x-landingPage.orgSidebar heading="Donation Drives" subheading="Create and manage your organization's donation drives">
 
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">   
+
     <style>
         .fdo { color: #1C1C1E; }
 
@@ -64,6 +67,16 @@
                             <label class="fdo-label">Title</label>
                             <input type="text" name="title" class="fdo-input form-control" required>
                         </div>
+                        <div class="mb-3">
+                            <label class="fdo-label">Pin This Drive's Location (optional)</label>
+                            <div id="driveLocationMap" style="height: 280px; border-radius: 12px; border: 1px solid #EFEAE6; overflow: hidden;"></div>
+                            <div class="form-text small mt-2">Click the map to set the exact venue. Leave it unpinned to use your organization's registered location.</div>
+                            <input type="hidden" name="latitude" id="driveLatitude">
+                            <input type="hidden" name="longitude" id="driveLongitude">
+                            <div id="driveLatLngPreview" class="small text-secondary mt-2" style="display:none;">
+                                <i class="bi bi-geo-alt-fill" style="color:#7a231d;"></i> Pinned: <span id="driveLatLngText"></span>
+                            </div>
+                        </div>
                         <div class="col-md-6">
                             <label class="fdo-label">City</label>
                             <input type="text" name="city" class="fdo-input form-control" required>
@@ -110,4 +123,58 @@
         @endforelse
 
     </div>
+
+
+    @push('scripts')    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        (function () {
+            const mapEl = document.getElementById('driveLocationMap');
+            if (!mapEl) return;
+
+            const orgLat = {{ auth()->user()->organization->latitude ?? 10.3157 }};
+            const orgLng = {{ auth()->user()->organization->longitude ?? 123.8854 }};
+            const map = L.map('driveLocationMap').setView([orgLat, orgLng], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            }).addTo(map);
+
+            let marker = null;
+            const latInput = document.getElementById('driveLatitude');
+            const lngInput = document.getElementById('driveLongitude');
+            const preview = document.getElementById('driveLatLngPreview');
+            const previewText = document.getElementById('driveLatLngText');
+
+            function updateCoords(lat, lng) {
+                latInput.value = lat.toFixed(7);
+                lngInput.value = lng.toFixed(7);
+                previewText.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                preview.style.display = 'block';
+            }
+
+            function setPin(lat, lng) {
+                if (marker) {
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    marker.on('dragend', () => {
+                        const p = marker.getLatLng();
+                        updateCoords(p.lat, p.lng);
+                    });
+                }
+                updateCoords(lat, lng);
+            }
+
+            map.on('click', (e) => setPin(e.latlng.lat, e.latlng.lng));
+
+            // The form starts collapsed, so Leaflet must resize once it opens.
+            document.getElementById('newDriveForm')
+                .addEventListener('shown.bs.collapse', () => map.invalidateSize());
+        })();
+    </script>
+    @endpush
+
 </x-landingPage.orgSidebar>

@@ -1,23 +1,7 @@
 <x-landingPage.sidebar :heading="auth()->user()->name ?? 'Donor'" eyebrow="It's good to see you,">
 
     @php
-        // Placeholder data — replace with real queries when wiring up the backend
-        $stats = ['total_donations' => 45, 'fulfilled' => 30, 'pending' => 10, 'expired' => 5];
-
         $donorName = auth()->user()->name ?? 'Donor';
-
-        $livesSaved    = $stats['total_donations'] * 3; // rule of thumb: 1 donation ≈ up to 3 lives
-        $daysSinceLast = 142;
-        $donorStatus   = 'Active Donor';
-
-        // Real coordinates for these three Cebu City hospitals — swap for a DB-driven
-        // `drives` table (with lat/lng columns) once donation drives are wired up.
-        $nearbyDrives = [
-            ['name' => "Cebu City Medical Center", 'lat' => 10.29785, 'lng' => 123.89285, 'distance' => '1.2 km', 'date' => 'Dec 10, 2025', 'time' => '8:00 AM – 4:00 PM'],
-            ['name' => "Vicente Sotto Memorial Medical Center", 'lat' => 10.30807, 'lng' => 123.89129, 'distance' => '2.8 km', 'date' => 'Dec 12, 2025', 'time' => '9:00 AM – 3:00 PM'],
-            ['name' => "Cebu Doctors' University Hospital", 'lat' => 10.31449, 'lng' => 123.89196, 'distance' => '3.6 km', 'date' => 'Dec 15, 2025', 'time' => '8:00 AM – 2:00 PM'],
-        ];
-
     @endphp
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -259,39 +243,48 @@
                             <p class="ls-panel-title mb-0">Nearby Donation Drives</p>
                             <p class="ls-panel-sub mb-0">Find donation drives near your location.</p>
                         </div>
-                        <button type="button" class="ls-btn-outline">View List</button>
+                        <a href="{{ route('ui.findDonationDrive') }}" class="ls-btn-outline">View List</a>
                     </div>
 
-                    <div class="row g-3">
-                        <div class="col-12 col-md-7">
-                            <div class="ls-map-wrap">
-                                <div id="drivesMap"></div>
-                                <div class="legend">
-                                    <span><span class="sw" style="background:#2C6BA6;"></span>Your location</span>
-                                    <span><span class="sw" style="background:#C0362D;"></span>Donation drive</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-5">
-                            @foreach ($nearbyDrives as $i => $drive)
-                                <div class="ls-drive-row" onclick="focusDrive({{ $i }})">
-                                    <div class="d-flex gap-2">
-                                        <span class="ls-drive-icon">
-                                            <i class="bi bi-droplet-fill" style="color:#C0362D; font-size:.85rem;"></i>
-                                        </span>
-                                        <div>
-                                            <div class="ls-drive-name">{{ $drive['name'] }}</div>
-                                            <div class="ls-drive-meta">
-                                                <i class="bi bi-geo-alt"></i> {{ $drive['distance'] }}
-                                                &middot; {{ $drive['date'] }}
-                                            </div>
-                                            <div class="ls-drive-meta">{{ $drive['time'] }}</div>
-                                        </div>
+                    @if($nearbyDrives->isNotEmpty())
+                        <div class="row g-3">
+                            <div class="col-12 col-md-7">
+                                <div class="ls-map-wrap">
+                                    <div id="drivesMap"></div>
+                                    <div class="legend">
+                                        <span><span class="sw" style="background:#2C6BA6;"></span>Your location</span>
+                                        <span><span class="sw" style="background:#C0362D;"></span>Donation drive</span>
                                     </div>
                                 </div>
-                            @endforeach
+                            </div>
+                            <div class="col-12 col-md-5">
+                                @foreach ($nearbyDrives as $i => $drive)
+                                    <div class="ls-drive-row" onclick="focusDrive({{ $i }})">
+                                        <div class="d-flex gap-2">
+                                            <span class="ls-drive-icon">
+                                                <i class="bi bi-droplet-fill" style="color:#C0362D; font-size:.85rem;"></i>
+                                            </span>
+                                            <div>
+                                                <div class="ls-drive-name">{{ $drive['name'] }}</div>
+                                                <div class="ls-drive-meta">
+                                                    <i class="bi bi-geo-alt"></i> {{ $drive['distance'] }}
+                                                    &middot; {{ $drive['date'] }}
+                                                </div>
+                                                <div class="ls-drive-meta">{{ $drive['time'] }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="text-center py-5" style="color:#9A968F;">
+                            <i class="bi bi-calendar-x" style="font-size:3rem; opacity:.25;"></i>
+                            <p class="fw-semibold mt-3 mb-1">No Upcoming Drives</p>
+                            <p class="small mb-0">There are no donation drives scheduled at the moment.</p>
+                            <a href="{{ route('ui.findDonationDrive') }}" class="ls-btn-outline mt-3 d-inline-block">Explore All Drives</a>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -299,38 +292,59 @@
                 <div class="ls-panel">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <p class="ls-panel-title mb-0">Recent Activity</p>
-                        <a href="#" class="small fw-semibold" style="color:#7A231D;">View All</a>
+                        <a href="{{ route('ui.activity-log') }}" class="small fw-semibold" style="color:#7A231D;">View All</a>
                     </div>
-                    @foreach ($recentActivity as $activity)
+                    @forelse ($recentActivity as $activity)
+                        @php
+                            // Determine icon based on notification type
+                            $notifType = $activity->type ?? '';
+                            $icon = 'bell';
+                            $iconBg = '#EBE3F7';
+                            $iconColor = '#7B4FC9';
+                            
+                            if (str_contains($notifType, 'BloodRequest')) {
+                                $icon = 'drop';
+                                $iconBg = '#FBE3E1';
+                                $iconColor = '#C0362D';
+                            } elseif (str_contains($notifType, 'Verification')) {
+                                $icon = 'check';
+                                $iconBg = '#DCEEE0';
+                                $iconColor = '#2E7D42';
+                            } elseif (str_contains($notifType, 'Drive')) {
+                                $icon = 'users';
+                                $iconBg = '#DCE9F7';
+                                $iconColor = '#2C6BA6';
+                            }
+                        @endphp
                         <div class="ls-activity-row">
-                            <span class="ls-activity-icon" style="background:
-                                @if($activity['icon']==='check') #DCEEE0
-                                @elseif($activity['icon']==='drop') #FBE3E1
-                                @elseif($activity['icon']==='users') #DCE9F7
-                                @else #EBE3F7
-                                @endif;">
-                                @if($activity['icon']==='check')
-                                    <i class="bi bi-check-lg" style="color:#2E7D42;"></i>
-                                @elseif($activity['icon']==='drop')
-                                    <i class="bi bi-droplet-fill" style="color:#C0362D; font-size:.8rem;"></i>
-                                @elseif($activity['icon']==='users')
-                                    <i class="bi bi-people-fill" style="color:#2C6BA6; font-size:.8rem;"></i>
+                            <span class="ls-activity-icon" style="background:{{ $iconBg }};">
+                                @if($icon === 'check')
+                                    <i class="bi bi-check-lg" style="color:{{ $iconColor }};"></i>
+                                @elseif($icon === 'drop')
+                                    <i class="bi bi-droplet-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
+                                @elseif($icon === 'users')
+                                    <i class="bi bi-people-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
                                 @else
-                                    <i class="bi bi-star-fill" style="color:#7B4FC9; font-size:.8rem;"></i>
+                                    <i class="bi bi-bell-fill" style="color:{{ $iconColor }}; font-size:.8rem;"></i>
                                 @endif
                             </span>
                             <div class="flex-grow-1">
                                 <div class="d-flex justify-content-between gap-2">
-                                    <span class="ls-activity-title">{{ $activity['title'] }}</span>
-                                    <span class="ls-activity-time">{{ $activity['time'] }}</span>
+                                    <span class="ls-activity-title">{{ $activity->data['title'] ?? 'Notification' }}</span>
+                                    <span class="ls-activity-time">{{ $activity->created_at->diffForHumans() }}</span>
                                 </div>
-                                <div class="ls-activity-sub">{{ $activity['subtitle'] }}</div>
-                                @if($activity['meta'])
-                                    <div class="ls-activity-sub" style="color:#B7B2AB;">{{ $activity['meta'] }}</div>
+                                <div class="ls-activity-sub">{{ $activity->data['subtitle'] ?? $activity->data['message'] ?? '' }}</div>
+                                @if(isset($activity->data['meta']))
+                                    <div class="ls-activity-sub" style="color:#B7B2AB;">{{ $activity->data['meta'] }}</div>
                                 @endif
                             </div>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="text-center py-4" style="color:#9A968F;">
+                            <i class="bi bi-inbox" style="font-size:2rem; opacity:.3;"></i>
+                            <p class="small mb-0 mt-2">No recent activity.</p>
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -351,6 +365,7 @@
     </div>
 
     @push('scripts')
+    @if($nearbyDrives->isNotEmpty())
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
@@ -408,5 +423,6 @@
             L.marker(center, { icon: youIcon }).addTo(map);
         }
     </script>
+    @endif
     @endpush
 </x-landingPage.sidebar>
