@@ -633,7 +633,7 @@
             <div class="fdo-drawer-body">
                 @forelse ($expiringUnits as $unit)
                     @php
-                        $daysLeft = (int) floor(now()->startOfDay()->diffInDays($unit->expires_at->copy()->startOfDay(), false));
+                        $daysLeft = (int) floor(now()->localDate()->diffInDays($unit->expires_at->copy()->startOfDay(), false));
                         $daysLabel = $daysLeft < 0
                             ? 'Expired ' . abs($daysLeft) . (abs($daysLeft) === 1 ? ' day ago' : ' days ago')
                             : ($daysLeft === 0 ? 'Expires today' : ($daysLeft === 1 ? '1 day left' : "{$daysLeft} days left"));

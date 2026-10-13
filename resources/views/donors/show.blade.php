@@ -58,6 +58,9 @@
                         <br><em>{{ $donor->rejection_note }}</em>
                     @endif
                 </p>
+                @if ($donor->user_id === auth()->id())
+                    <a href="{{ route('donors.create') }}" class="btn btn-brand fw-bold mb-4">Submit a new donor card</a>
+                @endif
             @endif
 
             <div class="text-start mb-4">
