@@ -3,47 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
-use Illuminate\Http\Request;
 use App\Models\BloodRequest;
 use App\Models\AuditLog;
 use Illuminate\Support\Facades\Storage;
 
 class OrganizationController extends Controller
 {
-    /**
-     * Show the form for registering a new organization.
-     */
-    public function create()
-    {
-        return view('organizations.create');
-    }
-
-    /**
-     * Store a newly registered organization (pending admin review).
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'org_name' => 'required|string|max:255',
-            'org_type' => 'required|in:hospital,blood_bank,ngo,other',
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
-            'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ]);
-
-        $validated['document_path'] = $request->file('document')->store('org-documents', 'local');
-        unset($validated['document']);
-
-        $validated['user_id'] = auth()->id();
-        $validated['verification_status'] = 'pending';
-
-        $organization = Organization::create($validated);
-        
-
-        return redirect()->route('organizations.show', $organization)
-            ->with('success', 'Your organization has been submitted for verification.');
-    }
-
     /**
      * Show this organization's verification status.
      */
@@ -68,7 +33,7 @@ class OrganizationController extends Controller
             'approved' => $organizations->where('verification_status', 'approved')->count(),
             'rejected' => $organizations->where('verification_status', 'rejected')->count(),
             'total_requests' => BloodRequest::count(),
-            'awaiting_priority' => BloodRequest::where('priority_confirmed', false)->count(),
+            'awaiting_priority' => BloodRequest::where('status', 'open')->where('priority_confirmed', false)->count(),
         ];
 
         return view('admin.organizations.index', compact('organizations', 'stats'));

@@ -321,6 +321,46 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, Donation::count());
     }
 
+    // ---- Donor cards ----
+
+    public function test_a_rejected_donor_can_submit_a_new_card_but_a_pending_one_cannot_duplicate(): void
+    {
+        Storage::fake('local');
+        $card = fn () => [
+            'blood_type' => 'A-',
+            'id_document' => UploadedFile::fake()->create('card.pdf', 20, 'application/pdf'),
+        ];
+
+        $rejected = $this->donor('O+', 'rejected');
+        $rejected->donorProfile->update(['rejection_note' => 'Unreadable photo']);
+
+        $this->actingAs($rejected)->post('/become-donor', $card());
+
+        $profile = $rejected->donorProfile->fresh();
+        $this->assertSame(1, DonorProfile::where('user_id', $rejected->id)->count());
+        $this->assertSame('pending', $profile->verification_status);
+        $this->assertSame('A-', $profile->blood_type);
+        $this->assertNull($profile->rejection_note);
+
+        $pending = $this->donor('B+', 'pending');
+        $this->actingAs($pending)->post('/become-donor', $card());
+
+        $this->assertSame('B+', $pending->donorProfile->fresh()->blood_type);
+        $this->assertSame(1, DonorProfile::where('user_id', $pending->id)->count());
+    }
+
+    public function test_the_admin_organizations_page_counts_only_open_requests_as_awaiting_priority(): void
+    {
+        $org = $this->organization();
+        $this->bloodRequest($org);
+        $this->bloodRequest($org, ['status' => 'expired']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get('/admin/organizations')
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats['awaiting_priority'] === 1);
+    }
+
     // ---- Keeping history ----
 
     public function test_deleting_a_user_keeps_their_blood_requests(): void

@@ -28,6 +28,12 @@ class AppServiceProvider extends ServiceProvider
             return $this->copy()->setTimezone(config('app.display_timezone'));
         });
 
+        // The calendar date users are on, as midnight in the app timezone, for comparing
+        // with date-only columns: now()->localDate() is "today" in the Philippines.
+        Carbon::macro('localDate', function () {
+            return static::parse($this->copy()->setTimezone(config('app.display_timezone'))->toDateString());
+        });
+
         View::composer('components.landingPage.orgSidebar', OrgSidebarComposer::class);
         View::composer('components.landingPage.adminSidebar', AdminSidebarComposer::class);
     }

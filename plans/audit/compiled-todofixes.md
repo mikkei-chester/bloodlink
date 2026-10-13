@@ -635,3 +635,28 @@ Left as is: `db:seed` still creates only one test user, and there are no model f
 ## Where the list stands, 2026-10-13 (updated)
 
 80 of 81 items in `plans/todofixes.md` are closed. The one left open is D9, and only its optional part: sample data for `db:seed` and extra model factories.
+
+---
+
+## Batch 26: leftovers from "Found while working"
+
+Commit: BATCH27HASH, 2026-10-13. Not numbered items; these were noted during earlier batches and left unfixed.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The forgot-password, reset-password, confirm-password and verify-email pages use 27 Bootstrap Icons between them, but the guest layout never loaded the icon font, so none showed. | The guest layout loads the same icon stylesheet as the sidebars. | `resources/views/layouts/guest.blade.php` |
+| Day-based logic ran on the UTC date, so from midnight to 8 AM Philippine time "today" was yesterday: expiry checks, upcoming drives, the 42-day unit expiry, the date on a recorded donation, and the "today" validation rules. | New Carbon macro `now()->localDate()` gives the Philippine calendar date; all 14 day-based uses and the three validation rules use it. | `app/Providers/AppServiceProvider.php`, `OrgDC`, `app/Http/Controllers/Organization/RequestResponseController.php`, `app/Http/Controllers/DashboardController.php`, `app/Http/Controllers/BloodRequestController.php`, `app/Models/DonationDrive.php`, three organization views |
+| A donor whose card was rejected had no way to apply again. | Submitting the donor form again replaces a rejected card (new blood type and document, status back to pending, rejection note cleared). A pending or approved card still cannot be duplicated. The rejected card page has a "Submit a new donor card" button. | `app/Http/Controllers/DonorRegisteredUserController.php`, `resources/views/donors/show.blade.php` |
+| The admin organizations page counted expired and fulfilled requests as "awaiting priority". | Counts open requests only. | `app/Http/Controllers/OrganizationController.php` |
+| The admin audit page said "No actions logged yet" when a filter matched nothing. | Says "No actions match these filters" when a search or action filter is set. | `resources/views/admin/audit/index.blade.php` |
+| Dead code. | Removed: the unrouted `OrganizationController::create` and `store`, a stale comment in `BloodRequestController`, the unused `viewDrive` function, and the unreachable "Unverified" badge on the admin donors page. | `app/Http/Controllers/OrganizationController.php`, `app/Http/Controllers/BloodRequestController.php`, `resources/views/ui/findDonationDrive.blade.php`, `resources/views/admin/donors/index.blade.php` |
+
+Checked:
+
+- `php artisan test`: 42 tests, 42 passed. Two are new: a rejected donor can resubmit while a pending one cannot duplicate, and the admin page counts only open requests.
+- `now()->localDate()`: at 20:30 UTC on Oct 13 it returns Oct 14, the Philippine date.
+- `/forgot-password` loads the icon stylesheet. The audit page with a non-matching search shows the new text.
+- 14 pages that use the date logic or were edited all return HTTP 200.
+- Browser: confirm the icons appear on the forgot-password page.
+
+Still open, each needing the owner's call: an overdue request that nobody has marked expired can still be dispatched; `db:seed` has no sample data; the dead links the owner chose to keep; drives without coordinates are missing from the public finder; nothing expires requests or units automatically; `@tailwindcss/vite` remains in `package.json`; the auth and landing layouts have no `@stack('scripts')`.

@@ -71,7 +71,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 - Page JavaScript goes in `@push('scripts')`, never inline in the page body.
 - State-changing actions call `AuditLog::record()`.
 - Uploaded documents live on the private `local` disk and are served through an authorized controller route, not `Storage::url()`.
-- Dates are stored in UTC. Call `->toDisplay()` (a Carbon macro, `config('app.display_timezone')`, default `Asia/Manila`) before formatting a stored timestamp for display.
+- Dates are stored in UTC. Call `->toDisplay()` (a Carbon macro, `config('app.display_timezone')`, default `Asia/Manila`) before formatting a stored timestamp for display. For anything that means "today" (expiry checks, upcoming drives, default dates), use `now()->localDate()`, not `now()->toDateString()` or `now()->startOfDay()`.
 - Carbon 3: `diffInDays()` returns a float. Cast with `(int) floor()` before displaying.
 - Validation `in:` lists must match the migration enums. Read the existing migrations before adding a column or table.
 

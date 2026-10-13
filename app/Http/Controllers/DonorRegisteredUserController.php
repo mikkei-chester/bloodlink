@@ -22,8 +22,11 @@ class DonorRegisteredUserController extends Controller
 
     public function store(Request $request)
     {
-        // One donor profile per user (donor_profiles.user_id is unique).
-        if ($existing = auth()->user()->donorProfile) {
+        // One donor profile per user (donor_profiles.user_id is unique). A pending or approved
+        // card stands; a rejected one can be replaced by a new submission.
+        $existing = auth()->user()->donorProfile;
+
+        if ($existing && $existing->verification_status !== 'rejected') {
             return redirect()->route('donors.show', $existing)
                 ->with('success', 'You have already submitted a donor card.');
         }
@@ -41,7 +44,12 @@ class DonorRegisteredUserController extends Controller
         $validated['verification_status'] = 'pending';
         $validated['is_available'] = true;
 
-        $donor = DonorProfile::create($validated);
+        if ($existing) {
+            $existing->update($validated + ['verified_at' => null, 'verified_by' => null, 'rejection_note' => null]);
+            $donor = $existing;
+        } else {
+            $donor = DonorProfile::create($validated);
+        }
 
         AuditLog::record('Donor Card Submitted', auth()->user()->name . ' submitted a donor card for verification.');
 

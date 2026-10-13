@@ -143,8 +143,6 @@
                         <span class="fddd-badge fddd-badge-approved"><i class="bi bi-check-circle-fill"></i> Verified</span>
                     @elseif ($donor->verification_status === 'rejected')
                         <span class="fddd-badge fddd-badge-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>
-                    @else
-                        <span class="fddd-badge fddd-badge-unverified"><i class="bi bi-question-circle-fill"></i> Unverified</span>
                     @endif
                 </div>
             </div>
