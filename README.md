@@ -18,7 +18,7 @@ A blood donation matching platform connecting donors with urgent blood requests,
 ## Local Setup
 
 ### Prerequisites
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - Node.js 18+ and npm
 - MySQL (e.g. via XAMPP)
@@ -78,7 +78,7 @@ php artisan serve
 ## Project Structure Notes
 - Uses Blade templates (not Vue/React) with Bootstrap for styling
 - Brand colors are overridden via Sass variables in `resources/css/app.scss` before Bootstrap's import
-- Core models: `User`, `DonorProfile`, `Organization`, `BloodRequest`, `Donation`, `Response`
+- Core models: `User`, `DonorProfile`, `Organization`, `BloodRequest`, `BloodStock`, `BloodUnit`, `StockMovement`, `DonationDrive`, `DriveDonation`, `AuditLog`, `Donation`, `Response`
 
 ## Team
 - [MIKE CHESTER DUMAIL]

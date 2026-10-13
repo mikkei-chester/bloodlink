@@ -55,13 +55,9 @@ class OrganizationController extends Controller
     }
 
     /**
-     * Admin: list all organizations awaiting review.
-     */
-
-    /**
      * Admin: dashboard showing platform stats + verification queue.
      */
-   public function adminIndex()
+    public function adminIndex()
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 

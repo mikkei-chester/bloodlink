@@ -21,14 +21,6 @@ class OrganizationRegisteredUserController extends Controller
 
     public function store(Request $request)
     {
-
-    // dd(
-    //     ini_get('upload_tmp_dir'),
-    //     sys_get_temp_dir(),
-    //     $request->hasFile('verification_document'),
-    //     $request->file('verification_document')?->getError()
-    // );
-        
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:hospital,clinic,blood_bank,ngo,other',
