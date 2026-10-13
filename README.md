@@ -9,11 +9,13 @@ A blood donation matching platform connecting donors with urgent blood requests,
 - MySQL
 
 ## Features (in progress)
-- Donor registration & profiles (blood type, city, availability)
-- Post & browse blood requests (individual or verified organization)
+- Donor registration & profiles (blood type, city, donor card verification)
+- Post blood requests to a verified organization; donors browse open requests
 - Organization verification workflow (admin-approved)
-- Donation history tracking
-- Donor response system ("I can help")
+- Donor response system ("I can help"): the organization confirms donors and records their donations
+- Donation drives with donation logging
+- Blood stock tracked per unit (source, expiry, movements)
+- Donation history and activity log for each user
 
 ## Local Setup
 
