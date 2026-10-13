@@ -88,7 +88,7 @@
                         <div class="fdds-row"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
                         <div class="fdds-row"><span class="k"><i class="bi bi-person-badge"></i> Role</span><span class="v text-capitalize">{{ $user->role }}</span></div>
                         <div class="fdds-row"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?? '—' }}</span></div>
-                        <div class="fdds-row"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->format('F j, Y') }}</span></div>
+                        <div class="fdds-row"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('F j, Y') }}</span></div>
                     </div>
                 </div>
             </div>

@@ -114,7 +114,7 @@
                                 <td class="ps-3 u-name">{{ $user->name }}</td>
                                 <td class="u-email">{{ $user->email }}</td>
                                 <td><span class="fddu-badge {{ $role['class'] }}"><i class="bi {{ $role['icon'] }}"></i> {{ $user->role }}</span></td>
-                                <td class="u-joined">{{ $user->created_at->format('M j, Y') }}</td>
+                                <td class="u-joined">{{ $user->created_at->toDisplay()->format('M j, Y') }}</td>
                                 <td class="pe-3 text-end"><a href="{{ route('admin.users.show', $user) }}" class="fddu-btn-view"><i class="bi bi-eye"></i> View</a></td>
                             </tr>
                         @empty

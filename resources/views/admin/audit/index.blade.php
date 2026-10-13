@@ -155,7 +155,7 @@
                                 </span>
                             </td>
                             <td class="pe-3 text-end">
-                                <span class="fdda-time" title="{{ $log->created_at->format('M d, Y h:i A') }}">
+                                <span class="fdda-time" title="{{ $log->created_at->toDisplay()->format('M d, Y h:i A') }}">
                                     <i class="bi bi-clock"></i>{{ $log->created_at->diffForHumans() }}
                                 </span>
                             </td>

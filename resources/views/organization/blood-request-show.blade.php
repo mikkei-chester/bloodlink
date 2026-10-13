@@ -139,7 +139,7 @@
 
             <div class="fdo-info-item">
                 <span class="fdo-info-label">Requested On</span>
-                <span class="fdo-info-value">{{ $bloodRequest->created_at->format('M d, Y') }}</span>
+                <span class="fdo-info-value">{{ $bloodRequest->created_at->toDisplay()->format('M d, Y') }}</span>
             </div>
 
             @if($bloodRequest->expires_at)

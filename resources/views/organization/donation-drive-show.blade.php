@@ -285,7 +285,7 @@
                                         <span class="fdo-badge fdo-badge-noshow"><i class="bi bi-x-circle-fill"></i> No-show</span>
                                     @endif
                                 </td>
-                                <td class="text-secondary small">{{ $donation->created_at->format('M j, g:i A') }}</td>
+                                <td class="text-secondary small">{{ $donation->created_at->toDisplay()->format('M j, g:i A') }}</td>
                                 <td class="pe-3">
                                     <form method="POST" action="{{ route('organization.drives.donations.destroy', [$drive, $donation]) }}" class="d-inline" onsubmit="return confirm('Remove this donation record? Stock will be adjusted if it was attended.');">
                                         @csrf
