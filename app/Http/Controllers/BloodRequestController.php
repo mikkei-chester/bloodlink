@@ -19,10 +19,32 @@ class BloodRequestController extends Controller
     {
         $user = auth()->user();
 
+        $ownCount = BloodRequest::where('requester_id', $user->id)
+            ->whereIn('status', ['open', 'awaiting_stock'])
+            ->count();
+
+        // Other people's open requests, most urgent first, then the soonest deadline.
+        // A member's own requests are on My Requests; they cannot respond to those.
+        $rank = ['critical' => 0, 'medium' => 1, 'low' => 2];
         $requests = BloodRequest::with('organization')
             ->whereIn('status', ['open', 'awaiting_stock'])
-            ->latest()
-            ->get();
+            ->where(fn ($q) => $q->where('requester_id', '!=', $user->id)->orWhereNull('requester_id'))
+            ->get()
+            ->sortBy(fn ($r) => [$rank[$r->effective_urgency] ?? 3, $r->expires_at?->timestamp ?? PHP_INT_MAX])
+            ->values();
+
+        // Blood types a donor of each type can give red cells to. The blood bank still confirms every offer.
+        $canGiveTo = [
+            'O-' => ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'],
+            'O+' => ['O+', 'A+', 'B+', 'AB+'],
+            'A-' => ['A-', 'A+', 'AB-', 'AB+'],
+            'A+' => ['A+', 'AB+'],
+            'B-' => ['B-', 'B+', 'AB-', 'AB+'],
+            'B+' => ['B+', 'AB+'],
+            'AB-' => ['AB-', 'AB+'],
+            'AB+' => ['AB+'],
+        ];
+        $matchTypes = $canGiveTo[$user->donorProfile->blood_type ?? ''] ?? [];
 
         $myResponses = Response::where('donor_id', $user->id)
             ->whereIn('blood_request_id', $requests->pluck('id'))
@@ -39,6 +61,8 @@ class BloodRequestController extends Controller
             'myResponses' => $myResponses,
             'donatedTo' => $donatedTo,
             'donorProfile' => $user->donorProfile,
+            'matchTypes' => $matchTypes,
+            'ownCount' => $ownCount,
         ]);
     }
 
@@ -162,6 +186,7 @@ class BloodRequestController extends Controller
     public function myRequests()
     {
         $requests = BloodRequest::with('organization')
+            ->withCount('responses')
             ->where('requester_id', auth()->id())
             ->latest()
             ->get()
@@ -186,6 +211,13 @@ class BloodRequestController extends Controller
                     'reason' => $r->notes ?? '—',
                     'file' => $r->document_path ? basename($r->document_path) : 'No file attached',
                     'filed' => $r->created_at->toDisplay()->format('M j, Y'),
+                    'urgency' => ucfirst($r->effective_urgency),
+                    'priorityConfirmed' => (bool) $r->priority_confirmed,
+                    'offers' => $r->responses_count,
+                    'hasFile' => (bool) $r->document_path,
+                    'daysLeft' => $r->expires_at && in_array($r->status, ['open', 'awaiting_stock'])
+                        ? (int) floor(now()->localDate()->diffInDays($r->expires_at->copy()->startOfDay(), false))
+                        : null,
                 ];
             });
 

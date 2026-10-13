@@ -1,236 +1,206 @@
 <x-landingPage.sidebar heading="Donation History" subheading="View your past donations and the lives you've helped">
 
-    {{-- Data is provided by DonorPageController::history --}}
+    @php
+        $count = $history->count();
+        $maxYear = max(1, $byYear->max() ?? 0);
+    @endphp
 
     <style>
-        .fdd { color: #1C1C1E; }
+        .dh-year-row { display: flex; align-items: center; gap: .65rem; padding: .28rem 0; font-size: .86rem; }
+        .dh-year-row .yr { width: 40px; font-weight: 700; }
+        .dh-year-track { flex: 1; height: 9px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .dh-year-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
+        .dh-year-row .n { width: 28px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .dh-item { cursor: pointer; border-radius: 10px; padding-left: .5rem; padding-right: .5rem; }
+        .dh-item:hover { background: #F7F4F1; }
 
-        /* Banner */
-        .fdd-banner { position: relative; overflow: visible; background: #7A231D; border-radius: 20px; padding: 2.1rem 2.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
-        .fdd-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fdd-banner h1 { color: #fff; font-weight: 800; font-size: 1.9rem; margin: .3rem 0 .6rem; letter-spacing: -0.01em; }
-        .fdd-banner p { color: rgba(255,255,255,.82); max-width: 32rem; margin: 0; }
-        .fdd-banner-stat { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.24); border-radius: 14px; padding: .8rem 1.4rem; text-align: center; }
-        .fdd-banner-stat .n { color: #fff; font-weight: 800; font-size: 1.5rem; line-height: 1; }
-        .fdd-banner-stat .l { color: rgba(255,255,255,.78); font-size: .72rem; font-weight: 600; margin-top: .25rem; }
-
-        /* Filter bar */
-        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
-        .fdd-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
-        .fdd-search { position: relative; }
-        .fdd-search i { position: absolute; top: 50%; left: .9rem; transform: translateY(-50%); color: #9A968F; }
-        .fdd-search input { width: 100%; border: 1px solid #EFEAE6; border-radius: 10px; padding: .6rem .9rem .6rem 2.6rem; font-size: .875rem; }
-        .fdd-select { width: 100%; border: 1px solid #EFEAE6; border-radius: 10px; padding: .6rem .9rem; font-size: .875rem; background: #fff; }
-        .fdd-search input:focus, .fdd-select:focus { outline: none; border-color: #C79A93; box-shadow: 0 0 0 3px rgba(122,35,29,.1); }
-
-        /* Donation card */
-        .fdd-don-card { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; display: flex; align-items: center; gap: .9rem; margin-bottom: .75rem; transition: box-shadow .15s ease, transform .15s ease; }
-        .fdd-don-card:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fdd-don-icon { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-        .fdd-don-body { flex: 1; min-width: 0; }
-        .fdd-don-body .name { font-weight: 700; font-size: .9rem; display: inline-flex; align-items: center; gap: .5rem; }
-        .fdd-don-body .meta { color: #6B6862; font-size: .78rem; margin-top: .15rem; }
-        .fdd-don-side { display: flex; align-items: center; gap: .6rem; flex-shrink: 0; }
-        .fdd-don-date { color: #6B6862; font-size: .78rem; text-align: right; }
-
-        .fdd-tag { background: #FBE3E1; color: #A6322F; font-size: .7rem; font-weight: 700; padding: .12rem .55rem; border-radius: 999px; }
-        .fdd-status { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-        .fdd-status-processing { background: #FEF3D6; color: #92700F; }
-        .fdd-status-completed { background: #DFF3E6; color: #2F7B4C; }
-        .fdd-status-cancelled { background: #F1EDE9; color: #6B6862; }
-
-        .fdd-btn-outline-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .85rem; white-space: nowrap; text-decoration: none; }
-        .fdd-btn-outline-sm:hover { background: #7A231D; color: #fff; }
-
-        @media (max-width: 575.98px) {
-            .fdd-don-card { flex-wrap: wrap; }
-            .fdd-don-side { width: 100%; justify-content: space-between; margin-top: .5rem; }
-            .fdd-don-date { text-align: left; }
-        }
-
-        /* ---------- Donation details modal ---------- */
-        .fdd-modal .modal-content { border: 0; border-radius: 16px; overflow: hidden; color: #1C1C1E; }
-        .fdd-modal .modal-header { border-bottom: 1px solid #F1EDE9; padding: 1.1rem 1.35rem; }
-        .fdd-modal .modal-title { font-weight: 700; font-size: 1.05rem; margin: 0; }
-        .fdd-modal .modal-body { padding: 1.35rem; }
-        .fdd-modal .modal-footer { border-top: 1px solid #F1EDE9; padding: 1rem 1.35rem; gap: .5rem; }
-
-        .fdd-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 700; font-size: .875rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdd-btn-primary:hover { background: #611B16; color: #fff; }
-        .fdd-btn-primary.disabled { background: #E4E1DC; color: #9A968F; pointer-events: none; }
-        .fdd-btn-primary.disabled { background: #E4E1DC; color: #9A968F; pointer-events: none; }
-        .fdd-btn-secondary { background: #fff; border: 1px solid #E4E1DC; color: #4A4744; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 600; font-size: .875rem; }
-        .fdd-btn-secondary:hover { background: #F7F4F1; }
-
-        .fddr-head { display: flex; align-items: center; gap: .85rem; margin-bottom: 1.25rem; }
-        .fddr-head .icon { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; }
-        .fddr-head .body { flex: 1; min-width: 0; }
-        .fddr-head .id { font-weight: 800; font-size: 1rem; word-break: break-all; }
-        .fddr-head .sub { color: #6B6862; font-size: .78rem; margin-top: .1rem; }
-
-        .fddr-block { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.1rem; }
-        .fddr-block + .fddr-block { margin-top: .85rem; }
-        .fddr-block-title { font-weight: 700; font-size: .9rem; display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; }
-        .fddr-block-title i { color: #A6322F; }
-
-        .fddr-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; font-size: .85rem; }
-        .fddr-row:last-child { border-bottom: 0; }
-        .fddr-row .k { color: #6B6862; flex-shrink: 0; }
-        .fddr-row .v { font-weight: 600; text-align: right; word-break: break-word; }
-
-        .fddr-tag { background: #FBE3E1; color: #A6322F; font-size: .78rem; font-weight: 700; padding: .12rem .65rem; border-radius: 999px; }
-
-        .fddr-facility { display: flex; align-items: center; gap: .75rem; }
-        .fddr-facility .fic { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
-        .fddr-facility .name { font-weight: 700; font-size: .9rem; }
-        .fddr-facility .meta { color: #6B6862; font-size: .78rem; margin-top: .1rem; }
-
-        /* Progress timeline (horizontal) */
-        .fddr-tlh { display: flex; list-style: none; margin: .5rem 0 0; padding: 0; }
-        .fddr-tlh li { flex: 1; position: relative; text-align: center; padding: 0 .4rem; }
-        .fddr-tlh li::before { content: ''; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: #EFEAE6; z-index: 0; }
-        .fddr-tlh li:first-child::before { display: none; }
-        .fddr-tlh li.done::before { background: #9BD3AE; }
-        .fddr-tlh .dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto .5rem; position: relative; z-index: 1; font-size: .8rem; font-weight: 700; background: #F1EDE9; color: #9A968F; }
-        .fddr-tlh li.done .dot { background: #DFF3E6; color: #2F7B4C; }
-        .fddr-tlh li.current .dot { background: #7A231D; color: #fff; box-shadow: 0 0 0 4px rgba(122,35,29,.12); }
-        .fddr-tlh strong { display: block; font-size: .78rem; }
-        .fddr-tlh span { display: block; color: #6B6862; font-size: .7rem; margin-top: .15rem; }
-        .fddr-tlh li.todo strong { color: #9A968F; }
-        @media (max-width: 575.98px) {
-            .fddr-tlh span { display: none; }
+        /* On a desktop-sized window the page fits one screen; a long list scrolls inside its panel. */
+        @media (min-width: 992px) and (min-height: 640px) {
+            .dh-page { height: calc(100vh - 4rem); display: flex; flex-direction: column; }
+            .dh-main { flex: 1; min-height: 0; }
+            .dh-main > [class*="col-"] { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+            .dh-list-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+            .dh-list { flex: 1; min-height: 0; overflow-y: auto; }
         }
     </style>
 
-    <div class="fdd">
+    <div class="ob dh-page">
 
-        <!-- Banner -->
-        <div class="fdd-banner mb-4">
-            <div>
-                <div class="eyebrow"><i class="bi bi-heart-pulse-fill"></i> DONATION HISTORY</div>
-                <h1>Donation History</h1>
-                <p>View your past donations and the lives you've helped.</p>
+        <div class="ob-head">
+            <div class="me-auto">
+                <div class="ob-eyebrow">Donate</div>
+                <h1>Donation history</h1>
+                <p class="ob-head-sub">Every donation a blood bank has recorded for you, at a drive or for a blood request.</p>
             </div>
-            <div class="d-flex gap-2">
-                <div class="fdd-banner-stat">
-                    <div class="n">{{ count($history) }}</div>
-                    <div class="l">Donations</div>
+            <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary"><i class="bi bi-calendar-heart"></i> Find a drive</a>
+        </div>
+
+        @include('ui.partials.ui')
+
+        <!-- Summary -->
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Donations</div>
+                        <div class="ob-kpi-value">{{ number_format($count) }}</div>
+                        <div class="ob-kpi-caption">{{ (int) ($byKind['Donation drive'] ?? 0) }} at drives &middot; {{ (int) ($byKind['Blood request'] ?? 0) }} for requests</div>
+                    </div>
                 </div>
-                <div class="fdd-banner-stat">
-                    <div class="n">{{ $totalUnits }}</div>
-                    <div class="l">Units Given</div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-box-seam-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Units given</div>
+                        <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
+                        <div class="ob-kpi-caption">Across all your donations</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-people-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">People helped</div>
+                        <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
+                        <div class="ob-kpi-caption">One donation can help up to 3 people</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">You can donate again</div>
+                        @if (! $nextEligible)
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Any time</div>
+                            <div class="ob-kpi-caption">No donation on record yet</div>
+                        @elseif ($nextEligible['ready'])
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Now</div>
+                            <div class="ob-kpi-caption">It has been over 2 months</div>
+                        @else
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $nextEligible['date'] }}</div>
+                            <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}, 2 months after your last</div>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Filters -->
-        <div class="fdd-panel mb-3">
-            <div class="row g-2">
-                <div class="col-md-9">
-                    <div class="fdd-search">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="fddDonSearch" placeholder="Search by drive, organization or city...">
+        <div class="row g-3 dh-main">
+            <!-- The list -->
+            <div class="col-lg-8">
+                <div class="ob-panel dh-list-panel">
+                    <div class="mb-toolbar mb-2">
+                        <input type="search" id="dhSearch" class="ob-input form-control search" placeholder="Search by drive, organization or city..." aria-label="Search donations">
+                        <select class="ob-input form-select" id="dhYear" style="width:auto;" aria-label="Year">
+                            <option value="all">All years</option>
+                            @foreach ($years as $y)
+                                <option value="{{ $y }}">{{ $y }}</option>
+                            @endforeach
+                        </select>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <select class="fdd-select" id="fddDonYear">
-                        <option value="all">All Years</option>
-                        @foreach ($years as $y)
-                            <option value="{{ $y }}">{{ $y }}</option>
+
+                    <div class="dh-list" id="dhList">
+                        @foreach ($history as $row)
+                            <div class="mb-row dh-item" data-year="{{ $row['year'] }}" data-search="{{ strtolower($row['drive'] . ' ' . $row['org'] . ' ' . $row['city']) }}"
+                                 data-index="{{ $loop->index }}" tabindex="0" role="button" aria-label="{{ $row['drive'] }}, {{ $row['date'] }}. Open details.">
+                                <span class="mb-bt-lg">{{ $row['type'] }}</span>
+                                <div class="me-auto" style="min-width:0;">
+                                    <div class="mb-row-title">{{ $row['drive'] }}</div>
+                                    <div class="mb-meta mt-1">
+                                        <span><i class="bi bi-building"></i> {{ $row['org'] }}</span>
+                                        <span><i class="bi bi-geo-alt"></i> {{ $row['city'] }}</span>
+                                        <span><i class="bi bi-hash"></i>{{ $row['id'] }}</span>
+                                    </div>
+                                </div>
+                                <div class="text-end" style="flex-shrink:0;">
+                                    <div style="font-weight:700; font-size:.88rem;">{{ $row['date'] }}</div>
+                                    <div class="ob-muted">{{ $row['units'] }} unit{{ $row['units'] === 1 ? '' : 's' }}</div>
+                                </div>
+                                <i class="bi bi-chevron-right ob-muted" aria-hidden="true"></i>
+                            </div>
                         @endforeach
-                    </select>
-                </div>
-            </div>
-        </div>
 
-        <div id="fddDonList">
-            @foreach ($history as $row)
-                <div class="fdd-don-card"
-                     data-year="{{ $row['year'] }}"
-                     data-search="{{ strtolower($row['drive'].' '.$row['org'].' '.$row['city']) }}">
-                    <div class="fdd-don-icon"><i class="bi bi-droplet-fill"></i></div>
-                    <div class="fdd-don-body">
-                        <div class="name">{{ $row['drive'] }} <span class="fdd-tag">{{ $row['type'] }}</span></div>
-                        <div class="meta">{{ $row['org'] }} &middot; {{ $row['city'] }} &middot; Donation ID: {{ $row['id'] }}</div>
-                    </div>
-                    <div class="fdd-don-side">
-                        <div class="fdd-don-date">
-                            {{ $row['date'] }}<br>
-                            <span class="small text-secondary">{{ $row['units'] }} unit{{ $row['units'] === 1 ? '' : 's' }}</span>
+                        @if ($count === 0)
+                            <div class="mb-empty">
+                                <i class="bi bi-droplet"></i>
+                                <div class="t">No donations recorded yet</div>
+                                <div class="mb-3">A donation appears here once the blood bank logs it, usually on the day.</div>
+                                <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary">Find a donation drive</a>
+                            </div>
+                        @endif
+
+                        <div class="mb-empty" id="dhEmpty" style="display:none;">
+                            <i class="bi bi-search"></i>
+                            <div class="t">No donations match</div>
                         </div>
-                        <a href="#" class="fdd-btn-outline-sm" data-view-donation data-index="{{ $loop->index }}">View</a>
                     </div>
                 </div>
-            @endforeach
-        </div>
-
-        @if ($history->isEmpty())
-            <div class="fdd-panel text-center py-5 text-secondary">
-                <i class="bi bi-droplet" style="font-size:2rem; opacity:.3;"></i>
-                <p class="mb-1 mt-2 fw-semibold">No donations recorded yet</p>
-                <p class="small mb-0">Donations appear here once a blood bank records them, at a drive or for a blood request.</p>
             </div>
-        @endif
 
-        <p id="fddDonEmpty" class="text-secondary text-center py-4" style="display:none;">
-            No donations match your search or filters.
-        </p>
+            <!-- A little analysis -->
+            <div class="col-lg-4">
+                <div class="ob-panel mb-3">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Units by year</p>
+                    </div>
+                    @forelse ($byYear as $year => $units)
+                        <div class="dh-year-row" title="{{ $year }}: {{ $units }} unit{{ $units === 1 ? '' : 's' }}">
+                            <span class="yr">{{ $year }}</span>
+                            <div class="dh-year-track"><div class="dh-year-fill" style="width: {{ round($units / $maxYear * 100) }}%;"></div></div>
+                            <span class="n">{{ $units }}</span>
+                        </div>
+                    @empty
+                        <p class="ob-muted mb-0">Your yearly totals will build up here.</p>
+                    @endforelse
+                </div>
+
+                <div class="ob-panel">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-person-vcard"></i> Your donor card</p>
+                    @if ($donorProfile)
+                        <div class="mb-kv"><span class="k">Blood type</span><span class="v"><span class="ob-bt">{{ $donorProfile->blood_type }}</span></span></div>
+                        <div class="mb-kv"><span class="k">Status</span><span class="v">{{ ['approved' => 'Verified', 'pending' => 'Waiting for review', 'rejected' => 'Not approved'][$donorProfile->verification_status] ?? 'Waiting for review' }}</span></div>
+                        <a href="{{ route('donors.show', $donorProfile) }}" class="ob-link d-inline-block mt-2">View my donor card</a>
+                    @else
+                        <p class="ob-muted">You do not have a donor card yet. One is created for you the first time a blood bank logs your donation, or you can submit one now.</p>
+                        <a href="{{ route('donors.create') }}" class="ob-btn ob-btn-sm">Become a donor</a>
+                    @endif
+                </div>
+            </div>
+        </div>
 
     </div>
 
-    <!-- Donation details modal (opens from "View") -->
-    <div class="modal fade fdd-modal" id="fddDonModal" tabindex="-1" aria-hidden="true" role="dialog" aria-labelledby="fddDonTitle">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <!-- Donation details -->
+    <button type="button" id="dhModalTrigger" data-bs-toggle="modal" data-bs-target="#dhModal" hidden></button>
+    <div class="modal fade mb-modal" id="dhModal" tabindex="-1" aria-labelledby="dhModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-
                 <div class="modal-header">
-                    <p class="modal-title" id="fddDonTitle"><i class="bi bi-heart-pulse-fill" style="color:#A6322F;"></i> Donation Details</p>
-                    <button type="button" class="btn-close" data-fdd-close aria-label="Close"></button>
+                    <h2 class="modal-title" id="dhModalTitle"><i class="bi bi-droplet-fill"></i> Donation <span data-d="id"></span></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-
                 <div class="modal-body">
-
-                    <div class="fddr-head">
-                        <div class="icon"><i class="bi bi-droplet-fill"></i></div>
-                        <div class="body">
-                            <div class="id" data-d="drive"></div>
-                            <div class="sub">Donation #<span data-d="id"></span> &middot; Donated on <span data-d="date"></span></div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="mb-bt-lg" data-d="type"></span>
+                        <div>
+                            <div style="font-weight:700;" data-d="drive"></div>
+                            <div class="ob-muted">Donated on <span data-d="date"></span></div>
                         </div>
                     </div>
-
-                    <div class="row g-3 align-items-stretch">
-                        <div class="col-md-7">
-                            <div class="fddr-block h-100">
-                                <div class="fddr-block-title"><i class="bi bi-droplet"></i> Donation details</div>
-                                <div class="fddr-row"><span class="k">Blood type</span><span class="v"><span class="fddr-tag" data-d="type"></span></span></div>
-                                <div class="fddr-row"><span class="k">Recorded at</span><span class="v" data-d="kind"></span></div>
-                                <div class="fddr-row"><span class="k">Units donated</span><span class="v"><span data-d="units"></span> unit(s)</span></div>
-                                <div class="fddr-row"><span class="k">Date</span><span class="v" data-d="date"></span></div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-5">
-                            <div class="fddr-block h-100">
-                                <div class="fddr-block-title"><i class="bi bi-hospital"></i> Donated at</div>
-                                <div class="fddr-facility mb-2">
-                                    <div class="fic"><i class="bi bi-hospital"></i></div>
-                                    <div>
-                                        <div class="name" data-d="org"></div>
-                                        <div class="meta"><i class="bi bi-geo-alt"></i> <span data-d="city"></span></div>
-                                    </div>
-                                </div>
-                                <div class="fddr-row"><span class="k">Address</span><span class="v" data-d="address"></span></div>
-                                <div class="fddr-row"><span class="k">Phone</span><span class="v" data-d="phone"></span></div>
-                            </div>
-                        </div>
-                    </div>
-
+                    <div class="mb-kv"><span class="k">Units donated</span><span class="v" data-d="units"></span></div>
+                    <div class="mb-kv"><span class="k">Given at</span><span class="v" data-d="kind"></span></div>
+                    <div class="mb-kv"><span class="k">Blood bank</span><span class="v" data-d="org"></span></div>
+                    <div class="mb-kv"><span class="k">City</span><span class="v" data-d="city"></span></div>
+                    <div class="mb-kv"><span class="k">Address</span><span class="v" data-d="address"></span></div>
+                    <div class="mb-kv"><span class="k">Phone</span><span class="v" data-d="phone"></span></div>
                 </div>
-
                 <div class="modal-footer">
-                    <button type="button" class="fdd-btn-secondary" data-fdd-close>Close</button>
+                    <button type="button" class="ob-btn" data-bs-dismiss="modal">Close</button>
                 </div>
-
             </div>
         </div>
     </div>
@@ -240,78 +210,45 @@
         (function () {
             const history = @json($history);
 
-            /* ---------- Search + filters ---------- */
-            const search = document.getElementById('fddDonSearch');
-            const yearSel = document.getElementById('fddDonYear');
-            const cards = Array.from(document.querySelectorAll('#fddDonList .fdd-don-card'));
-            const emptyMsg = document.getElementById('fddDonEmpty');
+            /* ---------- Search + year filter ---------- */
+            const search = document.getElementById('dhSearch');
+            const yearSel = document.getElementById('dhYear');
+            const rows = Array.from(document.querySelectorAll('#dhList .dh-item'));
+            const emptyMsg = document.getElementById('dhEmpty');
 
             function applyFilters() {
                 const q = search.value.trim().toLowerCase();
-                const year = yearSel.value;
                 let visible = 0;
 
-                cards.forEach((card) => {
-                    const matchesQ = !q || card.dataset.search.includes(q);
-                    const matchesYear = year === 'all' || card.dataset.year === year;
-                    const show = matchesQ && matchesYear;
-                    card.style.display = show ? '' : 'none';
+                rows.forEach((row) => {
+                    const show = (!q || row.dataset.search.includes(q)) && (yearSel.value === 'all' || row.dataset.year === yearSel.value);
+                    row.style.display = show ? '' : 'none';
                     if (show) visible++;
                 });
 
-                emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+                emptyMsg.style.display = rows.length > 0 && visible === 0 ? '' : 'none';
             }
 
             search.addEventListener('input', applyFilters);
             yearSel.addEventListener('change', applyFilters);
 
-            /* ================= Donation details modal ================= */
-            const modalEl = document.getElementById('fddDonModal');
-            document.body.appendChild(modalEl); // avoids stacking-context problems inside the layout
-
-            function openModal() {
-                modalEl.classList.add('show');
-                modalEl.style.display = 'block';
-                modalEl.removeAttribute('aria-hidden');
-                document.body.classList.add('modal-open');
-                const backdrop = document.createElement('div');
-                backdrop.className = 'modal-backdrop fade show';
-                backdrop.id = 'fddDonBackdrop';
-                document.body.appendChild(backdrop);
-            }
-
-            function closeModal() {
-                modalEl.classList.remove('show');
-                modalEl.style.display = 'none';
-                modalEl.setAttribute('aria-hidden', 'true');
-                document.body.classList.remove('modal-open');
-                const b = document.getElementById('fddDonBackdrop');
-                if (b) b.remove();
-            }
+            /* ---------- Details pop-up ---------- */
+            const modalEl = document.getElementById('dhModal');
+            document.body.appendChild(modalEl); // keeps it above the page layout
+            const trigger = document.getElementById('dhModalTrigger');
 
             function openDetails(i) {
                 const d = history[i];
                 if (!d) return;
-
-                modalEl.querySelectorAll('[data-d]').forEach((el) => {
-                    el.textContent = d[el.dataset.d] ?? '—';
-                });
-
-                openModal();
+                modalEl.querySelectorAll('[data-d]').forEach((el) => { el.textContent = d[el.dataset.d] ?? '—'; });
+                trigger.click();
             }
 
-            document.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-view-donation]');
-                if (!btn) return;
-                e.preventDefault();
-                openDetails(parseInt(btn.dataset.index, 10));
-            });
-
-            // Close: X, Close button, backdrop click, Escape.
-            modalEl.querySelectorAll('[data-fdd-close]').forEach((btn) => btn.addEventListener('click', closeModal));
-            modalEl.addEventListener('mousedown', (e) => { if (e.target === modalEl) closeModal(); });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modalEl.classList.contains('show')) closeModal();
+            rows.forEach((row) => {
+                row.addEventListener('click', () => openDetails(parseInt(row.dataset.index, 10)));
+                row.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetails(parseInt(row.dataset.index, 10)); }
+                });
             });
         })();
     </script>

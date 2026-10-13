@@ -2,12 +2,35 @@
 
 namespace App\Support;
 
+use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class UserDonationHistory
 {
+    /**
+     * When a donor may give again: two months after their last recorded donation.
+     * Returns null when there is no donation on record, otherwise
+     * ['date' => 'Dec 6, 2026', 'ready' => bool, 'days' => days still to wait].
+     */
+    public static function nextEligible(?DonorProfile $profile): ?array
+    {
+        if (! $profile || ! $profile->last_donation_date) {
+            return null;
+        }
+
+        $next = Carbon::parse($profile->last_donation_date)->addMonths(2)->startOfDay();
+        $days = (int) floor(now()->localDate()->diffInDays($next, false));
+
+        return [
+            'date' => $next->format('M j, Y'),
+            'ready' => $days <= 0,
+            'days' => max(0, $days),
+        ];
+    }
+
     /**
      * Every donation recorded for a user, newest first: attended drive donations
      * and donations made for a blood request.

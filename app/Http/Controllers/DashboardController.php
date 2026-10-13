@@ -55,6 +55,9 @@ class DashboardController extends Controller
             $lastDonationDate = $last->format('M j, Y');
         }
 
+        // When they can give again: two months after the last donation.
+        $nextEligible = UserDonationHistory::nextEligible($donorProfile);
+
         // Donor status based on activity
         $donorStatus = 'New Donor';
         if ($stats['total_donations'] > 20) {
@@ -101,7 +104,7 @@ class DashboardController extends Controller
             });
 
         // Recent activity: the user's own actions plus notifications sent to them
-        $recentActivity = UserActivityFeed::forUser($user, 5);
+        $recentActivity = UserActivityFeed::forUser($user, 4);
 
         // Bell: latest notifications, with a badge for the unread ones
         $notifications = $user->notifications()->latest()->take(5)->get();
@@ -119,7 +122,9 @@ class DashboardController extends Controller
             'requestStats',
             'unitsDonated',
             'lastDonationDate',
-            'nextTier'
+            'nextTier',
+            'nextEligible',
+            'donorProfile'
         ));
     }
 }

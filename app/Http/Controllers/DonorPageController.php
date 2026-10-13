@@ -11,9 +11,14 @@ class DonorPageController extends Controller
      */
     public function history()
     {
-        $history = UserDonationHistory::forUser(auth()->user());
+        $user = auth()->user();
+        $history = UserDonationHistory::forUser($user);
 
         return view('ui.donation-history', [
+            'donorProfile' => $user->donorProfile,
+            'nextEligible' => UserDonationHistory::nextEligible($user->donorProfile),
+            'byYear' => $history->groupBy('year')->map->sum('units')->sortKeysDesc(),
+            'byKind' => $history->groupBy('kind')->map->count(),
             'history' => $history,
             'years' => $history->pluck('year')->unique()->sortDesc()->values(),
             'totalUnits' => $history->sum('units'),
