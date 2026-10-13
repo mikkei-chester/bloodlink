@@ -175,7 +175,6 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::post('/blood-stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
         Route::post('/blood-stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
         Route::post('/blood-stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
-        Route::post('/blood-stock',[OrgDashboardController::class, 'updateStock'])->name('stock.update');
 
 
         // --------------------

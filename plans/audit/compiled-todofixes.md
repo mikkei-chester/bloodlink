@@ -364,3 +364,38 @@ Checked (read-only call as an approved organization; the database has 10 users, 
 - `q=gmail`: 7 results, the 4 profiled donors first with their blood types (verified ones ticked), then 3 without a profile; no organization account among them.
 
 Left as is: the `role` column still exists with values `donor`, `requester`, `admin`, and existing accounts keep whatever role they have. The admin user pages still show and edit it.
+
+---
+
+## Batch 16: unit ledger
+
+Commit: BATCH16HASH, 2026-10-13. Decision E1; items B12, B13, D3, D15. **Includes one data migration that has not been run.**
+
+Before this batch the stock page wrote unit and movement records, but drive donations and request dispatch only changed the `blood_stock` counter. In the dev database the two had drifted: A+ counter 4 with 3 units, O- 1 with 0, O+ 3 with 0.
+
+| What | What changed | Files |
+|---|---|---|
+| Drive donations | An attended donation creates one `blood_units` row per unit (source `drive`, the donor if known, expiring 42 days after the drive date) and an `INTAKE` movement, as well as raising the counter. | `OrgDC` (`logDonation`) |
+| Request dispatch | Dispatch takes unexpired available units, soonest expiry first, marks them `used`, lowers the counter and writes a `DISPATCH` movement. What can be issued is the number of unexpired units, never more than the counter. | `OrgDC` (`dispatchRequest`) |
+| Removing a donation | Deletes the unit records the donation added (that donor's drive units first), lowers the counter and writes an `ADJUST` movement. If the units have already been used it changes nothing and says so. | `OrgDC` (`deleteDonation`) |
+| B13 | A discard on the stock page now takes expired units too, soonest-expired first; orders and transfers still take only unexpired ones. The Expiring list includes units past their date, labelled "Expired N days ago". An expired unit can be discarded but not priority-dispatched. | `OrgDC` (`recordDispatch`, `recordUnitAction`, `stock`), `resources/views/organization/blood-stock.blade.php` |
+| B12 | A transfer's reference number is never turned into a donor; the audit text names the stored source. | `OrgDC` (`recordIntake`) |
+| D3 | Removed the unused manual override (`organization.stock.update`, `updateStock`), which changed the counter with no unit or movement record. | `routes/web.php`, `OrgDC` |
+| Backfill | New data migration creates unit records for stock that exists only in the counter, and writes one `ADJUST` movement per blood type explaining it. | `database/migrations/2026_10_13_000004_backfill_blood_units_from_stock_counter.php` (new) |
+| D15 | `.zoorules`, `CLAUDE.md` and `TODOaudit.md` now state the unit ledger and the donor definition. | those three files |
+
+Checked (one rolled-back transaction; counter 11, units 6, movements 6, donations 4 before and after):
+
+- Before the backfill, dispatching 2 O+ (counter 3, units 0) is refused: "Not enough O+ stock to dispatch (have 0, need 2)."
+- After running the backfill's `up()`: counter equals available units for every blood type.
+- Dispatch 2 O+: counter 3 to 1, 2 units `used`, movement "DISPATCH -2 (Request dispatch · req:#1)".
+- Log 2 AB+ at a drive dated 2026-09-30: counter 2, 2 units with source `drive` expiring 2026-11-11, movement "INTAKE 2".
+- Delete that donation: "Donation record removed and stock adjusted."; counter 0, units 0, movement "ADJUST -2".
+- With one B+ unit 3 days past expiry: a hospital order for all B+ is refused; a discard of 1 marks that unit `expired`.
+- Priority-dispatching an expired unit: "Unit #1 has expired and can only be discarded."; the stock page lists it as "Expired 2 days ago".
+- Transfer intake whose reference equals a real user id: `donor_id` is null.
+- After every step the counter matched the available units.
+
+To apply: `php artisan migrate`. Until the backfill runs, stock that came from earlier drive donations cannot be dispatched to a request.
+
+Left as is: backfilled units get 42 days from the migration date, since their real collection dates are unknown. Movement type `ADJUST` is new in the data (the column is a free string).
