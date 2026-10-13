@@ -1,0 +1,165 @@
+# TODO: Fixes needed (codebase scan)
+
+Scan date: 2026-10-13. Scope: routes, controllers, middleware, notifications, models, migrations, seeders, tests, Blade views and assets.
+
+How to read this:
+
+- Findings come from reading the code. Nothing was run (no tests, no `route:list`, no browser), so each "500" below is what the code will do, not an observed crash.
+- Sections A and B were re-checked line by line against the code. Sections C and D come from the scan and were not all re-checked individually; confirm the line before fixing.
+- Items that `TODOaudit.md` records as deliberate or out of scope are left out. They are listed at the end.
+- Conventions referred to as "convention" are the ones in `CLAUDE.md` / `.zoorules`.
+- `OrgDC` means `app/Http/Controllers/Organization/DashboardController.php`.
+
+Order of work: A first (features that error on normal use), then B. Read section E before starting B, because several B items depend on a decision there.
+
+---
+
+## A. Broken right now (errors on normal use)
+
+- [ ] **A1. Posting a blood request ends in a 500.** `app/Http/Controllers/BloodRequestController.php:75` redirects to `route('ui.   my-requests')` (three spaces in the name). The request and its document are already saved, so each retry creates a duplicate. Fix: `ui.my-requests`.
+- [ ] **A2. Donor search always fails.** `OrgDC:712` calls `$this->org()`, which is not defined anywhere. Every `GET /organization/donors/search` is a 500, so the donor picker on the drive page and the stock intake form never returns results, and staff cannot link a registered donor to a donation.
+- [ ] **A3. Deleting a drive donation always fails.** The route is `/donation-drive/{drive}/donations/{donation}` (`routes/web.php:197`) but the method is `deleteDonation(DriveDonation $donation)` (`OrgDC:662`). Laravel passes `{drive}` first, so the method receives a string where it expects a `DriveDonation`. Fix: add `DonationDrive $drive` as the first parameter (and check the donation belongs to that drive).
+- [ ] **A4. `Route::resource('requests', ...)` registers four actions that do not exist.** `routes/web.php:58`. `BloodRequestController` has only `index`, `create`, `store`, `myRequests`. `show`, `edit`, `update`, `destroy` are 500s, and `resources/views/requests/index.blade.php:41` links to `requests.show`. Fix: add `->only([...])` and either build `show` or remove the link.
+- [ ] **A5. `/organizations/create` has no view.** `app/Http/Controllers/OrganizationController.php:17` returns `organizations.create`; only `organizations/show.blade.php` exists. `store` (`:23-44`) is still reachable by POST and does not check whether the user already has an organization. Fix: remove `create`/`store` from the route (registration goes through `auth/registerOrganization`) or build the view and add the guard.
+- [ ] **A6. `/ui/requestForm` always errors.** `routes/web.php:81` is a `Route::view` onto `ui.donationDriveDetails`, which needs `$drive`. Nothing links to it. Fix: delete the route.
+- [ ] **A7. Registering an organization as "Clinic" is a 500.** The form offers it (`resources/views/auth/registerOrganization.blade.php:180`) and validation accepts it (`app/Http/Controllers/OrganizationRegisteredUserController.php:33`), but the `organizations.org_type` enum is only `hospital, blood_bank, ngo, other`. The document is stored (`:59`) before the insert fails, so it is left orphaned. Fix: remove `clinic` from both, or add it to the enum with a new migration.
+- [ ] **A8. Registering with an ID document but no blood type is a 500.** `app/Http/Controllers/Auth/RegisteredUserController.php:36` makes `blood_type` nullable, `:40` creates a donor profile whenever a file is attached, and `donor_profiles.blood_type` is NOT NULL. Fix: `required_with:id_document`.
+- [ ] **A9. `/confirm-password` errors.** `resources/views/auth/confirm-password.blade.php` is a copy of `reset-password.blade.php` and reads `$request->route('token')` (`:44`) and `$request->email` (`:51`); the controller passes no `$request`.
+- [ ] **A10. `/verify-email` shows the wrong page.** `resources/views/auth/verify-email.blade.php:40` contains a form posting to `password.confirm`, not the verification notice with a resend button. Only reachable by URL today because email verification is off (see D7).
+- [ ] **A11. The profile page (`/ui/profile`) cannot be edited.** Three separate faults in `resources/views/ui/profile.blade.php`:
+  - `:293` looks up `fddpEditBtn`, which does not exist (only `fddpEditBtn2`, `:156`). The script throws before binding the real button, so Edit does nothing.
+  - `:231` sends `@method('PUT')`; the route is PATCH (`routes/web.php:50`), so saving is a 405.
+  - The form's phone, city and blood type are not in `app/Http/Requests/ProfileUpdateRequest.php` (name and email only), and the controller redirects to the Breeze `profile.edit` page.
+- [ ] **A12. Tests and fresh setup cannot migrate on SQLite.** `database/migrations/2026_09_18_065719_modify_blood_requests_table.php:27,45` uses raw MySQL `ALTER TABLE ... MODIFY ... ENUM`. Tests run on in-memory SQLite (`phpunit.xml`), so all 23 database tests fail at migration. `composer setup` also fails on a fresh clone because `.env.example` defaults to SQLite. The file is also missing `use Illuminate\Support\Facades\DB;`. This migration has already run, so the fix is a driver check or a new migration, not an edit that changes its effect on MySQL. See also B15.
+
+---
+
+## B. Security and data integrity
+
+- [ ] **B1. Admins cannot open the documents they are approving.** `resources/views/admin/organizations/index.blade.php:107` and `resources/views/admin/donors/index.blade.php:126` use `Storage::url()` on files stored on the private `local` disk. No admin route serves them. Fix: add an admin-only controller route like the existing `organization.requests.document` (convention).
+- [ ] **B2. Donor profiles are public.** `routes/web.php:150-152` is an unauthenticated closure. Anyone can step through `/donors/1`, `/donors/2`, ... and read name, blood type, verification status and rejection note. Fix: move behind `auth`, into a controller, and restrict to the owner or an admin.
+- [ ] **B3. Any logged-in user can view any organization's status page.** `OrganizationController::show` (`:49-52`) has no ownership check; it shows representative, position and phone.
+- [ ] **B4. Stored XSS through organization and drive names.** Values are interpolated raw into Leaflet popup HTML: `resources/views/ui/request-donation.blade.php:408-410` (`${f.name}`, `${f.address}`, `${f.city}`), `resources/views/ui/dashboard.blade.php:395` (`${drive.name}`), and `resources/views/ui/donationDriveDetails.blade.php:242,247` (`addslashes()` inside a template literal). An organization account can run script in donors' browsers. Fix: escape before inserting, or build the popup with `textContent`.
+- [ ] **B5. `dispatchRequest` is not safe under concurrent use and ignores expiry.** `OrgDC:245-286` reads stock, checks it, and decrements with no transaction or lock, so two dispatches can both pass the check. Only `fulfilled` is rejected (`:254`); an `expired` request with confirmed priority can still be dispatched or flipped back to `awaiting_stock`. `expires_at` is never checked.
+- [ ] **B6. The donor role is never set correctly.** Depends on E2.
+  - Self-registration always sets `role => 'requester'`, even with a donor card (`RegisteredUserController.php:47`).
+  - `/become-donor` and `logDonation` create or approve a donor profile without touching the role.
+  - Organization accounts are created with no role (`OrganizationRegisteredUserController.php:62-66`) and get the default `donor`.
+  - Donor search filters `role = 'donor'` (`OrgDC:719`). Once A2 is fixed it will return organization accounts and miss real donors.
+- [ ] **B7. Missing unique constraints.** Check for existing duplicates before adding them.
+  - `donor_profiles.user_id`: `DonorRegisteredUserController::store` (`:15-34`) inserts every time, so repeating `/become-donor` creates a second profile and `hasOne` picks one arbitrarily.
+  - `organizations.user_id`: every organization action relies on `auth()->user()->organization` being one row.
+  - `drive_donations (drive_id, donor_id)`: only the validation rule at `OrgDC:623` protects it; a double submit double-counts stock.
+- [ ] **B8. Deleting a user erases other people's history.** Depends on E3. `audit_logs.admin_id`, `blood_requests.requester_id`, `blood_requests.organization_id` and `donations.donor_id` all cascade. Deleting an organization's user deletes every requester's request to that organization along with its stock, drives and donations; deleting any user erases their audit trail. Other tables (`drive_donations.donor_id`, `blood_units.donor_id`) use `nullOnDelete`, so the choices are inconsistent.
+- [ ] **B9. There is no way to create the first admin.** The seeder creates one `donor` user, there is no console command, and the only code that sets `admin` (`Admin/UserController::changeRole`) requires an existing admin. Fix: seed an admin or add a command, and document it in the README.
+- [ ] **B10. `logDonation` can leave stock and records out of step.** `OrgDC:612-659` writes the donation, the stock increment and the donor profile as three separate statements with no transaction. `units_donated` has no maximum (`:619`), and donations can be logged against a `cancelled` drive.
+- [ ] **B11. `deleteDonation` reports a stock adjustment it may not have made.** `OrgDC:669-687`: if stock is lower than the donation (already dispatched), nothing is decremented but the message still says "stock adjusted". No transaction, and the donor profile it approved is not reverted. Unreachable until A3 is fixed.
+- [ ] **B12. Stock intake can attribute units to any user.** `OrgDC:370-375`: any `reference_id` that happens to match a `users.id` becomes the donor, whatever the `source` is, so a transfer reference number can tag up to 100 units to an unrelated user. The audit text (`:395`) also says "manual entry" where the stored source is `walk_in`.
+- [ ] **B13. Units past their expiry date can never be discarded.** `recordDispatch` always filters `expires_at >= today` (`OrgDC:455`), even for the reason "Expired/Discarded", so it marks still-valid units as expired and leaves the expired ones `available`. The stock page only lists units expiring in the next 7 days, so expired units never appear there either. Depends on E1.
+- [ ] **B14. Blood requests accept bad targets and dates.** `BloodRequestController.php:54` accepts any organization id, including pending or rejected ones that can never act on the request. `:62` accepts an `expires_at` in the past. `:56` has no maximum on units.
+- [ ] **B15. The `modify_blood_requests` migration loses data on a populated table.** `2026_09_18_065719...:14-24` drops `organization_id` and re-adds it NOT NULL, so every existing request loses its organization, and on MySQL the foreign key then fails with the drop already committed. Its `down()` narrows the status enum without remapping `awaiting_stock` rows. It has already run in development; this matters for any other machine or a redeploy. Fix with a new migration, not an edit.
+
+---
+
+## C. Wrong or fake data shown, and convention violations
+
+### Hardcoded data (convention: no placeholder arrays, pages with data use a controller)
+
+- [ ] **C1.** `resources/views/ui/donation-history.blade.php:6-28` (via `Route::view`, `routes/web.php:74`): three invented donations under one fixed name, shown to every user. "Download certificate" is `href="#"`.
+- [ ] **C2.** `resources/views/ui/profile.blade.php:7-11` and following (via `Route::view`, `routes/web.php:77`): invented donation list, a "Verified Donor" badge shown to everyone, a fixed "next donation" date, and `$user->blood_type` (not a column on `users`) so everyone shows as A+.
+- [ ] **C3.** `resources/views/landingPage/find-drive.blade.php:3-10` (closure route, `routes/web.php:28`): six fake drives although real drives exist. The `?drive=ID` it adds to login/register links is read by nothing.
+- [ ] **C4.** `resources/views/landingPage/home.blade.php:207-216` "Supply pulse", plus counters at `:70-97` and `about.blade.php:93-105`: invented numbers presented as live figures.
+
+### Wrong columns and values
+
+- [ ] **C5.** `app/Http/Controllers/DashboardController.php:24-25` counts `responses.status` of `fulfilled` and `pending`; the enum is `interested, confirmed, declined`. Both stats are always 0.
+- [ ] **C6.** `app/Http/Controllers/DashboardController.php:59` reads `$drive->organization->name`; the column is `org_name`, so the organization name never shows.
+- [ ] **C7.** `resources/views/organization/blood-request-show.blade.php:158-161` reads `$bloodRequest->reason`; the column is `notes`, so the section never renders. `:255-256` reads `$donation->blood_type` and `$donation->units`, which `donations` does not have.
+- [ ] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
+- [ ] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
+- [ ] **C10.** `resources/views/ui/request-donation.blade.php:208,411,533`: facility status is always `'Verified'` but compared with `'Open Now'`, so every facility is styled as closed.
+
+### Notifications and audit
+
+- [ ] **C11.** `confirmPriority` notifies the requester twice (`OrgDC:232-234` and the mis-indented copy at `:236-238`). It also has no status check, so priority can be re-confirmed on closed requests.
+- [ ] **C12.** `app/Notifications/BloodRequestStatusUpdated.php:23-27` has no message for `expired`; the requester sees a generic "was updated".
+- [ ] **C13.** State-changing actions with no `AuditLog::record()` (convention): `recordDispatch`, `recordUnitAction`, `updateDriveStatus` in `OrgDC`; `BloodRequestController::store`; `OrganizationController::store`; `DonorRegisteredUserController::store`; both registration controllers (they log in only after writing, so `admin_id` needs handling).
+- [ ] **C14.** `resources/views/ui/dashboard.blade.php:180-181` reads `$activity->data['title']` and `['subtitle']` with no fallback; a notification without those keys is a 500 on the dashboard.
+- [ ] **C15.** Pending badges count closed requests: `OrgDC:38-39` and `app/View/Components/Composers/OrgSidebarComposer.php:24-26` count `priority_confirmed = false` whatever the status.
+- [ ] **C16.** `resources/views/components/landingPage/adminSidebar.blade.php:110-118` expects `$pendingOrgCount` / `$pendingDonorCount`; nothing supplies them, so the badges never show. Fix: a composer like `OrgSidebarComposer`.
+
+### Feedback the user never sees
+
+- [ ] **C17.** `resources/views/organization/donation-drive-show.blade.php` outputs no `session('success')`, `session('error')` or `$errors`. "Cannot delete drive with N donations", "donor already logged", and every validation failure are silent.
+- [ ] **C18.** No `$errors` output on `organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `ui/request-donation.blade.php`. No `session('success')` on `ui/my-requests.blade.php` or `admin/users/show.blade.php`.
+- [ ] **C19.** `resources/views/admin/audit/index.blade.php:111-130` sends `q` and `action`; `Admin/AuditLogController::index` ignores both, so the search and filter do nothing.
+
+### Display bugs
+
+- [ ] **C20.** `diffInDays()` without `(int) floor()` (convention): `organization/blood-request-show.blade.php:20` (shows e.g. "4.62 days left"), `app/Http/Controllers/DashboardController.php:35` (shown at `ui/dashboard.blade.php:221`), `organization/blood-requests.blade.php:237` (also shows "-3d left" when overdue), `organization/blood-stock.blade.php:623` (cast but not floored).
+- [ ] **C21.** Drive times print as raw `08:00:00–17:00:00` (no cast on `DonationDrive.start_time/end_time`): `organization/donation-drive-show.blade.php:95`, `ui/dashboard`, `ui/findDonationDrive`, `ui/donationDriveDetails`.
+- [ ] **C22.** `resources/views/organization/blood-request-show.blade.php:213,222` disables Dispatch when stock is short, while the list page allows it. That click is what moves a request to `awaiting_stock`, so the two pages behave differently.
+- [ ] **C23.** `resources/views/ui/my-requests.blade.php` has no count, tab or progress mapping for `expired`; expired requests appear only under "All".
+- [ ] **C24.** `resources/views/organization/blood-requests.blade.php:169` outputs a `style="..."` string through `{{ }}`, so it is escaped and the style is lost.
+- [ ] **C25.** `resources/views/ui/findDonationDrive.blade.php`: the date filter (`:129-134`) is never read by `applyFilters()`; search matches only the drive name although the placeholder promises location and hospital; `applySort()` references a select that is commented out.
+- [ ] **C26.** `resources/views/components/landingPage/sidebar.blade.php:126-138`: a user whose donor profile was rejected gets no donor link at all.
+- [ ] **C27.** `resources/views/organization/donation-report.blade.php:202`: empty state says no drives have been posted even when the filters are the cause.
+
+### Styling and assets
+
+- [ ] **C28.** Tailwind is never compiled (`vite.config.js` builds only `app.scss` and `app.js`), but the Breeze files use Tailwind classes: `layouts/app.blade.php`, `profile/edit.blade.php` and its partials, `components/modal`, `danger-button`, `secondary-button` and others. `/profile` renders unstyled and the delete-account modal shows inline. Decide with A11 whether to keep that page at all.
+- [ ] **C29.** `resources/views/layouts/guest.blade.php:14` links `css/style.css`, which does not exist (404 on every auth page), and `:12` loads Bootstrap from a CDN on top of the Vite build.
+- [ ] **C30.** Landing pages load `bootstrap.bundle.min.js` twice (layout plus `home.blade.php:519`, `about.blade.php:185`, `faq.blade.php:125`); likely makes the FAQ accordion toggle twice per click (not tested).
+- [ ] **C31.** `resources/views/organization/settings.blade.php:87` uses `btn-brand`, defined only in `public/css/landingPage.css`, which the org layout does not load. The Save button renders unstyled.
+
+### Dead links and buttons
+
+- [ ] **C32.** `href="#"` or no handler: `ui/dashboard.blade.php:179,187,397` (notification items, "View all activity" should go to `ui.activity-log`, map "View Details"); "Settings" in `sidebar.blade.php:171` and `adminSidebar.blade.php:147`; Google/Facebook buttons on `auth/login.blade.php`; Subscribe and social icons in `navigationAndFooter.blade.php`; "learn" links on `home.blade.php:139,158,177`; Terms/Privacy on the three register pages.
+
+---
+
+## D. Cleanup and docs
+
+- [ ] **D1. Orphaned views** (rendered by no route or controller): `layouts/sidebar.blade.php` (also references routes that do not exist), `requests/create.blade.php`, `admin/donors/create.blade.php` (identical to `donors/create.blade.php`), `admin/donors/show.blade.php`, `auth/registerDonor.blade.php`. Unused components: `dropdown`, `dropdown-link`, `nav-link`, `responsive-nav-link`, `landingPage/brand-logo`.
+- [ ] **D2. Dead code.** Commented-out `dd()` block (`OrganizationRegisteredUserController.php:24-29`); commented-out routes in `routes/auth.php:12,62-65`; orphaned docblock and odd indent in `OrganizationController.php:54-61`; unused `Request` import in `ActivityLogController.php:5`; `Route::has('organization.login')` / `Route::has('admin.login')` in `auth/login.blade.php:197,265` are always false.
+- [ ] **D3. `organization.stock.update` is unused.** `routes/web.php:185`, `OrgDC:570-587`. No view calls it, and it changes the aggregate with no unit or movement row, after which intake/dispatch report "out of sync". Depends on E1.
+- [ ] **D4. Inline page scripts** not in `@push('scripts')` (convention): `organization/dashboard.blade.php:339-393`, `organization/blood-stock.blade.php:414-564`. The auth and landing layouts (`guest`, `app`, `navigationAndFooter`) have no `@stack('scripts')` at all, so their pages cannot follow the convention yet.
+- [ ] **D5. Unpaginated lists:** `BloodRequestController::index`, `OrganizationController::adminIndex`, `ActivityLogController::index`, and the drive lists in `OrgDC` (`index`, `driveIndex`).
+- [ ] **D6. Missing indexes** on columns filtered on every page load: `blood_requests.status`, `blood_requests.priority_confirmed`, `organizations.verification_status`, `donation_drives.status` / `date`.
+- [ ] **D7. Email verification is half on.** `/dashboard` uses the `verified` middleware (`routes/web.php:36`) but `MustVerifyEmail` is commented out in `app/Models/User.php`, so it does nothing. Turn it on (and fix A10) or drop the middleware.
+- [ ] **D8. `donor_profiles.verification_status` is a `string(20)`** while `organizations.verification_status` is an enum; the database does not enforce donor values.
+- [ ] **D9. Seeder and factory.** `UserFactory` sets no `role`; `DatabaseSeeder` fails on a second run (unique email) and seeds no admin, organization, stock or drives. No factories exist for other models, and no tests cover organization or admin flows.
+- [ ] **D10. MySQL-only SQL** in `app/Http/Controllers/Admin/DashboardController.php:42` (`DATE_FORMAT`): any future admin dashboard test on SQLite fails. The same chart uses `now()->subMonths($i)` (`:41,43`), which can repeat or skip a month on the 29th-31st.
+- [ ] **D11. Login portal check.** `Auth/AuthenticatedSessionController.php:37,52` logs out on a portal mismatch without invalidating the session or regenerating the token, and `portal` has no validation rule. Low risk; the user does end up logged out.
+- [ ] **D12. External scripts loaded inconsistently.** Leaflet comes from unpkg with integrity hashes in most views but from cdnjs without one in `landingPage/find-drive.blade.php:13,162`. Chart.js is loaded by all three sidebars and used only on the admin dashboard.
+- [ ] **D13. Small view leftovers:** `<img src="">` at `ui/dashboard.blade.php:159`; FAQ copy mentions urgency "High" (`faq.blade.php:22`), which is not a real value; stale anchors and no active state on the org sidebar links (`orgSidebar.blade.php:77,83,89`); stale comments (`sidebar.blade.php:121`, `findDonationDrive.blade.php:4`, the type list in the `stock_movements` migration).
+- [ ] **D14. README and `.env.example` drift.** README says PHP 8.2+ (`composer.json` needs 8.3), lists six models (there are twelve), lists "donation history" and "donor response" as features (see E4), and does not mention `composer setup` or how to get an admin. `.env.example` defaults to SQLite and `APP_NAME=Laravel`.
+- [ ] **D15. `TODOaudit.md:62` is out of date.** It says `blood_units` and `stock_movements` do not exist. Both tables, both models, and the intake/dispatch write paths exist. Correct it when E1 is decided.
+
+---
+
+## E. Decisions needed before fixing
+
+These have no single right answer. Each lists the items that wait on it.
+
+- [ ] **E1. Stock model.** The `.zoorules` line still reads `[CHOOSE ONE: aggregate blood_stock counter only | blood_units + stock_movements ledger]`, and the code does both: requests and drives use only the counter; the stock page also writes units and movements. Either remove the unit/movement paths from the stock page, or make drives and dispatch write them too. Affects B13, D3, D15.
+- [ ] **E2. What makes someone a donor.** `users.role = 'donor'`, or having a `donor_profiles` row? The documented overlapping hierarchy points to the profile (an organization account or an admin can also donate). If so, donor search should query profiles and the role's default should change. Affects B6.
+- [ ] **E3. Delete policy.** Should deleting a user remove their audit entries, requests and donations, or keep them with the user reference nulled? Affects B8.
+- [ ] **E4. `donations` and `responses` tables.** Nothing in the app writes to either, so donation history and "I can help" responses are not implemented although the README lists them. Build them, or remove them from the README and replace the fake history page (C1, C2) with drive donations.
+- [ ] **E5. Who may see `/requests`.** `BloodRequestController::index` shows every open request, with requester, to any logged-in user. Intended?
+- [ ] **E6. Admin self-demotion.** `Admin/UserController::changeRole` lets an admin demote themselves or the last admin. Combined with B9 this can lock everyone out.
+- [ ] **E7. `logDonation` overwriting the donor profile.** `OrgDC:645-655` replaces the donor's blood type and last donation date with what staff typed and the drive date, even when the profile already had different or newer values.
+
+---
+
+## Left out on purpose
+
+Recorded in `TODOaudit.md` as decided or deferred, so not repeated above:
+
+- `Organization/DashboardController` being one large controller.
+- Drive donations and request dispatch not creating unit or movement rows.
+- Donor search not being limited to verified donors (logging a donation is what verifies them).
+- The disabled "Export / Coming soon" button on drive reports and "Sign-up Coming Soon" on drive details.
+- Hardcoded eligibility and what-to-bring lists; "blood types needed" derived from organization stock.
+- Free-number transfer and request reference fields on the stock forms; intake walk-in name not stored.
+- No RSVP, drive capacity, export, or scheduled expiry jobs.
