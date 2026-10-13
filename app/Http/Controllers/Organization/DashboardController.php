@@ -499,6 +499,8 @@ class DashboardController extends Controller
                     'user_id'         => auth()->id(),
                     'reference'       => $reference,
                 ]);
+
+                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed {$units} unit(s) of {$data['blood_type']} from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
             return back()
@@ -564,6 +566,8 @@ class DashboardController extends Controller
                     'user_id'         => auth()->id(),
                     'reference'       => "{$reference} · unit:#{$locked->id}",
                 ]);
+
+                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed unit #{$locked->id} ({$locked->blood_type}) from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
             return back()
@@ -798,6 +802,8 @@ class DashboardController extends Controller
         ]);
 
         $drive->update($data);
+
+        AuditLog::record('Drive Status Updated', "Drive \"{$drive->title}\" set to {$data['status']}.");
 
         return back()->with('success', 'Drive status updated.');
     }

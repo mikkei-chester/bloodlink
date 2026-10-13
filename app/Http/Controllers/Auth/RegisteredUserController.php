@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -65,6 +66,8 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+
+        AuditLog::record('Account Registered', "{$user->name} created an account" . ($wantsDonor ? ' and submitted a donor card.' : '.'));
 
         return redirect(route('dashboard', absolute: false))
             ->with('success', $wantsDonor

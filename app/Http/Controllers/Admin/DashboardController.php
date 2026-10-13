@@ -38,11 +38,10 @@ class DashboardController extends Controller
             ->pluck('total', 'blood_type');
 
         // Requests posted per month, last 6 months
-        $months = collect(range(5, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
-        $trendRaw = BloodRequest::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, count(*) as total")
-            ->where('created_at', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('month')
-            ->pluck('total', 'month');
+        $months = collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
+        $trendRaw = BloodRequest::where('created_at', '>=', now()->startOfMonth()->subMonths(5))
+            ->pluck('created_at')
+            ->countBy(fn ($date) => $date->format('Y-m'));
         $requestsTrend = $months->mapWithKeys(fn ($m) => [$m => $trendRaw[$m] ?? 0]);
 
         return view('admin.dashboard', [

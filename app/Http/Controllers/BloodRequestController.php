@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use Illuminate\Http\Request;
 use App\Models\Organization;
@@ -71,7 +72,9 @@ class BloodRequestController extends Controller
         $validated['status'] = 'open';
         $validated['priority_confirmed'] = false;
 
-        BloodRequest::create($validated);
+        $bloodRequest = BloodRequest::create($validated);
+
+        AuditLog::record('Request Posted', "Request #{$bloodRequest->id} for {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} was posted.");
 
         return redirect()->route('ui.my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
     }

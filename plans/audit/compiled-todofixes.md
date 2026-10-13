@@ -246,3 +246,28 @@ Checked:
 To apply: `php artisan migrate`. To preview the SQL first without changing anything: `php artisan migrate --pretend`.
 
 Left as is: a rejected donor has no way to re-apply (the guard sends them to their card). The existing `2026_09_18_065719` migration is untouched (A12, B15).
+
+---
+
+## Batch 11: audit entries, login portal check, admin chart
+
+Commit: BATCH11HASH, 2026-10-13. Items D10, D11, most of C13.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C13 (most) | Seven state-changing actions wrote nothing to the audit log. | `AuditLog::record()` added to: stock dispatch, per-unit stock action, drive status change, posting a blood request, submitting a donor card, user registration and organization registration. In the two registration controllers it is written after login, because `audit_logs.admin_id` cannot be null. | `OrgDC`, `app/Http/Controllers/BloodRequestController.php`, `DonorRegisteredUserController.php`, `Auth/RegisteredUserController.php`, `OrganizationRegisteredUserController.php` |
+| D10 | The admin dashboard chart used MySQL-only `DATE_FORMAT`, and `now()->subMonths($i)` could repeat or skip a month on the 29th to 31st. | Months are counted in PHP and anchored to the first of the month. | `app/Http/Controllers/Admin/DashboardController.php` |
+| D11 | Signing in on the wrong portal logged the user out but kept the session and CSRF token; `portal` had no validation. | The session is invalidated and the token regenerated; `portal` must be `donor`, `organization`, `admin` or absent. | `app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `app/Http/Requests/Auth/LoginRequest.php` |
+
+Checked (rolled-back transaction; 20 audit rows and 10 users before and after):
+
+- Drive status change writes "[Drive Status Updated] Drive "Dug-anona" set to ongoing."
+- Posting a request writes "[Request Posted] Request #7 for 2 unit(s) of O+ was posted."
+- Submitting a donor card writes "[Donor Card Submitted] ... submitted a donor card for verification."
+- Registering writes "[Account Registered] Zz Reg created an account.", with `admin_id` equal to the new user.
+- `portal` values `donor`, `organization`, `admin` and none are accepted; `bogus` is rejected.
+- A non-admin on the admin tab: "This account does not have administrator access."; not logged in; session id and CSRF token both changed.
+- Chart: old and new queries both give `2026-09: 2, 2026-10: 5`. `/admin` returns HTTP 200.
+- Not exercised: the audit entries on the two stock-page actions and on organization registration.
+
+Left as is: `OrganizationController::store` has no audit call; it is no longer routed. Ordinary users' actions (posting a request, registering) now show on the admin audit page.
