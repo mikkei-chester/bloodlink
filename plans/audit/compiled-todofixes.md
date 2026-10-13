@@ -227,7 +227,7 @@ Left as is: drives without coordinates do not appear on the public page.
 
 ## Batch 10: schema (migrations written, not yet applied)
 
-Commit: BATCH10HASH, 2026-10-13. Items B7, D6, D8, part of D9. **These three migrations have not been run.** The items stay unchecked in `todofixes.md` until they are.
+Commit `d29861f`, 2026-10-13. Items B7, D6, D8, part of D9. **These three migrations have not been run.** The items stay unchecked in `todofixes.md` until they are.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
