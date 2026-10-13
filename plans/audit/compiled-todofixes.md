@@ -785,7 +785,7 @@ Note: `.env` is not tracked by git, so the other developer must set `APP_NAME=Bl
 
 ## Batch 31: member dashboard redesign
 
-Commit: BATCH31HASH, 2026-10-14, on branch `fix/member-ui-polish`. The owner supplied three reference dashboard designs and asked for one to be applied to the member dashboard.
+Commit `612d972`, 2026-10-14, on branch `fix/member-ui-polish`. The owner supplied three reference dashboard designs and asked for one to be applied to the member dashboard.
 
 Chosen: the second reference (white compact KPI tiles in a 3 x 2 grid, a main panel with a Recent Activity feed beside it, and a small stacked-bar card). It is built around a few headline numbers and an activity feed, which is what a member has. The other two are chart-led and need time-series data a single member does not have; they are kept for the organization and admin dashboards.
 
