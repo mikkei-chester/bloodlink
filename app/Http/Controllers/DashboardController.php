@@ -25,6 +25,19 @@ class DashboardController extends Controller
             'expired' => $user->bloodRequests()->where('status', 'expired')->count(),
         ];
 
+        // The requester side: this member's own blood requests
+        $requestCounts = $user->bloodRequests()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $requestStats = [
+            'total' => (int) $requestCounts->sum(),
+            'pending' => (int) ($requestCounts['open'] ?? 0),
+            'awaiting_stock' => (int) ($requestCounts['awaiting_stock'] ?? 0),
+            'fulfilled' => (int) ($requestCounts['fulfilled'] ?? 0),
+        ];
+
         // Calculate lives saved (1 donation ≈ 3 lives)
         $livesSaved = $stats['total_donations'] * 3;
 
@@ -81,7 +94,8 @@ class DashboardController extends Controller
             'nearbyDrives',
             'recentActivity',
             'notifications',
-            'unreadCount'
+            'unreadCount',
+            'requestStats'
         ));
     }
 }

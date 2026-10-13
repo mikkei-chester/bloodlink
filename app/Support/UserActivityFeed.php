@@ -83,7 +83,7 @@ class UserActivityFeed
         $notifications = $user->notifications()->latest()->when($limit, fn ($q) => $q->limit($limit))->get();
         foreach ($notifications as $notification) {
             $isRequest = str_contains($notification->type, 'BloodRequest');
-            $isResponse = str_contains($notification->type, 'DonorResponse');
+            $isResponse = str_contains($notification->type, 'DonorResponse') || str_contains($notification->type, 'DriveDonation');
 
             $entries->push([
                 'type' => $isRequest ? 'request' : ($isResponse ? 'donation' : 'account'),

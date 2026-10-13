@@ -748,3 +748,35 @@ Checked:
 - Not checked in a browser.
 
 Limit: MySQL cannot enforce this rule across tables. It is enforced in the application only, and the EERD says so.
+
+---
+
+## Batch 30: member-side interface fixes
+
+Commit: BATCH30HASH, 2026-10-14, on branch `fix/member-ui-polish`. Requested by the owner from screenshots of the donor and requester pages.
+
+| Request | What changed | Files |
+|---|---|---|
+| "File a Request" in the map popup had blue text on a dark red button. | Leaflet colours every link in a popup blue. A more specific rule keeps this button's text white. | `resources/views/ui/request-donation.blade.php` |
+| Statistics for both sides on the dashboard. | A second row of cards for the requester side (requests posted, pending, awaiting stock, fulfilled), with a label over each row and a link to the full page. | `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+| The heart in the dashboard's bottom banner looked wrong. | Its circle had no styles outside a stat card, so the icon sat loose. It now has its own round, centred style. | `resources/views/ui/dashboard.blade.php` |
+| The dashboard's avatar should match the profile page's. | The dashboard uses the same avatar style as the profile banner. | `resources/views/ui/dashboard.blade.php` |
+| The profile page should not scroll. | On a desktop-sized window the page fills one screen and the donation list scrolls inside its own panel (it now lists every donation). Smaller windows scroll normally. | `resources/views/ui/profile.blade.php` |
+| Account Settings should be compact. | Rebuilt: a slim heading, account details and change password side by side, and delete account as one row. | `resources/views/profile/edit.blade.php` |
+| Revamp the donor card page and stop it saying "Laravel". | Rebuilt inside the portal layout (donor layout for the owner, admin layout for an admin) as a card with the avatar, blood type, status and dates. `APP_NAME` in `.env` is now `BloodLink`, and the guest layout's fallback title too. | `resources/views/donors/show.blade.php`, `app/Http/Controllers/DonorRegisteredUserController.php`, `resources/views/layouts/guest.blade.php`, `.env` (not in git) |
+| Are requesters and donors notified? | Yes, except for one gap that is now closed: a donor is notified when their drive donation is logged. | `app/Notifications/DriveDonationRecorded.php` (new), `OrgDC`, `app/Support/UserActivityFeed.php` |
+
+Notifications sent to members:
+
+- Requester: priority confirmed; awaiting stock; dispatched; expired.
+- Donor: card approved; card rejected; offer confirmed; offer declined; request donation recorded; drive donation recorded.
+
+Checked:
+
+- `php artisan test`: 53 tests, 53 passed, including a new assertion that logging a drive donation sends the donor one notification.
+- Dashboard for a real member shows "Requests Posted 6, Pending 5, Awaiting Stock 0, Fulfilled 1", matching the database (5 open, 1 fulfilled).
+- Donor card page renders in the donor layout for its owner and in the admin layout for an admin; no "Laravel" on it.
+- Account Settings, the profile page and the request page return HTTP 200 with the new markup.
+- Not checked: how any of this looks. The colours, spacing and the one-screen fit need a look in the browser.
+
+Note: `.env` is not tracked by git, so the other developer must set `APP_NAME=BloodLink` in theirs.

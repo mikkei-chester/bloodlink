@@ -17,7 +17,10 @@ class DonorRegisteredUserController extends Controller
     {
         abort_unless($donor->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
 
-        return view('donors.show', compact('donor'));
+        return view('donors.show', [
+            'donor' => $donor,
+            'layout' => auth()->user()->isAdmin() ? 'landingPage.adminSidebar' : 'landingPage.sidebar',
+        ]);
     }
 
     public function store(Request $request)

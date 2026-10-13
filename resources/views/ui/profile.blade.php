@@ -56,6 +56,15 @@
         .fddp-reminders ul { margin: .75rem 0 0; padding-left: 1.1rem; font-size: .85rem; color: #4A4744; }
         .fddp-reminders li { padding: .15rem 0; }
 
+        /* On a desktop-sized window the page fits one screen; the donation list scrolls inside its panel. */
+        @media (min-width: 992px) and (min-height: 720px) {
+            .fddp { height: calc(100vh - 4rem); display: flex; flex-direction: column; }
+            .fddp > .fddp-columns { flex: 1; min-height: 0; }
+            .fddp > .fddp-columns > [class*="col-"] { display: flex; flex-direction: column; min-height: 0; }
+            .fddp-history { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+            .fddp-history-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: .25rem; }
+        }
+
         /* Eligibility / next donation */
         .fddp-eligible { background: #DFF3E6; border: 1px solid #BFE5CC; color: #2F7B4C; border-radius: 12px; padding: .85rem 1rem; font-size: .85rem; font-weight: 600; display: flex; align-items: center; gap: .6rem; }
         .fddp-eligible i { font-size: 1.15rem; }
@@ -96,7 +105,7 @@
         @endif
 
         <!-- Profile banner -->
-        <div class="fddp-banner mb-4">
+        <div class="fddp-banner mb-3">
             <div class="d-flex align-items-center gap-3" style="position:relative;z-index:1;">
                 <div class="fddp-avatar">
                     {{ strtoupper(substr($user->name ?? 'D', 0, 1)) }}
@@ -124,7 +133,7 @@
         </div>
 
         <!-- Stat cards -->
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-3">
             <div class="col-sm-4">
                 <div class="fddp-stat">
                     <div class="ic" style="background:linear-gradient(135deg,#C85A54,#A6322F);"><i class="bi bi-droplet-fill"></i></div>
@@ -145,11 +154,11 @@
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-3 fddp-columns">
             <div class="col-lg-7">
 
                 <!-- Personal information -->
-                <div class="fddp-panel mb-4">
+                <div class="fddp-panel mb-3">
                     <div class="d-flex align-items-center justify-content-between">
                         <p class="fddp-panel-title"><i class="bi bi-person-fill"></i> Personal Information</p>
                         <button type="button" class="fddp-btn-edit-sm" id="fddpEditBtn2"><i class="bi bi-pencil-square"></i> Edit</button>
@@ -164,10 +173,10 @@
                 </div>
 
                 <!-- Donation history -->
-                <div class="fddp-panel">
+                <div class="fddp-panel fddp-history">
                     <p class="fddp-panel-title"><i class="bi bi-clock-history"></i> Donation History</p>
-                    <div class="mt-3">
-                        @forelse ($donations->take(5) as $don)
+                    <div class="mt-3 fddp-history-list">
+                        @forelse ($donations as $don)
                             <div class="fddp-don-card">
                                 <div class="fddp-don-icon"><i class="bi bi-droplet-fill"></i></div>
                                 <div class="fddp-don-body">
@@ -178,9 +187,6 @@
                         @empty
                             <p class="text-secondary text-center py-3 mb-0">No donations yet.</p>
                         @endforelse
-                        @if ($donations->count() > 5)
-                            <a href="{{ route('ui.donation-history') }}" class="small fw-semibold" style="color:#7A231D;">View all {{ $donations->count() }} donations</a>
-                        @endif
                     </div>
                 </div>
             </div>
@@ -188,7 +194,7 @@
             <div class="col-lg-5">
 
                 <!-- Next eligibility -->
-                <div class="fddp-panel mb-4">
+                <div class="fddp-panel mb-3">
                     <p class="fddp-panel-title"><i class="bi bi-check2-circle"></i> Donation Eligibility</p>
                     <div class="mt-3">
                         <div class="fddp-eligible">
