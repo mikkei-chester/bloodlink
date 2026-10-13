@@ -1,23 +1,6 @@
 <x-landingPage.sidebar heading="Donor's Profile" subheading="View and manage your personal information and donation details">
 
-    @php
-        $user = auth()->user();
-
-        // Placeholder — replace with real data, e.g. $user->donations()->latest()->get()
-        $donations = [
-            ['id' => 'DON-2026-0210', 'date' => 'Aug 10, 2026', 'units' => 1, 'facility' => 'Red Cross Davao Chapter', 'type' => 'Whole Blood', 'status' => 'Completed'],
-            ['id' => 'DON-2026-0198', 'date' => 'Jun 28, 2026', 'units' => 1, 'facility' => 'Davao Doctors Hospital', 'type' => 'Platelets', 'status' => 'Completed'],
-            ['id' => 'DON-2026-0155', 'date' => 'May 05, 2026', 'units' => 1, 'facility' => 'Southern Philippines Medical Center', 'type' => 'Whole Blood', 'status' => 'Completed'],
-        ];
-
-        $donationStatusMeta = [
-            'Completed' => ['class' => 'fddp-status-completed', 'icon' => 'bi-check-circle-fill'],
-            'Scheduled' => ['class' => 'fddp-status-scheduled', 'icon' => 'bi-calendar-check'],
-            'In Screening' => ['class' => 'fddp-status-screening', 'icon' => 'bi-hourglass-split'],
-        ];
-
-        $totalUnits = collect($donations)->sum('units');
-    @endphp
+    {{-- Data is provided by DonorPageController::profile --}}
 
     <style>
         .fddp { color: #1C1C1E; }
@@ -100,6 +83,18 @@
 
     <div class="fddp">
 
+        @if (session('status') === 'profile-updated')
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> Profile updated.</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
         <!-- Profile banner -->
         <div class="fddp-banner mb-4">
             <div class="d-flex align-items-center gap-3" style="position:relative;z-index:1;">
@@ -112,14 +107,18 @@
                     <p class="sub">
                         <span><i class="bi bi-geo-alt"></i> {{ $user->city ?? 'City not set' }}</span>
                         <span><i class="bi bi-telephone"></i> {{ $user->phone ?? 'No phone' }}</span>
-                        <span class="fddp-badge"><i class="bi bi-patch-check-fill"></i> Verified Donor</span>
+                        @if ($donorProfile?->verification_status === 'approved')
+                            <span class="fddp-badge"><i class="bi bi-patch-check-fill"></i> Verified Donor</span>
+                        @elseif ($donorProfile?->verification_status === 'pending')
+                            <span class="fddp-badge"><i class="bi bi-hourglass-split"></i> Donor card pending</span>
+                        @endif
                     </p>
                 </div>
             </div>
             <div class="fddp-banner-side">
                 <div class="fddp-type-chip">
                     <div class="t">Blood Type</div>
-                    <div class="v">{{ $user->blood_type ?? 'A+' }}</div>
+                    <div class="v">{{ $donorProfile->blood_type ?? '—' }}</div>
                 </div>
             </div>
         </div>
@@ -160,7 +159,7 @@
                         <div class="fddp-row"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email ?? '—' }}</span></div>
                         <div class="fddp-row"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?? '—' }}</span></div>
                         <div class="fddp-row"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?? '—' }}</span></div>
-                        <div class="fddp-row"><span class="k"><i class="bi bi-droplet"></i> Blood type</span><span class="v" style="font-weight:800;color:#A6322F;">{{ $user->blood_type ?? 'A+' }}</span></div>
+                        <div class="fddp-row"><span class="k"><i class="bi bi-droplet"></i> Blood type</span><span class="v" style="font-weight:800;color:#A6322F;">{{ $donorProfile->blood_type ?? 'Not on record' }}</span></div>
                     </div>
                 </div>
 
@@ -168,19 +167,20 @@
                 <div class="fddp-panel">
                     <p class="fddp-panel-title"><i class="bi bi-clock-history"></i> Donation History</p>
                     <div class="mt-3">
-                        @forelse ($donations as $don)
-                            @php $meta = $donationStatusMeta[$don['status']] ?? ['class' => 'fddp-status-scheduled', 'icon' => 'bi-calendar-check']; @endphp
+                        @forelse ($donations->take(5) as $don)
                             <div class="fddp-don-card">
                                 <div class="fddp-don-icon"><i class="bi bi-droplet-fill"></i></div>
                                 <div class="fddp-don-body">
                                     <div class="id">{{ $don['type'] }} &middot; {{ $don['units'] }} unit(s)</div>
-                                    <div class="meta">{{ $don['facility'] }} &middot; {{ $don['date'] }}</div>
+                                    <div class="meta">{{ $don['drive'] }} &middot; {{ $don['org'] }} &middot; {{ $don['date'] }}</div>
                                 </div>
-                                <span class="fddp-status {{ $meta['class'] }}"><i class="bi {{ $meta['icon'] }}"></i> {{ $don['status'] }}</span>
                             </div>
                         @empty
                             <p class="text-secondary text-center py-3 mb-0">No donations yet.</p>
                         @endforelse
+                        @if ($donations->count() > 5)
+                            <a href="{{ route('ui.donation-history') }}" class="small fw-semibold" style="color:#7A231D;">View all {{ $donations->count() }} donations</a>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -194,8 +194,12 @@
                         <div class="fddp-eligible">
                             <i class="bi bi-shield-check"></i>
                             <div>
-                                <div style="font-weight:800;">Eligible to donate</div>
-                                <div style="font-weight:500;font-size:.78rem;">Next donation available: Oct 24, 2026 (45 days after Aug 10)</div>
+                                @if ($donorProfile?->last_donation_date)
+                                    <div style="font-weight:800;">Last donation: {{ \Carbon\Carbon::parse($donorProfile->last_donation_date)->format('M j, Y') }}</div>
+                                @else
+                                    <div style="font-weight:800;">No donation on record yet</div>
+                                @endif
+                                <div style="font-weight:500;font-size:.78rem;">The blood bank confirms whether you can donate on the day.</div>
                             </div>
                         </div>
                         <p class="small text-secondary mt-3 mb-0">Eligibility is checked by the facility before every donation. Bring a valid ID on the day.</p>
@@ -225,10 +229,9 @@
                     <p class="modal-title" id="fddpEditTitle"><i class="bi bi-pencil-square" style="color:#A6322F;"></i> Edit Profile</p>
                     <button type="button" class="btn-close" data-fddp-close aria-label="Close"></button>
                 </div>
-                {{-- TODO: point this at your profile update route, e.g. route('profile.update') --}}
                 <form method="POST" action="{{ route('profile.update') }}">
                     @csrf
-                    @method('PUT')
+                    @method('PATCH')
                     <div class="modal-body">
                         <div class="fddp-field">
                             <label for="fddpName">Full name</label>
@@ -246,14 +249,7 @@
                             <label for="fddpCity">City</label>
                             <input type="text" class="form-control" id="fddpCity" name="city" value="{{ old('city', $user->city ?? '') }}">
                         </div>
-                        <div class="fddp-field mb-0">
-                            <label for="fddpBloodType">Blood type</label>
-                            <select class="form-control" id="fddpBloodType" name="blood_type">
-                                @foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $bt)
-                                    <option value="{{ $bt }}" @selected(($user->blood_type ?? 'A+') === $bt)>{{ $bt }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <p class="small text-secondary mb-0">Your blood type comes from your donor card and is confirmed by the blood bank, so it cannot be edited here.</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="fddp-btn-secondary" data-fddp-close>Cancel</button>
@@ -290,7 +286,6 @@
                 if (b) b.remove();
             }
 
-            document.getElementById('fddpEditBtn').addEventListener('click', openModal);
             document.getElementById('fddpEditBtn2').addEventListener('click', openModal);
             modalEl.querySelectorAll('[data-fddp-close]').forEach((btn) => btn.addEventListener('click', closeModal));
             modalEl.addEventListener('mousedown', (e) => { if (e.target === modalEl) closeModal(); });

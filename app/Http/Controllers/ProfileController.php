@@ -34,7 +34,8 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        // Return to the page the form was on (the donor profile or the account page).
+        return Redirect::to(url()->previous(route('profile.edit')))->with('status', 'profile-updated');
     }
 
     /**
