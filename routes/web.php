@@ -14,6 +14,7 @@ use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
 use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
+use App\Http\Controllers\DonorPageController;
 
 
 use Illuminate\Support\Facades\Route;
@@ -74,10 +75,10 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('ui')->name('ui.')->group(function () {
 
-        Route::view('/donation-history', 'ui.donation-history')->name('donation-history');
+        Route::get('/donation-history', [DonorPageController::class, 'history'])->name('donation-history');
         Route::get('/request-donation', [BloodRequestController::class, 'create'])->name('request-donation');
         Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('my-requests');
-        Route::view('/profile', 'ui.profile')->name('profile');
+        Route::get('/profile', [DonorPageController::class, 'profile'])->name('profile');
         Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
         Route::get('/findDonationDrive', [DonationDriveController::class, 'index'])->name('findDonationDrive');
         Route::get('/donation-drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');

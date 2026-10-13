@@ -455,3 +455,40 @@ Checked (one rolled-back transaction; 0 responses, 0 donations, 21 audit rows, 0
 To apply: `php artisan migrate`.
 
 Still to do for E4: the Donation History and Profile pages (C1, C2) still show invented data, and the README feature list is unchanged.
+
+---
+
+## Migrations applied by the owner, 2026-10-13
+
+All six `2026_10_13_*` migrations have run. Verified afterwards:
+
+- B7: unique indexes on `donor_profiles.user_id`, `organizations.user_id`, `drive_donations (drive_id, donor_id)`, `responses (blood_request_id, donor_id)`. The database refuses a second donor profile for one user.
+- D6: indexes `blood_requests (organization_id, status, priority_confirmed)`, `organizations (verification_status)`, `donation_drives (organization_id, date)` and `(status, date)`.
+- D8: `donor_profiles.verification_status` is `enum('pending','approved','rejected')`.
+- B8: `audit_logs.admin_id`, `blood_requests.requester_id`, `blood_requests.organization_id` and `donations.donor_id` are `SET NULL`. Deleting a test user (rolled back) kept their request and audit entry with the reference null.
+- Ledger: after the backfill (3 ADJUST movements), the counter equals the available units for every blood type (11 units).
+- Batch 18, the step that could not be tested before: recording a request donation (rolled back) gives "Donation recorded: 2 unit(s) of O+ added to stock."; O+ 3 to 5; movement "INTAKE 2 (request donation · req:#1)"; donor status `approved`. Recording it again is refused, and the donor can no longer withdraw. The request detail page shows "Donations Made for This Request (1)" (C7).
+
+---
+
+## Batch 19: donation history and profile pages
+
+Commit: BATCH19HASH, 2026-10-13. Items C1, C2, A11, part of C9 (decision E4, second part).
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C1 | Donation History showed the same three invented donations to every user, with invented batch numbers, coordinators and certificates. | Served by a controller with the user's real donations: attended drive donations and donations made for a request. Fields nothing records were removed (donation type, volume, batch, next eligible date, certificate, coordinator, email, status filter, progress timeline). An empty state explains when donations appear. | `app/Support/UserDonationHistory.php` (new), `app/Http/Controllers/DonorPageController.php` (new), `routes/web.php`, `resources/views/ui/donation-history.blade.php` |
+| C2 | The profile page showed an invented donation list, "Verified Donor" for everyone, blood type "A+" for everyone, and a fixed next-donation date. | Blood type and badge come from the donor card; the list is the user's real donations (latest five, with a link to the rest); the eligibility box shows the last donation date on record. | `resources/views/ui/profile.blade.php`, `DonorPageController` |
+| A11 | The profile Edit button did nothing (its script looked up a missing element), the form sent PUT to a PATCH route, and phone and city were discarded. | The button works, the form sends PATCH, phone and city are saved, and saving returns to the donor profile with "Profile updated." Blood type is not editable there. | `resources/views/ui/profile.blade.php`, `app/Http/Requests/ProfileUpdateRequest.php`, `app/Http/Controllers/ProfileController.php` |
+
+Checked (real pages; writes inside a rolled-back transaction):
+
+- Donation History for a donor with one drive donation: HTTP 200, 1 card ("Dug-anona A+ Dug-an · Panabo City · Donation ID: DRV-0003"); the invented name is gone.
+- A user with no donations: "No donations recorded yet".
+- With a request donation added: 2 cards, newest "Donation for a blood request O+".
+- Profile for a user with no donor card: blood type "-", no Verified badge; no hardcoded "Oct 24, 2026".
+- Edit form: method PATCH, no blood type field, no lookup of the missing button id.
+- Saving phone "0917 000 1111" and city "Panabo City": redirect to `/ui/profile`, both stored.
+- Browser: click Edit on the profile page and confirm the dialog opens.
+
+Left as is: the reminder "You can donate again after 45 days" on the profile page, which disagrees with "3 months" on the public drive finder. `/ui/donation-history` and `/ui/profile` no longer use `Route::view`.
