@@ -919,4 +919,13 @@ class BloodLinkWorkflowTest extends TestCase
         $this->get('/privacy')->assertOk()->assertSee('Privacy Policy')->assertSee('Republic Act No. 10173');
         $this->get('/register')->assertOk()->assertSee(route('terms'))->assertSee(route('privacy'))->assertSee('0917 123 4567');
     }
+
+    public function test_step_one_of_registration_can_ask_whether_an_email_is_taken(): void
+    {
+        User::factory()->create(['email' => 'taken@example.test']);
+
+        $this->postJson('/register/check-email', ['email' => ' TAKEN@example.test '])->assertOk()->assertExactJson(['available' => false]);
+        $this->postJson('/register/check-email', ['email' => 'free@example.test'])->assertOk()->assertExactJson(['available' => true]);
+        $this->postJson('/register/check-email', ['email' => ''])->assertOk()->assertExactJson(['available' => false]);
+    }
 }
