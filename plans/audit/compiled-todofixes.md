@@ -146,3 +146,28 @@ Checked (rolled-back transaction; request statuses, stock 11, notifications 0 an
 - Not tested: two dispatches at the same moment. The locking is in place but was not exercised with concurrent requests.
 
 Left as is: the `expires_at` date is not checked, so an overdue request that nobody has marked expired can still be dispatched. `OrganizationController::adminIndex` still counts closed requests as awaiting priority.
+
+---
+
+## Batch 7: messages and admin pages
+
+Commit: BATCH7HASH, 2026-10-13. Items C8, C16, C18 (remainder), C19, C26.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C8 | The donor status filter offered `unverified`, a value nothing stores. The reject form sent no reason, so `rejection_note` was always empty. | Option removed; an optional reason field added to the reject form (the controller already saved it). | `resources/views/admin/donors/index.blade.php` |
+| C16 | The admin sidebar expected pending counts that nothing supplied, so its badges never showed. | New `AdminSidebarComposer`, registered the same way as `OrgSidebarComposer`. | `app/View/Components/Composers/AdminSidebarComposer.php` (new), `app/Providers/AppServiceProvider.php` |
+| C18 | Four pages hid error or validation messages. | Message blocks added. | `resources/views/organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `admin/users/show.blade.php` |
+| C19 | The audit log's search box and action filter were ignored by the controller. | The controller filters by `q` (action or description) and by exact action; the dropdown lists the action names actually in the table. | `app/Http/Controllers/Admin/AuditLogController.php`, `resources/views/admin/audit/index.blade.php` |
+| C26 | A donor whose card was rejected got no donor link in the sidebar. | Added a "Donor Card - Not approved" link to their status page. | `resources/views/components/landingPage/sidebar.blade.php` |
+
+Checked (page requests through the app; writes inside rolled-back transactions):
+
+- Sidebar badges: none with nothing pending; `[1, 2]` with 1 organization and 2 donors set to pending.
+- Audit log: 20 rows unfiltered; 1 row for action "Donation Removed" (database has 1); none for a nonsense search. Dropdown lists the 8 action names present.
+- Reject with a note: status `rejected`, `rejection_note` "ID photo is unreadable". Reason field renders once per pending donor.
+- A rejected donor's sidebar shows the "Not approved" link to `/donors/{id}`.
+- `/organization/dashboard`, `/organization/donation-drive`, `/organization/blood-stock`, `/admin/users/2` all return HTTP 200.
+- Browser: trigger a validation error on each of the four pages and confirm the red box appears.
+
+Left as is: the unreachable "Unverified" badge on the donors page; the audit page's empty state says "No actions logged yet" even when a filter is the cause.

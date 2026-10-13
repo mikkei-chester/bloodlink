@@ -43,6 +43,7 @@
         .fdo-alert { border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .55rem; }
         .fdo-alert-success { background: #DFF3E6; color: #2F7B4C; }
         .fdo-alert-warning { background: #FEF3D6; color: #92700F; }
+        .fdo-alert-danger { background: #FBE3E1; color: #A6322F; }
 
         /* ===== KPI cards ===== */
         .fdo-kpi { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.15rem 1.25rem; height: 100%; display: flex; align-items: flex-start; gap: .9rem; transition: box-shadow .15s ease, transform .15s ease; position: relative; overflow: hidden; }
@@ -153,6 +154,21 @@
 
         @if (session('success'))
             <div class="fdo-alert fdo-alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="fdo-alert fdo-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="fdo-alert fdo-alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            </div>
         @endif
 
         @if ($stats['pendingRequests'] > 0)

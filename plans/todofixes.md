@@ -114,7 +114,8 @@ All sixteen are real. Corrections and what each needs:
 - [ ] **C5.** `app/Http/Controllers/DashboardController.php:24-25` counts `responses.status` of `fulfilled` and `pending`; the enum is `interested, confirmed, declined`. Both stats are always 0.
 - [ ] **C6.** `app/Http/Controllers/DashboardController.php:59` reads `$drive->organization->name`; the column is `org_name`, so the organization name never shows.
 - [ ] **C7.** `resources/views/organization/blood-request-show.blade.php:158-161` reads `$bloodRequest->reason`; the column is `notes`, so the section never renders. `:255-256` reads `$donation->blood_type` and `$donation->units`, which `donations` does not have.
-- [ ] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
+- [x] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
+  - Done 2026-10-13: removed the `unverified` filter option and added an optional reason field to the reject form. File: `resources/views/admin/donors/index.blade.php`. Checked in a rolled-back transaction: rejecting with a note stores it in `rejection_note`; the field appears once per pending donor. The unreachable "Unverified" badge further down is left in place.
 - [ ] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
 - [x] **C10.** `resources/views/ui/request-donation.blade.php:208,411,533`: facility status is always `'Verified'` but compared with `'Open Now'`, so every facility is styled as closed.
   - Done 2026-10-13: the three comparisons now use `'Verified'`, the value the controller sends. File: `resources/views/ui/request-donation.blade.php`. Checked: no `'Open Now'` comparison remains outside comments; needs a look in the browser.
@@ -129,15 +130,18 @@ All sixteen are real. Corrections and what each needs:
 - [ ] **C14.** `resources/views/ui/dashboard.blade.php:180-181` reads `$activity->data['title']` and `['subtitle']` with no fallback; a notification without those keys is a 500 on the dashboard.
 - [x] **C15.** Pending badges count closed requests: `OrgDC:38-39` and `app/View/Components/Composers/OrgSidebarComposer.php:24-26` count `priority_confirmed = false` whatever the status.
   - Done 2026-10-13: both counts now require `status = open`. Files: `OrgDC`, `app/View/Components/Composers/OrgSidebarComposer.php`. Checked in a rolled-back transaction: the sidebar count is 3 while a request is expired and unconfirmed, 4 once it is open. `OrganizationController::adminIndex:72` has the same fault and is not changed.
-- [ ] **C16.** `resources/views/components/landingPage/adminSidebar.blade.php:110-118` expects `$pendingOrgCount` / `$pendingDonorCount`; nothing supplies them, so the badges never show. Fix: a composer like `OrgSidebarComposer`.
+- [x] **C16.** `resources/views/components/landingPage/adminSidebar.blade.php:110-118` expects `$pendingOrgCount` / `$pendingDonorCount`; nothing supplies them, so the badges never show. Fix: a composer like `OrgSidebarComposer`.
+  - Done 2026-10-13: new `AdminSidebarComposer` supplies both counts, registered in `AppServiceProvider`. Files: `app/View/Components/Composers/AdminSidebarComposer.php` (new), `app/Providers/AppServiceProvider.php`. Checked in a rolled-back transaction: with 1 organization and 2 donors pending the sidebar shows badges 1 and 2; with none pending it shows none.
 
 ### Feedback the user never sees
 
 - [x] **C17.** `resources/views/organization/donation-drive-show.blade.php` outputs no `session('success')`, `session('error')` or `$errors`. "Cannot delete drive with N donations", "donor already logged", and every validation failure are silent.
   - Done 2026-10-13: the page now shows success, error and validation messages. File: `resources/views/organization/donation-drive-show.blade.php`. Checked: `view:cache` passes; needs a look in the browser.
-- [ ] **C18.** No `$errors` output on `organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `ui/request-donation.blade.php`. No `session('success')` on `ui/my-requests.blade.php` or `admin/users/show.blade.php`.
+- [x] **C18.** No `$errors` output on `organization/dashboard.blade.php`, `organization/donation-drive.blade.php`, `organization/blood-stock.blade.php`, `ui/request-donation.blade.php`. No `session('success')` on `ui/my-requests.blade.php` or `admin/users/show.blade.php`.
+  - Done 2026-10-13: the remaining four pages now show their messages: `organization/dashboard` (error and validation), `organization/donation-drive` (error and validation), `organization/blood-stock` (validation), `admin/users/show` (success and validation). Checked: all four return HTTP 200 and `view:cache` passes; the messages themselves need a look in the browser.
   - Partly done 2026-10-13: validation errors now show on `ui/request-donation.blade.php` and the success message on `ui/my-requests.blade.php`. Still open: `organization/dashboard`, `organization/donation-drive`, `organization/blood-stock`, `admin/users/show`.
-- [ ] **C19.** `resources/views/admin/audit/index.blade.php:111-130` sends `q` and `action`; `Admin/AuditLogController::index` ignores both, so the search and filter do nothing.
+- [x] **C19.** `resources/views/admin/audit/index.blade.php:111-130` sends `q` and `action`; `Admin/AuditLogController::index` ignores both, so the search and filter do nothing.
+  - Done 2026-10-13: the controller now filters by `q` (action or description) and by exact `action`; the dropdown lists the action names actually in the table. Files: `app/Http/Controllers/Admin/AuditLogController.php`, `resources/views/admin/audit/index.blade.php`. Checked: 20 rows unfiltered, 1 row for "Donation Removed" (database has 1), none for a nonsense search.
 
 ### Display bugs
 
@@ -148,7 +152,8 @@ All sixteen are real. Corrections and what each needs:
 - [ ] **C23.** `resources/views/ui/my-requests.blade.php` has no count, tab or progress mapping for `expired`; expired requests appear only under "All".
 - [ ] **C24.** `resources/views/organization/blood-requests.blade.php:169` outputs a `style="..."` string through `{{ }}`, so it is escaped and the style is lost.
 - [ ] **C25.** `resources/views/ui/findDonationDrive.blade.php`: the date filter (`:129-134`) is never read by `applyFilters()`; search matches only the drive name although the placeholder promises location and hospital; `applySort()` references a select that is commented out.
-- [ ] **C26.** `resources/views/components/landingPage/sidebar.blade.php:126-138`: a user whose donor profile was rejected gets no donor link at all.
+- [x] **C26.** `resources/views/components/landingPage/sidebar.blade.php:126-138`: a user whose donor profile was rejected gets no donor link at all.
+  - Done 2026-10-13: a rejected donor now gets a "Donor Card - Not approved" link to their own status page. File: `resources/views/components/landingPage/sidebar.blade.php`. Checked in a rolled-back transaction: the link renders for a rejected donor.
 - [ ] **C27.** `resources/views/organization/donation-report.blade.php:202`: empty state says no drives have been posted even when the filters are the cause.
 
 ### Styling and assets
@@ -224,3 +229,4 @@ Noticed while fixing other items. Not fixed.
 - The "Expiring" button on the stock page does nothing: its inline script runs before the drawer markup exists (`blood-stock.blade.php:525-530` vs `:611-618`). Moving the script into `@push('scripts')` (D4) would fix it.
 - `php artisan test` fails 23 of 25 on this machine with "could not find driver": the PHP install has no `pdo_sqlite`. That fails before the migration problem in A12 is even reached, so A12 needs the driver enabled (or a MySQL test database) as well.
 - No auth view and no guest layout loads the bootstrap-icons stylesheet, although the auth pages use `bi bi-*` icons throughout. If icons are missing on login/register, this is why (not checked in a browser).
+- `admin/audit/index.blade.php`: when a search or filter matches nothing, the empty state still reads "No actions logged yet".

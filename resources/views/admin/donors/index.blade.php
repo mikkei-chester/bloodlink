@@ -99,7 +99,6 @@
                         <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                         <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Approved</option>
                         <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
-                        <option value="unverified" {{ request('status') === 'unverified' ? 'selected' : '' }}>Unverified</option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -137,6 +136,7 @@
                         </form>
                         <form method="POST" action="{{ route('admin.donors.reject', $donor) }}">
                             @csrf
+                            <input type="text" name="note" class="form-control form-control-sm mb-1" maxlength="1000" placeholder="Reason for rejection (optional)" aria-label="Reason for rejection">
                             <button type="submit" class="fddd-btn-reject"><i class="bi bi-x-lg"></i> Reject</button>
                         </form>
                     @elseif ($donor->verification_status === 'approved')

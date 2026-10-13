@@ -50,6 +50,18 @@
 
         <a href="{{ route('admin.users.index') }}" class="fdds-back"><i class="bi bi-arrow-left"></i> Back to users</a>
 
+        @if (session('success'))
+            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
         <!-- Profile banner -->
         <div class="fdds-banner">
             <div class="fdds-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>

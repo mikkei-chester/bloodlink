@@ -171,6 +171,17 @@
             <div class="fdo-alert fdo-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
         @endif
 
+        @if ($errors->any())
+            <div class="fdo-alert fdo-alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         @if ($lowTypes->isNotEmpty())
             <div class="fdo-alert fdo-alert-danger">
                 <i class="bi bi-exclamation-triangle-fill"></i>

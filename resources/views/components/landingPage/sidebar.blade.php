@@ -135,6 +135,10 @@
                     <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
                         <i class="bi bi-patch-check-fill text-success"></i> Verified Donor
                     </a>
+                @else
+                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}">
+                        <i class="bi bi-x-circle"></i> Donor Card <span class="badge-status badge-urgent ms-auto">Not approved</span>
+                    </a>
                 @endif
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
