@@ -337,3 +337,30 @@ Checked (real pages for two existing users; notification part inside a rolled-ba
 - Notifications in the database after rollback: 0, as before.
 
 Left as is: times are shown in UTC, 8 hours behind Philippine time (see "Found while working" in `todofixes.md`).
+
+---
+
+## Decisions made by the owner, 2026-10-13
+
+- **E1 Stock model:** unit ledger. Drive donations and request dispatch create and consume `blood_units` and `stock_movements`.
+- **E2 Donor:** a donor is a user with a donor profile; `users.role` no longer decides it.
+- **E3 Deleting a user:** keep their history, with the user reference set to null.
+- **E4 Donation history:** build both features (request-linked donations and the "I can help" response flow).
+
+---
+
+## Batch 15: who counts as a donor
+
+Commit: BATCH15HASH, 2026-10-13. Item B6 (decision E2), part of D9.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| Donor search filtered on `role = 'donor'`. Registration always set `requester`, and organization accounts defaulted to `donor`, so the search returned organization accounts and missed real donors. | The search covers every personal account (organization accounts excluded) and lists users who already have a donor profile first. First-time donors with no profile stay findable, because logging their donation is what creates the profile. | `OrgDC` |
+| Organization accounts were created with no role and got the database default `donor`. | Created with `role = requester`. | `app/Http/Controllers/OrganizationRegisteredUserController.php` |
+| `UserFactory` set no role. | Sets `role = requester`. | `database/factories/UserFactory.php` |
+
+Checked (read-only call as an approved organization; the database has 10 users, 2 organization accounts, 5 with a donor profile):
+
+- `q=gmail`: 7 results, the 4 profiled donors first with their blood types (verified ones ticked), then 3 without a profile; no organization account among them.
+
+Left as is: the `role` column still exists with values `donor`, `requester`, `admin`, and existing accounts keep whatever role they have. The admin user pages still show and edit it.
