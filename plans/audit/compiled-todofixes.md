@@ -301,7 +301,7 @@ Left as is: the auth and landing layouts have no `@stack('scripts')`, so their p
 
 ## Batch 13: dead code and docs
 
-Commit: BATCH13HASH, 2026-10-13. Items D1, D2, part of D14.
+Commit `9dca08a`, 2026-10-13. Items D1, D2, part of D14.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
