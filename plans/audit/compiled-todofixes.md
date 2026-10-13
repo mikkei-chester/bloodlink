@@ -555,3 +555,23 @@ Checked:
 - Browser: change a password and confirm the green message; the delete form asks for confirmation.
 
 Left as is: `@tailwindcss/vite` is still listed in `package.json`. Organization and admin accounts reach this page only by URL, and it uses the donor sidebar.
+
+---
+
+## Batch 23: live figures on the landing pages
+
+Commit: BATCH24HASH, 2026-10-13. Item C4.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The home and about pages showed invented totals (25,000 units, 15,000 lives saved, 120 drives, 1,000 volunteers; 50 hospitals, 12,000 donors, 40 cities, 6 years). | A controller supplies real totals. Home: units donated, lives helped (units x 3, the donor dashboard's estimate), blood drives, registered donors. About: verified organizations, registered donors, cities served, blood drives. "Volunteers" and "Years of Impact" had no data behind them and were replaced. The "+" after each number is gone. | `app/Http/Controllers/LandingPageController.php` (new), `routes/web.php`, `resources/views/landingPage/home.blade.php`, `resources/views/landingPage/about.blade.php` |
+| The "Supply pulse" chart and the "Urgent! O- Critical supply" note were fixed text. | The chart shows real units in stock per blood type across verified organizations: none is Critical, fewer than 5 is Low, otherwise Stable. The note names the type with the least stock, and is hidden when nothing is short. | same |
+
+Checked (pages rendered as a guest, compared with the database):
+
+- Home: "Units of Blood Donated 6, Lives Helped (est.) 18, Blood Drives 3, Registered Donors 5". Database: 6 attended drive units, 0 request donation units, 3 drives, 5 donor profiles.
+- About: "Verified Organizations 2, Registered Donors 5, Cities Served 1, Blood Drives 3".
+- Supply: O+ 3 Low, O- 1 Low, A+ 4 Low, A- 0 Critical, B+ 2 Low, B- 1 Low, AB+ 0 Critical, AB- 0 Critical, matching `blood_stock`. Sticky note: "A- Out of stock".
+- None of the old figures remain.
+
+Left as is: other marketing copy and testimonials on the landing pages are unchanged.

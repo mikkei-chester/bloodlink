@@ -90,20 +90,20 @@
     <div class="container">
       <div class="row text-center text-white">
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="50">0+</h2>
-          <p class="text-white-50 small mb-0">Partner Hospitals</p>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['organizations'] }}">0</h2>
+          <p class="text-white-50 small mb-0">Verified Organizations</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="12000">0+</h2>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['donors'] }}">0</h2>
           <p class="text-white-50 small mb-0">Registered Donors</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="40">0+</h2>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['cities'] }}">0</h2>
           <p class="text-white-50 small mb-0">Cities Served</p>
         </div>
         <div class="col-6 col-md-3 hero-stat-col py-3 py-md-0">
-          <h2 class="fw-bold hero-stat-number" data-count="6">0+</h2>
-          <p class="text-white-50 small mb-0">Years of Impact</p>
+          <h2 class="fw-bold hero-stat-number" data-count="{{ $stats['drives'] }}">0</h2>
+          <p class="text-white-50 small mb-0">Blood Drives</p>
         </div>
       </div>
     </div>
@@ -214,7 +214,7 @@
         const progress = Math.min((now - start) / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         const value = Math.round(eased * target);
-        el.textContent = value.toLocaleString() + '+';
+        el.textContent = value.toLocaleString();
         if (progress < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
