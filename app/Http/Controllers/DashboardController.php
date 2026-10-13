@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DonationDrive;
 use App\Support\UserActivityFeed;
+use App\Support\UserDonationHistory;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -36,15 +37,22 @@ class DashboardController extends Controller
             'pending' => (int) ($requestCounts['open'] ?? 0),
             'awaiting_stock' => (int) ($requestCounts['awaiting_stock'] ?? 0),
             'fulfilled' => (int) ($requestCounts['fulfilled'] ?? 0),
+            'expired' => (int) ($requestCounts['expired'] ?? 0),
         ];
 
         // Calculate lives saved (1 donation ≈ 3 lives)
         $livesSaved = $stats['total_donations'] * 3;
 
-        // Days since last donation
-        $daysSinceLast = 0;
+        // Units given across drive and request donations
+        $unitsDonated = (int) UserDonationHistory::forUser($user)->sum('units');
+
+        // Days since last donation (null when there is none on record)
+        $daysSinceLast = null;
+        $lastDonationDate = null;
         if ($donorProfile && $donorProfile->last_donation_date) {
-            $daysSinceLast = (int) floor(\Carbon\Carbon::parse($donorProfile->last_donation_date)->diffInDays(now()));
+            $last = \Carbon\Carbon::parse($donorProfile->last_donation_date);
+            $daysSinceLast = (int) floor($last->diffInDays(now()->localDate()));
+            $lastDonationDate = $last->format('M j, Y');
         }
 
         // Donor status based on activity
@@ -55,6 +63,20 @@ class DashboardController extends Controller
             $donorStatus = 'Gold Donor';
         } elseif ($stats['total_donations'] > 5) {
             $donorStatus = 'Active Donor';
+        }
+
+        // Progress to the next status, from the same thresholds as above
+        $nextTier = null;
+        foreach ([6 => 'Active Donor', 11 => 'Gold Donor', 21 => 'Elite Donor'] as $target => $label) {
+            if ($stats['total_donations'] < $target) {
+                $nextTier = [
+                    'label' => $label,
+                    'target' => $target,
+                    'remaining' => $target - $stats['total_donations'],
+                    'percent' => (int) round($stats['total_donations'] / $target * 100),
+                ];
+                break;
+            }
         }
 
         // FIX 1: Get nearby donation drives - real query, no fallback
@@ -73,7 +95,6 @@ class DashboardController extends Controller
                     'url' => route('ui.donationDriveDetails', $drive),
                     'lat' => (float) $drive->latitude,
                     'lng' => (float) $drive->longitude,
-                    'distance' => '~', // Placeholder until geolocation calculation is added
                     'date' => $drive->date->format('M d, Y'),
                     'time' => $drive->timeRange(),
                 ];
@@ -95,7 +116,10 @@ class DashboardController extends Controller
             'recentActivity',
             'notifications',
             'unreadCount',
-            'requestStats'
+            'requestStats',
+            'unitsDonated',
+            'lastDonationDate',
+            'nextTier'
         ));
     }
 }
