@@ -515,3 +515,23 @@ Checked (writes inside a rolled-back transaction; 10 users, 1 admin, 4 drive don
 - Login page: no social buttons. Dashboard route has no `verified` middleware and returns 200.
 - Admin demotes self: "You cannot remove your own administrator role." Another admin demoting or deleting the only admin: refused. Demoting one of two admins: allowed.
 - A donor card saying O+ stays O+ after staff log an AB- donation; a donor with no card gets one with the logged type and status approved.
+
+---
+
+## Batch 21: first admin, and tests that run
+
+Commit: BATCH22HASH, 2026-10-13. Items A12, B9, B15, D14.
+
+| Item | Decision | What changed | Files |
+|---|---|---|---|
+| B9 | Artisan command | `php artisan bloodlink:make-admin <email>` gives an existing account the administrator role. | `routes/console.php`, `README.md` |
+| A12 | Test against MySQL | Tests use a separate MySQL database, `bloodlink_test`. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`, so a stale config cache cannot point the tests (which wipe their database) at real data. The old MySQL-only migration is not edited. | `phpunit.xml`, `tests/TestCase.php`, `README.md`, `CLAUDE.md` |
+| D14 | | README documents the admin command and how to run tests; `.env.example` is set up for MySQL. | `README.md`, `.env.example` |
+| B15 | Closed without a code change | The old migration can only lose data on a database that already held requests before it ran. On an empty database it is harmless: the test run builds all 29 migrations from scratch. | none |
+
+Checked:
+
+- `php artisan test`: 25 tests, 25 passed. This is the first time the suite has run in this project.
+- The run created the `bloodlink_test` database automatically (21 tables, 29 migrations, 0 users). The dev database was not touched: 10 users, 7 requests, 23 audit rows, 11 units.
+- `bloodlink:make-admin` with an unknown email: error, exit code 1. With the existing admin's email: "already an administrator", exit code 0.
+- Not run: promoting a real non-admin account, and the guard's refusal path (running the suite against a non-test database on purpose was not worth the risk).

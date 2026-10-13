@@ -77,6 +77,25 @@ php artisan serve
 
    Visit `http://127.0.0.1:8000`
 
+### Creating the first administrator
+
+Register a normal account in the browser, then promote it from the terminal:
+
+    php artisan bloodlink:make-admin you@example.com
+
+After that, sign in on the Admin tab of the login page. Further admins can be promoted from the admin Users page.
+
+### Running the tests
+
+Tests run against a separate MySQL database so they never touch your data.
+
+1. Create an empty database named `bloodlink_test` (phpMyAdmin, or `CREATE DATABASE bloodlink_test;`).
+2. Run:
+
+    composer test
+
+The tests rebuild `bloodlink_test` from the migrations on every run. They refuse to start if the configured database name does not end in `_test`.
+
 ## Project Structure Notes
 - Uses Blade templates (not Vue/React) with Bootstrap for styling
 - Brand colors are overridden via Sass variables in `resources/css/app.scss` before Bootstrap's import

@@ -21,8 +21,9 @@ vendor/bin/pint                # code style
 php artisan route:list         # check route names before using one
 ```
 
-- `.env.example` defaults to SQLite, but the project runs on MySQL (database `bloodlink`); set the `DB_*` values per the README.
-- Tests run on in-memory SQLite (`phpunit.xml`). The migration `2026_09_18_065719_modify_blood_requests_table.php` uses a raw MySQL `ALTER TABLE ... MODIFY ... ENUM` statement, so anything using `RefreshDatabase` may fail on SQLite. Only the Breeze tests exist; there are no tests or seeders for the organization/admin workflows.
+- The project runs on MySQL (database `bloodlink`); `.env.example` is set up for it.
+- Tests run against a separate MySQL database, `bloodlink_test` (`phpunit.xml`), which they rebuild from the migrations on every run. `tests/TestCase.php` refuses to start unless the configured database name ends in `_test`. Only the Breeze tests exist; there are no tests for the organization or admin workflows.
+- `php artisan bloodlink:make-admin <email>` promotes an existing account to administrator (the only way to create the first one).
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 
 ## Architecture
