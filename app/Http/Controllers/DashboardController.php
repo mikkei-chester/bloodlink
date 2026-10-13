@@ -47,7 +47,7 @@ class DashboardController extends Controller
         // FIX 1: Get nearby donation drives - real query, no fallback
         $nearbyDrives = DonationDrive::with('organization')
             ->whereIn('status', ['upcoming', 'ongoing'])
-            ->whereDate('date', '>=', now()->toDateString())
+            ->whereDate('date', '>=', now()->localDate()->toDateString())
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->orderBy('date')

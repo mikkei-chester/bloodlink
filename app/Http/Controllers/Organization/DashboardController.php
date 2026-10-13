@@ -40,7 +40,7 @@ class DashboardController extends Controller
                 ->where('priority_confirmed', false)->count(),
             'totalStock' => $stock->sum('units_available'),
             'upcomingDrives' => DonationDrive::where('organization_id', $org->id)
-                ->where('date', '>=', now()->toDateString())->count(),
+                ->where('date', '>=', now()->localDate()->toDateString())->count(),
             'donationsThisWeek' => DriveDonation::whereHas('drive', fn ($q) =>
                 $q->where('organization_id', $org->id))
             ->where('created_at', '>=', now()->subWeek())->sum('units_donated'),
@@ -273,7 +273,7 @@ class DashboardController extends Controller
             $batch = BloodUnit::where('organization_id', $org->id)
                 ->where('blood_type', $bloodRequest->blood_type_needed)
                 ->where('status', 'available')
-                ->whereDate('expires_at', '>=', now()->toDateString())
+                ->whereDate('expires_at', '>=', now()->localDate()->toDateString())
                 ->orderBy('expires_at')
                 ->orderBy('created_at')
                 ->lockForUpdate()
@@ -359,7 +359,7 @@ class DashboardController extends Controller
             ->where('organization_id', $org->id)
             ->where('status', 'available')
             // Already expired units are included so they can be discarded.
-            ->whereDate('expires_at', '<=', now()->addDays(7)->toDateString())
+            ->whereDate('expires_at', '<=', now()->localDate()->addDays(7)->toDateString())
             ->orderBy('expires_at')
             ->orderBy('created_at')
             ->get();
@@ -392,11 +392,11 @@ class DashboardController extends Controller
             'units'        => 'required|integer|min:1|max:100',
             'source'       => 'nullable|string|in:drive,walk_in,transfer',
             'reference_id' => 'nullable|integer',
-            'expires_at'   => 'nullable|date|after:today',
+            'expires_at'   => 'nullable|date|after:' . now()->localDate()->toDateString(),
         ]);
 
         $source = $data['source'] ?? 'walk_in';
-        $expiresAt = $data['expires_at'] ?? now()->addDays(42)->toDateString();
+        $expiresAt = $data['expires_at'] ?? now()->localDate()->addDays(42)->toDateString();
         $units = (int) $data['units'];
 
         // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
@@ -489,7 +489,7 @@ class DashboardController extends Controller
                 $batch = BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
                     ->where('status', 'available')
-                    ->when($data['reason'] !== 'expired_discarded', fn ($q) => $q->whereDate('expires_at', '>=', now()->toDateString()))
+                    ->when($data['reason'] !== 'expired_discarded', fn ($q) => $q->whereDate('expires_at', '>=', now()->localDate()->toDateString()))
                     ->orderBy('expires_at')
                     ->orderBy('created_at')
                     ->lockForUpdate()
@@ -557,7 +557,7 @@ class DashboardController extends Controller
 
         $isDiscard = $data['action'] === 'discard';
 
-        if (! $isDiscard && $unit->expires_at->lt(now()->startOfDay())) {
+        if (! $isDiscard && $unit->expires_at->lt(now()->localDate())) {
             return back()
                 ->with('error', "Unit #{$unit->id} has expired and can only be discarded.")
                 ->with('open_expiring_panel', true);
@@ -623,7 +623,7 @@ class DashboardController extends Controller
             'title'       => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
             'city'        => 'required|string|max:255',
-            'date'        => 'required|date|after_or_equal:today',
+            'date'        => 'required|date|after_or_equal:' . now()->localDate()->toDateString(),
             'start_time'  => 'nullable|date_format:H:i',
             'end_time'    => 'nullable|date_format:H:i|after:start_time',
             'latitude'    => 'nullable|numeric|between:-90,90',

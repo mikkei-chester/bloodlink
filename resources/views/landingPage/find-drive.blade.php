@@ -195,17 +195,20 @@
   function render(label) {
     const radius = +$('#fRadius').value, from = $('#fDate').value;
     const found = drives
-      .map(d => ({ ...d, dist: origin ? km(origin[0], origin[1], d.lat, d.lng) : null }))
-      .filter(d => (!origin || d.dist <= radius) && (!from || d.date >= from))
+      .map(d => ({ ...d, dist: origin && d.lat !== null ? km(origin[0], origin[1], d.lat, d.lng) : null }))
+      // Drives with no map location cannot be measured, so a distance search leaves them out.
+      .filter(d => (!origin || (d.dist !== null && d.dist <= radius)) && (!from || d.date >= from))
       .sort((a, b) => origin ? a.dist - b.dist : day(a.date) - day(b.date));
 
     layer.clearLayers(); markers = {};
     const list = $('#driveList'); list.innerHTML = '';
 
     found.forEach(d => {
-      const m = L.marker([d.lat, d.lng], { icon: pinIcon, title: d.name }).bindPopup(popup(d), { maxWidth: 260 }).addTo(layer);
-      m.on('mouseover', () => m.openPopup()).on('popupopen', () => setActive(d.id));
-      markers[d.id] = m;
+      if (d.lat !== null) {
+        const m = L.marker([d.lat, d.lng], { icon: pinIcon, title: d.name }).bindPopup(popup(d), { maxWidth: 260 }).addTo(layer);
+        m.on('mouseover', () => m.openPopup()).on('popupopen', () => setActive(d.id));
+        markers[d.id] = m;
+      }
       const dt = day(d.date);
       list.insertAdjacentHTML('beforeend', `
         <div class="list-item d-flex align-items-center gap-3" data-id="${d.id}" tabindex="0" role="button" aria-label="Show ${esc(d.name)} on the map">
@@ -214,6 +217,7 @@
             <h4 class="h6 fw-bold mb-1">${esc(d.name)}</h4>
             <p class="small text-secondary mb-1">${esc(d.address)}</p>
             <span class="small text-secondary">${esc(d.time)}</span>
+            ${d.lat === null ? '<span class="small text-secondary d-block">Not shown on the map</span>' : ''}
             ${d.dist != null ? `<span class="small text-secondary ms-1">${d.dist.toFixed(1)} km</span>` : ''}
           </div>
         </div>`);
@@ -223,7 +227,7 @@
       list.innerHTML = `<div class="faq-empty"><h4 class="h6 fw-bold mb-1">No drives match yet</h4><p class="small text-secondary mb-0">Try a larger distance, clear the date, or search a nearby city.</p></div>`;
     }
 
-    const pts = found.slice(0, 5).map(d => [d.lat, d.lng]);
+    const pts = found.filter(d => d.lat !== null).slice(0, 5).map(d => [d.lat, d.lng]);
     if (origin) pts.push(origin);
     if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 14 });
     else if (pts.length) map.setView(pts[0], 12);

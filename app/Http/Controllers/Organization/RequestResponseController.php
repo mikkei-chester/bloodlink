@@ -73,7 +73,7 @@ class RequestResponseController extends Controller
                 'blood_request_id' => $bloodRequest->id,
                 'blood_type'       => $data['blood_type'],
                 'units'            => $data['units'],
-                'donation_date'    => now()->toDateString(),
+                'donation_date'    => now()->localDate()->toDateString(),
                 'location'         => $org->facility_address ?: $org->org_name,
             ]);
 
@@ -83,7 +83,7 @@ class RequestResponseController extends Controller
                     'blood_type'      => $data['blood_type'],
                     'source'          => 'walk_in',
                     'donor_id'        => $response->donor_id,
-                    'expires_at'      => now()->addDays(42)->toDateString(),
+                    'expires_at'      => now()->localDate()->addDays(42)->toDateString(),
                     'status'          => 'available',
                 ]);
             }
@@ -107,7 +107,7 @@ class RequestResponseController extends Controller
                 'verification_status' => 'approved',
                 'verified_at'         => now(),
                 'verified_by'         => auth()->id(),
-                'last_donation_date'  => now()->toDateString(),
+                'last_donation_date'  => now()->localDate()->toDateString(),
                 'is_available'        => true,
             ]);
 

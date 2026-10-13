@@ -140,7 +140,7 @@ class BloodRequestController extends Controller
             'city' => 'required|string|max:255',
             'province' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'expires_at' => 'nullable|date|after_or_equal:today',
+            'expires_at' => 'nullable|date|after_or_equal:' . now()->localDate()->toDateString(),
             'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
@@ -192,6 +192,4 @@ class BloodRequestController extends Controller
         return view('ui.my-requests', compact('requests'));
     }
 
-    // create() and store() already written above; leave show/edit/update/destroy
-    // as empty placeholders for now, we'll fill them in later phases
 }

@@ -17,7 +17,7 @@
             : $bloodRequest->urgency;
 
         $daysLeft = $bloodRequest->expires_at
-            ? (int) floor(now()->startOfDay()->diffInDays($bloodRequest->expires_at->copy()->startOfDay(), false))
+            ? (int) floor(now()->localDate()->diffInDays($bloodRequest->expires_at->copy()->startOfDay(), false))
             : null;
     @endphp
 

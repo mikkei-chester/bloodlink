@@ -61,6 +61,6 @@ class DonationDrive extends Model
      */
     public function scopeUpcoming($query)
     {
-        return $query->whereDate('date', '>=', now()->toDateString());
+        return $query->whereDate('date', '>=', now()->localDate()->toDateString());
     }
 }
