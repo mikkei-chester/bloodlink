@@ -21,8 +21,6 @@ class DashboardController extends Controller
         
         $stats = [
             'total_donations' => $totalDonations + $totalDriveDonations,
-            'fulfilled' => $user->responses()->where('status', 'fulfilled')->count(),
-            'pending' => $user->responses()->where('status', 'pending')->count(),
             'expired' => $user->bloodRequests()->where('status', 'expired')->count(),
         ];
 
@@ -32,7 +30,7 @@ class DashboardController extends Controller
         // Days since last donation
         $daysSinceLast = 0;
         if ($donorProfile && $donorProfile->last_donation_date) {
-            $daysSinceLast = \Carbon\Carbon::parse($donorProfile->last_donation_date)->diffInDays(now());
+            $daysSinceLast = (int) floor(\Carbon\Carbon::parse($donorProfile->last_donation_date)->diffInDays(now()));
         }
 
         // Donor status based on activity
@@ -56,7 +54,9 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($drive) {
                 return [
-                    'name' => $drive->organization->name ?? $drive->title,
+                    'name' => $drive->title,
+                    'org' => $drive->organization->org_name ?? null,
+                    'url' => route('ui.donationDriveDetails', $drive),
                     'lat' => (float) $drive->latitude,
                     'lng' => (float) $drive->longitude,
                     'distance' => '~', // Placeholder until geolocation calculation is added

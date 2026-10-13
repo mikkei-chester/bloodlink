@@ -16,8 +16,8 @@
             ? $bloodRequest->confirmed_urgency 
             : $bloodRequest->urgency;
 
-        $daysLeft = $bloodRequest->expires_at 
-            ? now()->diffInDays($bloodRequest->expires_at, false) 
+        $daysLeft = $bloodRequest->expires_at
+            ? (int) floor(now()->startOfDay()->diffInDays($bloodRequest->expires_at->copy()->startOfDay(), false))
             : null;
     @endphp
 
@@ -155,10 +155,10 @@
             @endif
         </div>
 
-        @if($bloodRequest->reason)
+        @if($bloodRequest->notes)
             <div class="fdo-section">
                 <h3 class="fdo-section-title">Reason for Request</h3>
-                <p class="fdo-text">{{ $bloodRequest->reason }}</p>
+                <p class="fdo-text">{{ $bloodRequest->notes }}</p>
             </div>
         @endif
 

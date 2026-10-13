@@ -171,3 +171,30 @@ Checked (page requests through the app; writes inside rolled-back transactions):
 - Browser: trigger a validation error on each of the four pages and confirm the red box appears.
 
 Left as is: the unreachable "Unverified" badge on the donors page; the audit page's empty state says "No actions logged yet" even when a filter is the cause.
+
+---
+
+## Batch 8: display fixes on request pages and the donor dashboard
+
+Commit: BATCH8HASH, 2026-10-13. Items C5, C6, C14, C20, C23, C24, part of C7, part of C32.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| C5 | The donor dashboard computed two stats from `responses.status` values that do not exist; nothing displayed them. | Both removed. | `app/Http/Controllers/DashboardController.php` |
+| C6 | The nearby-drives card read `organization->name`, a column that does not exist, so the organization never showed. | The drive title is the main line; the organization name is a smaller line below it, on the card and in the map popup. | `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+| C7 (part) | The request detail page read `reason`; the column is `notes`. | Reads `notes`. | `resources/views/organization/blood-request-show.blade.php` |
+| C14 | A notification without `title` or `subtitle` would crash the dashboard. | Fallbacks added. | `resources/views/ui/dashboard.blade.php` |
+| C20 | `diffInDays()` was shown uncast: "4.62 days left", a long decimal for days since last donation, and "-3d left" for overdue requests. | Whole-day differences wrapped in `(int) floor()`; the list says "3d overdue". | `app/Http/Controllers/DashboardController.php`, `organization/blood-request-show.blade.php`, `organization/blood-requests.blade.php`, `organization/blood-stock.blade.php` |
+| C23 | My Requests had no count, tab, summary row or progress entry for expired requests. | All four added. | `resources/views/ui/my-requests.blade.php` |
+| C24 | The active status card's inline style was HTML-escaped and lost. | Emitted with `@if`. | `resources/views/organization/blood-requests.blade.php` |
+| C32 (part) | On the donor dashboard, notification items, "View all activity" and the map's "View Details" were dead links. | The first two go to the activity log; "View Details" opens the drive's page. | `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php` |
+
+Checked (pages rendered through the app with test values inside a rolled-back transaction):
+
+- Detail page, needed in 4 days: "Oct 17, 2026 (4 days left)"; the notes text shows.
+- Same request 3 days overdue: detail page "(3 days overdue)"; list page "3d overdue".
+- List page: the active card has a real `style` attribute; no escaped `style=&quot;` remains.
+- My Requests with one expired request: Expired tab 1, summary row 1.
+- Donor dashboard with a title-less notification: HTTP 200; days since last donation "10"; card reads "Dinuguan / Dug-an / ~ · Oct 14, 2026 / 08:00:00 – 17:00:00"; map data has `name`, `org`, and `url=/ui/donation-drives/3`; "View all activity" links to `/ui/activity-log`.
+
+Left as is: drive times still print as raw `08:00:00` (C21, next batch). The related-donations table on the request detail page waits on E4.

@@ -111,9 +111,12 @@ All sixteen are real. Corrections and what each needs:
 
 ### Wrong columns and values
 
-- [ ] **C5.** `app/Http/Controllers/DashboardController.php:24-25` counts `responses.status` of `fulfilled` and `pending`; the enum is `interested, confirmed, declined`. Both stats are always 0.
-- [ ] **C6.** `app/Http/Controllers/DashboardController.php:59` reads `$drive->organization->name`; the column is `org_name`, so the organization name never shows.
+- [x] **C5.** `app/Http/Controllers/DashboardController.php:24-25` counts `responses.status` of `fulfilled` and `pending`; the enum is `interested, confirmed, declined`. Both stats are always 0.
+  - Done 2026-10-13: removed the two unused stats that queried `responses.status` values that do not exist. File: `app/Http/Controllers/DashboardController.php`. Checked: the dashboard returns HTTP 200; no view read those keys.
+- [x] **C6.** `app/Http/Controllers/DashboardController.php:59` reads `$drive->organization->name`; the column is `org_name`, so the organization name never shows.
+  - Done 2026-10-13, as the owner asked: the drive title stays the main line and the organization name is a smaller line under it (card and map popup). Files: `app/Http/Controllers/DashboardController.php`, `resources/views/ui/dashboard.blade.php`. Checked: card renders "Dinuguan" then "Dug-an"; map data carries `name`, `org` and `url`.
 - [ ] **C7.** `resources/views/organization/blood-request-show.blade.php:158-161` reads `$bloodRequest->reason`; the column is `notes`, so the section never renders. `:255-256` reads `$donation->blood_type` and `$donation->units`, which `donations` does not have.
+  - Partly done 2026-10-13: the section now reads `notes`, so the requester's reason shows (checked on the rendered page). Still open: the related-donations table reads columns `donations` does not have; waits on E4.
 - [x] **C8.** `resources/views/admin/donors/index.blade.php:102` offers a status filter `unverified`, which nothing ever stores. The reject form (`:138-141`) sends no note, so `rejection_note` is always empty.
   - Done 2026-10-13: removed the `unverified` filter option and added an optional reason field to the reject form. File: `resources/views/admin/donors/index.blade.php`. Checked in a rolled-back transaction: rejecting with a note stores it in `rejection_note`; the field appears once per pending donor. The unreachable "Unverified" badge further down is left in place.
 - [ ] **C9.** Fields collected but never saved: `users.phone`, `city`, `province` (register form and `ui/profile`), and the organization `email` (`OrganizationRegisteredUserController.php:35`, no column). Pages that display requester phone or user city are always blank.
@@ -127,7 +130,8 @@ All sixteen are real. Corrections and what each needs:
 - [x] **C12.** `app/Notifications/BloodRequestStatusUpdated.php:23-27` has no message for `expired`; the requester sees a generic "was updated".
   - Done 2026-10-13: added the `expired` message ("Your request has expired and was closed."). File: `app/Notifications/BloodRequestStatusUpdated.php`. Checked by building the notification. The icon still falls through to the default.
 - [ ] **C13.** State-changing actions with no `AuditLog::record()` (convention): `recordDispatch`, `recordUnitAction`, `updateDriveStatus` in `OrgDC`; `BloodRequestController::store`; `OrganizationController::store`; `DonorRegisteredUserController::store`; both registration controllers (they log in only after writing, so `admin_id` needs handling).
-- [ ] **C14.** `resources/views/ui/dashboard.blade.php:180-181` reads `$activity->data['title']` and `['subtitle']` with no fallback; a notification without those keys is a 500 on the dashboard.
+- [x] **C14.** `resources/views/ui/dashboard.blade.php:180-181` reads `$activity->data['title']` and `['subtitle']` with no fallback; a notification without those keys is a 500 on the dashboard.
+  - Done 2026-10-13: both lines fall back when a notification has no `title` or `subtitle`. File: `resources/views/ui/dashboard.blade.php`. Checked in a rolled-back transaction: the dashboard returns HTTP 200 with a notification that has neither key.
 - [x] **C15.** Pending badges count closed requests: `OrgDC:38-39` and `app/View/Components/Composers/OrgSidebarComposer.php:24-26` count `priority_confirmed = false` whatever the status.
   - Done 2026-10-13: both counts now require `status = open`. Files: `OrgDC`, `app/View/Components/Composers/OrgSidebarComposer.php`. Checked in a rolled-back transaction: the sidebar count is 3 while a request is expired and unconfirmed, 4 once it is open. `OrganizationController::adminIndex:72` has the same fault and is not changed.
 - [x] **C16.** `resources/views/components/landingPage/adminSidebar.blade.php:110-118` expects `$pendingOrgCount` / `$pendingDonorCount`; nothing supplies them, so the badges never show. Fix: a composer like `OrgSidebarComposer`.
@@ -145,12 +149,15 @@ All sixteen are real. Corrections and what each needs:
 
 ### Display bugs
 
-- [ ] **C20.** `diffInDays()` without `(int) floor()` (convention): `organization/blood-request-show.blade.php:20` (shows e.g. "4.62 days left"), `app/Http/Controllers/DashboardController.php:35` (shown at `ui/dashboard.blade.php:221`), `organization/blood-requests.blade.php:237` (also shows "-3d left" when overdue), `organization/blood-stock.blade.php:623` (cast but not floored).
+- [x] **C20.** `diffInDays()` without `(int) floor()` (convention): `organization/blood-request-show.blade.php:20` (shows e.g. "4.62 days left"), `app/Http/Controllers/DashboardController.php:35` (shown at `ui/dashboard.blade.php:221`), `organization/blood-requests.blade.php:237` (also shows "-3d left" when overdue), `organization/blood-stock.blade.php:623` (cast but not floored).
+  - Done 2026-10-13: all four uses are whole-day differences wrapped in `(int) floor()`; the list shows "Nd overdue" where it showed a negative number. Files: `app/Http/Controllers/DashboardController.php`, `organization/blood-request-show.blade.php`, `organization/blood-requests.blade.php`, `organization/blood-stock.blade.php`. Checked in a rolled-back transaction: "4 days left", "3 days overdue" / "3d overdue", and "10" days since last donation.
 - [ ] **C21.** Drive times print as raw `08:00:00–17:00:00` (no cast on `DonationDrive.start_time/end_time`): `organization/donation-drive-show.blade.php:95`, `ui/dashboard`, `ui/findDonationDrive`, `ui/donationDriveDetails`.
 - [x] **C22.** `resources/views/organization/blood-request-show.blade.php:213,222` disables Dispatch when stock is short, while the list page allows it. That click is what moves a request to `awaiting_stock`, so the two pages behave differently.
   - Done 2026-10-13: Dispatch on the detail page is no longer disabled when stock is short, matching the list page; clicking it moves the request to `awaiting_stock`. Retry Dispatch stays disabled while stock is short. File: `resources/views/organization/blood-request-show.blade.php`. Checked: `view:cache` passes; needs a click in the browser.
-- [ ] **C23.** `resources/views/ui/my-requests.blade.php` has no count, tab or progress mapping for `expired`; expired requests appear only under "All".
-- [ ] **C24.** `resources/views/organization/blood-requests.blade.php:169` outputs a `style="..."` string through `{{ }}`, so it is escaped and the style is lost.
+- [x] **C23.** `resources/views/ui/my-requests.blade.php` has no count, tab or progress mapping for `expired`; expired requests appear only under "All".
+  - Done 2026-10-13: added the Expired count, tab, summary row and progress entry. File: `resources/views/ui/my-requests.blade.php`. Checked in a rolled-back transaction: the Expired tab and summary row both show 1.
+- [x] **C24.** `resources/views/organization/blood-requests.blade.php:169` outputs a `style="..."` string through `{{ }}`, so it is escaped and the style is lost.
+  - Done 2026-10-13: the active card's style is emitted with `@if`, so it is a real attribute. File: `resources/views/organization/blood-requests.blade.php`. Checked: the rendered page has the style attribute and no escaped `style=&quot;`.
 - [ ] **C25.** `resources/views/ui/findDonationDrive.blade.php`: the date filter (`:129-134`) is never read by `applyFilters()`; search matches only the drive name although the placeholder promises location and hospital; `applySort()` references a select that is commented out.
 - [x] **C26.** `resources/views/components/landingPage/sidebar.blade.php:126-138`: a user whose donor profile was rejected gets no donor link at all.
   - Done 2026-10-13: a rejected donor now gets a "Donor Card - Not approved" link to their own status page. File: `resources/views/components/landingPage/sidebar.blade.php`. Checked in a rolled-back transaction: the link renders for a rejected donor.
@@ -167,6 +174,7 @@ All sixteen are real. Corrections and what each needs:
 ### Dead links and buttons
 
 - [ ] **C32.** `href="#"` or no handler: `ui/dashboard.blade.php:179,187,397` (notification items, "View all activity" should go to `ui.activity-log`, map "View Details"); "Settings" in `sidebar.blade.php:171` and `adminSidebar.blade.php:147`; Google/Facebook buttons on `auth/login.blade.php`; Subscribe and social icons in `navigationAndFooter.blade.php`; "learn" links on `home.blade.php:139,158,177`; Terms/Privacy on the three register pages.
+  - Partly done 2026-10-13: on the donor dashboard, notification items and "View all activity" go to the activity log, and the map's "View Details" opens that drive's page. Still open (need a destination from the owner): Settings links, social login buttons, Subscribe, social icons, "learn" links, Terms/Privacy.
 
 ---
 

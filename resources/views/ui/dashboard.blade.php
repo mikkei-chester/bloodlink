@@ -176,15 +176,15 @@
                     <div class="dropdown-menu dropdown-menu-end ls-notif-menu">
                         <div class="ls-notif-menu-title">Notifications</div>
                         @forelse ($recentActivity as $activity)
-                            <a href="#" class="ls-notif-item">
-                                <div class="ls-notif-item-title">{{ $activity->data['title'] }}</div>
-                                <div class="ls-notif-item-sub">{{ $activity->data['subtitle'] }}</div>
+                            <a href="{{ route('ui.activity-log') }}" class="ls-notif-item">
+                                <div class="ls-notif-item-title">{{ $activity->data['title'] ?? 'Notification' }}</div>
+                                <div class="ls-notif-item-sub">{{ $activity->data['subtitle'] ?? '' }}</div>
                                 <div class="ls-notif-item-time">{{ $activity->created_at->diffForHumans() }}</div>
                             </a>
                         @empty
                             <div class="ls-notif-item-sub px-2">No recent activity.</div>
                         @endforelse
-                        <a href="#" class="ls-notif-view-all">View all activity</a>
+                        <a href="{{ route('ui.activity-log') }}" class="ls-notif-view-all">View all activity</a>
                     </div>
                 </div>
             </div>
@@ -266,11 +266,14 @@
                                             </span>
                                             <div>
                                                 <div class="ls-drive-name">{{ $drive['name'] }}</div>
+                                                @if ($drive['org'])
+                                                    <div class="ls-drive-meta"><i class="bi bi-building"></i> {{ $drive['org'] }}</div>
+                                                @endif
                                                 <div class="ls-drive-meta">
                                                     <i class="bi bi-geo-alt"></i> {{ $drive['distance'] }}
                                                     &middot; {{ $drive['date'] }}
                                                 </div>
-                                                <div class="ls-drive-meta">{{ $drive['time'] }}</div>
+                                                <div class="ls-drive-meta"><i class="bi bi-clock"></i> {{ $drive['time'] }}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -394,8 +397,9 @@
             const marker = L.marker([drive.lat, drive.lng], { icon: driveIcon }).addTo(map);
             marker.bindPopup(`
                 <div class="popup-title">${esc(drive.name)}</div>
+                ${drive.org ? `<div class="popup-meta">${esc(drive.org)}</div>` : ''}
                 <div class="popup-meta">${esc(drive.date)} &middot; ${esc(drive.time)}</div>
-                <a href="#" class="popup-btn">View Details</a>
+                <a href="${esc(drive.url)}" class="popup-btn">View Details</a>
             `);
             return marker;
         });
