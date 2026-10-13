@@ -88,7 +88,74 @@ Reading the two together: every account is exactly one of ADMIN or MEMBER, and o
 - **ADMIN has no table.** It has no attributes beyond those of USER, so it is drawn as a subtype box with no attribute rows.
 - Do not add attributes that are not in the migrations. There is no `date_of_birth` or `emergency_num` anywhere in the schema.
 
-## 2. Entity-relationship diagram
+### 1.5 Simplified view: each process drawn at the subtype that does it
+
+In the detailed diagram (section 2) almost every "who did it" line ends at `users`, because that is where the foreign keys point. That is correct for the keys but hard to read: USERS looks as if it does everything.
+
+In an EERD a relationship may be attached to a **subtype** when only that subtype takes part in it. Doing so here moves each process to the role that performs it and leaves USERS with only the three things every account shares.
+
+```mermaid
+erDiagram
+    USERS ||--o| ADMIN : "is a (d, total, by role)"
+    USERS ||--o| MEMBER : "is a (d, total, by role)"
+    USERS ||--o| DONOR : "is a (o, partial)"
+    USERS ||--o| ORGANIZATION_ACCOUNT : "is a (o, partial)"
+
+    USERS |o--o{ BLOOD_REQUESTS : "posts"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+    USERS |o--o{ AUDIT_LOGS : "performs"
+
+    ADMIN |o--o{ ORGANIZATION_ACCOUNT : "verifies"
+    ADMIN |o--o{ DONOR : "verifies card"
+
+    DONOR |o--o{ RESPONSES : "offers to help"
+    DONOR |o--o{ DONATIONS : "gives"
+    DONOR |o--o{ DRIVE_DONATIONS : "donates at"
+    DONOR |o--o{ BLOOD_UNITS : "is the source of"
+
+    ORGANIZATION_ACCOUNT |o--o{ BLOOD_REQUESTS : "receives and dispatches"
+    ORGANIZATION_ACCOUNT ||--o{ DONATION_DRIVES : "hosts"
+    ORGANIZATION_ACCOUNT ||--o{ BLOOD_STOCK : "keeps totals"
+    ORGANIZATION_ACCOUNT ||--o{ BLOOD_UNITS : "holds"
+    ORGANIZATION_ACCOUNT ||--o{ STOCK_MOVEMENTS : "records"
+
+    BLOOD_REQUESTS ||--o{ RESPONSES : "gets"
+    BLOOD_REQUESTS |o--o{ DONATIONS : "is helped by"
+    BLOOD_REQUESTS |o--o{ BLOOD_UNITS : "is issued"
+    DONATION_DRIVES ||--o{ DRIVE_DONATIONS : "collects"
+    DRIVE_DONATIONS |o--o{ BLOOD_UNITS : "yields"
+    DONATIONS |o--o{ BLOOD_UNITS : "yields"
+```
+
+The four "is a" lines stand in for the two specialization circles of section 1.2; Mermaid has no symbol for them. Attributes are left out here on purpose. They are all in section 2.
+
+**Who does what, and how each line is stored**
+
+| Scope | Process | Stored as | Why it belongs to that subtype |
+|---|---|---|---|
+| ADMIN | Verifies an organization | `organizations.verified_by` → `users.id` | Only an admin can approve or reject an organization. |
+| ADMIN | Verifies a donor card | `donor_profiles.verified_by` → `users.id` | Admins approve or reject submitted cards. See the first exception below. |
+| DONOR | Offers to help with a request | `responses.donor_id` → `users.id` | The application refuses a response from a user with no donor profile. |
+| DONOR | Gives a donation for a request | `donations.donor_id` → `users.id` | A request donation can only be recorded for a confirmed response, so always a donor. |
+| DONOR | Donates at a drive | `drive_donations.donor_id` → `users.id` | Logging an attended donation creates the donor profile if there is none. Null for a walk-in. |
+| DONOR | Is the source of a blood unit | `blood_units.donor_id` → `users.id` | Set from one of the two donations above. |
+| ORGANIZATION ACCOUNT | Receives a blood request | `blood_requests.organization_id` → `organizations.id` | A request is always addressed to one organization. |
+| ORGANIZATION ACCOUNT | Dispatches a blood request | `blood_requests.dispatched_by` → `users.id` | Only an approved organization's account can reach the dispatch action. |
+| ORGANIZATION ACCOUNT | Hosts drives; keeps stock totals; holds units | `organization_id` → `organizations.id` on each table | These tables belong to an organization. |
+| ORGANIZATION ACCOUNT | Records stock movements | `stock_movements.organization_id` → `organizations.id`, and `user_id` → `users.id` for the staff member | Stock is changed only from the organization portal. `user_id` is null for automatic expiry. |
+| USERS (any account) | Posts a blood request | `blood_requests.requester_id` → `users.id` | Any logged-in account may post one. This is why REQUESTER is not a subtype. |
+| USERS (any account) | Receives notifications | `notifications.notifiable_id` | Requesters and donors both receive them. |
+| USERS (any account) | Performs an audited action | `audit_logs.admin_id` → `users.id` | Despite the column name, every state-changing action by any account is logged. |
+
+**Where the simplified view bends the truth, so you can answer if asked**
+
+- **A donor can also be verified by organization staff.** Logging a donor's attended donation marks them verified and stores that staff member in `verified_by`. The diagram shows only the admin path because it is the formal one. If you want both, add a second line: ORGANIZATION ACCOUNT "verifies by donation" DONOR.
+- **The donor and admin lines end at `users.id` in the database**, not at `donor_profiles.id` or an admin table. The subtype is where the process belongs conceptually; the key is stored on the supertype. This is the usual result of mapping a subtype relationship to tables, and section 3 gives the exact key for every line.
+- **MEMBER has no processes of its own.** It is "every account that is not an admin". What a member does is either shared by all accounts (posting a request) or belongs to DONOR or ORGANIZATION ACCOUNT.
+
+## 2. Entity-relationship diagram (detailed, as stored)
+
+This is the physical view: every line follows a real foreign key, so the "who did it" lines end at `users`. For the easier-to-read view with each process at its subtype, see section 1.5.
 
 Crow's foot notation. `PK` primary key, `FK` foreign key, `UK` unique.
 
@@ -371,6 +438,7 @@ Put USERS at the top centre. Leave room below it for two circles side by side: t
 9. **Profile subtypes.** Below it, place your existing DONOR table (`donor_profiles`) and ORGANIZATION table (`organizations`) with all their attributes. Connect each to the **o** circle with a single line carrying the subset symbol, as in step 6.
 10. **Keys.** In DONOR and ORGANIZATION, mark `user_id` as **FK** and add **UK** (unique) beside it. That unique key is what makes each user have at most one of each.
 11. **Legend.** Add a small note in a corner: "d = disjoint, o = overlapping, double line = total, single line = partial".
+12. **Attach each process to its subtype.** Use the table in section 1.5: admin processes start at ADMIN, donor processes at DONOR, organization processes at ORGANIZATION. Only "posts" (to BLOOD_REQUESTS), "receives" (to NOTIFICATIONS) and "performs" (to AUDIT_LOGS) stay on USERS.
 
 ### 6.3 Changes to make to the current drawing
 
@@ -382,7 +450,7 @@ Compared with the database, the existing draw.io diagram needs these corrections
 |---|---|---|
 | One circle "D" with NORMAL USER, ADMIN and ORGANIZATION under it | An organization is not a role, and one account can be an admin, a donor and an organization at once | Move ORGANIZATION out from under the "D" circle into the overlapping circle with DONOR (section 6.2). |
 | NORMAL USER as a table with `DATE_OF_BIRTH` and `EMERGENCY_NUM` | No such table and no such columns | Replace with the MEMBER box, title only. |
-| REQUESTER as a table with `USER_ID` | No such table | Delete it. Draw "posts" from USERS (or MEMBER) straight to BLOOD_REQUESTS. |
+| REQUESTER as a table with `USER_ID` | No such table | Delete it. Draw "posts" from USERS straight to BLOOD_REQUESTS, since any account may post. |
 | ADMIN as a table with `USER_ID` | No such table | Keep the box, remove the `USER_ID` row. |
 | "O" circle under NORMAL USER with a double (total) line | A member may be neither a donor nor an organization | Use a single line (partial), attached to USERS. |
 
@@ -404,9 +472,9 @@ Compared with the database, the existing draw.io diagram needs these corrections
 
 | In the drawing | Change |
 |---|---|
-| ADMIN "reviews" AUDIT_LOG | The foreign key records whoever performed the action, admin or not. Draw it from USERS and name it "performs". |
-| ADMIN "verifies" DONOR | Correct for admin approval, but organization staff also verify a donor by logging their donation. `verified_by` points at USERS; draw it from USERS. |
-| Lines from DONOR to RESPONSES, DONATIONS, DRIVE_DONATIONS and BLOOD_UNITS | The foreign key `donor_id` points at USERS, not at `donor_profiles`. Drawing them from DONOR is acceptable conceptually; if your panel checks keys, draw them from USERS. |
+| ADMIN "reviews" AUDIT_LOG | Every account's actions are logged, not only an admin's. Draw it from USERS and name it "performs". This is one of the three lines that stay on USERS. |
+| ADMIN "verifies" DONOR | Keep it at ADMIN. Organization staff also verify a donor by logging their donation; add a second line from ORGANIZATION if you want to show that. |
+| Lines from DONOR to RESPONSES, DONATIONS, DRIVE_DONATIONS and BLOOD_UNITS | Keep them at DONOR; that is where these processes belong (section 1.5). Be ready to say that the key `donor_id` is stored against `users.id`. |
 | Mandatory "one" ends (the double bar) on requester, organization and donor sides | These foreign keys are now nullable so history survives a deleted account. Change those ends to "zero or one" (bar with a circle). Section 3 lists which. |
 | Not drawn | Add: BLOOD_UNITS to DRIVE_DONATIONS ("came from"), BLOOD_UNITS to DONATIONS ("came from"), BLOOD_UNITS to BLOOD_REQUESTS ("issued to"), STOCK_MOVEMENTS to BLOOD_REQUESTS and to DONATION_DRIVES ("concerns"), STOCK_MOVEMENTS to USERS ("recorded by"), USERS to BLOOD_REQUESTS ("dispatches"). |
 
