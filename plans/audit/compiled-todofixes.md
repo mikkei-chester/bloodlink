@@ -966,3 +966,29 @@ Checked in headless Edge with the location simulated at Davao City Hall (7.0644,
 Not checked: a real browser permission prompt, and a phone's GPS.
 
 Worth knowing: the distance is a straight line, so the road distance is longer; the page says so. Browsers only share a location on HTTPS or on localhost, so a deployed copy needs HTTPS for this to work. Distances are formatted as metres under 1 km, one decimal under 10 km, and whole kilometres beyond.
+
+---
+
+## Batch 39: registration, password rule, Terms and Privacy
+
+2026-10-14, on branch `feature/registration-hardening`. No schema change (`users.phone` and `users.city` already existed).
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| The register form asked for a phone number but it was never saved, and it never asked for a city, so both were blank on every new profile. The placeholder was a US number. | Phone and a new, required City field are saved. The phone is optional, must be a Philippine number (`09...`, `+639...`, or an area-code landline) and is stored without spaces or dashes. Placeholder is `0917 123 4567`. | `app/Http/Controllers/Auth/RegisteredUserController.php`, `resources/views/auth/register.blade.php` |
+| A duplicate email was refused with a generic message, and the form came back on step 1 with the name wiped whatever the error was. | The message now says an account already exists and to log in. The email is trimmed and lower-cased before the check. After any failed submit the name is put back and the form opens on the step that has the problem. | same |
+| Any 8 characters were accepted as a password (`password` passed). | One rule for every password in the app (member and organization registration, reset, change): at least 8 characters with an upper case letter, a lower case letter and a number. The register form lists the three rules, ticks them as you type, and will not move past the step until they pass. | `app/Providers/AppServiceProvider.php`, `resources/views/auth/register.blade.php` |
+| "Terms of Service" and "Privacy Policy" linked to nothing, and the checkbox was not checked by the server on member registration. | Both pages are written and public at `/terms` and `/privacy`, linked from both register forms and the site footer. The server now refuses a registration without the box ticked. | `resources/views/landingPage/terms.blade.php`, `resources/views/landingPage/privacy.blade.php`, `resources/views/landingPage/partials/legal-style.blade.php`, `routes/web.php`, `resources/views/components/landingPage/navigationAndFooter.blade.php`, `resources/views/auth/registerOrganization.blade.php` |
+
+Checked:
+
+- `php artisan test`: 70 tests, 70 passed. Four new: phone and city are saved and tidied; a duplicate email is refused with the new message; five weak passwords, two bad phone numbers, a missing city and unticked terms are each refused and a blank phone is accepted; the two legal pages are public and linked from the register form. Three Breeze tests were updated to use passwords that meet the new rule.
+- Screenshotted `/register` and `/privacy` in headless Edge.
+- Not checked in a browser: walking the four steps, the live password ticks, and the form reopening on the right step after an error.
+
+Worth knowing:
+
+- The two legal pages describe what the code does today and were written to match it. They have not been reviewed by a lawyer. The contact address is the same `support@BLOODLINK.example` placeholder the FAQ page uses and needs replacing.
+- Agreement to the terms is checked but not stored (no date of acceptance is kept).
+- Existing accounts keep their passwords; the rule applies when a password is set or changed.
+- Organization registration got the password rule and the working links, nothing else.

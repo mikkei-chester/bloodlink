@@ -134,6 +134,8 @@
           <ul class="list-unstyled d-flex flex-column gap-2">
             <li><a href="{{ route('about') }}" class="footer-link small">About Us</a></li>
             <li><a href="{{ route('faq') }}" class="footer-link small">FAQ</a></li>
+            <li><a href="{{ route('terms') }}" class="footer-link small">Terms of Service</a></li>
+            <li><a href="{{ route('privacy') }}" class="footer-link small">Privacy Policy</a></li>
           </ul>
         </div>
 

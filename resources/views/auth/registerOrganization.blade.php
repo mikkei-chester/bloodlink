@@ -530,7 +530,7 @@
                         <div class="form-check mb-4">
                             <input id="terms" name="terms" value="1" type="checkbox" class="form-check-input" required>
                             <label for="terms" class="form-check-label small text-secondary">
-                                I agree to the <a href="#" class="fw-semibold text-brand">Terms of Service</a> and <a href="#" class="fw-semibold text-brand">Privacy Policy</a>.
+                                I agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Terms of Service</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Privacy Policy</a>.
                             </label>
                         </div>
 

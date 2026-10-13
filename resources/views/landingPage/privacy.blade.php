@@ -1,0 +1,102 @@
+<x-landingPage.navigationAndFooter>
+  @php
+    $supportEmail = 'support@BLOODLINK.example'; // TODO: replace with your real support address (the FAQ page uses the same one)
+    $sections = [
+      'collect' => 'What we collect',
+      'use' => 'How we use it',
+      'who' => 'Who can see it',
+      'location' => 'Your location',
+      'others' => 'Other services',
+      'keep' => 'Storage and deletion',
+      'rights' => 'Your rights',
+      'contact' => 'Contact',
+    ];
+  @endphp
+
+  @include('landingPage.partials.legal-style')
+
+  <main class="legal">
+    <div class="legal-wrap">
+      <div class="legal-eyebrow">BloodLink</div>
+      <h1>Privacy Policy</h1>
+      <p class="legal-updated">Last updated: October 14, 2026</p>
+
+      <div class="legal-note">
+        BloodLink is a student capstone project. This policy describes how the system handles information as it is built today. It follows the principles of the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).
+      </div>
+
+      <div class="legal-card">
+        <nav class="legal-toc" aria-label="Sections">
+          @foreach ($sections as $id => $label)
+            <a href="#{{ $id }}">{{ $label }}</a>
+          @endforeach
+        </nav>
+
+        <h2 id="collect">1. What we collect</h2>
+        <p>We collect only what the service needs to connect donors, requesters and blood banks.</p>
+        <table>
+          <thead><tr><th>When you</th><th>We collect</th></tr></thead>
+          <tbody>
+            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read.</td></tr>
+            <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
+            <tr><td>Request blood</td><td>The blood type and units needed, how urgent it is, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
+            <tr><td>Donate</td><td>The blood bank records the date, blood type and number of units, and the drive or request it was for.</td></tr>
+            <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
+            <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>
+            <tr><td>Use the site while signed in</td><td>A record of key actions (for example "request posted" or "donor card approved") and the notifications sent to you.</td></tr>
+          </tbody>
+        </table>
+        <p>A blood type, a medical reason and a doctor's document are sensitive personal information. We ask for them only because a blood bank cannot act on a request or accept a donor without them.</p>
+
+        <h2 id="use">2. How we use it</h2>
+        <ul>
+          <li>To run your account and let you sign in.</li>
+          <li>To send your blood request to the blood bank you chose, so it can review the document, confirm the priority and release units.</li>
+          <li>To let blood banks verify donors and record donations.</li>
+          <li>To show you your own history: requests, donations, sign-ups and activity.</li>
+          <li>To notify you when something changes, such as a request being fulfilled.</li>
+          <li>To let administrators verify organizations and donor cards and keep the platform safe.</li>
+        </ul>
+        <p>We do not sell your information, and we do not use it for advertising.</p>
+
+        <h2 id="who">3. Who can see it</h2>
+        <table>
+          <thead><tr><th>Who</th><th>What they can see</th></tr></thead>
+          <tbody>
+            <tr><td>Other donors</td><td>On the open requests page they see only the need: blood type, units, hospital, city, urgency and the needed-by date. They never see the requester's name or contact details.</td></tr>
+            <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document.</td></tr>
+            <tr><td>A blood bank you offer to help or whose drive you sign up for</td><td>Your name and the blood type on your donor card.</td></tr>
+            <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name or email to attach the donation to the right account.</td></tr>
+            <tr><td>Administrators</td><td>Account details, donor card files and organization documents, in order to verify them, and the record of actions on the platform.</td></tr>
+          </tbody>
+        </table>
+        <p>Uploaded documents are kept in private storage. They are not reachable by a public link; the site shows a request's document only to the blood bank handling it, and donor card and organization documents only to administrators who verify them.</p>
+
+        <h2 id="location">4. Your location</h2>
+        <p>Some pages can show how far a blood bank or drive is from you. This happens only if you allow it in your browser. The distance is worked out on your own device. Your location is not sent to BloodLink and is not saved. You can withdraw the permission in your browser at any time.</p>
+
+        <h2 id="others">5. Other services the site relies on</h2>
+        <ul>
+          <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
+          <li><strong>Fonts, icons and scripts.</strong> Some of these are loaded from public content networks, which also receive your device's internet address.</li>
+          <li><strong>Cookies.</strong> BloodLink uses only essential cookies, to keep you signed in and to protect forms. It does not use advertising or tracking cookies.</li>
+        </ul>
+
+        <h2 id="keep">6. Storage and deletion</h2>
+        <ul>
+          <li>You can change your name, email, phone and city in your profile, and your password in Account Settings.</li>
+          <li>You can delete your account in Account Settings. This removes your account, your donor card and, for an organization account, the organization.</li>
+          <li>Blood requests and donation records are kept after an account is deleted, with the name removed. Blood banks need these records to trace where each unit of blood came from and where it went.</li>
+          <li>We keep information for as long as the account exists, or as long as a blood bank needs the related record.</li>
+        </ul>
+
+        <h2 id="rights">7. Your rights</h2>
+        <p>Under the Data Privacy Act you have the right to be informed about how your data is used, to see it, to correct it, to object to its use, to have it erased or blocked, and to complain to the National Privacy Commission. Most of these you can do yourself from your profile and Account Settings. For anything else, contact us.</p>
+
+        <h2 id="contact">8. Contact</h2>
+        <p>Questions about this policy or about your information: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        <p>See also our <a href="{{ route('terms') }}">Terms of Service</a>.</p>
+      </div>
+    </div>
+  </main>
+</x-landingPage.navigationAndFooter>

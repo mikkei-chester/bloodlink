@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\View;
 use App\View\Components\Composers\AdminSidebarComposer;
 use App\View\Components\Composers\OrgSidebarComposer;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // The default pagination view is written for Tailwind, which this app does not compile.
         Paginator::useBootstrapFive();
+
+        // Every password in the app (registration, reset, change): at least 8 characters,
+        // with upper and lower case letters and a number.
+        Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers());
 
         // Dates are stored in UTC; ->toDisplay() converts one to the timezone users see.
         Carbon::macro('toDisplay', function () {
