@@ -246,10 +246,12 @@
                                         </a>
                                     </div>
                                     <div class="fdo-rq-sub">
-                                        @if ($req->requester->phone)
+                                        @if ($req->requester?->phone)
                                             <i class="bi bi-telephone"></i> {{ $req->requester->phone }}
-                                        @else
+                                        @elseif ($req->requester)
                                             <i class="bi bi-envelope"></i> {{ $req->requester->email }}
+                                        @else
+                                            Deleted account
                                         @endif
                                     </div>
                                     <a href="{{ route('organization.requests.show', $req) }}" class="fdo-rq-sub d-block mt-1" style="color:#7A231D;">
