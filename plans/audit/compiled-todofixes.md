@@ -723,7 +723,7 @@ Left as is: the two donation tables (`drive_donations`, `donations`) are still s
 
 ## Batch 29: one account type per account
 
-Commit: BATCH29HASH, 2026-10-14, on branch `feat/schema-traceability`. Owner's decision, reversing the earlier "overlapping" rule: an account is exactly one of admin, organization account or member, and only a member can be a donor or post a request.
+Commit `73299ea`, 2026-10-14, on branch `feat/schema-traceability`. Owner's decision, reversing the earlier "overlapping" rule: an account is exactly one of admin, organization account or member, and only a member can be a donor or post a request.
 
 | What | What changed | Files |
 |---|---|---|
