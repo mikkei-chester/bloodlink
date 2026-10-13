@@ -175,7 +175,7 @@
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
-                    <a href="#"><span class="menu-icon"><i class="bi bi-gear"></i></span> Settings</a>
+                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
                 </div>
             </div>
 
