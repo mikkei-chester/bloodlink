@@ -931,3 +931,18 @@ Behaviour worth knowing:
 - Not restyled: the member's drive details page, donor card page and the become-a-donor form keep their earlier look.
 
 Follow-up, same day: the profile page (`resources/views/ui/profile.blade.php`) was rebuilt in the shared look and fits one screen. Header with name, blood type and donor card status; four tiles including the next eligible date; personal information, donations (scrolls inside its panel) and reminders side by side. The edit form is a standard pop-up that reopens if it comes back with errors. Screenshotted at 1640 x 870 with the pop-up open; the page is in the member page-render test.
+
+---
+
+## Batch 37: Request Blood map, bubble button and zoom-out
+
+2026-10-14, on branch `fix/request-map-controls`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| "File a request" inside a pin's bubble sometimes did nothing. The button's click handler was attached when the bubble opened, but Leaflet rebuilds a bubble's contents whenever it is asked to open one that is already open (clicking the same card twice, for example), and the rebuilt button had no handler. | Each bubble is built once as real elements with the handler attached, so redrawing keeps it. Opening the form is also guarded so a second call cannot close a form that is already showing. | `resources/views/ui/request-donation.blade.php` |
+| After zooming to one facility there was no quick way back to see every pin. | A "Show all facilities" button on the map zooms out to fit every pin currently listed (it respects the search). | same |
+
+Checked in headless Edge on a copy of the page served by the app: clicking the same card twice and then the bubble's button opens the form; zooming to a facility and pressing "Show all facilities" returns to the view with both pins. `php artisan test`: 66 passed.
+
+Not done yet, at the owner's request: distance from the member's location (Haversine) and using the browser's location on this page.
