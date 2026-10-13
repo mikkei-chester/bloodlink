@@ -251,7 +251,7 @@ Left as is: a rejected donor has no way to re-apply (the guard sends them to the
 
 ## Batch 11: audit entries, login portal check, admin chart
 
-Commit: BATCH11HASH, 2026-10-13. Items D10, D11, most of C13.
+Commit `7a71c77`, 2026-10-13. Items D10, D11, most of C13.
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
