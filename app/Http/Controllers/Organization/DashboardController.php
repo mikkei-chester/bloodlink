@@ -659,11 +659,11 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
         return back()->with('success', 'Donation logged.');
     }
 
-    public function deleteDonation(DriveDonation $donation)
+    public function deleteDonation(DonationDrive $drive, DriveDonation $donation)
     {
         $org = auth()->user()->organization;
-        $drive = $donation->drive;
         abort_unless($drive->organization_id === $org->id, 403);
+        abort_unless($donation->drive_id === $drive->id, 404);
 
         // If donation was marked attended, reverse the stock increment
         if ($donation->attended) {
@@ -709,8 +709,6 @@ $bloodRequest->requester->notify(new \App\Notifications\BloodRequestStatusUpdate
 
     public function searchDonors(Request $request)
     {
-        $this->org();
-
         $query = trim($request->get('q', ''));
         if (strlen($query) < 2) {
             return response()->json([]);
