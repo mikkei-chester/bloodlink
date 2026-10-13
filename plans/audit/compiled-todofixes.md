@@ -693,3 +693,28 @@ Left as is: the scheduler has to be running for the daily expiry to happen on it
 ## Where the list stands, 2026-10-13 (final)
 
 All 81 items in `plans/todofixes.md` are closed. The test suite has 45 tests, all passing.
+
+---
+
+## Batch 28: schema traceability and the current EERD
+
+Commits `10e619e` and the one after it, 2026-10-14, on branch `feat/schema-traceability`. Done after the checklist closed, at the owner's request to improve the database before drawing the EERD. **The migration has not been run on the dev database.**
+
+| What was weak | What changed | Files |
+|---|---|---|
+| A blood unit did not record where it came from or which request it went to, so removing a drive donation had to guess which units to delete. | `blood_units` gains `drive_donation_id`, `donation_id` and `dispatched_request_id`. Logging, removing and dispatching set and use them. | migration `2026_10_14_000001`, `OrgDC`, `Organization/RequestResponseController.php`, `app/Models/BloodUnit.php` |
+| `stock_movements` hid its links in text ("req:#1") and `type` was a free string. | `type` is an enum (`INTAKE`, `DISPATCH`, `DISCARD`, `ADJUST`); `blood_request_id` and `drive_id` are real foreign keys. `reference` stays as the readable reason. | same migration, `app/Models/StockMovement.php` |
+| `blood_requests.status` allowed null, and a dispatched request recorded neither when nor by whom. | `status` is NOT NULL; `dispatched_at` and `dispatched_by` are recorded. | same migration, `OrgDC`, `app/Models/BloodRequest.php` |
+| Deleting a donor deleted their responses, unlike requests and donations. | `responses.donor_id` is nullable with set-null; the request page shows "Account deleted". | same migration, `resources/views/organization/blood-request-show.blade.php` |
+| `users.role` defaulted to `donor`, which no longer means anything. | Defaults to `requester`. | same migration |
+| A dozen ERD drafts, none matching the database. | `plans/EERD-current.md`: the overlapping, partial User specialization; a full ER diagram; every relationship with its cardinality and delete rule; constraints; normalization notes. | `plans/EERD-current.md` (new), `CLAUDE.md` |
+
+Checked:
+
+- `php artisan test`: 47 tests, 47 passed, on a test database built from every migration including the new one. New assertions: dispatched units carry the request id and the request records who dispatched it and when; drive and request donations stamp their units; removing a drive donation removes exactly its units; a deleted donor's response is kept; a raw insert into `users` gets the `requester` role.
+- The EERD document was compared with the migrated test database by script: 13 entities with no column differences, and all 25 foreign keys present with the right delete rule.
+- Not checked: the Mermaid diagrams were not rendered, and the migration has not been run on the dev database (which currently holds only `INTAKE` and `ADJUST` movement types and no null statuses, so it should apply cleanly).
+
+To apply: `php artisan migrate`. Until then, logging a drive donation or dispatching a request on the dev database fails, because the code writes the new columns.
+
+Left as is: the two donation tables (`drive_donations`, `donations`) are still separate; unifying them is recorded in the EERD as a proposal.
