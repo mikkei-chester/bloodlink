@@ -25,14 +25,14 @@
 
     <style>
         body { background: #FAF3F1; color: #1C1C1E; }
-        .oa-bar { background: #fff; border-bottom: 1px solid #EFEAE6; padding: .8rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+        .oa-bar { background: #fff; border-bottom: 1px solid #EFEAE6; padding: .55rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
         .oa-brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .03em; color: #1C1C1E; text-decoration: none; }
         .oa-brand .ic { width: 34px; height: 34px; border-radius: 9px; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; }
-        .oa-wrap { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+        .oa-wrap { max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.25rem 1.25rem; }
         .oa-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9A968F; }
-        .oa-wrap h1 { font-weight: 800; font-size: 1.6rem; letter-spacing: -0.01em; margin: .15rem 0 .3rem; }
-        .oa-lead { color: #4A4744; font-size: .95rem; max-width: 44rem; }
-        .oa-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1.25rem 1.4rem; }
+        .oa-wrap h1 { font-weight: 800; font-size: 1.45rem; letter-spacing: -0.01em; margin: .1rem 0 .2rem; }
+        .oa-lead { color: #4A4744; font-size: .9rem; }
+        .oa-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; height: 100%; }
         .oa-title { font-weight: 700; font-size: .98rem; margin: 0 0 .8rem; display: flex; align-items: center; gap: .45rem; }
         .oa-title i { color: #A6322F; }
         .oa-muted { color: #6B6862; font-size: .84rem; }
@@ -43,7 +43,7 @@
         .oa-badge.rejected { background: #FBE3E1; color: #7A231D; }
 
         .oa-steps { list-style: none; margin: 0; padding: 0; }
-        .oa-steps li { display: flex; gap: .8rem; padding-bottom: 1.1rem; position: relative; }
+        .oa-steps li { display: flex; gap: .8rem; padding-bottom: .85rem; position: relative; }
         .oa-steps li:last-child { padding-bottom: 0; }
         .oa-steps li:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: #EFEAE6; }
         .oa-steps li.done:not(:last-child)::before { background: #BFE0C8; }
@@ -54,7 +54,7 @@
         .oa-step-name { font-weight: 700; font-size: .92rem; }
         .oa-steps li.todo .oa-step-name { color: #6B6862; }
 
-        .oa-kv { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
+        .oa-kv { display: flex; justify-content: space-between; gap: 1rem; padding: .36rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
         .oa-kv:last-child { border-bottom: 0; }
         .oa-kv .k { color: #6B6862; }
         .oa-kv .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
@@ -69,7 +69,7 @@
         .oa-alert.bad { background: #FBE3E1; color: #7A231D; }
         .oa-reason { background: #FFF8F7; border: 1px solid #F3C9C5; border-radius: 12px; padding: .85rem 1rem; margin-bottom: 1rem; }
         .oa-list { list-style: none; margin: 0; padding: 0; }
-        .oa-list li { display: flex; gap: .55rem; font-size: .88rem; color: #4A4744; padding: .25rem 0; }
+        .oa-list li { display: flex; gap: .55rem; font-size: .86rem; color: #4A4744; padding: .3rem 0; }
         .oa-list i { color: #7A231D; width: 1.1rem; text-align: center; flex-shrink: 0; margin-top: .1rem; }
     </style>
 
@@ -103,7 +103,7 @@
             </div>
         @endif
 
-        <div class="d-flex align-items-start gap-3 flex-wrap mb-4">
+        <div class="d-flex align-items-start gap-3 flex-wrap mb-3">
             <div class="me-auto">
                 <div class="oa-eyebrow">Organization application &middot; {{ $organization->org_name }}</div>
                 <h1>{{ $headline[0] }}</h1>
@@ -116,10 +116,10 @@
         </div>
 
         <div class="row g-3">
-            <div class="col-lg-7">
+            <div class="col-lg-4">
 
                 <!-- Where the application stands -->
-                <div class="oa-panel mb-3">
+                <div class="oa-panel">
                     <p class="oa-title"><i class="bi bi-signpost-split"></i> Where your application stands</p>
                     <ol class="oa-steps">
                         @foreach ($steps as $n => [$name, $detail, $state])
@@ -141,13 +141,13 @@
                     @if ($status === 'approved' && $isOwner)
                         <a href="{{ route('organization.dashboard') }}" class="oa-btn oa-btn-primary mt-3"><i class="bi bi-grid-1x2"></i> Go to your dashboard</a>
                     @elseif ($status === 'pending' && $isOwner)
-                        <div class="d-flex align-items-center gap-2 flex-wrap mt-3">
-                            <a href="{{ route('organizations.show', $organization) }}" class="oa-btn"><i class="bi bi-arrow-clockwise"></i> Check again</a>
-                            <span class="oa-muted">BloodLink does not send email yet. Sign in on the Organization tab at any time to see the result here.</span>
-                        </div>
+                        <a href="{{ route('organizations.show', $organization) }}" class="oa-btn mt-3"><i class="bi bi-arrow-clockwise"></i> Check again</a>
+                        <p class="oa-muted mt-2 mb-0">BloodLink does not send email yet. Sign in on the Organization tab at any time to see the result here.</p>
                     @endif
                 </div>
+            </div>
 
+            <div class="col-lg-4">
                 @if ($status === 'rejected')
                     <!-- Why, and how to try again -->
                     <div class="oa-panel">
@@ -192,7 +192,7 @@
             </div>
 
             <!-- What was submitted -->
-            <div class="col-lg-5">
+            <div class="col-lg-4">
                 <div class="oa-panel">
                     <p class="oa-title"><i class="bi bi-building"></i> What you submitted</p>
                     <div class="oa-kv"><span class="k">Organization</span><span class="v">{{ $organization->org_name }}</span></div>
@@ -203,7 +203,7 @@
                     <div class="oa-kv"><span class="k">Stores blood</span><span class="v">{{ $organization->has_blood_storage ? 'Yes' . ($organization->facility_name ? ', ' . $organization->facility_name : '') : 'No' }}</span></div>
                     <div class="oa-kv"><span class="k">Map location</span><span class="v">{{ $organization->latitude !== null ? 'Pinned' : 'Not pinned' }}</span></div>
                     <div class="oa-kv"><span class="k">Verification document</span><span class="v">{{ $organization->document_path ? 'Uploaded' : 'Missing' }}</span></div>
-                    <p class="oa-muted mt-3 mb-0">These details can be edited in Organization Settings once the organization is approved.</p>
+                    <p class="oa-muted mt-2 mb-0">Editable in Organization Settings once approved.</p>
                 </div>
             </div>
         </div>
