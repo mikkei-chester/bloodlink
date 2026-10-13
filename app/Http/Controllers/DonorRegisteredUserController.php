@@ -12,6 +12,13 @@ class DonorRegisteredUserController extends Controller
         return view('donors.create');
     }
 
+    public function show(DonorProfile $donor)
+    {
+        abort_unless($donor->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+
+        return view('donors.show', compact('donor'));
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([

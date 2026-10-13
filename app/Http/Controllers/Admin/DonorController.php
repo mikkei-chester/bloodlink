@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 use App\Models\AuditLog;
 
@@ -67,5 +68,17 @@ class DonorController extends Controller
         $donor->user->notify(new \App\Notifications\DonorVerificationUpdated($donor, 'rejected'));
 
         return back()->with('success', "{$donor->user->name} has been rejected.");
+    }
+
+    public function document(DonorProfile $donor)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+        abort_unless($donor->id_document_path, 404);
+
+        if (! Storage::disk('local')->exists($donor->id_document_path)) {
+            return back()->with('error', 'The donor card file is missing from storage.');
+        }
+
+        return Storage::disk('local')->response($donor->id_document_path);
     }
 }

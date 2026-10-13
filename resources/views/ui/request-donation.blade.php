@@ -411,15 +411,16 @@
                 iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26],
             });
 
+            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const markers = [];
 
             facilities.forEach((f, i) => {
                 const popupHtml = `
                     <div class="fddm-popup-inner">
-                        <div class="name">${f.name}</div>
-                        <div class="meta"><i class="bi bi-geo-alt"></i> ${f.address}</div>
-                        <div class="meta"><i class="bi bi-geo-alt"></i> ${f.city}</div>
-                        <span class="fddm-popup-status ${f.status === 'Verified' ? 'fddm-status-open' : 'fddm-status-closed'}">${f.status}</span>
+                        <div class="name">${esc(f.name)}</div>
+                        <div class="meta"><i class="bi bi-geo-alt"></i> ${esc(f.address)}</div>
+                        <div class="meta"><i class="bi bi-geo-alt"></i> ${esc(f.city)}</div>
+                        <span class="fddm-popup-status ${f.status === 'Verified' ? 'fddm-status-open' : 'fddm-status-closed'}">${esc(f.status)}</span>
                         <a href="#" class="fddm-popup-btn" data-file-request data-index="${i}"><i class="bi bi-send"></i> File a Request</a>
                     </div>
                 `;

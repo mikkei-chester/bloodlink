@@ -87,6 +87,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/become-donor', [DonorRegisteredUserController::class, 'create'])->name('donors.create');
     Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->name('donors.store');
+    Route::get('/donors/{donor}', [DonorRegisteredUserController::class, 'show'])->name('donors.show');
 });
 
 
@@ -102,7 +103,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/organizations', [OrganizationController::class, 'adminIndex'])->name('organizations.index');
+        Route::get('/organizations/{organization}/document', [OrganizationController::class, 'adminDocument'])->name('organizations.document');
         Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
+        Route::get('/donors/{donor}/document', [DonorController::class, 'document'])->name('donors.document');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
@@ -140,15 +143,6 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
 Route::get('auth/registerOrganization',[OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
 Route::post('auth/registerOrganization',[OrganizationRegisteredUserController::class, 'store']);
-
-
-// ============================================================
-// PUBLIC DONOR PROFILE
-// ============================================================
-
-Route::get('/donors/{donor}', function (\App\Models\DonorProfile $donor) {
-    return view('donors.show', compact('donor'));
-})->name('donors.show');
 
 
 // ============================================================
