@@ -140,6 +140,10 @@
                     </a>
                 @endif
 
+                <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
+                    <i class="bi bi-heart-pulse"></i> Help a Request
+                </a>
+
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
                     <i class="bi bi-droplet"></i> Request Blood
                 </a>
