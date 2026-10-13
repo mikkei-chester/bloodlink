@@ -404,7 +404,7 @@ Left as is: backfilled units get 42 days from the migration date, since their re
 
 ## Batch 17: keep history when a user is deleted (migration written, not yet applied)
 
-Commit: BATCH17HASH, 2026-10-13. Decision E3; item B8. **The migration has not been run**, so B8 stays unchecked in `todofixes.md`.
+Commit `9ed66b6`, 2026-10-13. Decision E3; item B8. **The migration has not been run**, so B8 stays unchecked in `todofixes.md`.
 
 | What was wrong | What changed | Files |
 |---|---|---|
