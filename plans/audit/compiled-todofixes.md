@@ -426,7 +426,7 @@ Left as is, by design: deleting a user still removes their own donor profile and
 
 ## Batch 18: donors responding to requests, and request donations (new feature)
 
-Commit: BATCH18HASH, 2026-10-13. Decision E4 (first part) and E5. **Includes a migration that has not been run; recording a donation does not work until it is.**
+Commit `277c369`, 2026-10-13. Decision E4 (first part) and E5. **Includes a migration that has not been run; recording a donation does not work until it is.**
 
 Design, as agreed with the owner: anyone with a donor profile may respond; the open-requests list shows the need but never the requester; a recorded donation goes into stock and the request is still dispatched the normal way.
 
