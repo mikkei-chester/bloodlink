@@ -473,7 +473,7 @@ All six `2026_10_13_*` migrations have run. Verified afterwards:
 
 ## Batch 19: donation history and profile pages
 
-Commit: BATCH19HASH, 2026-10-13. Items C1, C2, A11, part of C9 (decision E4, second part).
+Commit `06f8a6c`, 2026-10-13. Items C1, C2, A11, part of C9 (decision E4, second part).
 
 | Item | What was wrong | What changed | Files |
 |---|---|---|---|
