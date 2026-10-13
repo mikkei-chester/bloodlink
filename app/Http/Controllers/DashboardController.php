@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DonationDrive;
+use App\Support\UserActivityFeed;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -65,11 +66,12 @@ class DashboardController extends Controller
                 ];
             });
 
-        // FIX 2: Recent activity from notifications (already correct query)
-        $recentActivity = $user->notifications()
-            ->latest()
-            ->take(5)
-            ->get();
+        // Recent activity: the user's own actions plus notifications sent to them
+        $recentActivity = UserActivityFeed::forUser($user, 5);
+
+        // Bell: latest notifications, with a badge for the unread ones
+        $notifications = $user->notifications()->latest()->take(5)->get();
+        $unreadCount = $user->unreadNotifications()->count();
 
         return view('ui.dashboard', compact(
             'stats',
@@ -77,7 +79,9 @@ class DashboardController extends Controller
             'daysSinceLast',
             'donorStatus',
             'nearbyDrives',
-            'recentActivity'
+            'recentActivity',
+            'notifications',
+            'unreadCount'
         ));
     }
 }
