@@ -166,7 +166,7 @@
                 <div class="col-6 col-md">
                     <a href="{{ route('organization.requests.index', array_merge(request()->query(), ['status' => $key, 'page' => null])) }}"
                        class="text-decoration-none">
-                        <div class="fdo-stat {{ $filterStatus === $key ? 'border-danger' : '' }}" {{ $filterStatus === $key ? 'style="border-color:#7A231D !important;"' : '' }}>
+                        <div class="fdo-stat {{ $filterStatus === $key ? 'border-danger' : '' }}" @if ($filterStatus === $key) style="border-color:#7A231D !important;" @endif>
                             <div class="sic" style="background: {{ $meta['gradient'] }};"><i class="bi {{ $meta['icon'] }}"></i></div>
                             <div>
                                 <div class="snum">{{ $counts[$key] ?? $requests->total() }}</div>
@@ -234,7 +234,7 @@
                             @php
                                 $sb = $statusBadges[$req->status] ?? ['class' => 'fdo-badge-expired', 'icon' => 'bi-question-circle'];
                                 $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
-                                $daysLeft = $req->expires_at ? now()->startOfDay()->diffInDays($req->expires_at->startOfDay(), false) : null;
+                                $daysLeft = $req->expires_at ? (int) floor(now()->startOfDay()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
                                 $suggested = $suggestUrgency($req);
                                 $isCriticalRow = !$req->priority_confirmed && $req->status === 'open';
                             @endphp
@@ -287,7 +287,7 @@
                                         @else
                                             {{ $req->created_at->format('M j') }}
                                             @if ($daysLeft !== null)
-                                                &middot; {{ $daysLeft }}d left
+                                                &middot; {{ $daysLeft >= 0 ? $daysLeft . 'd left' : abs($daysLeft) . 'd overdue' }}
                                             @else
                                                 &middot; no deadline set
                                             @endif
