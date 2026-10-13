@@ -1,0 +1,97 @@
+# Compiled fix log
+
+A record of the fixes made from `plans/todofixes.md`, in the order they were done. Each entry says what was wrong, what changed, which files, and how it was checked. The open items and the decisions still needed stay in `plans/todofixes.md`.
+
+- Branch: `fix/todo-batches`
+- No migration has been added or run so far.
+- "Checked" means a command was run and its result seen. Database checks ran inside a transaction that was rolled back, or stopped at validation, so nothing was written. Anything marked "browser" still needs a person to click through it.
+- `php artisan test` cannot run on this machine: PHP has no `pdo_sqlite` driver, so 23 of 25 tests fail with "could not find driver" before and after every change.
+- `OrgDC` means `app/Http/Controllers/Organization/DashboardController.php`.
+
+---
+
+## Batch 1: broken routes and actions
+
+Commit `ce7b7a9`, 2026-10-13. Items A1-A6.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| A1 | Posting a blood request saved it, then crashed: the redirect used the route name `'ui.   my-requests'` (spaces). Each retry made a duplicate. | Redirect uses `ui.my-requests`. | `app/Http/Controllers/BloodRequestController.php` |
+| A2 | Donor search called `$this->org()`, which does not exist, so every search was a 500. | Removed the call. | `OrgDC` |
+| A3 | `deleteDonation` took one parameter but its route has two (`{drive}`, `{donation}`), so every delete was a type error. | Signature is `deleteDonation(DonationDrive $drive, DriveDonation $donation)`; returns 404 if the donation is not from that drive. | `OrgDC` |
+| A4 | `Route::resource('requests')` registered `show`, `edit`, `update`, `destroy`, which have no methods; the list page linked to `show`. | Resource limited to `index`, `create`, `store`; "View details" link removed. | `routes/web.php`, `resources/views/requests/index.blade.php` |
+| A5 | `/organizations/create` returned a view that does not exist; `POST /organizations` had no duplicate guard. | Resource limited to `show`. | `routes/web.php` |
+| A6 | `/ui/requestForm` rendered a view without the `$drive` it needs. Nothing linked to it. | Route deleted. | `routes/web.php` |
+
+Checked:
+
+- `php artisan route:list`: 85 routes before, 78 after (the seven removed).
+- `route('ui.my-requests')` resolves to `/ui/my-requests`.
+- Donor search called read-only as an approved organization: HTTP 200, 6 results for `q=gmail`.
+- `deleteDonation` parameters match the route's `drive, donation`; later exercised in batch 3 (row removed; donation from another drive returns 404).
+- Browser: post a request and land on My Requests; search a donor on a drive page; `/requests/1`, `/organizations/create`, `/ui/requestForm` give 404.
+
+Left as is: the `create` and `store` methods on `OrganizationController` are now unrouted dead code.
+
+---
+
+## Batch 2: auth pages and donor-card registration
+
+Commit `4344f61`, 2026-10-13. Items A8, A9, A10, C29.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| A8 | Registering with an ID document but no blood type crashed: the donor profile needs a blood type. | `blood_type` is `required_with:id_document`. | `app/Http/Controllers/Auth/RegisteredUserController.php` |
+| A9 | `confirm-password.blade.php` was a copy of the reset-password form and read a `$request` it never receives. | The file now holds the confirm-password form (which had been sitting in `verify-email.blade.php`). | `resources/views/auth/confirm-password.blade.php` |
+| A10 | `verify-email.blade.php` showed the confirm-password form. | Replaced with the verification notice: resend button and log out, modelled on the Breeze stub, using the existing auth styles. | `resources/views/auth/verify-email.blade.php` |
+| C29 | The guest layout linked `css/style.css`, which does not exist, and loaded a second Bootstrap from a CDN on top of the Vite build. | Both links removed. | `resources/views/layouts/guest.blade.php` |
+
+Checked:
+
+- A document with no blood type returns "The blood type field is required when id document is present."; user count unchanged (10/10).
+- Both views render: confirm-password has one form posting to `/confirm-password`; verify-email has forms posting to `/email/verification-notification` and `/logout`.
+- `php artisan view:cache` passes.
+- Browser: `/login` and `/register` should look the same as before the layout change.
+
+---
+
+## Batch 3: drive donations
+
+Commit `65a3ad9`, 2026-10-13. Items B10, B11, C17.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B10 | `logDonation` wrote the donation, the stock increase and the donor profile as separate statements; units had no upper limit; cancelled drives accepted donations. | Runs in one transaction; `units_donated` capped at 100; a cancelled drive returns an error. | `OrgDC` |
+| B11 | `deleteDonation` said "stock adjusted" even when it skipped the adjustment, and had no transaction. | Runs in a transaction with a row lock; the message and the audit entry say whether stock was reduced. | `OrgDC` |
+| C17 | The drive detail page showed no success, error or validation messages. | Added the three message blocks and their styles. | `resources/views/organization/donation-drive-show.blade.php` |
+
+Checked (rolled-back transaction; donations/stock/audit counts 4/11/20 before and after):
+
+- 101 units: "The units donated field must not be greater than 100."
+- Log 2 units: "Donation logged."; O+ stock 3 to 5. Delete: "Donation record removed and stock adjusted."; stock back to 3; row gone.
+- Delete with 1 unit left: "Donation record removed. Stock was not reduced, because fewer O+ units remain than this donation added."
+- Cancelled drive: "Donations cannot be logged for a cancelled drive."
+- Browser: the green and red bars appear on the drive page.
+
+Left as is: deleting a donation does not revert the donor profile it approved (decision E7).
+
+---
+
+## Batch 4: blood request submission
+
+Commit `4f4c53e`, 2026-10-13. Items B14, C10, part of C18.
+
+| Item | What was wrong | What changed | Files |
+|---|---|---|---|
+| B14 | Requests could target a pending or rejected organization, carry a past expiry date, and ask for any number of units. | Organization must be approved; `expires_at` must be today or later; `units_needed` capped at 100. | `app/Http/Controllers/BloodRequestController.php` |
+| C10 | The facility badge compared its status with `'Open Now'`, but the controller always sends `'Verified'`, so every facility was styled as closed. | The three comparisons use `'Verified'`. | `resources/views/ui/request-donation.blade.php` |
+| C18 (part) | The request form showed no validation errors; My Requests showed no success message. | Error list added to the request page; success bar added to My Requests. | `resources/views/ui/request-donation.blade.php`, `resources/views/ui/my-requests.blade.php` |
+
+Checked (validation only, nothing written; request count 6/6):
+
+- A missing organization id, 101 units and yesterday's date are each rejected.
+- An approved organization, 100 units and today's date pass.
+- Not exercised: the dev database has no pending or rejected organization, so the approved-only rule was tested against a missing id only.
+- Browser: a past "needed by" date shows the red box; a valid request shows the green bar on My Requests; facility badges are green.
+
+Still open in C18: `organization/dashboard`, `organization/donation-drive`, `organization/blood-stock`, `admin/users/show`.
