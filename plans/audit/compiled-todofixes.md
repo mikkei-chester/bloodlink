@@ -540,7 +540,7 @@ Checked:
 
 ## Batch 22: account settings page
 
-Commit: BATCH23HASH, 2026-10-13. Item C28.
+Commit `bb5c0ce`, 2026-10-13. Item C28.
 
 | What was wrong | What changed | Files |
 |---|---|---|
