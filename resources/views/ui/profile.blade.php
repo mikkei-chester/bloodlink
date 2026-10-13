@@ -2,302 +2,228 @@
 
     {{-- Data is provided by DonorPageController::profile --}}
 
+    @php
+        $count = count($donations);
+        $cardStatus = $donorProfile->verification_status ?? null;
+        $cardBadge = [
+            'approved' => ['Verified donor', 'ob-badge-green', 'bi-patch-check-fill'],
+            'pending' => ['Donor card pending', 'ob-badge-amber', 'bi-hourglass-split'],
+            'rejected' => ['Donor card not approved', 'ob-badge-red', 'bi-x-circle-fill'],
+        ][$cardStatus] ?? null;
+    @endphp
+
     <style>
-        .fddp { color: #1C1C1E; }
+        .pf-avatar { width: 60px; height: 60px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; }
+        .pf-tips { list-style: none; margin: 0; padding: 0; }
+        .pf-tips li { display: flex; gap: .55rem; font-size: .84rem; color: #4A4744; padding: .28rem 0; }
+        .pf-tips i { color: #7A231D; width: 1.1rem; text-align: center; flex-shrink: 0; margin-top: .1rem; }
 
-        /* Banner */
-        .fddp-banner { position: relative; background: #7A231D; border-radius: 20px; padding: 2rem 2.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; overflow: hidden; }
-        .fddp-banner::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.06); }
-        .fddp-avatar { width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
-        .fddp-banner .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .82rem; letter-spacing: .04em; display: flex; align-items: center; gap: .4rem; }
-        .fddp-banner h1 { color: #fff; font-weight: 800; font-size: 1.75rem; margin: .25rem 0 .3rem; letter-spacing: -0.01em; }
-        .fddp-banner .sub { color: rgba(255,255,255,.82); font-size: .85rem; margin: 0; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-        .fddp-banner .sub i { color: #F0B8AE; }
-        .fddp-badge { display: inline-flex; align-items: center; gap: .35rem; background: rgba(255,255,255,.15); color: #fff; border-radius: 999px; padding: .25rem .8rem; font-size: .75rem; font-weight: 700; }
-        .fddp-banner-side { display: flex; align-items: center; gap: 1.25rem; position: relative; z-index: 1; }
-        .fddp-type-chip { background: #fff; border-radius: 14px; padding: .7rem 1.4rem; text-align: center; }
-        .fddp-type-chip .t { color: #6B6862; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-        .fddp-type-chip .v { font-size: 1.5rem; font-weight: 800; color: #A6322F; line-height: 1.1; }
-        .fddp-btn-edit { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fddp-btn-edit:hover { background: #FDEDEF; color: #7A231D; }
-        .fddp-btn-edit-sm { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 8px; font-size: .78rem; font-weight: 600; padding: .35rem .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; }
-        .fddp-btn-edit-sm:hover { background: #7A231D; color: #fff; }
-
-        /* Panels */
-        .fddp-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1.25rem 1.35rem; }
-        .fddp-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
-        .fddp-panel-title i { color: #A6322F; }
-        .fddp-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
-        .fddp-row:last-child { border-bottom: 0; }
-        .fddp-row .k { color: #6B6862; display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
-        .fddp-row .v { font-weight: 600; text-align: right; word-break: break-word; }
-
-        /* Stat cards */
-        .fddp-stat { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; display: flex; align-items: center; gap: .8rem; }
-        .fddp-stat .ic { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; color: #fff; }
-        .fddp-stat .num { font-weight: 800; font-size: 1.2rem; line-height: 1.1; }
-        .fddp-stat .lbl { color: #6B6862; font-size: .76rem; }
-
-        /* Donation list */
-        .fddp-don-card { background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.15rem; display: flex; align-items: center; gap: .9rem; margin-bottom: .75rem; transition: box-shadow .15s ease, transform .15s ease; }
-        .fddp-don-card:hover { box-shadow: 0 8px 20px rgba(28,28,30,.06); transform: translateY(-1px); }
-        .fddp-don-icon { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-        .fddp-don-body { flex: 1; min-width: 0; }
-        .fddp-don-body .id { font-weight: 700; font-size: .88rem; }
-        .fddp-don-body .meta { color: #6B6862; font-size: .78rem; margin-top: .15rem; }
-        .fddp-status { font-size: .72rem; font-weight: 700; padding: .3rem .65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-        .fddp-status-completed { background: #DFF3E6; color: #2F7B4C; }
-        .fddp-status-scheduled { background: #FEF3D6; color: #92700F; }
-        .fddp-status-screening { background: #DCEAFB; color: #2C5FA3; }
-
-        /* Reminders */
-        .fddp-reminders { background: #FCF3D9; border: none; border-radius: 16px; padding: 1.25rem 1.35rem; }
-        .fddp-reminders .fddp-panel-title i { color: #B8860B; }
-        .fddp-reminders ul { margin: .75rem 0 0; padding-left: 1.1rem; font-size: .85rem; color: #4A4744; }
-        .fddp-reminders li { padding: .15rem 0; }
-
-        /* On a desktop-sized window the page fits one screen; the donation list scrolls inside its panel. */
-        @media (min-width: 992px) and (min-height: 720px) {
-            .fddp { height: calc(100vh - 4rem); display: flex; flex-direction: column; }
-            .fddp > .fddp-columns { flex: 1; min-height: 0; }
-            .fddp > .fddp-columns > [class*="col-"] { display: flex; flex-direction: column; min-height: 0; }
-            .fddp-history { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-            .fddp-history-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: .25rem; }
-        }
-
-        /* Eligibility / next donation */
-        .fddp-eligible { background: #DFF3E6; border: 1px solid #BFE5CC; color: #2F7B4C; border-radius: 12px; padding: .85rem 1rem; font-size: .85rem; font-weight: 600; display: flex; align-items: center; gap: .6rem; }
-        .fddp-eligible i { font-size: 1.15rem; }
-
-        /* Edit modal */
-        .fddp-modal .modal-content { border: 0; border-radius: 16px; overflow: hidden; color: #1C1C1E; }
-        .fddp-modal .modal-header { border-bottom: 1px solid #F1EDE9; padding: 1.1rem 1.35rem; }
-        .fddp-modal .modal-title { font-weight: 700; font-size: 1.05rem; margin: 0; }
-        .fddp-modal .modal-body { padding: 1.35rem; }
-        .fddp-modal .modal-footer { border-top: 1px solid #F1EDE9; padding: 1rem 1.35rem; gap: .5rem; }
-        .fddp-field { margin-bottom: 1rem; }
-        .fddp-field label { font-size: .8rem; font-weight: 700; color: #4A4744; margin-bottom: .3rem; }
-        .fddp-field .form-control { border: 1px solid #E4E1DC; border-radius: 10px; font-size: .9rem; padding: .6rem .85rem; }
-        .fddp-field .form-control:focus { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-        .fddp-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 700; font-size: .875rem; }
-        .fddp-btn-primary:hover { background: #611B16; color: #fff; }
-        .fddp-btn-secondary { background: #fff; border: 1px solid #E4E1DC; color: #4A4744; border-radius: 10px; padding: .65rem 1.4rem; font-weight: 600; font-size: .875rem; }
-        .fddp-btn-secondary:hover { background: #F7F4F1; }
-
-        @media (max-width: 575.98px) {
-            .fddp-banner-side { width: 100%; justify-content: space-between; }
-            .fddp-don-card { flex-wrap: wrap; }
+        /* On a desktop-sized window the page fits one screen; a long donation list scrolls inside its panel. */
+        @media (min-width: 992px) and (min-height: 640px) {
+            .pf-page { height: calc(100vh - 4rem); display: flex; flex-direction: column; }
+            .pf-main { flex: 1; min-height: 0; }
+            .pf-main > [class*="col-"] { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+            .pf-main .ob-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+            .pf-scroll { flex: 1; min-height: 0; overflow-y: auto; }
         }
     </style>
 
-    <div class="fddp">
+    <div class="ob pf-page">
+
+        <div class="ob-head">
+            <div class="pf-avatar" aria-hidden="true">{{ strtoupper(substr($user->name ?? 'D', 0, 1)) }}</div>
+            <div class="me-auto" style="min-width:0;">
+                <div class="ob-eyebrow">Your profile</div>
+                <h1>{{ $user->name }}</h1>
+                <div class="d-flex gap-2 flex-wrap mt-1">
+                    @if ($donorProfile)
+                        <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> Blood type {{ $donorProfile->blood_type }}</span>
+                    @endif
+                    @if ($cardBadge)
+                        <span class="ob-badge {{ $cardBadge[1] }}"><i class="bi {{ $cardBadge[2] }}"></i> {{ $cardBadge[0] }}</span>
+                    @else
+                        <span class="ob-badge ob-badge-grey"><i class="bi bi-person"></i> Member, no donor card yet</span>
+                    @endif
+                </div>
+            </div>
+            @if ($donorProfile)
+                <a href="{{ route('donors.show', $donorProfile) }}" class="ob-btn"><i class="bi bi-person-vcard"></i> Donor card</a>
+            @else
+                <a href="{{ route('donors.create') }}" class="ob-btn"><i class="bi bi-person-plus"></i> Become a donor</a>
+            @endif
+            <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#pfEditModal" id="pfEditBtn"><i class="bi bi-pencil-square"></i> Edit profile</button>
+        </div>
 
         @if (session('status') === 'profile-updated')
-            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> Profile updated.</div>
+            <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>Your profile was updated.</span></div>
         @endif
 
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
-            </div>
-        @endif
+        @include('ui.partials.ui')
 
-        <!-- Profile banner -->
-        <div class="fddp-banner mb-3">
-            <div class="d-flex align-items-center gap-3" style="position:relative;z-index:1;">
-                <div class="fddp-avatar">
-                    {{ strtoupper(substr($user->name ?? 'D', 0, 1)) }}
-                </div>
-                <div>
-                    <div class="eyebrow"><i class="bi bi-patch-check-fill"></i> DONOR PROFILE</div>
-                    <h1>{{ $user->name ?? 'Donor Name' }}</h1>
-                    <p class="sub">
-                        <span><i class="bi bi-geo-alt"></i> {{ $user->city ?? 'City not set' }}</span>
-                        <span><i class="bi bi-telephone"></i> {{ $user->phone ?? 'No phone' }}</span>
-                        @if ($donorProfile?->verification_status === 'approved')
-                            <span class="fddp-badge"><i class="bi bi-patch-check-fill"></i> Verified Donor</span>
-                        @elseif ($donorProfile?->verification_status === 'pending')
-                            <span class="fddp-badge"><i class="bi bi-hourglass-split"></i> Donor card pending</span>
-                        @endif
-                    </p>
-                </div>
-            </div>
-            <div class="fddp-banner-side">
-                <div class="fddp-type-chip">
-                    <div class="t">Blood Type</div>
-                    <div class="v">{{ $donorProfile->blood_type ?? '—' }}</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Stat cards -->
+        <!-- Summary -->
         <div class="row g-3 mb-3">
-            <div class="col-sm-4">
-                <div class="fddp-stat">
-                    <div class="ic" style="background:linear-gradient(135deg,#C85A54,#A6322F);"><i class="bi bi-droplet-fill"></i></div>
-                    <div><div class="num">{{ $totalUnits }}</div><div class="lbl">Units donated</div></div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="{{ route('ui.donation-history') }}" class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Donations</div>
+                        <div class="ob-kpi-value">{{ number_format($count) }}</div>
+                        <div class="ob-kpi-caption">Recorded by blood banks</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-box-seam-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Units given</div>
+                        <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
+                        <div class="ob-kpi-caption">Across all your donations</div>
+                    </div>
                 </div>
             </div>
-            <div class="col-sm-4">
-                <div class="fddp-stat">
-                    <div class="ic" style="background:linear-gradient(135deg,#5B8DD9,#2C5FA3);"><i class="bi bi-calendar-check"></i></div>
-                    <div><div class="num">{{ count($donations) }}</div><div class="lbl">Total donations</div></div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-people-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">People helped</div>
+                        <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
+                        <div class="ob-kpi-caption">One donation can help up to 3 people</div>
+                    </div>
                 </div>
             </div>
-            <div class="col-sm-4">
-                <div class="fddp-stat">
-                    <div class="ic" style="background:linear-gradient(135deg,#6FBF8B,#2F7B4C);"><i class="bi bi-heart-fill"></i></div>
-                    <div><div class="num">{{ $totalUnits * 3 }}</div><div class="lbl">Lives impacted (est.)</div></div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">You can donate</div>
+                        @if (! $nextEligible)
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Any time</div>
+                            <div class="ob-kpi-caption">No donation on record yet</div>
+                        @elseif ($nextEligible['ready'])
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Now</div>
+                            <div class="ob-kpi-caption">It has been over 2 months</div>
+                        @else
+                            <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $nextEligible['date'] }}</div>
+                            <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}, 2 months after your last</div>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="row g-3 fddp-columns">
-            <div class="col-lg-7">
-
-                <!-- Personal information -->
-                <div class="fddp-panel mb-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <p class="fddp-panel-title"><i class="bi bi-person-fill"></i> Personal Information</p>
-                        <button type="button" class="fddp-btn-edit-sm" id="fddpEditBtn2"><i class="bi bi-pencil-square"></i> Edit</button>
-                    </div>
-                    <div class="mt-2">
-                        <div class="fddp-row"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name ?? '—' }}</span></div>
-                        <div class="fddp-row"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email ?? '—' }}</span></div>
-                        <div class="fddp-row"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?? '—' }}</span></div>
-                        <div class="fddp-row"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?? '—' }}</span></div>
-                        <div class="fddp-row"><span class="k"><i class="bi bi-droplet"></i> Blood type</span><span class="v" style="font-weight:800;color:#A6322F;">{{ $donorProfile->blood_type ?? 'Not on record' }}</span></div>
-                    </div>
+        <div class="row g-3 pf-main">
+            <!-- Personal information -->
+            <div class="col-lg-4">
+                <div class="ob-panel">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Personal information</p>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?: 'Not set' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?: 'Not set' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-droplet"></i> Blood type</span><span class="v">{{ $donorProfile->blood_type ?? 'Not on record' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('M j, Y') }}</span></div>
+                    @if (! $user->phone || ! $user->city)
+                        <p class="ob-muted mt-2 mb-0"><i class="bi bi-info-circle"></i> Add your phone and city so a blood bank can reach you.</p>
+                    @endif
                 </div>
+            </div>
 
-                <!-- Donation history -->
-                <div class="fddp-panel fddp-history">
-                    <p class="fddp-panel-title"><i class="bi bi-clock-history"></i> Donation History</p>
-                    <div class="mt-3 fddp-history-list">
+            <!-- Donations -->
+            <div class="col-lg-4">
+                <div class="ob-panel">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-clock-history"></i> Your donations</p>
+                        <a href="{{ route('ui.donation-history') }}" class="ob-link">Full history</a>
+                    </div>
+                    <div class="pf-scroll">
                         @forelse ($donations as $don)
-                            <div class="fddp-don-card">
-                                <div class="fddp-don-icon"><i class="bi bi-droplet-fill"></i></div>
-                                <div class="fddp-don-body">
-                                    <div class="id">{{ $don['type'] }} &middot; {{ $don['units'] }} unit(s)</div>
-                                    <div class="meta">{{ $don['drive'] }} &middot; {{ $don['org'] }} &middot; {{ $don['date'] }}</div>
+                            <div class="mb-row">
+                                <span class="ob-bt">{{ $don['type'] }}</span>
+                                <div class="me-auto" style="min-width:0;">
+                                    <div class="mb-row-title text-truncate" style="font-size:.86rem;">{{ $don['drive'] }}</div>
+                                    <div class="ob-muted text-truncate">{{ $don['org'] }} &middot; {{ $don['date'] }}</div>
                                 </div>
+                                <span class="ob-muted" style="white-space:nowrap;">{{ $don['units'] }} unit{{ $don['units'] === 1 ? '' : 's' }}</span>
                             </div>
                         @empty
-                            <p class="text-secondary text-center py-3 mb-0">No donations yet.</p>
+                            <div class="mb-empty">
+                                <i class="bi bi-droplet"></i>
+                                <div class="t">No donations yet</div>
+                                <div class="mb-2">They appear here once a blood bank records them.</div>
+                                <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-sm">Find a drive</a>
+                            </div>
                         @endforelse
                     </div>
                 </div>
             </div>
 
-            <div class="col-lg-5">
-
-                <!-- Next eligibility -->
-                <div class="fddp-panel mb-3">
-                    <p class="fddp-panel-title"><i class="bi bi-check2-circle"></i> Donation Eligibility</p>
-                    <div class="mt-3">
-                        <div class="fddp-eligible">
-                            <i class="bi bi-shield-check"></i>
-                            <div>
-                                @if ($donorProfile?->last_donation_date)
-                                    <div style="font-weight:800;">Last donation: {{ \Carbon\Carbon::parse($donorProfile->last_donation_date)->format('M j, Y') }}</div>
-                                @else
-                                    <div style="font-weight:800;">No donation on record yet</div>
-                                @endif
-                                <div style="font-weight:500;font-size:.78rem;">The blood bank confirms whether you can donate on the day.</div>
-                            </div>
-                        </div>
-                        <p class="small text-secondary mt-3 mb-0">Eligibility is checked by the facility before every donation. Bring a valid ID on the day.</p>
-                    </div>
-                </div>
-
-                <!-- Reminders -->
-                <div class="fddp-reminders">
-                    <p class="fddp-panel-title mb-0"><i class="bi bi-lightbulb-fill"></i> Important Reminders</p>
-                    <ul>
-                        <li>Drink plenty of water before donating</li>
-                        <li>Get enough sleep and eat a healthy meal</li>
-                        <li>Bring a valid ID during donations</li>
-                        <li>You can donate again after 2 months</li>
-                        <li>Avoid heavy lifting for the rest of the day</li>
+            <!-- Reminders -->
+            <div class="col-lg-4">
+                <div class="ob-panel">
+                    <p class="ob-panel-title mb-2"><i class="bi bi-lightbulb"></i> Before and after you donate</p>
+                    <ul class="pf-tips">
+                        <li><i class="bi bi-cup-straw"></i> Drink plenty of water beforehand.</li>
+                        <li><i class="bi bi-moon-stars"></i> Sleep well and eat a healthy meal.</li>
+                        <li><i class="bi bi-person-vcard"></i> Bring a valid ID on the day.</li>
+                        <li><i class="bi bi-calendar-check"></i> Wait 2 months before donating again.</li>
+                        <li><i class="bi bi-bandaid"></i> Avoid heavy lifting for the rest of the day.</li>
                     </ul>
+                    <p class="ob-muted mt-2 mb-0">The blood bank checks whether you can donate before every donation.</p>
                 </div>
             </div>
         </div>
+
     </div>
 
-    <!-- Edit profile modal -->
-    <div class="modal fade fddp-modal" id="fddpEditModal" tabindex="-1" aria-hidden="true" role="dialog" aria-labelledby="fddpEditTitle">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content">
+    <!-- Edit profile -->
+    <div class="modal fade mb-modal" id="pfEditModal" tabindex="-1" aria-labelledby="pfEditTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('profile.update') }}" class="modal-content">
+                @csrf
+                @method('PATCH')
                 <div class="modal-header">
-                    <p class="modal-title" id="fddpEditTitle"><i class="bi bi-pencil-square" style="color:#A6322F;"></i> Edit Profile</p>
-                    <button type="button" class="btn-close" data-fddp-close aria-label="Close"></button>
+                    <h2 class="modal-title" id="pfEditTitle"><i class="bi bi-pencil-square"></i> Edit profile</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form method="POST" action="{{ route('profile.update') }}">
-                    @csrf
-                    @method('PATCH')
-                    <div class="modal-body">
-                        <div class="fddp-field">
-                            <label for="fddpName">Full name</label>
-                            <input type="text" class="form-control" id="fddpName" name="name" value="{{ old('name', $user->name ?? '') }}">
-                        </div>
-                        <div class="fddp-field">
-                            <label for="fddpEmail">Email</label>
-                            <input type="email" class="form-control" id="fddpEmail" name="email" value="{{ old('email', $user->email ?? '') }}">
-                        </div>
-                        <div class="fddp-field">
-                            <label for="fddpPhone">Phone</label>
-                            <input type="text" class="form-control" id="fddpPhone" name="phone" value="{{ old('phone', $user->phone ?? '') }}">
-                        </div>
-                        <div class="fddp-field">
-                            <label for="fddpCity">City</label>
-                            <input type="text" class="form-control" id="fddpCity" name="city" value="{{ old('city', $user->city ?? '') }}">
-                        </div>
-                        <p class="small text-secondary mb-0">Your blood type comes from your donor card and is confirmed by the blood bank, so it cannot be edited here.</p>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="ob-label" for="pfName">Full name</label>
+                        <input type="text" class="ob-input form-control" id="pfName" name="name" value="{{ old('name', $user->name) }}" required>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="fddp-btn-secondary" data-fddp-close>Cancel</button>
-                        <button type="submit" class="fddp-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
+                    <div class="mb-3">
+                        <label class="ob-label" for="pfEmail">Email</label>
+                        <input type="email" class="ob-input form-control" id="pfEmail" name="email" value="{{ old('email', $user->email) }}" required>
                     </div>
-                </form>
-            </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="ob-label" for="pfPhone">Phone</label>
+                            <input type="text" class="ob-input form-control" id="pfPhone" name="phone" value="{{ old('phone', $user->phone) }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="ob-label" for="pfCity">City</label>
+                            <input type="text" class="ob-input form-control" id="pfCity" name="city" value="{{ old('city', $user->city) }}">
+                        </div>
+                    </div>
+                    <p class="ob-muted mb-0">Your blood type comes from your donor card and is confirmed by the blood bank, so it cannot be changed here.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ob-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
+                </div>
+            </form>
         </div>
     </div>
 
     @push('scripts')
     <script>
         (function () {
-            const modalEl = document.getElementById('fddpEditModal');
-            document.body.appendChild(modalEl); // avoids stacking-context problems inside the layout
+            document.body.appendChild(document.getElementById('pfEditModal')); // keeps it above the page layout
 
-            function openModal() {
-                modalEl.classList.add('show');
-                modalEl.style.display = 'block';
-                modalEl.removeAttribute('aria-hidden');
-                document.body.classList.add('modal-open');
-                const backdrop = document.createElement('div');
-                backdrop.className = 'modal-backdrop fade show';
-                backdrop.id = 'fddpEditBackdrop';
-                document.body.appendChild(backdrop);
-            }
-
-            function closeModal() {
-                modalEl.classList.remove('show');
-                modalEl.style.display = 'none';
-                modalEl.setAttribute('aria-hidden', 'true');
-                document.body.classList.remove('modal-open');
-                const b = document.getElementById('fddpEditBackdrop');
-                if (b) b.remove();
-            }
-
-            document.getElementById('fddpEditBtn2').addEventListener('click', openModal);
-            modalEl.querySelectorAll('[data-fddp-close]').forEach((btn) => btn.addEventListener('click', closeModal));
-            modalEl.addEventListener('mousedown', (e) => { if (e.target === modalEl) closeModal(); });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modalEl.classList.contains('show')) closeModal();
-            });
+            // A form that came back with errors reopens.
+            @if ($errors->any())
+                window.addEventListener('load', () => document.getElementById('pfEditBtn').click());
+            @endif
         })();
     </script>
     @endpush

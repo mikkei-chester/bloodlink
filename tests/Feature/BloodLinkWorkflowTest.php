@@ -809,7 +809,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->drive($org, ['latitude' => 7.3, 'longitude' => 125.68]);
 
         $pages = ['/dashboard', '/ui/findDonationDrive', '/requests', '/ui/request-donation', '/ui/my-requests',
-            '/ui/donation-history', '/ui/activity-log'];
+            '/ui/donation-history', '/ui/activity-log', '/ui/profile'];
 
         foreach ($pages as $page) {
             $this->actingAs($donor)->get($page)->assertOk();

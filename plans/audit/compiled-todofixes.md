@@ -928,4 +928,6 @@ Behaviour worth knowing:
 - "Matches my blood type" uses the standard red-cell compatibility table (for example O- can give to every type, AB+ only to AB+). It is a filter to help a donor choose; the blood bank still confirms every offer.
 - Donor level is recalculated from the donation count on every page load: New Donor 0 to 5, Active Donor 6 to 10, Gold Donor 11 to 20, Elite Donor 21 or more. Nothing is stored and it unlocks nothing.
 - The drive finder no longer shows "blood types" chips on a drive. They were the organizer's current stock, not what the drive was collecting.
-- Not restyled: the member's drive details page, donor card page, profile and the become-a-donor form keep their earlier look.
+- Not restyled: the member's drive details page, donor card page and the become-a-donor form keep their earlier look.
+
+Follow-up, same day: the profile page (`resources/views/ui/profile.blade.php`) was rebuilt in the shared look and fits one screen. Header with name, blood type and donor card status; four tiles including the next eligible date; personal information, donations (scrolls inside its panel) and reminders side by side. The edit form is a standard pop-up that reopens if it comes back with errors. Screenshotted at 1640 x 870 with the pop-up open; the page is in the member page-render test.

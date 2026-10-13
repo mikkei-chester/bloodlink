@@ -36,6 +36,7 @@ class DonorPageController extends Controller
         return view('ui.profile', [
             'user' => $user,
             'donorProfile' => $user->donorProfile,
+            'nextEligible' => UserDonationHistory::nextEligible($user->donorProfile),
             'donations' => $donations,
             'totalUnits' => $donations->sum('units'),
         ]);
