@@ -38,10 +38,14 @@
         .rb-popup-btn:hover { background: #611B16; }
         .rb-map-btn { border: 1px solid #E4E1DC; background: #fff; color: #1C1C1E; border-radius: 8px; padding: .4rem .7rem; font-size: .8rem; font-weight: 700; box-shadow: 0 2px 8px rgba(28,28,30,.15); display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
         .rb-map-btn:hover { background: #F7F4F1; }
+        .rb-dist { font-weight: 700; color: #1C1C1E; white-space: nowrap; }
+        .rb-dist i { color: #2C6BA6; }
+        .rb-you { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
+        .rb-loc-status { font-size: .8rem; color: #6B6862; }
 
         /* On a desktop-sized window the list scrolls beside a full-height map. */
         @media (min-width: 992px) and (min-height: 640px) {
-            .rb-cols { height: calc(100vh - 12.5rem); }
+            .rb-cols { height: calc(100vh - 14.25rem); }
             .rb-cols > [class*="col-"] { height: 100%; }
             .rb-list { height: 100%; overflow-y: auto; padding-right: .35rem; }
             .rb-map { height: 100%; }
@@ -84,8 +88,10 @@
 
         <div class="mb-toolbar mb-3">
             <input type="search" id="rbSearch" class="ob-input form-control search" placeholder="Search by facility name or city..." aria-label="Search facilities">
+            <button type="button" class="ob-btn" id="rbLocate"><i class="bi bi-crosshair"></i> <span>Use my location</span></button>
             <span class="ob-muted" id="rbCount">{{ count($facilities) }} verified facilit{{ count($facilities) === 1 ? 'y' : 'ies' }}</span>
         </div>
+        <p class="rb-loc-status mb-2" id="rbLocStatus">Share your location to see how far each facility is and list the nearest first. It stays in your browser and is not saved.</p>
 
         <div class="row g-3 rb-cols">
             <div class="col-lg-5">
@@ -124,7 +130,8 @@
                             </div>
 
                             <div class="rb-foot">
-                                <span class="ob-muted"><i class="bi bi-cursor"></i> Click the card to zoom to it on the map</span>
+                                <span class="ob-muted" data-hint><i class="bi bi-cursor"></i> Click the card to zoom to it on the map</span>
+                                <span class="rb-dist" data-dist title="Straight-line distance from your location" hidden></span>
                                 <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="bi bi-send"></i> File a request</button>
                             </div>
                         </div>
@@ -331,6 +338,7 @@
                 bubble.innerHTML = `
                     <div class="name">${esc(f.name)}</div>
                     <div class="meta">${esc(where(f))}</div>
+                    <div class="meta" data-dist hidden></div>
                     <button type="button" class="rb-popup-btn"><i class="bi bi-send"></i> File a request</button>
                 `;
                 bubble.querySelector('.rb-popup-btn').addEventListener('click', () => {
@@ -342,6 +350,7 @@
                     .addTo(map)
                     .bindPopup(bubble, { className: 'rb-popup' });
                 marker.on('popupopen', () => selectCard(i));
+                marker.bubble = bubble;
 
                 return marker;
             });
@@ -350,6 +359,7 @@
             function showAllPins() {
                 const shown = markers.filter((m) => map.hasLayer(m)).map((m) => m.getLatLng());
                 if (shown.length === 0) return;
+                if (youMarker) shown.push(youMarker.getLatLng());
                 map.closePopup();
                 selectCard(-1);
                 if (shown.length === 1) {
@@ -376,6 +386,106 @@
             if (facilities.length > 1) {
                 map.fitBounds(L.latLngBounds(facilities.map((f) => [f.lat, f.lng])).pad(0.2), { maxZoom: 14 });
             }
+            /* ================= Distance from the member ================= */
+
+            // Haversine formula: the great-circle ("as the crow flies") distance in kilometres
+            // between two points given as latitude and longitude in degrees.
+            function haversineKm(lat1, lng1, lat2, lng2) {
+                const R = 6371; // mean radius of the Earth, km
+                const rad = (deg) => deg * Math.PI / 180;
+                const dLat = rad(lat2 - lat1);
+                const dLng = rad(lng2 - lng1);
+                const a = Math.sin(dLat / 2) ** 2
+                    + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+                return 2 * R * Math.asin(Math.sqrt(a));
+            }
+
+            // "850 m", "2.4 km", "37 km"
+            function formatDistance(km) {
+                if (km < 1) return `${Math.max(10, Math.round(km * 100) * 10)} m`;
+                if (km < 10) return `${km.toFixed(1)} km`;
+                return `${Math.round(km).toLocaleString()} km`;
+            }
+
+            const locateBtn = document.getElementById('rbLocate');
+            const locStatus = document.getElementById('rbLocStatus');
+            const listEl = document.getElementById('rbList');
+            let youMarker = null;
+
+            function applyLocation(lat, lng) {
+                facilities.forEach((f, i) => {
+                    f.km = haversineKm(lat, lng, f.lat, f.lng);
+                    const text = `${formatDistance(f.km)} away`;
+
+                    const card = cards.find((c) => parseInt(c.dataset.index, 10) === i);
+                    const dist = card.querySelector('[data-dist]');
+                    dist.innerHTML = '<i class="bi bi-geo-alt-fill"></i> ';
+                    dist.append(text);
+                    dist.hidden = false;
+                    card.querySelector('[data-hint]').hidden = true;
+
+                    const bubbleDist = markers[i].bubble.querySelector('[data-dist]');
+                    bubbleDist.textContent = text;
+                    bubbleDist.hidden = false;
+                });
+
+                // Nearest first.
+                const anchor = document.getElementById('rbEmpty');
+                cards.slice()
+                    .sort((a, b) => facilities[a.dataset.index].km - facilities[b.dataset.index].km)
+                    .forEach((card) => listEl.insertBefore(card, anchor));
+
+                if (youMarker) {
+                    youMarker.setLatLng([lat, lng]);
+                } else {
+                    youMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({ className: 'rb-you', iconSize: [16, 16] }),
+                        title: 'Your location',
+                        zIndexOffset: 1000,
+                    }).addTo(map).bindPopup('<div class="name">You are here</div>', { className: 'rb-popup' });
+                }
+
+                const nearest = facilities.slice().sort((a, b) => a.km - b.km)[0];
+                locStatus.textContent = nearest
+                    ? `Nearest first. The closest is ${nearest.name}, ${formatDistance(nearest.km)} away in a straight line; the road distance will be longer.`
+                    : 'Your location is on the map.';
+                locateBtn.querySelector('span').textContent = 'Update my location';
+                showAllPins();
+            }
+
+            function locate() {
+                if (!navigator.geolocation) {
+                    locStatus.textContent = 'This browser cannot share a location, so distances are not shown.';
+                    return;
+                }
+
+                locateBtn.disabled = true;
+                locStatus.textContent = 'Finding your location...';
+
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        locateBtn.disabled = false;
+                        applyLocation(pos.coords.latitude, pos.coords.longitude);
+                    },
+                    (err) => {
+                        locateBtn.disabled = false;
+                        locStatus.textContent = err.code === err.PERMISSION_DENIED
+                            ? 'Location is blocked for this site. Allow it in your browser\'s address bar, then press the button again.'
+                            : 'Your location could not be read. Check that location is switched on, then try again.';
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+                );
+            }
+
+            locateBtn.addEventListener('click', locate);
+
+            // If this site was already allowed to see the location, use it straight away without asking.
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'geolocation' })
+                    .then((status) => { if (status.state === 'granted') locate(); })
+                    .catch(() => {});
+            }
+
             // Keep the map filled whenever its box changes size.
             new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('rbMap'));
 
