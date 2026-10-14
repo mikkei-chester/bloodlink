@@ -1109,4 +1109,28 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->get('/register/organization')->assertOk();
     }
+
+    public function test_a_donor_can_only_offer_on_requests_their_blood_type_can_help(): void
+    {
+        $org = $this->organization();
+        $needsA = $this->bloodRequest($org, ['blood_type_needed' => 'A+', 'hospital_location' => 'Needs A Hospital']);
+        $needsAB = $this->bloodRequest($org, ['blood_type_needed' => 'AB+', 'hospital_location' => 'Needs AB Hospital']);
+        $bPositive = $this->donor('B+', 'approved');
+
+        // B+ cannot give to A+: no button, and a forged post is refused.
+        $page = $this->actingAs($bPositive)->get('/open-requests')->assertOk()->assertSee('Not a match for your B+');
+        $this->assertSame('Needs AB Hospital', $page->viewData('requests')->first()->hospital_location);
+        $this->actingAs($bPositive)->post("/open-requests/{$needsA->id}/respond")->assertSessionHas('error');
+        $this->assertDatabaseCount('responses', 0);
+
+        // B+ can give to AB+.
+        $this->actingAs($bPositive)->post("/open-requests/{$needsAB->id}/respond")->assertSessionHas('success');
+        $this->assertDatabaseHas('responses', ['blood_request_id' => $needsAB->id, 'donor_id' => $bPositive->id]);
+
+        // O- gives to everyone; AB+ only to AB+.
+        $this->assertTrue(\App\Support\BloodCompatibility::canGive('O-', 'AB+'));
+        $this->assertFalse(\App\Support\BloodCompatibility::canGive('AB+', 'O-'));
+        $this->assertSame(['O-', 'O+', 'A-', 'A+'], \App\Support\BloodCompatibility::donorsFor('A+'));
+        $this->assertSame(['O-'], \App\Support\BloodCompatibility::donorsFor('O-'));
+    }
 }
