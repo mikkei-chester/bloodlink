@@ -29,7 +29,7 @@
     <div class="fdd-forgot">
         <div class="fdd-forgot-card">
 
-            <div class="fdd-forgot-logo"><i class="bi bi-droplet-fill"></i></div>
+            <div class="fdd-forgot-logo"><x-brand-mark size="30" /></div>
             <p class="fdd-forgot-eyebrow">Blood Donation</p>
             <h1>Forgot your password?</h1>
             <p class="fdd-forgot-desc">

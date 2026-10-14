@@ -40,11 +40,7 @@
 
             <a href="{{ url('/') }}" class="auth-brand__logo text-white text-decoration-none">
                 <span class="auth-brand__logo-mark" aria-hidden="true">
-                    <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-                        <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-                        <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-                    </svg>
+                    <x-brand-mark size="32" style="color:#fff;" />
                 </span>
                 <span>BLOODLINK</span>
             </a>
@@ -70,11 +66,7 @@
 
                 <!-- mobile-only brand mark -->
                 <a href="{{ url('/') }}" class="d-lg-none d-flex align-items-center gap-2 fw-bold text-decoration-none mb-4 justify-content-center">
-                    <svg width="30" height="30" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#7a231d"/>
-                        <circle cx="17" cy="14.5" r="3.4" fill="#fff"/>
-                        <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#fff"/>
-                    </svg>
+                    <x-brand-mark size="30" style="color:#7A231D;" />
                     <span class="text-brand">{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
                 </a>
 

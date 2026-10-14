@@ -6,7 +6,7 @@
       <span class="skeleton-card skeleton-card--one"></span><span class="skeleton-card skeleton-card--two"></span><span class="skeleton-card skeleton-card--three"></span>
     </div>
     <div class="bloodbag-loader__scene">
-      <div class="bloodbag-loader__brand"><span class="bloodbag-loader__brand-mark">+</span> BLOODLINK</div>
+      <div class="bloodbag-loader__brand"><x-brand-mark size="22" style="color:#7A231D;" /> BLOODLINK</div>
       <div class="bloodbag-loader__bag-wrap">
         <svg class="bloodbag-loader__bag" viewBox="0 0 160 230" fill="none" aria-hidden="true">
           <defs><clipPath id="bloodBagClip"><path d="M35 42h90l8 18v127c0 12-8 20-20 20H47c-12 0-20-8-20-20V60l8-18Z"/></clipPath></defs>

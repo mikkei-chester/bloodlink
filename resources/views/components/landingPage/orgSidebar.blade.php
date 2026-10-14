@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>{{ $title ?? 'BLOODLINK Organization' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
@@ -15,7 +16,7 @@
         .app-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         .sidebar { width: 240px; flex-shrink: 0; background: var(--sidebar-bg); color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; }
         .sidebar-brand { display: flex; align-items: center; gap: .7rem; padding: 1.35rem 1.25rem 1.1rem; color: #fff; }
-        .sidebar-brand .brand-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--bs-primary); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .sidebar-brand .brand-mark { color: #fff; flex-shrink: 0; }
         .sidebar-brand .brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: .03em; line-height: 1.15; }
         .sidebar-brand .brand-sub { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; line-height: 1.3; color: #7FB0DC; }
         .sidebar-nav a i { display: inline-block; width: 1.15rem; margin-right: .5rem; text-align: center; }
@@ -68,7 +69,7 @@
 
         <aside class="sidebar">
             <div class="sidebar-brand">
-                <span class="brand-icon"><i class="bi bi-droplet-fill text-white"></i></span>
+                <x-brand-mark size="34" class="brand-mark" />
                 <div>
                     <div class="brand-name">BLOODLINK</div>
                     <div class="brand-sub">Organization portal</div>

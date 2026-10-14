@@ -7,11 +7,7 @@
             <div class="bg-shape" style="width:340px; height:340px; bottom:-120px; right:-100px;"></div>
 
             <a href="{{ url('/') }}" class="d-flex align-items-center gap-2 text-white fw-bold text-decoration-none" style="position:relative; z-index:1;">
-                <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-                    <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-                    <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-                </svg>
+                <x-brand-mark size="32" style="color:#fff;" />
                 <span>{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
             </a>
 
