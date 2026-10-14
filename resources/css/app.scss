@@ -1,6 +1,7 @@
 
-// Override Bootstrap's Sass variables BEFORE importing
-$primary: #C0392B;
+// Override Bootstrap's Sass variables BEFORE importing.
+// $primary is the brand crimson, the one colour buttons, links and active states use everywhere.
+$primary: #7A231D;
 $secondary: #0E7C7B;
 $danger: #D64545;
 $warning: #E0A030;
@@ -8,3 +9,27 @@ $success: #3FA34D;
 
 
 @import "bootstrap/scss/bootstrap";
+
+// Colour tokens shared by every portal. Pages and sidebars use these instead of typing hex values.
+// Text pairs were checked for contrast: every one is at least 4.5:1 on the surface it sits on.
+:root {
+    // Brand
+    --bl-crimson: #{$primary};   // buttons, links, active states
+    --bl-crimson-hover: #611B16;
+    --bl-crimson-accent: #A6322F; // data fills, icons, error text
+    --bl-crimson-tint: #FBE3E1;  // icon chips, soft badges
+    --bl-page: #FAF3F1;          // page background
+
+    // Sidebars (member, organization and admin portals): deep wine with cream text
+    --sb-bg: #2B1615;
+    --sb-hover: #3D211F;
+    --sb-raised: #341B19;        // the account menu that opens over the sidebar
+    --sb-line: #4A2B28;          // dividers, scrollbar, empty avatar
+    --sb-text: #E9DAD5;          // 12.6:1 on --sb-bg
+    --sb-text-strong: #FFFFFF;
+    --sb-muted: #B39C97;         // section titles, role line (6.6:1)
+    --sb-faint: #A58C87;         // chevrons, menu labels (5.5:1)
+    --sb-accent: #F0B4AA;        // portal name under the logo (9.6:1)
+    --sb-active-bg: var(--bl-page);
+    --sb-active-text: var(--bl-crimson); // 9.2:1 on the cream pill
+}

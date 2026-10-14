@@ -27,8 +27,8 @@
         .md-bell-item:hover { background: #F7F4F1; }
 
         /* Meter under the donor status */
-        .md-meter { height: 5px; border-radius: 4px; background: #EBE3F7; overflow: hidden; margin-top: .45rem; }
-        .md-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: #7B4FC9; }
+        .md-meter { height: 5px; border-radius: 4px; background: var(--bl-crimson-tint); overflow: hidden; margin-top: .45rem; }
+        .md-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--bl-crimson-accent); }
 
         /* Map + drive list */
         .md-map { position: relative; height: clamp(250px, calc(100vh - 22rem), 430px); border-radius: 12px; overflow: hidden; border: 1px solid #EFEAE6; }
@@ -131,7 +131,7 @@
 
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi" title="New Donor: 0 to 5 donations. Active Donor: 6 to 10. Gold Donor: 11 to 20. Elite Donor: 21 or more.">
-                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-award-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-award-fill"></i></span>
                     <div class="flex-grow-1" style="min-width:0;">
                         <div class="ob-kpi-label">Donor level</div>
                         <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $donorStatus }}</div>
@@ -181,7 +181,7 @@
                                     <div id="drivesMap"></div>
                                     <div class="md-map-legend">
                                         <span id="mdYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>You</span>
-                                        <span><span class="sw" style="background:#C0362D;"></span>Donation drive</span>
+                                        <span><span class="sw" style="background:#A6322F;"></span>Donation drive</span>
                                     </div>
                                 </div>
                             </div>
@@ -254,7 +254,7 @@
 
         const driveIcon = L.divIcon({
             className: '',
-            html: `<svg width="26" height="26" viewBox="0 0 24 24" fill="#C0362D"><path d="M12 2C7.6 2 4 5.6 4 10c0 6 8 12 8 12s8-6 8-12c0-4.4-3.6-8-8-8z"/></svg>`,
+            html: `<svg width="26" height="26" viewBox="0 0 24 24" fill="#A6322F"><path d="M12 2C7.6 2 4 5.6 4 10c0 6 8 12 8 12s8-6 8-12c0-4.4-3.6-8-8-8z"/></svg>`,
             iconSize: [26, 26],
             iconAnchor: [13, 26],
             popupAnchor: [0, -24],
