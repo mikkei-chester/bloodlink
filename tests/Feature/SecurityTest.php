@@ -43,7 +43,6 @@ class SecurityTest extends TestCase
             'organization_id' => $org->id,
             'blood_type_needed' => 'O+',
             'units_needed' => 2,
-            'urgency' => 'medium',
             'hospital_location' => 'Rivera Hospital',
             'city' => 'Panabo City',
             'status' => 'open',
@@ -184,7 +183,7 @@ class SecurityTest extends TestCase
             $this->actingAs($member)->post('/profile/avatar', ['avatar' => $file])->assertSessionHasErrors('avatar');
             $this->actingAs($member)->post('/become-donor', ['blood_type' => 'O+', 'id_document' => $file])->assertSessionHasErrors('id_document');
             $this->actingAs($member)->post('/my-requests', [
-                'organization_id' => $org->id, 'blood_type_needed' => 'O+', 'units_needed' => 1, 'urgency' => 'low',
+                'organization_id' => $org->id, 'blood_type_needed' => 'O+', 'units_needed' => 1,
                 'hospital_location' => 'H', 'city' => 'C', 'document' => $file,
             ])->assertSessionHasErrors('document');
         }

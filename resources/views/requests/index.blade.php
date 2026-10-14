@@ -5,6 +5,8 @@
             'critical' => ['Critical', 'ob-badge-red', 'bi-exclamation-octagon-fill'],
             'medium' => ['Medium', 'ob-badge-amber', 'bi-exclamation-triangle-fill'],
             'low' => ['Low', 'ob-badge-grey', 'bi-info-circle-fill'],
+            // The blood bank has not set a priority yet.
+            'review' => ['Being reviewed', 'ob-badge-grey', 'bi-hourglass-split'],
         ];
         $responseMeta = [
             'interested' => ['You offered to help', 'ob-badge-amber', 'The blood bank will confirm with you.'],
@@ -69,8 +71,8 @@
         <div class="row g-3" id="hrList">
             @forelse ($requests as $bloodRequest)
                 @php
-                    $urgencyKey = $bloodRequest->effective_urgency;
-                    [$urgencyLabel, $urgencyClass, $urgencyIcon] = $urgencyMeta[$urgencyKey] ?? $urgencyMeta['low'];
+                    $urgencyKey = $bloodRequest->effective_urgency ?? 'review';
+                    [$urgencyLabel, $urgencyClass, $urgencyIcon] = $urgencyMeta[$urgencyKey];
                     $myResponse = $myResponses[$bloodRequest->id] ?? null;
                     $donated = in_array($bloodRequest->id, $donatedTo);
                     $isMatch = in_array($bloodRequest->blood_type_needed, $matchTypes);
@@ -83,7 +85,7 @@
                         <div class="hr-top">
                             <span class="mb-bt-lg">{{ $bloodRequest->blood_type_needed }}</span>
                             <div class="me-auto">
-                                <div class="hr-units">{{ $bloodRequest->units_needed }} unit{{ $bloodRequest->units_needed === 1 ? '' : 's' }} needed</div>
+                                <div class="hr-units">{{ $bloodRequest->units_needed }} bag{{ $bloodRequest->units_needed === 1 ? '' : 's' }} needed</div>
                                 @if ($isMatch)
                                     <div style="font-size:.78rem; font-weight:700; color:#1F5C36;"><i class="bi bi-check-circle-fill"></i> Your type can help</div>
                                 @endif

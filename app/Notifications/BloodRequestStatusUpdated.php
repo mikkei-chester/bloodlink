@@ -21,7 +21,7 @@ class BloodRequestStatusUpdated extends Notification
     public function toArray($notifiable): array
     {
         $messages = [
-            'priority_confirmed' => "Your request's priority was confirmed as {$this->extra}.",
+            'priority_confirmed' => "The blood bank set your request's priority to {$this->extra}.",
             'dispatched' => "Great news — your request has been fulfilled!",
             'awaiting_stock' => "Your request is waiting for stock to become available.",
             'expired' => "Your request has expired and was closed.",

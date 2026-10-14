@@ -237,9 +237,9 @@ erDiagram
         bigint organization_id FK "nullable"
         enum blood_type_needed "8 blood types"
         int units_needed
-        enum urgency "low, medium, critical"
+        enum urgency "nullable; legacy, requesters no longer set it"
         boolean priority_confirmed
-        enum confirmed_urgency "nullable"
+        enum confirmed_urgency "nullable; the priority the blood bank sets"
         string hospital_location
         string city
         string province "nullable"

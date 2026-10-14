@@ -21,10 +21,6 @@
             'fulfilled' => 'Fulfilled',
             'expired' => 'Expired',
         ];
-
-        /* Rule-based urgency suggestion */
-        $suggestUrgency = fn ($req) => ((int) $req->units_needed) >= 5 ? 'critical'
-            : (((int) $req->units_needed) >= 3 ? 'medium' : 'low');
     @endphp
 
     <style>
@@ -82,8 +78,9 @@
             <form method="GET" action="{{ route('organization.requests.index') }}" class="br-toolbar">
                 <input type="hidden" name="status" value="{{ $filterStatus }}">
                 <input type="search" name="search" value="{{ $filterSearch }}" class="ob-input form-control search" placeholder="Search by requester name..." aria-label="Search by requester name">
-                <select name="urgency" class="ob-input form-select" style="width:auto;" aria-label="Urgency">
-                    <option value="all" @selected($filterUrgency === 'all')>All urgencies</option>
+                <select name="urgency" class="ob-input form-select" style="width:auto;" aria-label="Priority">
+                    <option value="all" @selected($filterUrgency === 'all')>All priorities</option>
+                    <option value="unset" @selected($filterUrgency === 'unset')>Not set yet</option>
                     @foreach (['low', 'medium', 'critical'] as $u)
                         <option value="{{ $u }}" @selected($filterUrgency === $u)>{{ ucfirst($u) }}</option>
                     @endforeach
@@ -118,9 +115,9 @@
                         @forelse ($requests as $req)
                             @php
                                 [$statusLabel, $statusClass] = $statusBadges[$req->status] ?? [ucfirst($req->status), 'ob-badge-grey'];
-                                $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
+                                $urgency = $req->effective_urgency;
                                 $daysLeft = $req->expires_at ? (int) floor(now()->localDate()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
-                                $suggested = $suggestUrgency($req);
+                                $suggested = $req->suggestedPriority();
                                 $isActive = in_array($req->status, ['open', 'awaiting_stock']);
                             @endphp
                             <tr>
@@ -142,11 +139,12 @@
                                 <td><span class="ob-bt">{{ $req->blood_type_needed }}</span></td>
                                 <td>{{ $req->units_needed }}</td>
                                 <td>
-                                    <div style="font-weight:600;">{{ ucfirst($urgency) }}</div>
-                                    @if ($req->priority_confirmed)
-                                        <div class="ob-muted">confirmed</div>
+                                    @if ($urgency)
+                                        <div style="font-weight:600;">{{ ucfirst($urgency) }}</div>
+                                        <div class="ob-muted">set by your staff</div>
                                     @else
-                                        <div class="ob-muted">requester's own &middot; suggested {{ ucfirst($suggested) }}</div>
+                                        <div style="font-weight:600;">Not set</div>
+                                        <div class="ob-muted">suggested {{ ucfirst($suggested) }}</div>
                                     @endif
                                 </td>
                                 <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
@@ -163,7 +161,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    {{-- Step 1: confirm priority (pre-filled with the suggestion) --}}
+                                    {{-- Step 1: set the priority (pre-filled with the suggestion) --}}
                                     @unless ($req->priority_confirmed)
                                         <form method="POST" action="{{ route('organization.requests.priority', $req) }}" class="d-flex gap-2">
                                             @csrf

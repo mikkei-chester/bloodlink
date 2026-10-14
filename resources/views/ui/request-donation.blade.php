@@ -7,7 +7,6 @@
         $old = [
             'organization_id' => old('organization_id'),
             'blood_type_needed' => old('blood_type_needed'),
-            'urgency' => old('urgency'),
             'units_needed' => old('units_needed'),
             'expires_at' => old('expires_at'),
             'hospital_location' => old('hospital_location'),
@@ -214,29 +213,20 @@
                             </div>
 
                             <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <span class="ob-label d-block">How urgent is it? <span class="rb-req">*</span></span>
-                                    <div class="rb-chips" role="radiogroup" aria-label="Urgency">
-                                        @foreach (['low' => 'Low', 'medium' => 'Medium', 'critical' => 'Critical'] as $val => $label)
-                                            <label class="rb-chip">
-                                                <input type="radio" name="urgency" value="{{ $val }}" {{ $val === 'medium' ? 'checked' : '' }}>
-                                                <span>{{ $label }}</span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                    <div class="ob-hint">The blood bank confirms the priority from your document.</div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <label class="ob-label" for="rbUnits">Units <span class="rb-req">*</span></label>
+                                <div class="col-6">
+                                    <label class="ob-label" for="rbUnits">Units (bags) <span class="rb-req">*</span></label>
                                     <div class="rb-stepper">
                                         <button type="button" id="rbUnitsMinus" aria-label="Decrease units"><i class="bi bi-dash-lg"></i></button>
                                         <input type="number" class="ob-input form-control" id="rbUnits" name="units_needed" value="1" min="1" max="100" required>
                                         <button type="button" id="rbUnitsPlus" aria-label="Increase units"><i class="bi bi-plus-lg"></i></button>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
+                                <div class="col-6">
                                     <label class="ob-label" for="rbNeededBy">Needed by <span class="rb-req">*</span></label>
                                     <input type="date" class="ob-input form-control" id="rbNeededBy" name="expires_at" min="{{ now()->localDate()->toDateString() }}" required>
+                                </div>
+                                <div class="col-12">
+                                    <div class="ob-hint">One unit is one bag of whole blood, about 450 mL. The blood bank sets the priority after it reviews your document.</div>
                                 </div>
                             </div>
 
@@ -271,12 +261,11 @@
 
                     <!-- Step 2: review -->
                     <div data-step="review" style="display:none;">
-                        <p class="ob-muted">Check the details. After you send it, the blood bank reviews the document and confirms the priority.</p>
+                        <p class="ob-muted">Check the details. After you send it, the blood bank reviews the document and sets the priority.</p>
                         <div id="rbSummary">
                             <div class="mb-kv"><span class="k">Requesting from</span><span class="v" data-field="bank"></span></div>
                             <div class="mb-kv"><span class="k">Blood type</span><span class="v" data-field="type"></span></div>
                             <div class="mb-kv"><span class="k">Units</span><span class="v" data-field="units"></span></div>
-                            <div class="mb-kv"><span class="k">Urgency</span><span class="v" data-field="urgency"></span></div>
                             <div class="mb-kv"><span class="k">Needed by</span><span class="v" data-field="neededBy"></span></div>
                             <div class="mb-kv"><span class="k">Hospital</span><span class="v" data-field="hospital"></span></div>
                             <div class="mb-kv"><span class="k">Reason</span><span class="v" data-field="reason"></span></div>
@@ -596,14 +585,12 @@
                 if (!form.reportValidity()) return;
 
                 const type = form.querySelector('input[name="blood_type_needed"]:checked');
-                const urgency = form.querySelector('input[name="urgency"]:checked');
                 const neededBy = document.getElementById('rbNeededBy').value;
                 const set = (field, value) => { document.querySelector(`#rbSummary [data-field="${field}"]`).textContent = value; };
 
                 set('bank', current.name);
                 set('type', type ? type.value : '—');
-                set('units', units.value + (units.value === '1' ? ' unit' : ' units'));
-                set('urgency', urgency ? urgency.value.charAt(0).toUpperCase() + urgency.value.slice(1) : '—');
+                set('units', units.value + (units.value === '1' ? ' bag' : ' bags'));
                 set('neededBy', neededBy ? new Date(neededBy + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
                 set('hospital', document.getElementById('rbHospital').value + ', ' + document.getElementById('rbCity').value);
                 set('reason', document.getElementById('rbReason').value);
@@ -622,7 +609,6 @@
                 const i = facilities.findIndex((f) => String(f.id) === String(old.organization_id));
                 if (i >= 0) {
                     form.querySelectorAll('input[name="blood_type_needed"]').forEach((r) => { r.checked = r.value === old.blood_type_needed; });
-                    form.querySelectorAll('input[name="urgency"]').forEach((r) => { r.checked = r.value === (old.urgency || 'medium'); });
                     units.value = old.units_needed || 1;
                     document.getElementById('rbNeededBy').value = old.expires_at || '';
                     document.getElementById('rbHospital').value = old.hospital_location || '';
