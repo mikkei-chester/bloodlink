@@ -10,6 +10,7 @@ use App\Models\DonationDrive;
 use App\Models\DriveDonation;
 use App\Models\StockMovement;
 use App\Models\AuditLog;
+use App\Support\StockStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -64,8 +65,19 @@ class DashboardController extends Controller
             'drives' => $drives,
             'movements' => $movements,
             'stats' => $stats,
+            'stockStatus' => $this->stockStatus($stock, $org),
             'bloodTypes' => $this->bloodTypes,
         ]);
+    }
+
+    /**
+     * Units on hand and their status (days of supply) for every blood type.
+     */
+    private function stockStatus($stock, $org)
+    {
+        $units = collect($this->bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stock[$t]->units_available ?? 0)]);
+
+        return StockStatus::forUnits($units, $org);
     }
 
     public function driveIndex()
@@ -396,7 +408,7 @@ class DashboardController extends Controller
             ->where('organization_id', $org->id)
             ->where('status', 'available')
             // Already expired units are included so they can be discarded.
-            ->whereDate('expires_at', '<=', now()->localDate()->addDays(7)->toDateString())
+            ->whereDate('expires_at', '<=', now()->localDate()->addDays(config('blood.expiring_soon_days'))->toDateString())
             ->orderBy('expires_at')
             ->orderBy('created_at')
             ->get();
@@ -408,6 +420,7 @@ class DashboardController extends Controller
                 ->where('type', 'INTAKE')
                 ->where('created_at', '>=', now()->startOfWeek())
                 ->sum('change'),
+            'wastage'       => $this->wastage($org),
         ];
 
         return view('organization.blood-stock', [
@@ -417,8 +430,33 @@ class DashboardController extends Controller
             'movementTotal' => $movementTotal,
             'expiringUnits' => $expiringUnits,
             'stats'         => $stats,
+            'stockStatus'   => $this->stockStatus($stock, $org),
             'bloodTypes'    => $this->bloodTypes,
         ]);
+    }
+
+    /**
+     * Units discarded (expired or unusable) against units taken in over the wastage window.
+     */
+    private function wastage($org): array
+    {
+        $since = now()->subDays(config('blood.wastage_window_days'));
+        $totals = StockMovement::where('organization_id', $org->id)
+            ->whereIn('type', ['INTAKE', 'DISCARD'])
+            ->where('created_at', '>=', $since)
+            ->selectRaw('type, sum(abs(`change`)) as units')
+            ->groupBy('type')
+            ->pluck('units', 'type');
+
+        $intake = (int) ($totals['INTAKE'] ?? 0);
+        $discarded = (int) ($totals['DISCARD'] ?? 0);
+
+        return [
+            'discarded' => $discarded,
+            'intake' => $intake,
+            'percent' => $intake > 0 ? round($discarded / $intake * 100, 1) : null,
+            'days' => (int) config('blood.wastage_window_days'),
+        ];
     }
 
     public function stockMovements(Request $request)
@@ -460,7 +498,7 @@ class DashboardController extends Controller
         ]);
 
         $source = $data['source'] ?? 'walk_in';
-        $expiresAt = $data['expires_at'] ?? now()->localDate()->addDays(42)->toDateString();
+        $expiresAt = $data['expires_at'] ?? now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString();
         $units = (int) $data['units'];
 
         // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
@@ -754,7 +792,7 @@ class DashboardController extends Controller
                         'source'          => 'drive',
                         'donor_id'        => $data['donor_id'] ?? null,
                         'drive_donation_id' => $donation->id,
-                        'expires_at'      => $drive->date->copy()->addDays(42)->toDateString(),
+                        'expires_at'      => $drive->date->copy()->addDays(config('blood.shelf_life_days'))->toDateString(),
                         'status'          => 'available',
                     ]);
                 }

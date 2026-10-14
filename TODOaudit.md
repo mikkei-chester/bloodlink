@@ -11,7 +11,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: organization routes use `EnsureOrganizationApproved` middleware in addition to `auth`; shared donor/requester routes remain outside that group
 - [x] ✅ **FIXED**: added settings routes + `settingsEdit`/`settingsUpdate` methods, fixed dead sidebar link, action logged to audit trail
 - [x] ✅ **FIXED**: added `EnsureOrganizationApproved` middleware, applied to the entire `organization` route group; resource ownership checks remain in controller actions where needed
-- [x] ✅ **FIXED**: `OrgSidebarComposer` supplies pending-request and low-stock counts; low stock uses the existing aggregate threshold of fewer than 5 units across all blood types
+- [x] ✅ **FIXED**: `OrgSidebarComposer` supplies pending-request and low-stock counts; low stock now counts blood types that are out, critical or low by days of supply (`App\Support\StockStatus`, cutoffs in `config/blood.php`)
 - [x] ✅ **FIXED**: organization profile fields can be edited post-registration through the settings page and update route; changes are logged to the audit trail
 - [ ] ❌ Notification preference fields/table (alerts, email, SMS, stock thresholds) — don't exist
 

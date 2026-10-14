@@ -4,6 +4,7 @@ namespace App\View\Components\Composers;
 
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
+use App\Support\StockStatus;
 use Illuminate\View\View;
 
 class OrgSidebarComposer
@@ -26,9 +27,12 @@ class OrgSidebarComposer
                     ->where('priority_confirmed', false)
                     ->count()
                 : 0,
-            'lowStockCount' => collect($bloodTypes)
-                ->filter(fn ($type) => (int) ($stock[$type] ?? 0) < 5)
-                ->count(),
+            // Blood types that are out of stock, critical or low by days of supply.
+            'lowStockCount' => $org
+                ? StockStatus::forUnits(collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stock[$t] ?? 0)]), $org)
+                    ->filter(fn ($s) => StockStatus::needsAttention($s['status']))
+                    ->count()
+                : 0,
         ]);
     }
 }

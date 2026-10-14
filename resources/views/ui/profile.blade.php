@@ -102,10 +102,10 @@
                             <div class="ob-kpi-caption">No donation on record yet</div>
                         @elseif ($nextEligible['ready'])
                             <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Now</div>
-                            <div class="ob-kpi-caption">It has been over 2 months</div>
+                            <div class="ob-kpi-caption">It has been over {{ config('blood.donation_interval_months') }} months</div>
                         @else
                             <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $nextEligible['date'] }}</div>
-                            <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}, 2 months after your last</div>
+                            <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}, {{ config('blood.donation_interval_months') }} months after your last</div>
                         @endif
                     </div>
                 </div>
@@ -168,7 +168,7 @@
                         <li><i class="bi bi-cup-straw"></i> Drink plenty of water beforehand.</li>
                         <li><i class="bi bi-moon-stars"></i> Sleep well and eat a healthy meal.</li>
                         <li><i class="bi bi-person-vcard"></i> Bring a valid ID on the day.</li>
-                        <li><i class="bi bi-calendar-check"></i> Wait 2 months before donating again.</li>
+                        <li><i class="bi bi-calendar-check"></i> Wait {{ config('blood.donation_interval_months') }} months before donating again.</li>
                         <li><i class="bi bi-bandaid"></i> Avoid heavy lifting for the rest of the day.</li>
                     </ul>
                     <p class="ob-muted mt-2 mb-0">The blood bank checks whether you can donate before every donation.</p>

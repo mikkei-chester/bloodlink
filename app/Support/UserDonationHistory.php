@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class UserDonationHistory
 {
     /**
-     * When a donor may give again: two months after their last recorded donation.
+     * When a donor may give again: config('blood.donation_interval_months') months (3) after their last recorded donation.
      * Returns null when there is no donation on record, otherwise
      * ['date' => 'Dec 6, 2026', 'ready' => bool, 'days' => days still to wait].
      */
@@ -21,7 +21,7 @@ class UserDonationHistory
             return null;
         }
 
-        $next = Carbon::parse($profile->last_donation_date)->addMonths(2)->startOfDay();
+        $next = Carbon::parse($profile->last_donation_date)->addMonths((int) config('blood.donation_interval_months'))->startOfDay();
         $days = (int) floor(now()->localDate()->diffInDays($next, false));
 
         return [
