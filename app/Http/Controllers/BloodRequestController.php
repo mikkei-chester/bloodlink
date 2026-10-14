@@ -8,6 +8,7 @@ use App\Models\Donation;
 use App\Models\Response;
 use Illuminate\Http\Request;
 use App\Models\Organization;
+use App\Support\BloodCompatibility;
 use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
@@ -33,18 +34,11 @@ class BloodRequestController extends Controller
             ->sortBy(fn ($r) => [$rank[$r->effective_urgency] ?? 3, $r->expires_at?->timestamp ?? PHP_INT_MAX])
             ->values();
 
-        // Blood types a donor of each type can give red cells to. The blood bank still confirms every offer.
-        $canGiveTo = [
-            'O-' => ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'],
-            'O+' => ['O+', 'A+', 'B+', 'AB+'],
-            'A-' => ['A-', 'A+', 'AB-', 'AB+'],
-            'A+' => ['A+', 'AB+'],
-            'B-' => ['B-', 'B+', 'AB-', 'AB+'],
-            'B+' => ['B+', 'AB+'],
-            'AB-' => ['AB-', 'AB+'],
-            'AB+' => ['AB+'],
-        ];
-        $matchTypes = $canGiveTo[$user->donorProfile->blood_type ?? ''] ?? [];
+        // The requests this donor's blood type can actually help come first.
+        $matchTypes = BloodCompatibility::recipientsOf($user->donorProfile?->blood_type);
+        $requests = $requests
+            ->sortBy(fn ($r) => in_array($r->blood_type_needed, $matchTypes, true) ? 0 : 1)
+            ->values();
 
         $myResponses = Response::where('donor_id', $user->id)
             ->whereIn('blood_request_id', $requests->pluck('id'))
@@ -84,6 +78,11 @@ class BloodRequestController extends Controller
 
         if (! in_array($bloodRequest->status, ['open', 'awaiting_stock'])) {
             return back()->with('error', 'This request is no longer open.');
+        }
+
+        // An offer the blood bank could not use is not sent: the donor's type must be able to give to the type needed.
+        if (! BloodCompatibility::canGive($user->donorProfile->blood_type, $bloodRequest->blood_type_needed)) {
+            return back()->with('error', "Your blood type ({$user->donorProfile->blood_type}) cannot be given to a patient who needs {$bloodRequest->blood_type_needed}. Look for the requests marked as matching your type.");
         }
 
         $response = Response::firstOrCreate(

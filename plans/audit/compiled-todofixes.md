@@ -1106,3 +1106,20 @@ Fixed: security headers on every page; an `admin` middleware on the `/admin` gro
 Checked: `php artisan test`, 89 passed, 11 of them new in `tests/Feature/SecurityTest.php`. `composer audit` and `npm audit` report nothing. Headers and the 419 for a tokenless post were confirmed on the running server.
 
 Also written in this batch: `plans/FEATURES.md`, a summary of every feature in the system.
+
+
+---
+
+## Batch 44: a donor can offer only where their blood type can help
+
+2026-10-14, on branch `feature/avatars-urls-summary`.
+
+| What was wrong | What changed | Files |
+|---|---|---|
+| Help a Request marked and could filter the requests a donor's type can help, but "I can help" worked on every request, so a B+ donor could offer on an A+ request the blood bank could not use. | The button appears only on a matching request; the others show "Not a match for your B+" and which types that patient can receive from. The server refuses a forged offer with the same rule. Matching requests are listed first. The compatibility table moved to one class used by the list, the rule and the tests. | `app/Support/BloodCompatibility.php`, `app/Http/Controllers/BloodRequestController.php`, `resources/views/requests/index.blade.php` |
+
+The table is the standard one for red cells: O- to all eight types; O+ to O+, A+, B+, AB+; A- to A-, A+, AB-, AB+; A+ to A+, AB+; B- to B-, B+, AB-, AB+; B+ to B+, AB+; AB- to AB-, AB+; AB+ to AB+. It uses the type on the donor card, verified or not; the blood bank still screens every donor.
+
+Checked: `php artisan test`, 90 passed. New test: a B+ donor sees no button for an A+ request, a forged post saves nothing, the same donor can offer on an AB+ request, and that request is listed first.
+
+Not changed: an offer made before this rule stays as it is, and a blood bank logging a walk-in donation still enters whatever type was actually collected.

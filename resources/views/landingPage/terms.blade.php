@@ -49,7 +49,7 @@
         <h2 id="donors">3. If you donate</h2>
         <ul>
           <li>Donation is voluntary and unpaid. Do not ask for or accept payment for blood.</li>
-          <li>The donor card and blood type you submit must be your own and true.</li>
+          <li>The donor card and blood type you submit must be your own and true. You can offer to help only on requests your blood type can be given to.</li>
           <li>The blood bank decides on the day whether you can donate, after its own screening. Being verified on BloodLink, signing up for a drive, or offering to help a request does not guarantee that you will be accepted.</li>
           <li>The dates BloodLink shows for when you can donate again are a guide. Follow the blood bank's advice.</li>
           <li>If you sign up or offer to help and cannot come, cancel so that others can be counted on.</li>

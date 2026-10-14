@@ -34,7 +34,7 @@
                 <div class="ob-eyebrow">Donate</div>
                 <h1>Help a request</h1>
                 <p class="ob-head-sub">
-                    {{ $requests->count() }} open request{{ $requests->count() === 1 ? '' : 's' }} from other people, most urgent first.
+                    {{ $requests->count() }} open request{{ $requests->count() === 1 ? '' : 's' }} from other people{{ $donorProfile ? ', the ones your ' . $donorProfile->blood_type . ' blood can help first' : ', most urgent first' }}.
                     Offer to help and the blood bank handling it will confirm with you. Requesters are never named.
                 </p>
             </div>
@@ -124,11 +124,14 @@
                                     @endif
                                 </div>
                                 <div class="hr-note">{{ $respNote }}</div>
-                            @elseif ($donorProfile)
+                            @elseif ($donorProfile && $isMatch)
                                 <form method="POST" action="{{ route('requests.respond', $bloodRequest) }}">
                                     @csrf
                                     <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-heart-fill"></i> I can help</button>
                                 </form>
+                            @elseif ($donorProfile)
+                                <button type="button" class="ob-btn w-100" disabled style="opacity:.7; cursor:not-allowed;"><i class="bi bi-slash-circle"></i> Not a match for your {{ $donorProfile->blood_type }}</button>
+                                <div class="hr-note">This patient can receive from {{ implode(', ', \App\Support\BloodCompatibility::donorsFor($bloodRequest->blood_type_needed)) }}.</div>
                             @else
                                 <a href="{{ route('donors.create') }}" class="ob-btn w-100">Become a donor to help</a>
                             @endif

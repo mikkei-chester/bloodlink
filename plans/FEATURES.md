@@ -50,7 +50,7 @@ Signing in is one page with three tabs. An account can only enter through its ow
 - **Drive sign-up:** sign up for a drive and cancel until it starts. A drive can have a limit on places. A reminder is sent the day before.
 - **Help a request:** a list of other people's open blood requests, most urgent first.
   - Shows the need only. The requester is never named.
-  - Can be filtered to requests the donor's blood type can help.
+  - Requests the donor's blood type can help are listed first, and only those can be offered on (O- can give to everyone, AB+ only to AB+).
   - "I can help" tells the blood bank, which confirms or declines. The offer can be withdrawn.
 - **Donation history:** every donation a blood bank has recorded, with totals, units by year and the next eligible date.
 - **Donor level:** New, Active, Gold or Elite, by number of donations.
