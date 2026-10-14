@@ -24,14 +24,15 @@ class BloodRequestController extends Controller
             ->whereIn('status', ['open', 'awaiting_stock'])
             ->count();
 
-        // Other people's open requests, most urgent first, then the soonest deadline.
+        // Other people's open requests: highest priority set by the blood bank first (not yet reviewed
+        // counts as lowest), then the soonest needed-by date, then the oldest request.
         // A member's own requests are on My Requests; they cannot respond to those.
         $rank = ['critical' => 0, 'medium' => 1, 'low' => 2];
         $requests = BloodRequest::with('organization')
             ->whereIn('status', ['open', 'awaiting_stock'])
             ->where(fn ($q) => $q->where('requester_id', '!=', $user->id)->orWhereNull('requester_id'))
             ->get()
-            ->sortBy(fn ($r) => [$rank[$r->effective_urgency] ?? 3, $r->expires_at?->timestamp ?? PHP_INT_MAX])
+            ->sortBy(fn ($r) => [$rank[$r->effective_urgency] ?? 3, $r->expires_at?->timestamp ?? PHP_INT_MAX, $r->created_at->timestamp])
             ->values();
 
         // The requests this donor's blood type can actually help come first.
@@ -158,7 +159,6 @@ class BloodRequestController extends Controller
             'organization_id' => ['required', Rule::exists('organizations', 'id')->where('verification_status', 'approved')],
             'blood_type_needed' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units_needed' => 'required|integer|min:1|max:100',
-            'urgency' => 'required|in:low,medium,critical',
             'hospital_location' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'province' => 'nullable|string|max:255',
@@ -210,7 +210,7 @@ class BloodRequestController extends Controller
                     'reason' => $r->notes ?? '—',
                     'file' => $r->document_path ? basename($r->document_path) : 'No file attached',
                     'filed' => $r->created_at->toDisplay()->format('M j, Y'),
-                    'urgency' => ucfirst($r->effective_urgency),
+                    'urgency' => $r->effective_urgency ? ucfirst($r->effective_urgency) : null,
                     'priorityConfirmed' => (bool) $r->priority_confirmed,
                     'offers' => $r->responses_count,
                     'hasFile' => (bool) $r->document_path,

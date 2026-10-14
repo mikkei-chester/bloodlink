@@ -177,9 +177,9 @@ class DemoSeeder extends Seeder
             'expires_at' => now()->localDate()->addDays(4),
         ]);
 
-        $request(['blood_type_needed' => 'O+', 'units_needed' => 2, 'urgency' => 'critical', 'notes' => 'Scheduled surgery.', 'status' => 'open', 'priority_confirmed' => false]);
-        $request(['blood_type_needed' => 'A+', 'units_needed' => 1, 'urgency' => 'medium', 'notes' => 'Transfusion support.', 'status' => 'open', 'priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
-        $request(['blood_type_needed' => 'AB-', 'units_needed' => 1, 'urgency' => 'low', 'notes' => 'Rare type, none in stock.', 'status' => 'awaiting_stock', 'priority_confirmed' => true, 'confirmed_urgency' => 'low']);
+        $request(['blood_type_needed' => 'O+', 'units_needed' => 2, 'notes' => 'Scheduled surgery.', 'status' => 'open', 'priority_confirmed' => false]);
+        $request(['blood_type_needed' => 'A+', 'units_needed' => 1, 'notes' => 'Transfusion support.', 'status' => 'open', 'priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $request(['blood_type_needed' => 'AB-', 'units_needed' => 1, 'notes' => 'Rare type, none in stock.', 'status' => 'awaiting_stock', 'priority_confirmed' => true, 'confirmed_urgency' => 'low']);
 
         $this->command?->info('Demo data added. Sign in with any @bloodlink.demo account and the password "password":');
         $this->command?->line('  bloodbank@bloodlink.demo (Organization tab), donor1@bloodlink.demo, donor2@bloodlink.demo, donor3@bloodlink.demo, requester@bloodlink.demo');

@@ -17,9 +17,9 @@
       ['Can I donate if I take medication or recently got a tattoo?', 'Sometimes. It depends on the medication and how recent the tattoo is. Tell the screening staff on the day and they will advise you — they make the final call to keep you and patients safe.'],
     ]],
     ['request', 'Requesting Blood', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>', [
-      ['How do I post a blood request?', 'Log in, go to "Request Donation," and fill in the blood type, units needed, hospital, and urgency. Your request becomes visible to nearby donors immediately.'],
-      ['How quickly will donors respond?', 'It depends on your blood type, location, and urgency. The blood bank you send the request to confirms its priority, and donors who see it on the open requests page can offer to help.'],
-      ['Is my personal information kept private?', 'Donors only see what\'s needed to help — blood type, general location, and urgency. Full contact details are shared only once you and a donor agree to coordinate.'],
+      ['How do I post a blood request?', 'Log in, go to "Request Donation," and fill in the blood type, the number of bags needed, the date you need them by and the hospital, and attach the request from the doctor. The blood bank reviews it and sets its priority, and donors can see the need right away.'],
+      ['How quickly will donors respond?', 'It depends on your blood type, location, and how soon the blood is needed. The blood bank you send the request to sets its priority, and donors who see it on the open requests page can offer to help.'],
+      ['Is my personal information kept private?', 'Donors only see what\'s needed to help — blood type, general location, and the priority the blood bank set. Full contact details are shared only once you and a donor agree to coordinate.'],
     ]],
     ['account', 'Account &amp; Safety', '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', [
       ['How do I create an account?', 'Click "Sign up," enter your name, email, and a password, then verify your email. You can optionally add your blood type to get notified when it\'s urgently needed nearby.'],

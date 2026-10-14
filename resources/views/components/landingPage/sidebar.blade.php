@@ -129,24 +129,6 @@
                     <i class="bi bi-calendar-heart"></i> Find Donation Drive
                 </a>
 
-                @if (!auth()->user()->donorProfile)
-                    <a href="{{ route('donors.create') }}" class="{{ request()->routeIs('donors.create') ? 'active' : '' }}">
-                        <i class="bi bi-droplet-half"></i> Become a Donor
-                    </a>
-                @elseif (auth()->user()->donorProfile->verification_status === 'pending')
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
-                        <i class="bi bi-hourglass-split"></i> Donor Card <span class="badge-status badge-pending ms-auto">Pending</span>
-                    </a>
-                @elseif (auth()->user()->donorProfile->verification_status === 'approved')
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
-                        <i class="bi bi-patch-check-fill" style="color:#6FCF8E;"></i> Verified Donor
-                    </a>
-                @else
-                    <a href="{{ route('donors.show', auth()->user()->donorProfile) }}" class="{{ request()->routeIs('donors.show') ? 'active' : '' }}">
-                        <i class="bi bi-x-circle"></i> Donor Card <span class="badge-status badge-urgent ms-auto">Not approved</span>
-                    </a>
-                @endif
-
                 <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
                     <i class="bi bi-heart-pulse"></i> Help a Request
                 </a>

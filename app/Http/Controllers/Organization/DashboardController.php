@@ -202,16 +202,11 @@ class DashboardController extends Controller
             $query->where('status', $filterStatus);
         }
 
-        if ($filterUrgency !== 'all') {
-            $query->where(function ($q) use ($filterUrgency) {
-                $q->where(function ($sub) use ($filterUrgency) {
-                    $sub->where('priority_confirmed', true)
-                        ->where('confirmed_urgency', $filterUrgency);
-                })->orWhere(function ($sub) use ($filterUrgency) {
-                    $sub->where('priority_confirmed', false)
-                        ->where('urgency', $filterUrgency);
-                });
-            });
+        // Priority is whatever the organization set; requests it has not reviewed yet have none.
+        if ($filterUrgency === 'unset') {
+            $query->where('priority_confirmed', false);
+        } elseif (in_array($filterUrgency, ['low', 'medium', 'critical'], true)) {
+            $query->where('priority_confirmed', true)->where('confirmed_urgency', $filterUrgency);
         }
 
         if ($filterType !== 'all') {

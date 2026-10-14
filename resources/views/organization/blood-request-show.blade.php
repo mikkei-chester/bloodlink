@@ -12,9 +12,8 @@
         $status = $bloodRequest->status;
         $badge = $statusBadges[$status] ?? ['class' => '', 'icon' => '', 'label' => ucfirst($status)];
 
-        $effectiveUrgency = $bloodRequest->priority_confirmed 
-            ? $bloodRequest->confirmed_urgency 
-            : $bloodRequest->urgency;
+        $effectiveUrgency = $bloodRequest->effective_urgency;
+        $suggestedPriority = $bloodRequest->suggestedPriority();
 
         $daysLeft = $bloodRequest->expires_at
             ? (int) floor(now()->localDate()->diffInDays($bloodRequest->expires_at->copy()->startOfDay(), false))
@@ -117,12 +116,14 @@
             </div>
 
             <div class="fdo-info-item">
-                <span class="fdo-info-label">Urgency</span>
+                <span class="fdo-info-label">Priority</span>
                 <span class="fdo-info-value">
                     <span class="fdo-urgency-dot" style="background: {{ $urgencyColors[$effectiveUrgency] ?? '#B8B3AC' }};"></span>
-                    {{ ucfirst($effectiveUrgency) }}
-                    @if($bloodRequest->priority_confirmed)
-                        <i class="bi bi-check-circle-fill" style="color: #2F7B4C; font-size: .82rem;" title="Priority confirmed by staff"></i>
+                    @if($effectiveUrgency)
+                        {{ ucfirst($effectiveUrgency) }}
+                        <i class="bi bi-check-circle-fill" style="color: #2F7B4C; font-size: .82rem;" title="Priority set by your staff"></i>
+                    @else
+                        Not set <span style="font-weight:400; color:#6B6862;">(suggested {{ ucfirst($suggestedPriority) }})</span>
                     @endif
                 </span>
             </div>
@@ -198,11 +199,15 @@
 
         <div class="fdo-actions">
             @if($status === 'open' && !$bloodRequest->priority_confirmed)
-                <form method="POST" action="{{ route('organization.requests.priority', $bloodRequest) }}">
+                <form method="POST" action="{{ route('organization.requests.priority', $bloodRequest) }}" class="d-flex gap-2 align-items-center">
                     @csrf
-                    <input type="hidden" name="confirmed_urgency" value="{{ $bloodRequest->urgency }}">
+                    <select name="confirmed_urgency" class="form-select" style="width:auto;" aria-label="Priority to set">
+                        @foreach (['low', 'medium', 'critical'] as $level)
+                            <option value="{{ $level }}" @selected($suggestedPriority === $level)>{{ ucfirst($level) }}</option>
+                        @endforeach
+                    </select>
                     <button type="submit" class="fdo-btn-primary">
-                        <i class="bi bi-check-circle"></i> Confirm Priority
+                        <i class="bi bi-check-circle"></i> Set Priority
                     </button>
                 </form>
             @endif

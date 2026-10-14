@@ -60,7 +60,6 @@ class BloodLinkWorkflowTest extends TestCase
             'organization_id' => $org->id,
             'blood_type_needed' => 'O+',
             'units_needed' => 2,
-            'urgency' => 'medium',
             'hospital_location' => 'Rivera Hospital',
             'city' => 'Panabo City',
             'status' => 'open',
@@ -158,7 +157,6 @@ class BloodLinkWorkflowTest extends TestCase
             'organization_id' => $other->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
-            'urgency' => 'low',
             'hospital_location' => 'Rivera Hospital',
             'city' => 'Panabo City',
             'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
@@ -258,7 +256,6 @@ class BloodLinkWorkflowTest extends TestCase
             'organization_id' => $org->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
-            'urgency' => 'low',
             'hospital_location' => 'Rivera Hospital',
             'city' => 'Panabo City',
             'expires_at' => now()->addDays(3)->toDateString(),
@@ -266,7 +263,10 @@ class BloodLinkWorkflowTest extends TestCase
         ]);
 
         $response->assertRedirect(route('ui.my-requests'));
-        $this->assertDatabaseHas('blood_requests', ['requester_id' => $requester->id, 'organization_id' => $org->id, 'status' => 'open']);
+        $this->assertDatabaseHas('blood_requests', [
+            'requester_id' => $requester->id, 'organization_id' => $org->id, 'status' => 'open',
+            'urgency' => null, 'priority_confirmed' => false,
+        ]);
     }
 
     public function test_a_request_cannot_be_posted_to_an_unapproved_organization(): void
@@ -278,13 +278,57 @@ class BloodLinkWorkflowTest extends TestCase
             'organization_id' => $org->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
-            'urgency' => 'low',
             'hospital_location' => 'Rivera Hospital',
             'city' => 'Panabo City',
             'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
         ])->assertSessionHasErrors('organization_id');
 
         $this->assertDatabaseCount('blood_requests', 0);
+    }
+
+    // ---- Request priority, set by the blood bank ----
+
+    public function test_a_request_has_no_priority_until_the_blood_bank_sets_one(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org, ['units_needed' => 1, 'expires_at' => now()->localDate()->addDays(1)]);
+
+        $this->assertNull($request->effective_urgency);
+        $this->assertSame('critical', $request->suggestedPriority());
+        $this->assertSame('medium', $this->bloodRequest($org, ['units_needed' => 1, 'expires_at' => now()->localDate()->addDays(6)])->suggestedPriority());
+        $this->assertSame('low', $this->bloodRequest($org, ['units_needed' => 1, 'expires_at' => now()->localDate()->addDays(20)])->suggestedPriority());
+
+        $this->actingAs($org->user)->get("/organization/requests/{$request->id}")->assertOk()->assertSee('Not set');
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/priority", ['confirmed_urgency' => 'low']);
+        $this->assertSame('low', $request->fresh()->effective_urgency);
+    }
+
+    public function test_open_requests_sort_by_set_priority_then_needed_by_date_then_age(): void
+    {
+        $org = $this->organization();
+        $donor = $this->donor('O-', 'approved');
+        $this->bloodRequest($org, ['hospital_location' => 'Unreviewed Later', 'expires_at' => now()->localDate()->addDays(9)]);
+        $this->bloodRequest($org, ['hospital_location' => 'Unreviewed Sooner', 'expires_at' => now()->localDate()->addDays(3)]);
+        $this->bloodRequest($org, ['hospital_location' => 'Reviewed Critical', 'expires_at' => now()->localDate()->addDays(10), 'priority_confirmed' => true, 'confirmed_urgency' => 'critical']);
+
+        $order = $this->actingAs($donor)->get('/open-requests')->assertOk()->assertSee('Being reviewed')
+            ->viewData('requests')->pluck('hospital_location')->all();
+
+        $this->assertSame(['Reviewed Critical', 'Unreviewed Sooner', 'Unreviewed Later'], $order);
+    }
+
+    public function test_the_organization_can_list_requests_whose_priority_is_not_set(): void
+    {
+        $org = $this->organization();
+        $this->bloodRequest($org, ['hospital_location' => 'Needs Review']);
+        $this->bloodRequest($org, ['hospital_location' => 'Already Set', 'priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+
+        $unset = $this->actingAs($org->user)->get('/organization/requests?urgency=unset')->assertOk()->viewData('requests');
+        $this->assertSame(['Needs Review'], collect($unset->items())->pluck('hospital_location')->all());
+
+        $medium = $this->actingAs($org->user)->get('/organization/requests?urgency=medium')->viewData('requests');
+        $this->assertSame(['Already Set'], collect($medium->items())->pluck('hospital_location')->all());
     }
 
     // ---- Dispatch and the unit ledger ----

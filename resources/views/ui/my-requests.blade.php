@@ -71,7 +71,7 @@
                         <div class="mr-card" data-status="{{ $req['status'] }}" data-view-request data-index="{{ $loop->index }}" tabindex="0" role="button" aria-label="Request {{ $req['id'] }}, {{ $req['status'] }}. Open details.">
                             <span class="mb-bt-lg">{{ $req['type'] }}</span>
                             <div class="me-auto" style="min-width:0;">
-                                <div class="mb-row-title">{{ $req['units'] }} unit{{ $req['units'] === 1 ? '' : 's' }} for {{ $req['hospital'] }}</div>
+                                <div class="mb-row-title">{{ $req['units'] }} bag{{ $req['units'] === 1 ? '' : 's' }} for {{ $req['hospital'] }}</div>
                                 <div class="mb-meta mt-1">
                                     <span><i class="bi bi-building"></i> {{ $req['org'] }}</span>
                                     <span><i class="bi bi-hash"></i>Request {{ $req['id'] }}, filed {{ $req['filed'] }}</span>
@@ -163,7 +163,7 @@
                     <div class="d-flex align-items-center gap-3 mb-3">
                         <span class="mb-bt-lg" data-r="type"></span>
                         <div class="me-auto">
-                            <div style="font-weight:700;"><span data-r="units"></span> unit(s) needed by <span data-r="needBy"></span></div>
+                            <div style="font-weight:700;"><span data-r="units"></span> bag(s) needed by <span data-r="needBy"></span></div>
                             <div class="ob-muted">Filed on <span data-r="filed"></span></div>
                         </div>
                         <span class="ob-badge" id="mrStatus"></span>
@@ -176,7 +176,7 @@
                             <div class="mb-block-title">Request details</div>
                             <div class="mb-kv"><span class="k">Hospital</span><span class="v" data-r="hospital"></span></div>
                             <div class="mb-kv"><span class="k">City</span><span class="v" data-r="city"></span></div>
-                            <div class="mb-kv"><span class="k">Urgency</span><span class="v" id="mrUrgency"></span></div>
+                            <div class="mb-kv"><span class="k">Priority</span><span class="v" id="mrUrgency"></span></div>
                             <div class="mb-kv"><span class="k">Reason</span><span class="v" data-r="reason"></span></div>
                             <div class="mb-kv"><span class="k">Proof document</span><span class="v" id="mrFile"></span></div>
                             <div class="mb-kv"><span class="k">Donors who offered</span><span class="v" data-r="offers"></span></div>
@@ -256,7 +256,7 @@
                 statusEl.textContent = r.status === 'Awaiting Stock' ? 'Awaiting stock' : r.status;
                 document.getElementById('mrHint').textContent = meta.hint || '';
 
-                document.getElementById('mrUrgency').textContent = r.urgency + (r.priorityConfirmed ? ' (confirmed by the blood bank)' : ' (as you reported it)');
+                document.getElementById('mrUrgency').textContent = r.urgency ? r.urgency + ' (set by the blood bank)' : 'Not set yet. The blood bank sets it after reviewing your document.';
                 document.getElementById('mrFile').textContent = r.hasFile ? 'Attached' : 'None attached';
                 document.getElementById('mrPhone').textContent = r.phone || 'No phone number listed';
 

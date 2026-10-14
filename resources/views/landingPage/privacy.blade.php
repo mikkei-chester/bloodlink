@@ -39,7 +39,7 @@
           <tbody>
             <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
-            <tr><td>Request blood</td><td>The blood type and units needed, how urgent it is, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
+            <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
             <tr><td>Donate</td><td>The blood bank records the date, blood type and number of units, and the drive or request it was for.</td></tr>
             <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
             <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>
@@ -63,7 +63,7 @@
         <table>
           <thead><tr><th>Who</th><th>What they can see</th></tr></thead>
           <tbody>
-            <tr><td>Other donors</td><td>On the open requests page they see only the need: blood type, units, hospital, city, urgency and the needed-by date. They never see the requester's name or contact details.</td></tr>
+            <tr><td>Other donors</td><td>On the open requests page they see only the need: blood type, number of bags, hospital, city, the priority the blood bank set and the needed-by date. They never see the requester's name or contact details.</td></tr>
             <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document.</td></tr>
             <tr><td>A blood bank you offer to help or whose drive you sign up for</td><td>Your name and the blood type on your donor card.</td></tr>
             <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name or email to attach the donation to the right account.</td></tr>

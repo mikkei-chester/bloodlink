@@ -132,7 +132,7 @@
                                 @forelse ($requests as $req)
                                     @php
                                         [$statusLabel, $statusClass] = $statusBadges[$req->status] ?? [ucfirst($req->status), 'ob-badge-grey'];
-                                        $urgency = $req->priority_confirmed ? $req->confirmed_urgency : $req->urgency;
+                                        $urgency = $req->effective_urgency;
                                     @endphp
                                     <tr>
                                         <td>
@@ -142,10 +142,12 @@
                                         <td><span class="ob-bt">{{ $req->blood_type_needed }}</span></td>
                                         <td>{{ $req->units_needed }}</td>
                                         <td>
-                                            {{ ucfirst($urgency) }}
-                                            @unless ($req->priority_confirmed)
-                                                <div class="ob-muted">not confirmed</div>
-                                            @endunless
+                                            @if ($urgency)
+                                                {{ ucfirst($urgency) }}
+                                            @else
+                                                Not set
+                                                <div class="ob-muted">suggested {{ ucfirst($req->suggestedPriority()) }}</div>
+                                            @endif
                                         </td>
                                         <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
                                     </tr>
