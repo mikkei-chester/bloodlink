@@ -15,8 +15,8 @@
         .fdd-forgot-field input { width: 100%; border: 1px solid #E4E1DC; border-radius: 10px; padding: .7rem 1rem .7rem 2.6rem; font-size: .9rem; color: #1C1C1E; }
         .fdd-forgot-field input::placeholder { color: #B8B3AC; }
         .fdd-forgot-field input:focus { outline: none; border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
-        .fdd-forgot-field input.is-invalid { border-color: #C0392B; }
-        .fdd-forgot-error { color: #C0392B; font-size: .78rem; margin-top: .35rem; display: flex; align-items: center; gap: .3rem; }
+        .fdd-forgot-field input.is-invalid { border-color: var(--bl-crimson-accent); }
+        .fdd-forgot-error { color: var(--bl-crimson-accent); font-size: .78rem; margin-top: .35rem; display: flex; align-items: center; gap: .3rem; }
 
         .fdd-forgot-btn { width: 100%; background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .8rem 1rem; font-weight: 700; font-size: .92rem; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
         .fdd-forgot-btn:hover { background: #611B16; color: #fff; }
