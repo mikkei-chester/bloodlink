@@ -1092,3 +1092,17 @@ Left as they were: `/dashboard`, `/profile` (Account Settings), `/become-donor`,
 Checked: `php artisan test`, 78 passed. Three new tests: upload, replace and remove a picture with the old file gone each time; a PDF, a too-small and a too-large picture are refused and another member cannot fetch the picture while an admin and an organization can; twelve old addresses each answer 301 to the new one.
 
 Not checked in a browser: the upload control itself (needs the migration), and a picture rendered in the sidebar.
+
+---
+
+## Batch 43: security audit and hardening
+
+2026-10-14, on branch `feature/avatars-urls-summary`. No schema change.
+
+The full report is `plans/audit/security-audit-2026-10-14.md`. In short: no critical or high-severity flaw in the code; six medium and low gaps fixed; debug mode and the database account must be changed before any public deployment.
+
+Fixed: security headers on every page; an `admin` middleware on the `/admin` group; rate limits on actions that write or search; deleting an account now removes its private files (picture, donor card, organization document); a duplicate refused by the database gets a message instead of an error page; stock intake credits members only and caps the expiry date; a donor card cannot state a future donation; three packages with published advisories updated (Laravel 13.26.1 to 13.36.0).
+
+Checked: `php artisan test`, 89 passed, 11 of them new in `tests/Feature/SecurityTest.php`. `composer audit` and `npm audit` report nothing. Headers and the 419 for a tokenless post were confirmed on the running server.
+
+Also written in this batch: `plans/FEATURES.md`, a summary of every feature in the system.

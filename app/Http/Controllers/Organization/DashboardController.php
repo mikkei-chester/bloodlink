@@ -461,7 +461,7 @@ class DashboardController extends Controller
             'units'        => 'required|integer|min:1|max:100',
             'source'       => 'nullable|string|in:drive,walk_in,transfer',
             'reference_id' => 'nullable|integer',
-            'expires_at'   => 'nullable|date|after:' . now()->localDate()->toDateString(),
+            'expires_at'   => 'nullable|date|after:' . now()->localDate()->toDateString() . '|before:' . now()->localDate()->addYear()->toDateString(),
         ]);
 
         $source = $data['source'] ?? 'walk_in';
@@ -474,7 +474,8 @@ class DashboardController extends Controller
         $reference = null;
         if (! empty($data['reference_id'])) {
             $reference = (string) $data['reference_id'];
-            if ($source !== 'transfer' && \App\Models\User::whereKey($data['reference_id'])->exists()) {
+            // Only a member can be a donor; admin and organization accounts are never credited.
+            if ($source !== 'transfer' && \App\Models\User::find($data['reference_id'])?->isMember()) {
                 $donorId = (int) $data['reference_id'];
             }
         }

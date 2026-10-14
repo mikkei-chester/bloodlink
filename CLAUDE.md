@@ -41,9 +41,9 @@ Login is a single form with a `portal` field (`AuthenticatedSessionController::s
 |---|---|---|---|
 | Donor / requester (members) | top-level paths such as `/drives`, `/open-requests`, `/my-requests`; names keep the `ui.` prefix (plus `/dashboard`, `requests.*`, `/become-donor`) | `<x-landingPage.sidebar>` | `auth` + `member` |
 | Organization | `/organization/*`, `organization.` | `<x-landingPage.orgSidebar>` | `auth` + `org.approved` (`EnsureOrganizationApproved`, aliased in `bootstrap/app.php`) |
-| Admin | `/admin/*`, `admin.` | `<x-landingPage.adminSidebar>` | `auth` only at the route level; each controller action calls `abort_unless(auth()->user()->role === 'admin', 403)` |
+| Admin | `/admin/*`, `admin.` | `<x-landingPage.adminSidebar>` | `auth` + `admin` (`EnsureAdmin`); each controller action also calls `abort_unless(auth()->user()->role === 'admin', 403)` |
 
-There is no admin middleware and there are no policies. New admin actions must add the `abort_unless` role check themselves, and organization actions that take a route-bound model must check ownership (`abort_unless($model->organization_id === $org->id, 403)`).
+There are no policies. The `admin` middleware guards the whole `/admin` group, and new admin actions still add the `abort_unless` role check themselves, and organization actions that take a route-bound model must check ownership (`abort_unless($model->organization_id === $org->id, 403)`).
 
 Public pages use `<x-landingPage.navigationAndFooter>`; auth pages use the Breeze `<x-guest-layout>`. Each sidebar layout loads Vite assets and exposes `@stack('scripts')`. `OrgSidebarComposer` (registered in `AppServiceProvider`) injects pending-request and low-stock badge counts into the org sidebar.
 
@@ -63,6 +63,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 - **Passwords** everywhere use `Password::defaults()`, set in `AppServiceProvider` to 8+ characters with mixed case and a number; tests must use a password that passes (e.g. `Password123`). Member registration requires a city, takes an optional Philippine phone number and needs the terms box ticked. `/terms` and `/privacy` are static pages that describe what the code does: update them when what is collected or shown changes.
 - **Profile pictures** are optional (`users.avatar_path`), stored on the private disk and served by `avatars.show` to the owner, organization accounts and admins only. Show a person with `<x-avatar :user="$user" class="..." />`, which falls back to their initial.
 - **Addresses** were shortened on 2026-10-14; the old ones are permanent redirects at the bottom of `routes/web.php`. Route names did not change, so always link with `route()`.
+- **Security**: every page gets the headers in `SecurityHeaders`; actions that write or search are rate limited in `routes/web.php` (add a `throttle` to new ones); deleting a `User` removes its private files in `User::booted()`. The audit and the pre-deployment checklist are in `plans/audit/security-audit-2026-10-14.md`; `tests/Feature/SecurityTest.php` holds the attack tests. Test a disguised upload with a real temp file, because `UploadedFile::fake()` judges a file by its name.
 - **Admin pages** use the same look through `admin.partials.ui`. Pagination is Bootstrap markup app-wide (`Paginator::useBootstrapFive()` in `AppServiceProvider`); the default Tailwind view renders broken here.
 - **Audit log**: `AuditLog::record($action, $description)` writes to `audit_logs` with `admin_id = auth()->id()`. Despite the column name it is used for organization actions too; the org audit page filters by that column.
 

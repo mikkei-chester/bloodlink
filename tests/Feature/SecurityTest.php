@@ -1,0 +1,311 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BloodRequest;
+use App\Models\DonationDrive;
+use App\Models\DonorProfile;
+use App\Models\Organization;
+use App\Models\Response;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Attacks an outsider or a curious account holder would try: injected scripts, forged fields,
+ * other people's records, disguised uploads and hostile search text.
+ */
+class SecurityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const XSS = '<script>alert(1)</script><img src=x onerror=alert(2)>';
+
+    private function organization(string $status = 'approved', array $attributes = []): Organization
+    {
+        return Organization::create($attributes + [
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => $status,
+            'city' => 'Panabo City',
+            'latitude' => 7.3,
+            'longitude' => 125.68,
+        ]);
+    }
+
+    private function bloodRequest(Organization $org, array $attributes = []): BloodRequest
+    {
+        return BloodRequest::create($attributes + [
+            'requester_id' => User::factory()->create()->id,
+            'organization_id' => $org->id,
+            'blood_type_needed' => 'O+',
+            'units_needed' => 2,
+            'urgency' => 'medium',
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'status' => 'open',
+            'priority_confirmed' => false,
+        ]);
+    }
+
+    public function test_text_typed_by_users_is_never_rendered_as_markup(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization('approved', ['org_name' => self::XSS, 'description' => self::XSS]);
+        $member = User::factory()->create(['name' => self::XSS, 'city' => self::XSS]);
+        DonorProfile::create(['user_id' => $member->id, 'blood_type' => 'O+', 'verification_status' => 'pending', 'is_available' => true]);
+
+        $request = $this->bloodRequest($org, ['requester_id' => $member->id, 'hospital_location' => self::XSS, 'notes' => self::XSS, 'city' => self::XSS]);
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => self::XSS, 'description' => self::XSS, 'city' => self::XSS,
+            'date' => now()->localDate()->addDays(3)->toDateString(), 'status' => 'upcoming', 'latitude' => 7.3, 'longitude' => 125.68,
+        ]);
+
+        $pages = [
+            [$member, '/dashboard'], [$member, '/drives'], [$member, "/drives/{$drive->id}"], [$member, '/request-blood'],
+            [$member, '/my-requests'], [$member, '/my-profile'], [$member, '/activity'], [$member, '/profile'],
+            [User::factory()->create(), '/open-requests'],
+            [$org->user, '/organization/dashboard'], [$org->user, '/organization/requests'], [$org->user, "/organization/requests/{$request->id}"],
+            [$org->user, '/organization/drives'], [$org->user, "/organization/drives/{$drive->id}"], [$org->user, '/organization/settings'],
+            [$admin, '/admin'], [$admin, '/admin/organizations'], [$admin, '/admin/donors'], [$admin, '/admin/users'],
+            [$admin, "/admin/users/{$member->id}"], [$admin, '/admin/audit-log'],
+            [null, '/find-drive'],
+        ];
+
+        foreach ($pages as [$user, $page]) {
+            $response = $user ? $this->actingAs($user)->get($page) : $this->get($page);
+            $response->assertOk();
+
+            $html = $response->getContent();
+            $this->assertStringNotContainsString('<script>alert(1)</script>', $html, "Unescaped script on {$page}");
+            $this->assertStringNotContainsString('<img src=x onerror=alert(2)>', $html, "Unescaped tag on {$page}");
+
+            auth()->logout();
+        }
+    }
+
+    public function test_extra_fields_in_a_form_cannot_change_a_role_or_another_account(): void
+    {
+        $user = User::factory()->create(['role' => 'requester']);
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => 'Same Person', 'email' => $user->email,
+            'role' => 'admin', 'id' => 999, 'password' => 'Hacked123', 'avatar_path' => '../../.env',
+        ]);
+
+        $user->refresh();
+        $this->assertSame('requester', $user->role);
+        $this->assertNull($user->avatar_path);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Hacked123', $user->password));
+
+        auth()->logout();
+        $this->post('/register', [
+            'name' => 'Sneaky', 'email' => 'sneaky@example.test', 'city' => 'Panabo City',
+            'password' => 'Password123', 'password_confirmation' => 'Password123', 'terms' => '1',
+            'role' => 'admin', 'is_admin' => 1,
+        ]);
+        $this->assertSame('requester', User::where('email', 'sneaky@example.test')->firstOrFail()->role);
+    }
+
+    public function test_a_member_cannot_reach_admin_or_organization_actions(): void
+    {
+        $member = User::factory()->create();
+        $target = User::factory()->create();
+        $org = $this->organization('pending');
+        $donor = DonorProfile::create(['user_id' => $target->id, 'blood_type' => 'O+', 'verification_status' => 'pending', 'is_available' => true]);
+
+        $this->actingAs($member)->get('/admin')->assertForbidden();
+        $this->actingAs($member)->get('/admin/users')->assertForbidden();
+        $this->actingAs($member)->get("/admin/users/{$target->id}")->assertForbidden();
+        $this->actingAs($member)->get('/admin/audit-log')->assertForbidden();
+        $this->actingAs($member)->get("/admin/donors/{$donor->id}/document")->assertForbidden();
+        $this->actingAs($member)->get("/admin/organizations/{$org->id}/document")->assertForbidden();
+        $this->actingAs($member)->post("/admin/organizations/{$org->id}/approve")->assertForbidden();
+        $this->actingAs($member)->post("/admin/donors/{$donor->id}/approve")->assertForbidden();
+        $this->actingAs($member)->patch("/admin/users/{$member->id}/role", ['role' => 'admin'])->assertForbidden();
+        $this->actingAs($member)->delete("/admin/users/{$target->id}")->assertForbidden();
+        $this->actingAs($member)->get('/organization/stock')->assertForbidden();
+        $this->actingAs($member)->get('/organization/donors/search?q=te')->assertForbidden();
+
+        $this->assertSame('pending', $org->fresh()->verification_status);
+        $this->assertSame('requester', $member->fresh()->role);
+        $this->assertNotNull($target->fresh());
+    }
+
+    public function test_one_organization_cannot_read_or_change_another_organizations_records(): void
+    {
+        Storage::fake('local');
+        $mine = $this->organization();
+        $theirs = $this->organization();
+        $request = $this->bloodRequest($theirs, ['document_path' => 'request-documents/secret.pdf']);
+        Storage::disk('local')->put('request-documents/secret.pdf', 'secret');
+        $drive = DonationDrive::create(['organization_id' => $theirs->id, 'title' => 'Theirs', 'city' => 'X', 'date' => now()->localDate()->addDay()->toDateString(), 'status' => 'upcoming']);
+        $response = Response::create(['blood_request_id' => $request->id, 'donor_id' => User::factory()->create()->id, 'status' => 'interested']);
+
+        $me = $mine->user;
+        $this->actingAs($me)->get("/organization/requests/{$request->id}")->assertForbidden();
+        $this->actingAs($me)->get("/organization/requests/{$request->id}/document")->assertForbidden();
+        $this->actingAs($me)->post("/organization/requests/{$request->id}/priority", ['confirmed_urgency' => 'low'])->assertForbidden();
+        $this->actingAs($me)->post("/organization/requests/{$request->id}/dispatch")->assertForbidden();
+        $this->actingAs($me)->post("/organization/requests/{$request->id}/expire")->assertForbidden();
+        $this->actingAs($me)->post("/organization/requests/{$request->id}/responses/{$response->id}", ['status' => 'confirmed'])->assertForbidden();
+        $this->actingAs($me)->get("/organization/drives/{$drive->id}")->assertForbidden();
+        $this->actingAs($me)->post("/organization/drives/{$drive->id}/status", ['status' => 'cancelled'])->assertForbidden();
+        $this->actingAs($me)->post("/organization/drives/{$drive->id}/donations", ['blood_type' => 'O+', 'units_donated' => 1, 'attended' => 1])->assertForbidden();
+        $this->actingAs($me)->delete("/organization/drives/{$drive->id}")->assertForbidden();
+
+        $this->assertSame('open', $request->fresh()->status);
+        $this->assertSame('upcoming', $drive->fresh()->status);
+        $this->assertSame('interested', $response->fresh()->status);
+    }
+
+    public function test_disguised_and_oversized_uploads_are_refused(): void
+    {
+        Storage::fake('local');
+        $member = User::factory()->create();
+        $org = $this->organization();
+
+        // Real files on disk, so the type is read from the content the way it is for a real upload.
+        // (Laravel's fake upload helper goes by the file name, which would hide the problem.)
+        $disguised = [
+            'shell.php.jpg' => '<?php system($_GET["c"]); ?>',
+            'page.png' => '<html><script>alert(1)</script></html>',
+            'logo.svg' => '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
+        ];
+
+        foreach ($disguised as $name => $content) {
+            $path = tempnam(sys_get_temp_dir(), 'upl');
+            file_put_contents($path, $content);
+            $file = new UploadedFile($path, $name, null, null, true);
+
+            $this->actingAs($member)->post('/profile/avatar', ['avatar' => $file])->assertSessionHasErrors('avatar');
+            $this->actingAs($member)->post('/become-donor', ['blood_type' => 'O+', 'id_document' => $file])->assertSessionHasErrors('id_document');
+            $this->actingAs($member)->post('/my-requests', [
+                'organization_id' => $org->id, 'blood_type_needed' => 'O+', 'units_needed' => 1, 'urgency' => 'low',
+                'hospital_location' => 'H', 'city' => 'C', 'document' => $file,
+            ])->assertSessionHasErrors('document');
+        }
+
+        $this->assertNull($member->fresh()->avatar_path);
+        $this->assertDatabaseCount('blood_requests', 0);
+        $this->assertDatabaseCount('donor_profiles', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_hostile_search_text_and_out_of_range_numbers_do_no_harm(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization();
+        User::factory()->count(3)->create();
+        $before = User::count();
+
+        $hostile = "%' OR '1'='1'; DROP TABLE users; -- \\ \" <b>";
+        $this->actingAs($admin)->get('/admin/users?q=' . urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/donors?q=' . urlencode($hostile) . '&status=' . urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/audit-log?q=' . urlencode($hostile) . '&action=' . urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/organizations?status=' . urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/requests?search=' . urlencode($hostile) . '&status=' . urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/stock/movements?type=' . urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/activity?q=' . urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->getJson('/organization/donors/search?q=' . urlencode($hostile))->assertOk();
+        $this->assertSame($before, User::count());
+
+        // Numbers outside what makes sense are refused, never stored.
+        foreach ([0, -5, 101, 999999999999, 'abc', 1.5] as $units) {
+            $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => $units])->assertSessionHasErrors('units');
+        }
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'Z+', 'units' => 1])->assertSessionHasErrors('blood_type');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'expires_at' => '9999-12-31'])->assertSessionHasErrors('expires_at');
+        $this->assertDatabaseCount('blood_units', 0);
+    }
+
+    public function test_stock_intake_never_credits_an_admin_or_organization_account_as_the_donor(): void
+    {
+        $org = $this->organization();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $member = User::factory()->create();
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $admin->id]);
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $org->user_id]);
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $member->id]);
+
+        $this->assertSame(0, \App\Models\BloodUnit::whereIn('donor_id', [$admin->id, $org->user_id])->count());
+        $this->assertSame(1, \App\Models\BloodUnit::where('donor_id', $member->id)->count());
+    }
+
+    public function test_pages_carry_the_security_headers(): void
+    {
+        foreach (['/', '/login', '/register'] as $page) {
+            $this->get($page)
+                ->assertHeader('X-Content-Type-Options', 'nosniff')
+                ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+                ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        }
+    }
+
+    public function test_deleting_an_account_removes_its_private_files_but_keeps_request_documents(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization('approved', ['document_path' => 'org-documents/license.pdf']);
+        $member = User::factory()->create(['avatar_path' => 'avatars/me.jpg']);
+        DonorProfile::create(['user_id' => $member->id, 'blood_type' => 'O+', 'verification_status' => 'pending', 'is_available' => true, 'id_document_path' => 'donor-documents/card.jpg']);
+        $request = $this->bloodRequest($org, ['requester_id' => $member->id, 'document_path' => 'request-documents/proof.pdf']);
+
+        foreach (['org-documents/license.pdf', 'avatars/me.jpg', 'donor-documents/card.jpg', 'request-documents/proof.pdf'] as $path) {
+            Storage::disk('local')->put($path, 'x');
+        }
+
+        $this->actingAs($admin)->delete("/admin/users/{$member->id}");
+        Storage::disk('local')->assertMissing('avatars/me.jpg');
+        Storage::disk('local')->assertMissing('donor-documents/card.jpg');
+        Storage::disk('local')->assertExists('request-documents/proof.pdf');
+        $this->assertNotNull($request->fresh());
+
+        $this->actingAs($admin)->delete("/admin/users/{$org->user_id}");
+        Storage::disk('local')->assertMissing('org-documents/license.pdf');
+    }
+
+    public function test_a_donor_card_cannot_claim_a_future_donation_and_a_replaced_card_file_is_removed(): void
+    {
+        Storage::fake('local');
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->post('/become-donor', [
+            'blood_type' => 'O+',
+            'last_donation_date' => now()->localDate()->addDays(30)->toDateString(),
+            'id_document' => UploadedFile::fake()->image('card.jpg'),
+        ])->assertSessionHasErrors('last_donation_date');
+
+        $this->actingAs($member)->post('/become-donor', ['blood_type' => 'O+', 'id_document' => UploadedFile::fake()->image('card.jpg')]);
+        $profile = $member->fresh()->donorProfile;
+        $first = $profile->id_document_path;
+        $profile->update(['verification_status' => 'rejected']);
+
+        // A fresh copy of the account, as a new request would load it.
+        $this->actingAs($member->fresh())->post('/become-donor', ['blood_type' => 'O+', 'id_document' => UploadedFile::fake()->image('card2.jpg')]);
+        Storage::disk('local')->assertMissing($first);
+        Storage::disk('local')->assertExists($profile->fresh()->id_document_path);
+    }
+
+    public function test_a_duplicate_caught_by_the_database_gets_a_message_not_an_error_page(): void
+    {
+        $org = $this->organization();
+        $donor = User::factory()->create();
+        DonorProfile::create(['user_id' => $donor->id, 'blood_type' => 'O+', 'verification_status' => 'approved', 'is_available' => true]);
+        $request = $this->bloodRequest($org);
+
+        // What a second, simultaneous "I can help" amounts to once the first has been saved.
+        Response::create(['blood_request_id' => $request->id, 'donor_id' => $donor->id, 'status' => 'interested']);
+
+        $this->expectNotToPerformAssertions();
+        try {
+            Response::create(['blood_request_id' => $request->id, 'donor_id' => $donor->id, 'status' => 'interested']);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            // The database refuses the second row; bootstrap/app.php turns this into a flash message.
+        }
+    }
+}

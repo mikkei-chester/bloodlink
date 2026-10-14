@@ -37,6 +37,27 @@ class User extends Authenticatable
      * Only a member can hold a donor card or post a blood request.
      */
     /**
+     * Deleting an account also removes its private files: the profile picture, the donor card
+     * and the organization's verification document. Their database rows go with the account;
+     * without this the files would stay on disk with nothing pointing at them. Proof documents
+     * on blood requests are kept, because the requests themselves are kept.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user) {
+            $paths = array_filter([
+                $user->avatar_path,
+                $user->donorProfile?->id_document_path,
+                $user->organization?->document_path,
+            ]);
+
+            if ($paths) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($paths);
+            }
+        });
+    }
+
+    /**
      * Address of the profile picture, or null when there is none. The version on the end
      * changes when the picture does, so a browser never shows a stale one.
      */

@@ -58,7 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Profile picture: a private file, served only to the owner, organizations and admins.
-    Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->name('profile.avatar.update');
+    Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->middleware('throttle:10,1')->name('profile.avatar.update');
     Route::delete('/profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');
     Route::get('/avatars/{user}', [ProfileAvatarController::class, 'show'])->name('avatars.show');
 
@@ -68,7 +68,7 @@ Route::middleware('auth')->group(function () {
     // --------------------
 
     Route::resource('organizations', OrganizationController::class)->only(['show']);
-    Route::post('/organizations/{organization}/resubmit', [OrganizationController::class, 'resubmit'])->name('organizations.resubmit');
+    Route::post('/organizations/{organization}/resubmit', [OrganizationController::class, 'resubmit'])->middleware('throttle:10,1')->name('organizations.resubmit');
 
 
     // --------------------
@@ -92,13 +92,14 @@ Route::middleware(['auth', 'member'])->group(function () {
 
     // Other people's open requests a donor can help with
     Route::get('/open-requests', [BloodRequestController::class, 'index'])->name('requests.index');
-    Route::post('/open-requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->name('requests.respond');
+    Route::post('/open-requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->middleware('throttle:30,1')->name('requests.respond');
     Route::delete('/open-requests/{bloodRequest}/respond', [BloodRequestController::class, 'withdraw'])->name('requests.withdraw');
 
     // The member's own requests
     Route::get('/request-blood', [BloodRequestController::class, 'create'])->name('ui.request-donation');
     Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('ui.my-requests');
-    Route::post('/my-requests', [BloodRequestController::class, 'store'])->name('requests.store');
+    // Limited so one account cannot flood blood banks with requests.
+    Route::post('/my-requests', [BloodRequestController::class, 'store'])->middleware('throttle:10,1')->name('requests.store');
 
 
 
@@ -110,7 +111,7 @@ Route::middleware(['auth', 'member'])->group(function () {
 
         Route::get('/drives', [DonationDriveController::class, 'index'])->name('findDonationDrive');
         Route::get('/drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
-        Route::post('/drives/{drive}/signup', [DriveSignupController::class, 'store'])->name('drives.signup');
+        Route::post('/drives/{drive}/signup', [DriveSignupController::class, 'store'])->middleware('throttle:30,1')->name('drives.signup');
         Route::delete('/drives/{drive}/signup', [DriveSignupController::class, 'destroy'])->name('drives.signup.cancel');
         Route::get('/donation-history', [DonorPageController::class, 'history'])->name('donation-history');
         Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity-log');
@@ -123,7 +124,7 @@ Route::middleware(['auth', 'member'])->group(function () {
     // --------------------
 
     Route::get('/become-donor', [DonorRegisteredUserController::class, 'create'])->name('donors.create');
-    Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->name('donors.store');
+    Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('donors.store');
 });
 
 
@@ -131,7 +132,7 @@ Route::middleware(['auth', 'member'])->group(function () {
 // ADMIN ROUTES
 // ============================================================
 
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
 
         // --------------------
         // Admin Pages
@@ -178,7 +179,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 // ============================================================
 
 Route::get('/register/organization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
-Route::post('/register/organization', [OrganizationRegisteredUserController::class, 'store']);
+Route::post('/register/organization', [OrganizationRegisteredUserController::class, 'store'])->middleware('throttle:10,1');
 
 
 // ============================================================
@@ -239,7 +240,8 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // Donor Search
         // --------------------
 
-        Route::get('/donors/search',[OrgDashboardController::class, 'searchDonors'])->name('donors.search');
+        // Returns members' names and emails, so it is limited.
+        Route::get('/donors/search',[OrgDashboardController::class, 'searchDonors'])->middleware('throttle:60,1')->name('donors.search');
 
         // --------------------
         // Audit Log

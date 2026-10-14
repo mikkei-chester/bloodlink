@@ -36,7 +36,7 @@ class DonorRegisteredUserController extends Controller
 
         $validated = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'last_donation_date' => 'nullable|date',
+            'last_donation_date' => 'nullable|date|before_or_equal:' . now()->localDate()->toDateString(),
             'id_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
@@ -48,8 +48,14 @@ class DonorRegisteredUserController extends Controller
         $validated['is_available'] = true;
 
         if ($existing) {
+            $oldCard = $existing->id_document_path;
             $existing->update($validated + ['verified_at' => null, 'verified_by' => null, 'rejection_note' => null]);
             $donor = $existing;
+
+            // The rejected card's file is the member's own ID; it is not kept once replaced.
+            if ($oldCard && $oldCard !== $existing->id_document_path) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($oldCard);
+            }
         } else {
             $donor = DonorProfile::create($validated);
         }
