@@ -1,0 +1,173 @@
+{{--
+    Blood demand over time and the forecast for the next period (App\Support\DemandForecast).
+    Expects $forecast (DemandForecast::all()) and $forecastScope (who the numbers cover).
+    The page must load Chart.js.
+--}}
+@php
+    // Request status colours, shared by every chart in the app (validated palette).
+    $demandStatuses = [
+        'open' => ['Pending', '#B87A00'],
+        'awaiting_stock' => ['Awaiting stock', '#2C6BA6'],
+        'fulfilled' => ['Fulfilled', '#2F7B4C'],
+        'expired' => ['Expired', '#8A5FA8'],
+    ];
+    $demandSeries = collect($demandStatuses)->map(fn ($s, $key) => ['key' => $key, 'label' => $s[0], 'color' => $s[1]])->values();
+    $periodNames = ['month' => ['Monthly', 'month', 'months'], 'quarter' => ['Quarterly', 'quarter', 'quarters'], 'year' => ['Yearly', 'year', 'years']];
+@endphp
+
+<style>
+    .df-toggle { display: inline-flex; border: 1px solid #E4E1DC; border-radius: 8px; overflow: hidden; }
+    .df-toggle button { border: 0; background: #fff; color: #4A4744; font-size: .78rem; font-weight: 600; padding: .3rem .7rem; }
+    .df-toggle button + button { border-left: 1px solid #E4E1DC; }
+    .df-toggle button.active { background: #7A231D; color: #fff; }
+    .df-headline { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
+    .df-headline .num { font-size: 1.6rem; font-weight: 800; color: #1C1C1E; font-variant-numeric: tabular-nums; }
+    .df-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .76rem; color: #4A4744; }
+    .df-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
+    .df-legend .sw.fc { background: rgba(107,104,98,.18); border: 1.5px dashed #6B6862; }
+    .df-chart { position: relative; height: 240px; }
+    .df-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-top: .8rem; }
+    .df-type { border: 1px solid #F1EDE9; border-radius: 10px; padding: .4rem .55rem; display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }
+    .df-type strong { font-variant-numeric: tabular-nums; }
+    .df-table { font-size: .8rem; margin-top: .6rem; }
+    .df-table th, .df-table td { padding: .3rem .5rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .df-table th:first-child, .df-table td:first-child { text-align: left; }
+    @media (max-width: 575.98px) { .df-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<div class="ob-panel" id="demandPanel">
+    <div class="ob-panel-head">
+        <p class="ob-panel-title"><i class="bi bi-graph-up-arrow"></i> Blood demand and forecast</p>
+        <div class="df-toggle" role="group" aria-label="Period">
+            @foreach ($periodNames as $kind => [$name])
+                <button type="button" data-period="{{ $kind }}" class="{{ $kind === 'month' ? 'active' : '' }}" aria-pressed="{{ $kind === 'month' ? 'true' : 'false' }}">{{ $name }}</button>
+            @endforeach
+        </div>
+    </div>
+
+    @foreach ($forecast as $kind => $f)
+        <div data-period-view="{{ $kind }}" @if ($kind !== 'month') hidden @endif>
+            <div class="df-headline">
+                @if ($f['forecast'] !== null)
+                    <span class="num">{{ rtrim(rtrim(number_format($f['forecast'], 1), '0'), '.') }}</span>
+                    <span class="ob-muted">bags expected in {{ $f['forecastLabel'] }}, the average of the last {{ $f['window'] }} complete {{ $periodNames[$kind][2] }}</span>
+                @else
+                    <span class="num">&mdash;</span>
+                    <span class="ob-muted">Not enough data for a forecast yet: it needs {{ $f['window'] }} complete {{ $periodNames[$kind][2] }} of requests ({{ $f['completePeriods'] }} so far).</span>
+                @endif
+            </div>
+        </div>
+    @endforeach
+
+    <ul class="df-legend">
+        @foreach ($demandStatuses as [$label, $color])
+            <li><span class="sw" style="background: {{ $color }};"></span>{{ $label }}</li>
+        @endforeach
+        <li><span class="sw fc"></span>Forecast</li>
+    </ul>
+    <div class="df-chart"><canvas id="demandChart" role="img" aria-label="Bags of blood requested per period, by what became of the request, with the forecast for the next period. The same numbers are in the table below."></canvas></div>
+    <p class="ob-muted mt-2 mb-0">{{ $forecastScope }} Bags are counted in the period the request was posted. The current period is still running.</p>
+
+    @foreach ($forecast as $kind => $f)
+        <div data-period-view="{{ $kind }}" @if ($kind !== 'month') hidden @endif>
+            @if ($f['forecastByType'])
+                <div class="df-types" aria-label="Forecast by blood type for {{ $f['forecastLabel'] }}">
+                    @foreach ($f['forecastByType'] as $type => $units)
+                        <div class="df-type"><span class="ob-bt">{{ $type }}</span><strong>{{ rtrim(rtrim(number_format($units, 1), '0'), '.') }}</strong></div>
+                    @endforeach
+                </div>
+            @endif
+            <details class="mt-2">
+                <summary class="ob-muted" style="cursor:pointer;">Show the numbers as a table</summary>
+                <div class="table-responsive">
+                    <table class="table df-table mb-0">
+                        <thead>
+                            <tr><th>{{ ucfirst($periodNames[$kind][1]) }}</th>@foreach ($demandStatuses as [$label])<th>{{ $label }}</th>@endforeach<th>Total</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($f['labels'] as $i => $label)
+                                <tr>
+                                    <td>{{ $label }}{{ $label === $f['current'] ? ' (so far)' : '' }}</td>
+                                    @foreach (array_keys($demandStatuses) as $status)<td>{{ $f['series'][$status][$i] }}</td>@endforeach
+                                    <td><strong>{{ $f['totals'][$i] }}</strong></td>
+                                </tr>
+                            @endforeach
+                            <tr><td>{{ $f['forecastLabel'] }} (forecast)</td><td colspan="4"></td><td><strong>{{ $f['forecast'] ?? '—' }}</strong></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    @endforeach
+</div>
+
+@push('scripts')
+<script>
+    (function () {
+        const canvas = document.getElementById('demandChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        const data = @json($forecast);
+        const statuses = @json($demandSeries);
+
+        const build = (kind) => {
+            const f = data[kind];
+            const labels = f.labels.map((l) => l === f.current ? l + ' (so far)' : l).concat([f.forecastLabel + ' (forecast)']);
+            const datasets = statuses.map((s) => ({
+                label: s.label,
+                data: f.series[s.key].concat([null]),
+                backgroundColor: s.color,
+                borderColor: '#fff', borderWidth: 1,
+                borderRadius: 4, borderSkipped: 'start',
+                stack: 'demand', maxBarThickness: 34,
+            }));
+            datasets.push({
+                label: 'Forecast',
+                data: f.labels.map(() => null).concat([f.forecast]),
+                backgroundColor: 'rgba(107,104,98,.18)',
+                borderColor: '#6B6862', borderWidth: 1.5,
+                borderRadius: 4, borderSkipped: 'start',
+                stack: 'demand', maxBarThickness: 34,
+            });
+            return { labels, datasets };
+        };
+
+        const chart = new Chart(canvas, {
+            type: 'bar',
+            data: build('month'),
+            options: {
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        padding: 10, boxPadding: 4,
+                        filter: (item) => item.raw !== null && item.raw !== 0,
+                        callbacks: { label: (item) => ` ${item.dataset.label}: ${item.raw} bag${item.raw === 1 ? '' : 's'}` },
+                    },
+                },
+                scales: {
+                    x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+                    y: { stacked: true, beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 }, grid: { color: '#F1EDE9' }, border: { display: false } },
+                },
+            },
+        });
+
+        const panel = document.getElementById('demandPanel');
+        panel.querySelectorAll('[data-period]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const kind = btn.dataset.period;
+                panel.querySelectorAll('[data-period]').forEach((b) => {
+                    b.classList.toggle('active', b === btn);
+                    b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+                });
+                panel.querySelectorAll('[data-period-view]').forEach((el) => { el.hidden = el.dataset.periodView !== kind; });
+                const next = build(kind);
+                chart.data.labels = next.labels;
+                chart.data.datasets = next.datasets;
+                chart.update();
+            });
+        });
+    })();
+</script>
+@endpush
