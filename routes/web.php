@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\BloodRequestController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\DashboardController as UserDashboardController;
@@ -56,6 +57,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Profile picture: a private file, served only to the owner, organizations and admins.
+    Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->name('profile.avatar.update');
+    Route::delete('/profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');
+    Route::get('/avatars/{user}', [ProfileAvatarController::class, 'show'])->name('avatars.show');
+
 
     // --------------------
     // Organizations
@@ -84,27 +90,31 @@ Route::middleware(['auth', 'member'])->group(function () {
     // Blood Requests
     // --------------------
 
-    Route::resource('requests', BloodRequestController::class)->only(['index', 'create', 'store']);
-    Route::post('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->name('requests.respond');
-    Route::delete('/requests/{bloodRequest}/respond', [BloodRequestController::class, 'withdraw'])->name('requests.withdraw');
+    // Other people's open requests a donor can help with
+    Route::get('/open-requests', [BloodRequestController::class, 'index'])->name('requests.index');
+    Route::post('/open-requests/{bloodRequest}/respond', [BloodRequestController::class, 'respond'])->name('requests.respond');
+    Route::delete('/open-requests/{bloodRequest}/respond', [BloodRequestController::class, 'withdraw'])->name('requests.withdraw');
+
+    // The member's own requests
+    Route::get('/request-blood', [BloodRequestController::class, 'create'])->name('ui.request-donation');
+    Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('ui.my-requests');
+    Route::post('/my-requests', [BloodRequestController::class, 'store'])->name('requests.store');
 
 
 
     // --------------------
-    // User Interface Pages
+    // Member Pages (route names keep their historical `ui.` prefix)
     // --------------------
 
-    Route::prefix('ui')->name('ui.')->group(function () {
+    Route::name('ui.')->group(function () {
 
+        Route::get('/drives', [DonationDriveController::class, 'index'])->name('findDonationDrive');
+        Route::get('/drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
+        Route::post('/drives/{drive}/signup', [DriveSignupController::class, 'store'])->name('drives.signup');
+        Route::delete('/drives/{drive}/signup', [DriveSignupController::class, 'destroy'])->name('drives.signup.cancel');
         Route::get('/donation-history', [DonorPageController::class, 'history'])->name('donation-history');
-        Route::get('/request-donation', [BloodRequestController::class, 'create'])->name('request-donation');
-        Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('my-requests');
-        Route::get('/profile', [DonorPageController::class, 'profile'])->name('profile');
-        Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log');
-        Route::get('/findDonationDrive', [DonationDriveController::class, 'index'])->name('findDonationDrive');
-        Route::get('/donation-drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
-        Route::post('/donation-drives/{drive}/signup', [DriveSignupController::class, 'store'])->name('drives.signup');
-        Route::delete('/donation-drives/{drive}/signup', [DriveSignupController::class, 'destroy'])->name('drives.signup.cancel');
+        Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity-log');
+        Route::get('/my-profile', [DonorPageController::class, 'profile'])->name('profile');
     });
 
 
@@ -167,8 +177,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 // PUBLIC ORGANIZATION REGISTRATION
 // ============================================================
 
-Route::get('auth/registerOrganization',[OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
-Route::post('auth/registerOrganization',[OrganizationRegisteredUserController::class, 'store']);
+Route::get('/register/organization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
+Route::post('/register/organization', [OrganizationRegisteredUserController::class, 'store']);
 
 
 // ============================================================
@@ -187,7 +197,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // Blood Requests
         // --------------------
 
-        Route::get('/blood-requests',[OrgDashboardController::class, 'bloodRequests'])->name('requests.index');
+        Route::get('/requests',[OrgDashboardController::class, 'bloodRequests'])->name('requests.index');
         Route::get('/requests/{bloodRequest}', [OrgDashboardController::class, 'showRequest'])->name('requests.show');
         Route::get('/requests/{bloodRequest}/document', [OrgDashboardController::class, 'viewRequestDocument'])->name('requests.document');
         Route::post('/requests/{bloodRequest}/priority',[OrgDashboardController::class, 'confirmPriority'])->name('requests.priority');
@@ -199,31 +209,31 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // Blood Stock
         // --------------------
 
-        Route::get('/blood-stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
-        Route::get('/blood-stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
-        Route::post('/blood-stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
-        Route::post('/blood-stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
-        Route::post('/blood-stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
+        Route::get('/stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
+        Route::get('/stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
+        Route::post('/stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
+        Route::post('/stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
+        Route::post('/stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
 
 
         // --------------------
         // Donation Drives
         // --------------------
 
-        Route::get('/donation-drive', [OrgDashboardController::class, 'driveIndex'])->name('drives.index');
-        Route::get('/donation-drive/create', [OrgDashboardController::class, 'createDrive'])->name('drives.create');
-        Route::post('/donation-drive',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
-        Route::post('/donation-drive/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
-        Route::post('/donation-drive/{drive}/status', [OrgDashboardController::class, 'updateDriveStatus'])->name('drives.status');
-        Route::delete('/donation-drive/{drive}', [OrgDashboardController::class, 'deleteDrive'])->name('drives.destroy');
-        Route::delete('/donation-drive/{drive}/donations/{donation}', [OrgDashboardController::class, 'deleteDonation'])->name('drives.donations.destroy');
+        Route::get('/drives', [OrgDashboardController::class, 'driveIndex'])->name('drives.index');
+        Route::get('/drives/create', [OrgDashboardController::class, 'createDrive'])->name('drives.create');
+        Route::post('/drives',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
+        Route::post('/drives/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
+        Route::post('/drives/{drive}/status', [OrgDashboardController::class, 'updateDriveStatus'])->name('drives.status');
+        Route::delete('/drives/{drive}', [OrgDashboardController::class, 'deleteDrive'])->name('drives.destroy');
+        Route::delete('/drives/{drive}/donations/{donation}', [OrgDashboardController::class, 'deleteDonation'])->name('drives.donations.destroy');
 
         // -------------------
         // Reports
         // -------------------
 
-        Route::get('/drive-report', [OrgDashboardController::class, 'driveReports'])->name('drives.reports');
-        Route::get('/donation-drive/{drive}', [OrgDashboardController::class, 'driveShow'])->name('drives.show');
+        Route::get('/reports', [OrgDashboardController::class, 'driveReports'])->name('drives.reports');
+        Route::get('/drives/{drive}', [OrgDashboardController::class, 'driveShow'])->name('drives.show');
         
         // --------------------
         // Donor Search
@@ -235,7 +245,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // Audit Log
         // --------------------
 
-        Route::get('/audit-log', [OrgDashboardController::class, 'auditLog'])->name('audit.index');
+        Route::get('/activity', [OrgDashboardController::class, 'auditLog'])->name('audit.index');
 
         // --------------------
         // Settings
@@ -245,6 +255,35 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::patch('/settings', [OrgDashboardController::class, 'settingsUpdate'])->name('settings.update');
 
     });
+
+
+// ============================================================
+// OLD ADDRESSES
+// Pages that moved on 2026-10-14. Bookmarks and old links are sent on to the new address.
+// ============================================================
+
+foreach ([
+    '/ui/findDonationDrive' => '/drives',
+    '/ui/donation-drives/{drive}' => '/drives/{drive}',
+    '/ui/request-donation' => '/request-blood',
+    '/ui/my-requests' => '/my-requests',
+    '/ui/donation-history' => '/donation-history',
+    '/ui/activity-log' => '/activity',
+    '/ui/profile' => '/my-profile',
+    '/requests' => '/open-requests',
+    '/requests/create' => '/request-blood',
+    '/auth/registerOrganization' => '/register/organization',
+    '/organization/blood-requests' => '/organization/requests',
+    '/organization/blood-stock' => '/organization/stock',
+    '/organization/blood-stock/movements' => '/organization/stock/movements',
+    '/organization/donation-drive' => '/organization/drives',
+    '/organization/donation-drive/create' => '/organization/drives/create',
+    '/organization/donation-drive/{drive}' => '/organization/drives/{drive}',
+    '/organization/drive-report' => '/organization/reports',
+    '/organization/audit-log' => '/organization/activity',
+] as $old => $new) {
+    Route::permanentRedirect($old, $new);
+}
 
 
 // ============================================================

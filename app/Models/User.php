@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'phone', 'city', 'province'])]
+#[Fillable(['name', 'email', 'password', 'role', 'phone', 'city', 'province', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -36,6 +36,17 @@ class User extends Authenticatable
      * An account is exactly one of three types: admin, organization account, or member.
      * Only a member can hold a donor card or post a blood request.
      */
+    /**
+     * Address of the profile picture, or null when there is none. The version on the end
+     * changes when the picture does, so a browser never shows a stale one.
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path
+            ? route('avatars.show', ['user' => $this->id, 'v' => $this->updated_at?->timestamp])
+            : null;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

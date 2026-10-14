@@ -27,7 +27,11 @@
             </div>
         </div>
 
-        @if (session('status') === 'profile-updated')
+        @if (session('status') === 'avatar-updated')
+            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your profile picture was updated.</div>
+        @elseif (session('status') === 'avatar-removed')
+            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your profile picture was removed.</div>
+        @elseif (session('status') === 'profile-updated')
             <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your details were saved.</div>
         @elseif (session('status') === 'password-updated')
             <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your password was changed.</div>
@@ -40,6 +44,8 @@
                 <div class="fda-panel">
                     <h2><i class="bi bi-person-fill"></i> Account details</h2>
                     <p class="hint">Your name and the email address you sign in with.</p>
+
+                    <div class="mb-3">@include('profile.partials.avatar-form')</div>
 
                     <form method="POST" action="{{ route('profile.update') }}">
                         @csrf

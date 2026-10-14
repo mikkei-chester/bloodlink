@@ -37,7 +37,7 @@
         <table>
           <thead><tr><th>When you</th><th>We collect</th></tr></thead>
           <tbody>
-            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read.</td></tr>
+            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and units needed, how urgent it is, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
             <tr><td>Donate</td><td>The blood bank records the date, blood type and number of units, and the drive or request it was for.</td></tr>
@@ -67,6 +67,7 @@
             <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document.</td></tr>
             <tr><td>A blood bank you offer to help or whose drive you sign up for</td><td>Your name and the blood type on your donor card.</td></tr>
             <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name or email to attach the donation to the right account.</td></tr>
+            <tr><td>Blood banks and administrators, where your name is listed</td><td>Your profile picture, if you added one. Other members never see it.</td></tr>
             <tr><td>Administrators</td><td>Account details, donor card files and organization documents, in order to verify them, and the record of actions on the platform.</td></tr>
           </tbody>
         </table>

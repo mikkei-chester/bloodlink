@@ -44,7 +44,7 @@
 
         <!-- Who this is -->
         <div class="us-hero">
-            <div class="us-avatar" aria-hidden="true">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+            <x-avatar :user="$user" class="us-avatar" />
             <div style="min-width:0;">
                 <h1>{{ $user->name }}</h1>
                 <div class="ob-muted" style="font-size:.88rem;">{{ $user->email }}</div>

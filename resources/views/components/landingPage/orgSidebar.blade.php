@@ -107,7 +107,7 @@
             <div class="sidebar-footer" id="sidebarFooter">
                 <div class="profile-row">
                     @php $sidebarOrg = auth()->user()->organization; @endphp
-                    <div class="avatar">{{ strtoupper(substr($sidebarOrg->org_name ?? auth()->user()->name ?? 'O', 0, 1)) }}</div>
+                    <x-avatar :user="auth()->user()" :fallback="$sidebarOrg->org_name ?? null" class="avatar" />
                     <div class="flex-grow-1" style="min-width:0;">
                         <div class="user-name" title="{{ $sidebarOrg->org_name ?? '' }}">{{ $sidebarOrg->org_name ?? 'Organization' }}</div>
                         <div class="user-role">{{ auth()->user()->name }}</div>
