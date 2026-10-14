@@ -795,7 +795,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->get('/admin/users')
             ->assertOk()
             ->assertSee('page-item', false)
-            ->assertDontSee('<svg', false);
+            ->assertDontSee('rounded-l-md', false); // a class only the Tailwind pager uses
     }
 
     // ---- Member pages ----

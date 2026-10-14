@@ -68,6 +68,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 
 - `TODO.md` and `TODOaudit.md` track what is built, what is deliberately out of scope, and what is unverified. Read `TODOaudit.md` before changing organization features.
 - `plans/EERD-current.md` is the EERD for the schema as built (entities, relationships, delete rules, the two-level User specialization). Update it when a migration changes a table. The other ERD/EERD files in `plans/` are superseded drafts; the migrations are the source of truth.
+- The logo is the `<x-brand-mark size="32" />` component; it takes the surrounding text colour. Do not paste the SVG into a view. The tab icon is `public/favicon.svg`.
 - Brand colours are Sass variable overrides in `resources/css/app.scss`, set before Bootstrap is imported.
 
 ## Conventions (from `.zoorules`)

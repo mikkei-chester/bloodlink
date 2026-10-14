@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="BloodLink connects generous blood donors with hospitals in need — register, donate, and help save lives.">
 <title>BloodLink — Donate Blood, Save Lives</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z' fill='%237a231d'/%3E%3Ccircle cx='17' cy='14.5' r='3.4' fill='%23fff'/%3E%3Cpath d='M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,11 +21,7 @@
   <nav id="mainNav" class="navbar bg-brand py-3 sticky-top" aria-label="Main navigation">
     <div class="container">
       <a href="{{ url('/') }}" class="navbar-brand d-flex align-items-center gap-2 text-white fw-bold">
-        <svg width="32" height="32" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-          <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-          <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-        </svg>
+        <x-brand-mark size="32" style="color:#fff;" />
         <span>BLOODLINK</span>
       </a>
 
@@ -42,11 +38,7 @@
 
         <div class="nav-sidebar-head">
           <span class="d-flex align-items-center gap-2 text-white fw-bold">
-            <svg width="26" height="26" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-              <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-              <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-            </svg>
+            <x-brand-mark size="26" style="color:#fff;" />
             BLOODLINK
           </span>
           <button id="navClose" class="nav-close" type="button" aria-label="Close menu">
@@ -117,11 +109,7 @@
       <div class="row g-4 pb-4">
         <div class="col-12 col-lg-4">
           <div class="d-flex align-items-center gap-2 mb-3">
-            <svg width="28" height="28" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M17 3C9 3 3 8.8 3 16.2c0 8.4 8 12.6 14 14.6 6-2 14-6.2 14-14.6C31 8.8 25 3 17 3Z" fill="#fff"/>
-              <circle cx="17" cy="14.5" r="3.4" fill="#7a231d"/>
-              <path d="M17 18.2c-3.4 0-6.2 2-6.2 5.6h12.4c0-3.6-2.8-5.6-6.2-5.6Z" fill="#7a231d"/>
-            </svg>
+            <x-brand-mark size="28" style="color:#fff;" />
             <span class="text-white fw-bold">BLOODLINK</span>
           </div>
           <p class="text-white-50 small mb-0" style="max-width:26rem;">

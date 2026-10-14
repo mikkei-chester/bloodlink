@@ -1027,3 +1027,25 @@ Checked:
 - Not checked in a browser: the reject pop-up on the admin page and the resubmit upload (both need the migration).
 
 Worth knowing: a replaced verification document leaves the earlier file in private storage (nothing is deleted). Details other than the document cannot be edited while waiting; Organization Settings opens once approved.
+
+---
+
+## Batch 41: the BloodLink logo everywhere
+
+2026-10-14, on branch `feature/brand-logo`. No schema change.
+
+The blood-bag mark from `sample_data/streamline--blood-bag-donation-solid.svg` is now the logo wherever one appears. It lives in one Blade component, `<x-brand-mark size="32" />` (`resources/views/components/brand-mark.blade.php`), which draws in the colour of the surrounding text: white on maroon and dark surfaces, maroon on light ones.
+
+| Where | What it replaced | Files |
+|---|---|---|
+| Public navbar, mobile menu and footer | The shield-with-person drawing (3 copies) | `resources/views/components/landingPage/navigationAndFooter.blade.php` |
+| Login, register, organization register (desktop panel and mobile header), become-a-donor | The same drawing (7 copies) | `resources/views/auth/login.blade.php`, `register.blade.php`, `registerOrganization.blade.php`, `resources/views/donors/create.blade.php` |
+| Member, organization and admin sidebars | A droplet icon in a red tile | `resources/views/components/landingPage/sidebar.blade.php`, `orgSidebar.blade.php`, `adminSidebar.blade.php` |
+| Forgot password, organization application page, home page loading screen | A droplet icon, a droplet tile, a "+" tile | `resources/views/auth/forgot-password.blade.php`, `resources/views/organizations/show.blade.php`, `resources/views/landingPage/home.blade.php` |
+| Browser tab icon | An inline copy of the old drawing on public pages; nothing on the portals and sign-in pages | new `public/favicon.svg` (white mark on a maroon rounded square), linked from all five layouts |
+
+Colours: the existing maroon (`#7A231D`) is kept. It is within a shade of the red in `sample_data/ReferenceLogo.png`, and changing it would have meant repainting every page for no visible gain. The orange line art in the reference was not brought in.
+
+Checked: `php artisan test`, 75 passed (the pagination test asserted that a page had no inline SVG at all; it now checks for a class only the broken Tailwind pager used). Screenshotted the public navbar, the home loading screen, the login page, a member sidebar and the favicon.
+
+Not done: `public/favicon.ico` is still Laravel's default file; browsers that ignore SVG icons will show that. The old `.brand-icon` rule left in `public/css/landingPage.css` is unused.

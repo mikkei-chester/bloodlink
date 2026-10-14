@@ -27,7 +27,6 @@
         body { background: #FAF3F1; color: #1C1C1E; }
         .oa-bar { background: #fff; border-bottom: 1px solid #EFEAE6; padding: .55rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
         .oa-brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .03em; color: #1C1C1E; text-decoration: none; }
-        .oa-brand .ic { width: 34px; height: 34px; border-radius: 9px; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; }
         .oa-wrap { max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.25rem 1.25rem; }
         .oa-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9A968F; }
         .oa-wrap h1 { font-weight: 800; font-size: 1.45rem; letter-spacing: -0.01em; margin: .1rem 0 .2rem; }
@@ -75,7 +74,7 @@
 
     <header class="oa-bar">
         <a href="{{ url('/') }}" class="oa-brand me-auto">
-            <span class="ic"><i class="bi bi-droplet-fill"></i></span> BLOODLINK
+            <x-brand-mark size="32" style="color:#7A231D;" /> BLOODLINK
         </a>
         @if ($isOwner)
             <span class="oa-muted">Signed in as {{ auth()->user()->name }}</span>
