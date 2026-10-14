@@ -86,7 +86,7 @@ class RequestResponseController extends Controller
                     'source'          => 'walk_in',
                     'donor_id'        => $response->donor_id,
                     'donation_id'     => $donation->id,
-                    'expires_at'      => now()->localDate()->addDays(42)->toDateString(),
+                    'expires_at'      => now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString(),
                     'status'          => 'available',
                 ]);
             }

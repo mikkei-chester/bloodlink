@@ -44,7 +44,7 @@ class LandingPageController extends Controller
 
     /**
      * Units in stock per blood type across verified organizations, as [type, status, percent, units].
-     * Out of stock is Critical, fewer than 5 units is Low (the threshold used elsewhere in the app).
+     * Out of stock is Critical, fewer than config('blood.stock.low_units') is Low.
      */
     private function supply(): array
     {
@@ -58,7 +58,7 @@ class LandingPageController extends Controller
         return collect(['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'])
             ->map(function ($type) use ($totals, $max) {
                 $units = (int) ($totals[$type] ?? 0);
-                $status = $units === 0 ? 'Critical' : ($units < 5 ? 'Low' : 'Stable');
+                $status = $units === 0 ? 'Critical' : ($units < config('blood.stock.low_units') ? 'Low' : 'Stable');
 
                 return [$type, $status, (int) round($units / $max * 100), $units];
             })

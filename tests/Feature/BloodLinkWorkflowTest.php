@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
+use App\Support\StockStatus;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -554,6 +555,51 @@ class BloodLinkWorkflowTest extends TestCase
         $this->artisan('bloodlink:expire-units')->assertSuccessful();
         $this->assertSame(1, $this->counter($org, 'A+'));
         $this->assertSame(1, StockMovement::count());
+        $this->assertSame(1, AuditLog::where('action', 'Units Expired')->whereNull('admin_id')->count());
+    }
+
+    public function test_stock_status_bands_follow_days_of_supply_and_the_small_number_rules(): void
+    {
+        // No units at all.
+        $this->assertSame(['out_of_stock', null], StockStatus::status(0, 1.0));
+
+        // No dispatch history: fixed floors (under 2 critical, under 5 low).
+        $this->assertSame(['critical', null], StockStatus::status(1, 0));
+        $this->assertSame(['low', null], StockStatus::status(4, 0));
+        $this->assertSame(['normal', null], StockStatus::status(5, 0));
+
+        // With history, by days of supply at 2 units a day.
+        $this->assertSame(['critical', 1.5], StockStatus::status(3, 2.0));
+        $this->assertSame(['low', 3.0], StockStatus::status(6, 2.0));
+        $this->assertSame(['normal', 4.0], StockStatus::status(8, 2.0));
+        $this->assertSame(['normal', 7.0], StockStatus::status(14, 2.0));
+        $this->assertSame(['oversupply', 10.0], StockStatus::status(20, 2.0));
+
+        // Fewer than 2 units is critical however slow the use; a small pile is never oversupply.
+        $this->assertSame('critical', StockStatus::status(1, 0.01)[0]);
+        $this->assertSame('normal', StockStatus::status(9, 0.1)[0]);
+    }
+
+    public function test_stock_status_uses_the_organizations_recent_dispatches(): void
+    {
+        $org = $this->organization();
+        $org->forceFill(['created_at' => now()->subDays(60)])->save();
+        $this->stock($org, 'O+', 6);
+
+        // 30 units dispatched in the last 30 days is 1 a day, so 6 on hand is 6 days: normal.
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISPATCH', 'change' => -30]);
+        // Older dispatches fall outside the window.
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISPATCH', 'change' => -90])
+            ->forceFill(['created_at' => now()->subDays(45)])->save();
+
+        $status = StockStatus::forUnits(collect(['O+' => 6, 'A-' => 0]), $org);
+        $this->assertSame('normal', $status['O+']['status']);
+        $this->assertSame(6.0, $status['O+']['days']);
+        $this->assertSame('out_of_stock', $status['A-']['status']);
+
+        $this->actingAs($org->user)->get('/organization/stock')->assertOk()
+            ->assertSee('Out of stock')
+            ->assertSee('Wastage');
     }
 
     public function test_the_public_finder_lists_upcoming_drives_with_or_without_coordinates(): void
@@ -887,7 +933,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(['AB+'], $response->viewData('matchTypes'));
     }
 
-    public function test_a_donor_can_give_again_two_months_after_their_last_donation(): void
+    public function test_a_donor_can_give_again_three_months_after_their_last_donation(): void
     {
         $this->assertNull(\App\Support\UserDonationHistory::nextEligible(null));
 
@@ -899,7 +945,11 @@ class BloodLinkWorkflowTest extends TestCase
 
         $old = $this->donor()->donorProfile;
         $old->update(['last_donation_date' => now()->localDate()->subDays(70)->toDateString()]);
-        $this->assertTrue(\App\Support\UserDonationHistory::nextEligible($old->fresh())['ready']);
+        $this->assertFalse(\App\Support\UserDonationHistory::nextEligible($old->fresh())['ready']);
+
+        $older = $this->donor()->donorProfile;
+        $older->update(['last_donation_date' => now()->localDate()->subDays(95)->toDateString()]);
+        $this->assertTrue(\App\Support\UserDonationHistory::nextEligible($older->fresh())['ready']);
     }
 
     // ---- Registration ----

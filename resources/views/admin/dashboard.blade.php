@@ -42,6 +42,8 @@
         .da-bar-track { flex: 1; height: 9px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
         .da-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .da-bar-num { width: 30px; text-align: right; font-weight: 700; font-size: .86rem; font-variant-numeric: tabular-nums; }
+        .da-bar-flag { width: 92px; text-align: right; }
+        .da-bar-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
 
         .da-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
         .da-stack span { min-width: 6px; }
@@ -176,11 +178,12 @@
                         <span class="ob-muted">{{ number_format($stats['unitsInStock']) }} units</span>
                     </div>
                     @foreach ($charts['bloodTypes'] as $type)
-                        @php $n = $charts['stockByType'][$type]; @endphp
-                        <div class="da-bar-row" title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}">
+                        @php $n = $charts['stockByType'][$type]; $st = $charts['stockStatus'][$type]; @endphp
+                        <div class="da-bar-row" title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
                             <span class="ob-bt">{{ $type }}</span>
                             <div class="da-bar-track">@if ($n > 0)<div class="da-bar-fill" style="width: {{ round($n / $maxStock * 100) }}%;"></div>@endif</div>
                             <span class="da-bar-num">{{ $n }}</span>
+                            <span class="da-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
                 </div>

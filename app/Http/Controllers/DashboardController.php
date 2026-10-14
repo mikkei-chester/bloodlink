@@ -55,7 +55,7 @@ class DashboardController extends Controller
             $lastDonationDate = $last->format('M j, Y');
         }
 
-        // When they can give again: two months after the last donation.
+        // When they can give again: the donation interval (config/blood.php) after the last donation.
         $nextEligible = UserDonationHistory::nextEligible($donorProfile);
 
         // Donor status based on activity

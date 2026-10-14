@@ -1,10 +1,9 @@
 <x-landingPage.orgSidebar heading="Organization Dashboard" subheading="Manage requests, stock, and donation drives">
 
     @php
-        $lowStockThreshold = 5;
-        $units = collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stock[$t]->units_available ?? 0)]);
+        $units = $stockStatus->map(fn ($s) => $s['units']);
         $maxStock = max(1, $units->max());
-        $lowCount = $units->filter(fn ($u) => $u < $lowStockThreshold)->count();
+        $lowCount = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status']))->count();
 
         // Fixed order and colours for request statuses, shared with the member dashboard.
         $statusBar = [
@@ -29,7 +28,8 @@
         .od-bar-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
         .od-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .od-bar-num { width: 28px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
-        .od-bar-flag { width: 34px; font-size: .68rem; font-weight: 700; color: #7A5200; }
+        .od-bar-flag { width: 92px; text-align: right; }
+        .od-bar-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
 
         /* Requests by status: one stacked bar */
         .od-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
@@ -83,7 +83,7 @@
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>
-                        <div class="ob-kpi-caption">{{ $lowCount }} of 8 blood types under {{ $lowStockThreshold }} units</div>
+                        <div class="ob-kpi-caption">{{ $lowCount }} of 8 blood types low or out</div>
                     </div>
                 </a>
             </div>
@@ -168,7 +168,8 @@
                         <a href="{{ route('organization.stock.index') }}" class="ob-link">Manage</a>
                     </div>
                     @foreach ($bloodTypes as $type)
-                        <div class="od-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}">
+                        @php $st = $stockStatus[$type]; @endphp
+                        <div class="od-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
                             <span class="ob-bt">{{ $type }}</span>
                             <div class="od-bar-track">
                                 @if ($units[$type] > 0)
@@ -176,10 +177,10 @@
                                 @endif
                             </div>
                             <span class="od-bar-num">{{ $units[$type] }}</span>
-                            <span class="od-bar-flag">{{ $units[$type] < $lowStockThreshold ? 'Low' : '' }}</span>
+                            <span class="od-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
-                    <p class="ob-muted mt-2 mb-0">Units available now. A type under {{ $lowStockThreshold }} units is marked low.</p>
+                    <p class="ob-muted mt-2 mb-0">Units available now. Status compares them with how many you dispatched a day over the last {{ config('blood.stock.usage_window_days') }} days.</p>
                 </div>
             </div>
         </div>

@@ -6,10 +6,9 @@
             'AB+' => 'AB Positive', 'AB-' => 'AB Negative', 'O+' => 'O Positive', 'O-' => 'O Negative',
         ];
 
-        $lowStockThreshold = 5;
-        $units = collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stock[$t]->units_available ?? 0)]);
+        $units = $stockStatus->map(fn ($s) => $s['units']);
         $maxStock = max(1, $units->max());
-        $lowCount = $units->filter(fn ($u) => $u < $lowStockThreshold)->count();
+        $lowCount = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status']))->count();
 
         // After a failed or completed dispatch the dispatch pop-up is the one to reopen.
         $reopen = $errors->any() ? old('_stock_tab', 'intake') : null;
@@ -22,7 +21,8 @@
         .bs-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
         .bs-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .bs-num { width: 30px; text-align: right; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
-        .bs-flag { width: 34px; font-size: .68rem; font-weight: 700; color: #7A5200; }
+        .bs-flag { width: 92px; text-align: right; }
+        .bs-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
         @media (max-width: 575.98px) { .bs-name { display: none; } }
 
         /* Latest movements */
@@ -67,7 +67,7 @@
 
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
                     <div>
@@ -77,33 +77,43 @@
                     </div>
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-exclamation-triangle-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Low types</div>
                         <div class="ob-kpi-value">{{ $lowCount }} <span style="font-size:1rem; font-weight:600; color:#6B6862;">of 8</span></div>
-                        <div class="ob-kpi-caption">Under {{ $lowStockThreshold }} units each</div>
+                        <div class="ob-kpi-caption">Out, critical or low by days of supply</div>
                     </div>
                 </div>
             </div>
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl">
                 <button type="button" class="ob-kpi" id="openExpiringPanel" aria-controls="expiringDrawer">
                     <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-clock-history"></i></span>
                     <div>
                         <div class="ob-kpi-label">Expiring soon</div>
                         <div class="ob-kpi-value">{{ number_format($stats['expiringSoon'] ?? 0) }}</div>
-                        <div class="ob-kpi-caption">Within 7 days. <span style="color:#1F4E7C; font-weight:700;">Review</span></div>
+                        <div class="ob-kpi-caption">Within {{ config('blood.expiring_soon_days') }} days. <span style="color:#1F4E7C; font-weight:700;">Review</span></div>
                     </div>
                 </button>
             </div>
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-graph-up-arrow"></i></span>
                     <div>
                         <div class="ob-kpi-label">Received this week</div>
                         <div class="ob-kpi-value">{{ number_format($stats['unitsThisWeek']) }}</div>
                         <div class="ob-kpi-caption">Units taken in since Monday</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl">
+                <div class="ob-kpi">
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-trash3"></i></span>
+                    <div>
+                        <div class="ob-kpi-label">Wastage</div>
+                        <div class="ob-kpi-value">{{ $stats['wastage']['percent'] !== null ? $stats['wastage']['percent'] . '%' : '—' }}</div>
+                        <div class="ob-kpi-caption">{{ $stats['wastage']['discarded'] }} discarded of {{ $stats['wastage']['intake'] }} taken in, last {{ $stats['wastage']['days'] }} days</div>
                     </div>
                 </div>
             </div>
@@ -118,7 +128,8 @@
                         <span class="ob-muted">Units available now</span>
                     </div>
                     @foreach ($bloodTypes as $type)
-                        <div class="bs-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}">
+                        @php $st = $stockStatus[$type]; @endphp
+                        <div class="bs-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
                             <span class="ob-bt">{{ $type }}</span>
                             <span class="bs-name">{{ $bloodTypeNames[$type] ?? $type }}</span>
                             <div class="bs-track">
@@ -127,7 +138,7 @@
                                 @endif
                             </div>
                             <span class="bs-num">{{ $units[$type] }}</span>
-                            <span class="bs-flag">{{ $units[$type] < $lowStockThreshold ? 'Low' : '' }}</span>
+                            <span class="bs-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
                 </div>

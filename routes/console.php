@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonationDrive;
@@ -85,6 +86,9 @@ Artisan::command('bloodlink:expire-units', function () {
                 'user_id' => null,
                 'reference' => 'Expired (automatic)',
             ]);
+
+            // Recorded by the system, so there is no signed-in user behind it.
+            AuditLog::record('Units Expired', "{$ids->count()} {$group->blood_type} unit(s) of organization #{$group->organization_id} passed their expiry date and were taken out of stock.");
         });
     }
 

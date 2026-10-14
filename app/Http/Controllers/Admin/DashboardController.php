@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\StockStatus;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
@@ -95,6 +96,8 @@ class DashboardController extends Controller
                     'rejected' => (int) ($orgsByStatus['rejected'] ?? 0),
                 ],
                 'stockByType'    => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)]),
+                // Status across all organizations, from network-wide days of supply.
+                'stockStatus'    => StockStatus::forUnits(collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)])),
                 'trendLabels'    => $months->map(fn ($m) => \Carbon\Carbon::parse($m . '-01')->format('M Y')),
                 'requestTrend'   => $months->map(fn ($m) => $requestTrend[$m] ?? 0),
                 'donationTrend'  => $months->map(fn ($m) => $donationTrend[$m] ?? 0),

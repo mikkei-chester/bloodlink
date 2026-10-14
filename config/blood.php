@@ -1,0 +1,39 @@
+<?php
+
+/*
+ * Blood handling rules in one place. Figures marked "unconfirmed" are working values from
+ * foreign or secondary sources and should be checked with the adviser or the Philippine Red Cross.
+ */
+
+return [
+
+    // Months a donor waits after a whole-blood donation before giving again. Philippine sources
+    // (GMA 2023, Philstar 2018, Inquirer citing PRC) give "every three months"; still unconfirmed
+    // against an official DOH or PRC document.
+    'donation_interval_months' => 3,
+
+    // Days a bag of whole blood keeps when an organization does not enter an expiry date.
+    // 42 days is the figure for red cells in additive solution (CPDA-1 bags keep 35); unconfirmed for the Philippines.
+    'shelf_life_days' => 42,
+
+    // Units expiring within this many days are listed under "Expiring soon".
+    'expiring_soon_days' => 7,
+
+    // Days used for the wastage figure on the stock page.
+    'wastage_window_days' => 30,
+
+    // Stock status by days of supply: units on hand divided by average daily use, where daily use is the
+    // units dispatched over the last `usage_window_days` (or since the organization joined, if sooner).
+    // Bands follow Canadian Blood Services' days-of-supply approach; the cutoffs are unconfirmed and the
+    // oversupply line is a judgment call, not a published figure.
+    'stock' => [
+        'usage_window_days' => 30,
+        'critical_days' => 2,      // under this many days of supply is critical
+        'low_days' => 4,           // under this is low
+        'oversupply_days' => 7,    // over this is oversupply
+        'min_units' => 2,          // fewer units than this is always critical
+        'low_units' => 5,          // with no dispatch history yet, fewer than this is low
+        'min_surplus_units' => 10, // never call fewer units than this oversupply
+    ],
+
+];

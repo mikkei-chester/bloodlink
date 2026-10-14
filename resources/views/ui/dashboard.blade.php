@@ -119,7 +119,7 @@
                                 <div class="ob-kpi-caption">No donation on record yet</div>
                             @elseif ($nextEligible['ready'])
                                 <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">Now</div>
-                                <div class="ob-kpi-caption">Last donated {{ $lastDonationDate }}, over 2 months ago</div>
+                                <div class="ob-kpi-caption">Last donated {{ $lastDonationDate }}, over {{ config('blood.donation_interval_months') }} months ago</div>
                             @else
                                 <div class="ob-kpi-value" style="font-size:1.2rem; line-height:1.6;">{{ $nextEligible['date'] }}</div>
                                 <div class="ob-kpi-caption">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }} &middot; last donated {{ $lastDonationDate }}</div>

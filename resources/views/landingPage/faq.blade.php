@@ -12,7 +12,7 @@
     ['donate', 'Donating Blood', '<path d="M4 14c0-4 3-6 3-6s3 2 3 6a3 3 0 0 1-6 0z"/><path d="M13 15h4a3 3 0 0 0 3-3v-2"/>', [
       ['Am I eligible to donate blood?', 'Most donors aged 17–65, weighing at least 50kg, in good general health, and carrying a valid ID are eligible. Your local clinic will confirm eligibility with a short screening on the day.'],
       ['How long does a donation take?', 'The donation itself takes about 10–15 minutes. With registration, a short screening, and recovery time, plan for around 45 minutes to an hour total.'],
-      ['How often can I donate?', 'Whole blood donors can typically donate every 8–12 weeks, depending on local guidelines. Your donation history is tracked in your account so you always know when you\'re next eligible.'],
+      ['How often can I donate?', 'Whole blood donors in the Philippines can usually give every 3 months. BloodLink counts 3 months from your last recorded donation. Your donation history is tracked in your account so you always know when you\'re next eligible.'],
       ['Does donating hurt or have side effects?', 'Most donors feel a brief pinch and nothing else. Some experience mild light-headedness afterward — staying hydrated and resting for a few minutes after donating helps a lot.'],
       ['Can I donate if I take medication or recently got a tattoo?', 'Sometimes. It depends on the medication and how recent the tattoo is. Tell the screening staff on the day and they will advise you — they make the final call to keep you and patients safe.'],
     ]],
