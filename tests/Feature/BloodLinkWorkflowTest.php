@@ -17,7 +17,10 @@ use App\Models\User;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
+use App\Support\DemandForecast;
 use App\Support\StockStatus;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemandHistoryDemoSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -332,6 +335,57 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(['Already Set'], collect($medium->items())->pluck('hospital_location')->all());
     }
 
+    // ---- Demand forecast ----
+
+    public function test_demand_is_grouped_by_period_and_status_and_forecast_from_three_complete_periods(): void
+    {
+        $org = $this->organization();
+        $now = CarbonImmutable::parse('2026-10-14 10:00', config('app.display_timezone'));
+        $posted = fn (string $date, int $units, string $status, string $type = 'O+') => $this->bloodRequest($org, [
+            'units_needed' => $units, 'status' => $status, 'blood_type_needed' => $type,
+        ])->forceFill(['created_at' => CarbonImmutable::parse($date, config('app.display_timezone'))->utc()])->save();
+
+        $posted('2026-07-10 09:00', 2, 'fulfilled');
+        $posted('2026-07-20 09:00', 3, 'expired', 'A+');
+        $posted('2026-08-05 09:00', 4, 'fulfilled');
+        $posted('2026-09-30 23:30', 6, 'awaiting_stock'); // late on the 30th in Manila is still September
+        $posted('2026-10-02 09:00', 5, 'open');
+
+        $month = DemandForecast::all($org, $now)['month'];
+
+        $this->assertSame('Oct 2026', $month['current']);
+        $this->assertSame([5, 4, 6, 5], array_slice($month['totals'], -4));
+        $this->assertSame([2, 4, 0, 0], array_slice($month['series']['fulfilled'], -4));
+        $this->assertSame(6, $month['series']['awaiting_stock'][10]);
+        $this->assertSame(3, $month['series']['expired'][8]);
+        $this->assertSame(5.0, $month['forecast']);        // (5 + 4 + 6) / 3
+        $this->assertSame('Nov 2026', $month['forecastLabel']);
+        $this->assertSame(4.0, $month['forecastByType']['O+']); // (2 + 4 + 6) / 3
+        $this->assertSame(1.0, $month['forecastByType']['A+']);
+
+        // Only one complete quarter since the first request: not enough for a forecast.
+        $quarter = DemandForecast::all($org, $now)['quarter'];
+        $this->assertSame(1, $quarter['completePeriods']);
+        $this->assertNull($quarter['forecast']);
+        $this->assertNull($quarter['forecastByType']);
+
+        // Another organization's requests are not counted.
+        $this->assertSame(0, array_sum(DemandForecast::all($this->organization(), $now)['month']['totals']));
+    }
+
+    public function test_the_dashboards_show_the_demand_forecast(): void
+    {
+        $org = $this->organization();
+        $this->bloodRequest($org);
+
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertOk()
+            ->assertSee('Blood demand and forecast')
+            ->assertSee('Not enough data for a forecast yet');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Requests sent to every organization.');
+    }
+
     // ---- Dispatch and the unit ledger ----
 
     public function test_dispatch_needs_confirmed_priority_then_consumes_units(): void
@@ -644,6 +698,25 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get('/organization/dashboard')->assertOk();
         $this->actingAs($org->user)->get('/organization/stock')->assertOk();
         $this->actingAs(User::where('email', 'donor1@bloodlink.demo')->first())->get('/donation-history')->assertOk()->assertSee('Demo Barangay Blood Drive');
+    }
+
+    public function test_the_demand_history_demo_seeder_is_labelled_leaves_stock_alone_and_runs_once(): void
+    {
+        $this->seed(DemandHistoryDemoSeeder::class); // without DemoSeeder it adds nothing
+        $this->assertSame(0, BloodRequest::count());
+
+        $this->seed(DemoSeeder::class);
+        $movements = StockMovement::count();
+        $this->seed(DemandHistoryDemoSeeder::class);
+        $added = BloodRequest::where('notes', DemandHistoryDemoSeeder::NOTE)->count();
+        $this->assertGreaterThan(50, $added);
+        $this->assertSame($movements, StockMovement::count());
+
+        $org = Organization::where('org_name', 'Demo City Blood Bank')->first();
+        $this->assertNotNull(DemandForecast::all($org)['month']['forecast']);
+
+        $this->seed(DemandHistoryDemoSeeder::class);
+        $this->assertSame($added, BloodRequest::where('notes', DemandHistoryDemoSeeder::NOTE)->count());
     }
 
     // ---- Keeping history ----

@@ -10,6 +10,7 @@ use App\Models\DonationDrive;
 use App\Models\DriveDonation;
 use App\Models\StockMovement;
 use App\Models\AuditLog;
+use App\Support\DemandForecast;
 use App\Support\StockStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,7 @@ class DashboardController extends Controller
             'movements' => $movements,
             'stats' => $stats,
             'stockStatus' => $this->stockStatus($stock, $org),
+            'forecast' => DemandForecast::all($org),
             'bloodTypes' => $this->bloodTypes,
         ]);
     }
