@@ -31,7 +31,7 @@
     <div class="ob pf-page">
 
         <div class="ob-head">
-            <div class="pf-avatar" aria-hidden="true">{{ strtoupper(substr($user->name ?? 'D', 0, 1)) }}</div>
+            <x-avatar :user="$user" class="pf-avatar" />
             <div class="me-auto" style="min-width:0;">
                 <div class="ob-eyebrow">Your profile</div>
                 <h1>{{ $user->name }}</h1>
@@ -54,8 +54,8 @@
             <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#pfEditModal" id="pfEditBtn"><i class="bi bi-pencil-square"></i> Edit profile</button>
         </div>
 
-        @if (session('status') === 'profile-updated')
-            <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>Your profile was updated.</span></div>
+        @if (in_array(session('status'), ['profile-updated', 'avatar-updated', 'avatar-removed']))
+            <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>{{ ['profile-updated' => 'Your profile was updated.', 'avatar-updated' => 'Your profile picture was updated.', 'avatar-removed' => 'Your profile picture was removed.'][session('status')] }}</span></div>
         @endif
 
         @include('ui.partials.ui')
@@ -117,6 +117,8 @@
             <div class="col-lg-4">
                 <div class="ob-panel">
                     <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Personal information</p>
+                    @include('profile.partials.avatar-form')
+                    <hr class="my-2" style="border-color:#EFEAE6;">
                     <div class="mb-kv"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
                     <div class="mb-kv"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
                     <div class="mb-kv"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?: 'Not set' }}</span></div>
@@ -221,7 +223,7 @@
             document.body.appendChild(document.getElementById('pfEditModal')); // keeps it above the page layout
 
             // A form that came back with errors reopens.
-            @if ($errors->any())
+            @if ($errors->any() && ! $errors->has('avatar'))
                 window.addEventListener('load', () => document.getElementById('pfEditBtn').click());
             @endif
         })();

@@ -12,7 +12,7 @@
     <div class="ob" style="max-width: 68rem; margin: 0 auto;">
 
         <div class="ob-head">
-            <div class="ob-avatar" aria-hidden="true">{{ strtoupper(substr($org->org_name, 0, 1)) }}</div>
+            <x-avatar :user="auth()->user()" :fallback="$org->org_name" class="ob-avatar" />
             <div class="me-auto">
                 <div class="ob-eyebrow">Organization settings</div>
                 <h1>{{ $org->org_name }}</h1>

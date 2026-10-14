@@ -47,7 +47,7 @@
                             <tr>
                                 <td>
                                     <div class="ad-who">
-                                        <span class="ad-initial">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                                        <x-avatar :user="$user" class="ad-initial" />
                                         <div style="min-width:0;">
                                             <a href="{{ route('admin.users.show', $user) }}" class="ad-name">{{ $user->name }}</a>
                                             <div class="ob-muted">{{ $user->email }}</div>

@@ -139,7 +139,7 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $pending = $this->organization('pending');
 
-        foreach (['/dashboard', '/requests', '/become-donor', '/ui/my-requests', '/ui/request-donation', '/ui/donation-history', '/ui/activity-log'] as $page) {
+        foreach (['/dashboard', '/open-requests', '/become-donor', '/my-requests', '/request-blood', '/donation-history', '/activity'] as $page) {
             $this->actingAs($admin)->get($page)->assertRedirect(route('admin.dashboard'));
             $this->actingAs($org->user)->get($page)->assertRedirect(route('organization.dashboard'));
         }
@@ -154,7 +154,7 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $other = $this->organization();
 
-        $this->actingAs($org->user)->post('/requests', [
+        $this->actingAs($org->user)->post('/my-requests', [
             'organization_id' => $other->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
@@ -219,7 +219,7 @@ class BloodLinkWorkflowTest extends TestCase
         ]);
 
         foreach ([$admin, $this->organization()->user] as $notAMember) {
-            $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+            $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/donations", [
                 'blood_type' => 'B+',
                 'units_donated' => 1,
                 'attended' => 1,
@@ -254,7 +254,7 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $requester = User::factory()->create();
 
-        $response = $this->actingAs($requester)->post('/requests', [
+        $response = $this->actingAs($requester)->post('/my-requests', [
             'organization_id' => $org->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
@@ -274,7 +274,7 @@ class BloodLinkWorkflowTest extends TestCase
         Storage::fake('local');
         $org = $this->organization('pending');
 
-        $this->actingAs(User::factory()->create())->post('/requests', [
+        $this->actingAs(User::factory()->create())->post('/my-requests', [
             'organization_id' => $org->id,
             'blood_type_needed' => 'A+',
             'units_needed' => 1,
@@ -346,7 +346,7 @@ class BloodLinkWorkflowTest extends TestCase
             'status' => 'ongoing',
         ]);
 
-        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/donations", [
             'blood_type' => 'B+',
             'units_donated' => 2,
             'attended' => 1,
@@ -362,7 +362,7 @@ class BloodLinkWorkflowTest extends TestCase
         $donation = DriveDonation::firstOrFail();
         $this->assertSame(2, BloodUnit::where('drive_donation_id', $donation->id)->count());
         $this->assertDatabaseHas('stock_movements', ['type' => 'INTAKE', 'drive_id' => $drive->id]);
-        $this->actingAs($org->user)->delete("/organization/donation-drive/{$drive->id}/donations/{$donation->id}");
+        $this->actingAs($org->user)->delete("/organization/drives/{$drive->id}/donations/{$donation->id}");
 
         $this->assertDatabaseCount('drive_donations', 0);
         $this->assertSame(0, $this->unitsAvailable($org, 'B+'));
@@ -382,7 +382,7 @@ class BloodLinkWorkflowTest extends TestCase
             'status' => 'ongoing',
         ]);
 
-        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/donations", [
             'blood_type' => 'AB-',
             'units_donated' => 1,
             'attended' => 1,
@@ -399,7 +399,7 @@ class BloodLinkWorkflowTest extends TestCase
     {
         $request = $this->bloodRequest($this->organization());
 
-        $this->actingAs($this->donor())->get('/requests')
+        $this->actingAs($this->donor())->get('/open-requests')
             ->assertOk()
             ->assertSee('Rivera Hospital')
             ->assertDontSee($request->requester->name)
@@ -411,13 +411,13 @@ class BloodLinkWorkflowTest extends TestCase
         $request = $this->bloodRequest($this->organization());
 
         $this->actingAs(User::factory()->create())
-            ->post("/requests/{$request->id}/respond")
+            ->post("/open-requests/{$request->id}/respond")
             ->assertRedirect(route('donors.create'));
         $this->assertDatabaseCount('responses', 0);
 
         $donor = $this->donor();
-        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
-        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
 
         $this->assertSame(1, Response::where('donor_id', $donor->id)->count());
     }
@@ -428,7 +428,7 @@ class BloodLinkWorkflowTest extends TestCase
         $request = $this->bloodRequest($org);
         $donor = $this->donor('O+');
 
-        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
         $response = Response::firstOrFail();
 
         // Not confirmed yet: recording is refused.
@@ -552,8 +552,8 @@ class BloodLinkWorkflowTest extends TestCase
 
         // The demo organization can sign in to its portal and see its pages.
         $this->actingAs($org->user)->get('/organization/dashboard')->assertOk();
-        $this->actingAs($org->user)->get('/organization/blood-stock')->assertOk();
-        $this->actingAs(User::where('email', 'donor1@bloodlink.demo')->first())->get('/ui/donation-history')->assertOk()->assertSee('Demo Barangay Blood Drive');
+        $this->actingAs($org->user)->get('/organization/stock')->assertOk();
+        $this->actingAs(User::where('email', 'donor1@bloodlink.demo')->first())->get('/donation-history')->assertOk()->assertSee('Demo Barangay Blood Drive');
     }
 
     // ---- Keeping history ----
@@ -562,7 +562,7 @@ class BloodLinkWorkflowTest extends TestCase
     {
         $request = $this->bloodRequest($this->organization());
         $donor = $this->donor();
-        $this->actingAs($donor)->post("/requests/{$request->id}/respond");
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))->delete("/admin/users/{$donor->id}");
 
@@ -608,19 +608,19 @@ class BloodLinkWorkflowTest extends TestCase
         $drive = $this->drive($this->organization());
         $member = User::factory()->create();
 
-        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup")->assertSessionHas('success');
-        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup")->assertSessionHas('success');
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup");
 
         $this->assertDatabaseCount('drive_signups', 1);
         $this->assertDatabaseHas('drive_signups', ['drive_id' => $drive->id, 'user_id' => $member->id, 'status' => 'signed_up']);
-        $this->actingAs($member)->get("/ui/donation-drives/{$drive->id}")->assertOk()->assertSee('Cancel sign-up');
-        $this->actingAs($member)->get('/ui/findDonationDrive')->assertOk()->assertSee('signed up', false);
+        $this->actingAs($member)->get("/drives/{$drive->id}")->assertOk()->assertSee('Cancel sign-up');
+        $this->actingAs($member)->get('/drives')->assertOk()->assertSee('signed up', false);
 
-        $this->actingAs($member)->delete("/ui/donation-drives/{$drive->id}/signup")->assertSessionHas('success');
+        $this->actingAs($member)->delete("/drives/{$drive->id}/signup")->assertSessionHas('success');
         $this->assertDatabaseHas('drive_signups', ['user_id' => $member->id, 'status' => 'cancelled']);
 
         // Signing up again reuses the same row.
-        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup");
         $this->assertDatabaseCount('drive_signups', 1);
         $this->assertDatabaseHas('drive_signups', ['user_id' => $member->id, 'status' => 'signed_up']);
     }
@@ -632,13 +632,13 @@ class BloodLinkWorkflowTest extends TestCase
         $started = $this->drive($org, ['date' => now()->localDate()->toDateString(), 'start_time' => '00:00:00', 'status' => 'ongoing']);
         $cancelled = $this->drive($org, ['status' => 'cancelled']);
 
-        $this->actingAs(User::factory()->create())->post("/ui/donation-drives/{$full->id}/signup");
+        $this->actingAs(User::factory()->create())->post("/drives/{$full->id}/signup");
         $late = User::factory()->create();
 
-        $this->actingAs($late)->post("/ui/donation-drives/{$full->id}/signup")->assertSessionHas('error');
-        $this->actingAs($late)->post("/ui/donation-drives/{$started->id}/signup")->assertSessionHas('error');
-        $this->actingAs($late)->post("/ui/donation-drives/{$cancelled->id}/signup")->assertSessionHas('error');
-        $this->actingAs($org->user)->post("/ui/donation-drives/{$this->drive($org)->id}/signup");
+        $this->actingAs($late)->post("/drives/{$full->id}/signup")->assertSessionHas('error');
+        $this->actingAs($late)->post("/drives/{$started->id}/signup")->assertSessionHas('error');
+        $this->actingAs($late)->post("/drives/{$cancelled->id}/signup")->assertSessionHas('error');
+        $this->actingAs($org->user)->post("/drives/{$this->drive($org)->id}/signup");
 
         $this->assertDatabaseCount('drive_signups', 1);
     }
@@ -648,19 +648,19 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $drive = $this->drive($org);
         $member = User::factory()->create(['name' => 'Signed Up Sam']);
-        $this->actingAs($member)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup");
 
-        $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")
+        $this->actingAs($org->user)->get("/organization/drives/{$drive->id}")
             ->assertOk()
             ->assertSee('Signed Up Sam')
             ->assertSee('Expected');
 
         // A drive with sign-ups is cancelled, not deleted.
-        $this->actingAs($org->user)->delete("/organization/donation-drive/{$drive->id}")->assertSessionHas('error');
+        $this->actingAs($org->user)->delete("/organization/drives/{$drive->id}")->assertSessionHas('error');
         $this->assertNotNull($drive->fresh());
 
-        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/status", ['status' => 'cancelled']);
-        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/status", ['status' => 'cancelled']);
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/status", ['status' => 'cancelled']);
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/status", ['status' => 'cancelled']);
 
         $this->assertSame(1, $member->notifications()->where('type', DriveCancelled::class)->count());
     }
@@ -671,10 +671,10 @@ class BloodLinkWorkflowTest extends TestCase
         $drive = $this->drive($org);
         $came = User::factory()->create(['name' => 'Came Along']);
         $missed = User::factory()->create(['name' => 'Missed It']);
-        $this->actingAs($came)->post("/ui/donation-drives/{$drive->id}/signup");
-        $this->actingAs($missed)->post("/ui/donation-drives/{$drive->id}/signup");
+        $this->actingAs($came)->post("/drives/{$drive->id}/signup");
+        $this->actingAs($missed)->post("/drives/{$drive->id}/signup");
 
-        $this->actingAs($org->user)->post("/organization/donation-drive/{$drive->id}/donations", [
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/donations", [
             'blood_type' => 'O+',
             'units_donated' => 1,
             'attended' => 1,
@@ -682,11 +682,11 @@ class BloodLinkWorkflowTest extends TestCase
         ]);
         $drive->update(['status' => 'completed']);
 
-        $signups = $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")->assertOk()->viewData('signups');
+        $signups = $this->actingAs($org->user)->get("/organization/drives/{$drive->id}")->assertOk()->viewData('signups');
 
         $this->assertSame('attended', $signups->firstWhere('user_id', $came->id)->outcome);
         $this->assertSame('no_show', $signups->firstWhere('user_id', $missed->id)->outcome);
-        $this->assertSame(1, $this->actingAs($org->user)->get("/organization/donation-drive/{$drive->id}")->viewData('stats')['noShows']);
+        $this->assertSame(1, $this->actingAs($org->user)->get("/organization/drives/{$drive->id}")->viewData('stats')['noShows']);
     }
 
     public function test_the_daily_command_moves_drives_by_date_and_reminds_sign_ups_once(): void
@@ -699,7 +699,7 @@ class BloodLinkWorkflowTest extends TestCase
         $cancelled = $this->drive($org, ['date' => $today->copy()->subDays(2)->toDateString(), 'status' => 'cancelled']);
 
         $member = User::factory()->create();
-        $this->actingAs($member)->post("/ui/donation-drives/{$tomorrow->id}/signup");
+        $this->actingAs($member)->post("/drives/{$tomorrow->id}/signup");
 
         $this->artisan('bloodlink:update-drives')->assertSuccessful();
         $this->artisan('bloodlink:update-drives')->assertSuccessful();
@@ -720,22 +720,22 @@ class BloodLinkWorkflowTest extends TestCase
         $this->bloodRequest($org);
         $this->drive($org);
 
-        foreach (['/organization/dashboard', '/organization/blood-stock', '/organization/blood-stock/movements?type=INTAKE',
-            '/organization/donation-drive', '/organization/donation-drive/create', '/organization/blood-requests', '/organization/drive-report', '/organization/audit-log?q=drive',
+        foreach (['/organization/dashboard', '/organization/stock', '/organization/stock/movements?type=INTAKE',
+            '/organization/drives', '/organization/drives/create', '/organization/requests', '/organization/reports', '/organization/activity?q=drive',
             '/organization/settings', '/profile'] as $page) {
             $this->actingAs($org->user)->get($page)->assertOk()->assertSee('Test Blood Bank');
         }
 
         // The drive form lives on its own page, not on the dashboard.
         $this->actingAs($org->user)->get('/organization/dashboard')->assertDontSee('driveLocationMap');
-        $this->actingAs($org->user)->get('/organization/donation-drive/create')->assertSee('driveLocationMap');
+        $this->actingAs($org->user)->get('/organization/drives/create')->assertSee('driveLocationMap');
     }
 
     public function test_posting_a_drive_opens_its_page_and_keeps_the_pin_and_limit(): void
     {
         $org = $this->organization();
 
-        $response = $this->actingAs($org->user)->post('/organization/donation-drive', [
+        $response = $this->actingAs($org->user)->post('/organization/drives', [
             'title' => 'Plaza Drive',
             'city' => 'Panabo City',
             'date' => now()->localDate()->addDays(5)->toDateString(),
@@ -746,7 +746,7 @@ class BloodLinkWorkflowTest extends TestCase
         ]);
 
         $drive = DonationDrive::firstOrFail();
-        $response->assertRedirect("/organization/donation-drive/{$drive->id}");
+        $response->assertRedirect("/organization/drives/{$drive->id}");
         $this->assertSame(30, $drive->max_signups);
         $this->assertEqualsWithDelta(7.3081234, (float) $drive->latitude, 0.0000001);
     }
@@ -759,12 +759,12 @@ class BloodLinkWorkflowTest extends TestCase
         }
         StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'type' => 'DISCARD', 'change' => -1, 'reference' => 'spoiled']);
 
-        $stock = $this->actingAs($org->user)->get('/organization/blood-stock')->assertOk();
+        $stock = $this->actingAs($org->user)->get('/organization/stock')->assertOk();
         $this->assertCount(6, $stock->viewData('movements'));
         $this->assertSame(10, $stock->viewData('movementTotal'));
 
-        $this->actingAs($org->user)->get('/organization/blood-stock/movements')->assertOk()->assertSee('batch-1')->assertSee('spoiled');
-        $this->actingAs($org->user)->get('/organization/blood-stock/movements?type=DISCARD')->assertOk()->assertSee('spoiled')->assertDontSee('batch-1');
+        $this->actingAs($org->user)->get('/organization/stock/movements')->assertOk()->assertSee('batch-1')->assertSee('spoiled');
+        $this->actingAs($org->user)->get('/organization/stock/movements?type=DISCARD')->assertOk()->assertSee('spoiled')->assertDontSee('batch-1');
     }
 
     // ---- Admin pages ----
@@ -809,16 +809,16 @@ class BloodLinkWorkflowTest extends TestCase
         $this->bloodRequest($org, ['requester_id' => $donor->id]);
         $this->drive($org, ['latitude' => 7.3, 'longitude' => 125.68]);
 
-        $pages = ['/dashboard', '/ui/findDonationDrive', '/requests', '/ui/request-donation', '/ui/my-requests',
-            '/ui/donation-history', '/ui/activity-log', '/ui/profile'];
+        $pages = ['/dashboard', '/drives', '/open-requests', '/request-blood', '/my-requests',
+            '/donation-history', '/activity', '/my-profile'];
 
         foreach ($pages as $page) {
             $this->actingAs($donor)->get($page)->assertOk();
             $this->actingAs($plain)->get($page)->assertOk();
         }
 
-        $this->actingAs($donor)->get('/ui/my-requests')->assertSee('Rivera Hospital');
-        $this->actingAs($donor)->get('/ui/request-donation')->assertSee('Test Blood Bank')->assertSee('File a request');
+        $this->actingAs($donor)->get('/my-requests')->assertSee('Rivera Hospital');
+        $this->actingAs($donor)->get('/request-blood')->assertSee('Test Blood Bank')->assertSee('File a request');
         $this->actingAs($plain)->get('/dashboard')->assertSee('Become a donor');
     }
 
@@ -829,7 +829,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->bloodRequest($org, ['requester_id' => $donor->id, 'hospital_location' => 'My Own Hospital']);
         $this->bloodRequest($org, ['blood_type_needed' => 'AB+', 'hospital_location' => 'Other Hospital']);
 
-        $this->actingAs($donor)->get('/requests')
+        $this->actingAs($donor)->get('/open-requests')
             ->assertOk()
             ->assertSee('Other Hospital')
             ->assertDontSee('My Own Hospital')
@@ -839,7 +839,7 @@ class BloodLinkWorkflowTest extends TestCase
         // An AB+ donor can only give to AB+; an O+ request is listed but not marked.
         $abDonor = $this->donor('AB+', 'approved');
         $this->bloodRequest($org, ['blood_type_needed' => 'O+', 'hospital_location' => 'Third Hospital']);
-        $response = $this->actingAs($abDonor)->get('/requests')->assertOk()->assertSee('Third Hospital');
+        $response = $this->actingAs($abDonor)->get('/open-requests')->assertOk()->assertSee('Third Hospital');
         $this->assertSame(['AB+'], $response->viewData('matchTypes'));
     }
 
@@ -976,7 +976,7 @@ class BloodLinkWorkflowTest extends TestCase
     {
         Storage::fake('local');
 
-        $response = $this->post('/auth/registerOrganization', $this->orgRegistration(['account_email' => ' Kharl@Example.TEST ', 'phone' => '(082) 123-4567']));
+        $response = $this->post('/register/organization', $this->orgRegistration(['account_email' => ' Kharl@Example.TEST ', 'phone' => '(082) 123-4567']));
 
         $org = Organization::firstOrFail();
         $response->assertRedirect(route('organizations.show', $org));
@@ -987,8 +987,8 @@ class BloodLinkWorkflowTest extends TestCase
         // The application page is its home while it waits; the portal sends it back there.
         $this->actingAs($org->user)->get(route('organizations.show', $org))
             ->assertOk()->assertSee('Your application is being reviewed')->assertSee('Log out');
-        $this->actingAs($org->user)->get('/organization/blood-stock')->assertRedirect(route('organizations.show', $org));
-        $this->actingAs($org->user)->post('/organization/donation-drive', [])->assertForbidden();
+        $this->actingAs($org->user)->get('/organization/stock')->assertRedirect(route('organizations.show', $org));
+        $this->actingAs($org->user)->post('/organization/drives', [])->assertForbidden();
 
         // Nobody else can open it.
         $this->actingAs(User::factory()->create())->get(route('organizations.show', $org))->assertForbidden();
@@ -999,9 +999,9 @@ class BloodLinkWorkflowTest extends TestCase
         Storage::fake('local');
         Organization::create(['user_id' => User::factory()->create()->id, 'org_name' => 'Red Cross Obanap Chapter', 'org_type' => 'ngo', 'verification_status' => 'pending', 'city' => 'Panabo City']);
 
-        $this->post('/auth/registerOrganization', $this->orgRegistration())->assertSessionHasErrors('name');
-        $this->post('/auth/registerOrganization', $this->orgRegistration(['name' => 'Another Org', 'phone' => '+1 555 000 0000']))->assertSessionHasErrors('phone');
-        $this->post('/auth/registerOrganization', $this->orgRegistration(['name' => 'Another Org', 'password' => 'password', 'password_confirmation' => 'password']))->assertSessionHasErrors('password');
+        $this->post('/register/organization', $this->orgRegistration())->assertSessionHasErrors('name');
+        $this->post('/register/organization', $this->orgRegistration(['name' => 'Another Org', 'phone' => '+1 555 000 0000']))->assertSessionHasErrors('phone');
+        $this->post('/register/organization', $this->orgRegistration(['name' => 'Another Org', 'password' => 'password', 'password_confirmation' => 'password']))->assertSessionHasErrors('password');
 
         $this->assertDatabaseCount('organizations', 1);
     }
@@ -1038,5 +1038,75 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
         $this->actingAs($org->user)->get('/organization/dashboard')->assertOk();
         $this->actingAs($org->user)->get(route('organizations.show', $org))->assertSee('Go to your dashboard');
+    }
+
+    // ---- Profile pictures and moved addresses ----
+
+    public function test_a_user_can_upload_replace_and_remove_a_profile_picture(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('me.jpg', 300, 300)])
+            ->assertSessionHas('status', 'avatar-updated');
+
+        $first = $user->fresh()->avatar_path;
+        Storage::disk('local')->assertExists($first);
+        $this->actingAs($user)->get("/avatars/{$user->id}")->assertOk();
+        $this->actingAs($user)->get('/my-profile')->assertOk()->assertSee("/avatars/{$user->id}", false);
+
+        // Replacing removes the old file.
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('new.png', 300, 300)]);
+        Storage::disk('local')->assertMissing($first);
+        Storage::disk('local')->assertExists($user->fresh()->avatar_path);
+
+        $this->actingAs($user)->delete('/profile/avatar')->assertSessionHas('status', 'avatar-removed');
+        $this->assertNull($user->fresh()->avatar_path);
+        $this->assertCount(0, Storage::disk('local')->files('avatars'));
+    }
+
+    public function test_profile_pictures_are_checked_and_are_not_shown_to_other_members(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->create('notes.pdf', 50, 'application/pdf')])->assertSessionHasErrors('avatar');
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('tiny.png', 20, 20)])->assertSessionHasErrors('avatar');
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('big.jpg', 300, 300)->size(3000)])->assertSessionHasErrors('avatar');
+        $this->assertNull($user->fresh()->avatar_path);
+
+        $this->actingAs($user)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('me.jpg', 300, 300)]);
+
+        $this->actingAs(User::factory()->create())->get("/avatars/{$user->id}")->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get("/avatars/{$user->id}")->assertOk();
+        $this->actingAs($this->organization()->user)->get("/avatars/{$user->id}")->assertOk();
+
+        // Signed out, nobody gets it.
+        auth()->logout();
+        $this->get("/avatars/{$user->id}")->assertRedirect('/login');
+    }
+
+    public function test_pages_that_moved_redirect_from_their_old_addresses(): void
+    {
+        $moved = [
+            '/ui/findDonationDrive' => '/drives',
+            '/ui/donation-drives/7' => '/drives/7',
+            '/ui/request-donation' => '/request-blood',
+            '/ui/my-requests' => '/my-requests',
+            '/ui/donation-history' => '/donation-history',
+            '/ui/activity-log' => '/activity',
+            '/ui/profile' => '/my-profile',
+            '/requests' => '/open-requests',
+            '/auth/registerOrganization' => '/register/organization',
+            '/organization/blood-stock' => '/organization/stock',
+            '/organization/donation-drive/7' => '/organization/drives/7',
+            '/organization/drive-report' => '/organization/reports',
+        ];
+
+        foreach ($moved as $old => $new) {
+            $this->get($old)->assertStatus(301)->assertRedirect($new);
+        }
+
+        $this->get('/register/organization')->assertOk();
     }
 }

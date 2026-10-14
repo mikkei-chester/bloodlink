@@ -69,7 +69,7 @@
                             <tr>
                                 <td>
                                     <div class="ad-who">
-                                        <span class="ad-initial">{{ strtoupper(substr($donor->user->name ?? '?', 0, 1)) }}</span>
+                                        <x-avatar :user="$donor->user" class="ad-initial" />
                                         <div style="min-width:0;">
                                             @if ($donor->user)
                                                 <a href="{{ route('admin.users.show', $donor->user) }}" class="ad-name">{{ $donor->user->name }}</a>

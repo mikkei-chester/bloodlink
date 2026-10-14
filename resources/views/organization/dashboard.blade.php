@@ -53,7 +53,7 @@
     <div class="ob">
 
         <div class="ob-head">
-            <div class="ob-avatar" aria-hidden="true">{{ strtoupper(substr($org->org_name, 0, 1)) }}</div>
+            <x-avatar :user="auth()->user()" :fallback="$org->org_name" class="ob-avatar" />
             <div class="me-auto">
                 <div class="ob-eyebrow">Organization dashboard &middot; {{ now()->toDisplay()->format('l, F j') }}</div>
                 <h1>{{ $org->org_name }}</h1>

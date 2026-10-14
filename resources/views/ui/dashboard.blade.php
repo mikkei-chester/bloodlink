@@ -46,7 +46,7 @@
     <div class="ob">
 
         <div class="ob-head">
-            <div class="md-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+            <x-avatar :user="auth()->user()" class="md-avatar" />
             <div class="me-auto">
                 <div class="ob-eyebrow">{{ now()->toDisplay()->format('l, F j') }}</div>
                 <h1>Welcome back, {{ strtok(auth()->user()->name, ' ') }}</h1>

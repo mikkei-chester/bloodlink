@@ -1049,3 +1049,46 @@ Colours: the existing maroon (`#7A231D`) is kept. It is within a shade of the re
 Checked: `php artisan test`, 75 passed (the pagination test asserted that a page had no inline SVG at all; it now checks for a class only the broken Tailwind pager used). Screenshotted the public navbar, the home loading screen, the login page, a member sidebar and the favicon.
 
 Not done: `public/favicon.ico` is still Laravel's default file; browsers that ignore SVG icons will show that. The old `.brand-icon` rule left in `public/css/landingPage.css` is unused.
+
+---
+
+## Batch 42: profile pictures and shorter addresses
+
+2026-10-14, on branch `feature/avatars-urls-summary`.
+
+**Migration written, NOT yet run on the dev database:** `2026_10_14_000004_add_avatar_path_to_users_table` adds a nullable `users.avatar_path`. Until it is run, pages load as before but uploading a picture fails.
+
+### Profile pictures
+
+| What | How it works | Files |
+|---|---|---|
+| Upload, replace, remove | From the member profile and from Account Settings (all three account types). JPG, PNG or WebP, up to 2 MB, at least 100 x 100. Choosing a file uploads it. Replacing or removing deletes the old file. | `app/Http/Controllers/ProfileAvatarController.php`, `resources/views/profile/partials/avatar-form.blade.php`, `resources/views/ui/profile.blade.php`, `resources/views/profile/edit.blade.php` |
+| Where it shows | Wherever the initial-in-a-circle was: the three sidebars, the member dashboard and profile, the organization dashboard and settings header, and the admin user list, user page and donor list. No picture means the initial, as before. | `resources/views/components/avatar.blade.php` and the views above |
+| Who can see it | Pictures are private files served by a route: the owner, organization accounts and administrators. Another member gets a 403. | `routes/web.php` |
+
+### Addresses
+
+Route names are unchanged, so no view needed editing. Every old address that is a page redirects (301) to the new one.
+
+| Page | Was | Now |
+|---|---|---|
+| Find a drive | `/ui/findDonationDrive` | `/drives` |
+| Drive details and sign-up | `/ui/donation-drives/{id}` | `/drives/{id}` |
+| Help a request | `/requests` | `/open-requests` |
+| Request blood | `/ui/request-donation`, `/requests/create` | `/request-blood` |
+| My requests (and posting one) | `/ui/my-requests`, `POST /requests` | `/my-requests` |
+| Donation history | `/ui/donation-history` | `/donation-history` |
+| Activity log | `/ui/activity-log` | `/activity` |
+| Member profile | `/ui/profile` | `/my-profile` |
+| Organization registration | `/auth/registerOrganization` | `/register/organization` |
+| Organization: requests | `/organization/blood-requests` | `/organization/requests` |
+| Organization: stock | `/organization/blood-stock` | `/organization/stock` |
+| Organization: drives | `/organization/donation-drive` | `/organization/drives` |
+| Organization: reports | `/organization/drive-report` | `/organization/reports` |
+| Organization: activity | `/organization/audit-log` | `/organization/activity` |
+
+Left as they were: `/dashboard`, `/profile` (Account Settings), `/become-donor`, `/donors/{id}`, `/find-drive`, and everything under `/admin`.
+
+Checked: `php artisan test`, 78 passed. Three new tests: upload, replace and remove a picture with the old file gone each time; a PDF, a too-small and a too-large picture are refused and another member cannot fetch the picture while an admin and an organization can; twelve old addresses each answer 301 to the new one.
+
+Not checked in a browser: the upload control itself (needs the migration), and a picture rendered in the sidebar.

@@ -135,7 +135,7 @@
             <!-- Footer: pinned, always visible -->
             <div class="sidebar-footer" id="sidebarFooter">
                 <div class="profile-row">
-                    <div class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}</div>
+                    <x-avatar :user="auth()->user()" class="avatar" />
                     <div class="flex-grow-1" style="min-width:0;">
                         <div class="user-name">{{ auth()->user()->name ?? 'Admin' }}</div>
                         <div class="user-role">Admin</div>
