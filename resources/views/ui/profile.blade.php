@@ -74,9 +74,9 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-box-seam-fill"></i></span>
                     <div>
-                        <div class="ob-kpi-label">Units given</div>
+                        <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
                         <div class="ob-kpi-caption">Across all your donations</div>
                     </div>
@@ -84,7 +84,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-people-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">People helped</div>
                         <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
@@ -117,6 +117,7 @@
             <div class="col-lg-4">
                 <div class="ob-panel">
                     <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Personal information</p>
+                    <div class="pf-scroll">
                     @include('profile.partials.avatar-form')
                     <hr class="my-2" style="border-color:#EFEAE6;">
                     <div class="mb-kv"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
@@ -128,6 +129,7 @@
                     @if (! $user->phone || ! $user->city)
                         <p class="ob-muted mt-2 mb-0"><i class="bi bi-info-circle"></i> Add your phone and city so a blood bank can reach you.</p>
                     @endif
+                    </div>
                 </div>
             </div>
 
@@ -146,7 +148,7 @@
                                     <div class="mb-row-title text-truncate" style="font-size:.86rem;">{{ $don['drive'] }}</div>
                                     <div class="ob-muted text-truncate">{{ $don['org'] }} &middot; {{ $don['date'] }}</div>
                                 </div>
-                                <span class="ob-muted" style="white-space:nowrap;">{{ $don['units'] }} unit{{ $don['units'] === 1 ? '' : 's' }}</span>
+                                <span class="ob-muted" style="white-space:nowrap;">{{ $don['units'] }} bag{{ $don['units'] === 1 ? '' : 's' }}</span>
                             </div>
                         @empty
                             <div class="mb-empty">

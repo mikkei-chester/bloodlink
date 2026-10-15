@@ -51,9 +51,9 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-box-seam-fill"></i></span>
                     <div>
-                        <div class="ob-kpi-label">Units given</div>
+                        <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
                         <div class="ob-kpi-caption">Across all your donations</div>
                     </div>
@@ -61,7 +61,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#EBE3F7; color:#7B4FC9;"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-people-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">People helped</div>
                         <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
@@ -118,7 +118,7 @@
                                 </div>
                                 <div class="text-end" style="flex-shrink:0;">
                                     <div style="font-weight:700; font-size:.88rem;">{{ $row['date'] }}</div>
-                                    <div class="ob-muted">{{ $row['units'] }} unit{{ $row['units'] === 1 ? '' : 's' }}</div>
+                                    <div class="ob-muted">{{ $row['units'] }} bag{{ $row['units'] === 1 ? '' : 's' }}</div>
                                 </div>
                                 <i class="bi bi-chevron-right ob-muted" aria-hidden="true"></i>
                             </div>
@@ -148,7 +148,7 @@
                         <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Units by year</p>
                     </div>
                     @forelse ($byYear as $year => $units)
-                        <div class="dh-year-row" title="{{ $year }}: {{ $units }} unit{{ $units === 1 ? '' : 's' }}">
+                        <div class="dh-year-row" title="{{ $year }}: {{ $units }} bag{{ $units === 1 ? '' : 's' }}">
                             <span class="yr">{{ $year }}</span>
                             <div class="dh-year-track"><div class="dh-year-fill" style="width: {{ round($units / $maxYear * 100) }}%;"></div></div>
                             <span class="n">{{ $units }}</span>
@@ -191,7 +191,7 @@
                             <div class="ob-muted">Donated on <span data-d="date"></span></div>
                         </div>
                     </div>
-                    <div class="mb-kv"><span class="k">Units donated</span><span class="v" data-d="units"></span></div>
+                    <div class="mb-kv"><span class="k">Bags donated</span><span class="v" data-d="units"></span></div>
                     <div class="mb-kv"><span class="k">Given at</span><span class="v" data-d="kind"></span></div>
                     <div class="mb-kv"><span class="k">Blood bank</span><span class="v" data-d="org"></span></div>
                     <div class="mb-kv"><span class="k">City</span><span class="v" data-d="city"></span></div>
