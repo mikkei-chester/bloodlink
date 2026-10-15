@@ -413,11 +413,12 @@
   <!-- HOW BLOOD DONATION WORKS -->
   <section id="how-it-works" class="container page-inset py-5 my-4 how-v3" aria-labelledby="how-title">
     <div class="text-center mb-5 reveal">
-      <span class="hero-v2__eyebrow">
-        <span class="hero-v2__pulse"></span>
-        Simple steps
-      </span>
       <h2 id="how-title" class="sec-v2__title sec-v2__title--md mb-0">How Blood Donation <span class="text-brand">Works</span></h2>
+      <ul class="how-facts" aria-label="At a glance">
+        <li><strong>3</strong> steps</li>
+        <li><strong>10&ndash;15</strong> minutes to donate</li>
+        <li>give again every <strong>{{ config('blood.donation_interval_months') }}</strong> months</li>
+      </ul>
     </div>
 
     <div class="how-panel reveal">
@@ -464,8 +465,7 @@
     <div class="container page-inset sec-v2__inner">
       <div class="row align-items-end g-4 mb-5 reveal">
         <div class="col-lg-7">
-          <span class="section-kicker"><span class="section-kicker__dot"></span>Real stories, real impact</span>
-          <h2 id="testimonials-title" class="sec-v2__title sec-v2__title--md mb-0 mt-3">A little kindness can leave a <span class="text-brand">lasting mark.</span></h2>
+          <h2 id="testimonials-title" class="sec-v2__title sec-v2__title--md mb-0">A little kindness can leave a <span class="text-brand">lasting mark.</span></h2>
         </div>
         <div class="col-lg-5">
           <p class="sec-v2__lead mb-0">Behind every donation is a person, a family, and a moment that changed because someone chose to show up.</p>

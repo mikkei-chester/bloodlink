@@ -3126,3 +3126,9 @@ html { scroll-behavior: smooth; }
 .why-help__text { margin: 0; color: var(--text-secondary); font-size: .8rem; line-height: 1.5; }
 @media (max-width: 575.98px) { .why-help { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .why-help__item { transition: none; } }
+
+/* How it works: a one-line summary under the heading (replaces the old pill label) */
+.how-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 0; list-style: none; padding: 0; margin: .9rem 0 0; color: #5F5451; font-size: .95rem; }
+.how-facts li { display: inline-flex; align-items: baseline; gap: .3rem; }
+.how-facts li + li::before { content: "\00B7"; margin: 0 .75rem; color: var(--brand-primary); font-weight: 800; }
+.how-facts strong { color: var(--brand-primary-dark); font-weight: 800; font-size: 1.05rem; }
