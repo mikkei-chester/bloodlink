@@ -29,7 +29,7 @@
         .sidebar-nav a { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .6rem .8rem; border-radius: 8px; color: var(--sb-text); font-size: .9rem; margin-bottom: .1rem; text-decoration: none; }
         .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-nav a.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 600; }
-        .sidebar-nav a .nav-badge { background: var(--bl-crimson-accent); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.35); font-size: .68rem; padding: 1px 7px; border-radius: 999px; }
+        .sidebar-nav a .nav-badge { background: var(--sb-badge-bg); color: var(--sb-badge-text); font-weight: 700; font-size: .68rem; padding: 1px 7px; border-radius: 999px; }
         /* ===== Footer: pinned to bottom, never scrolls away ===== */
         .sidebar-footer {
             position: relative; cursor: pointer; border-radius: 10px; padding: .5rem; margin: 0 .5rem;
