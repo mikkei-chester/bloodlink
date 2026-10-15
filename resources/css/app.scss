@@ -20,16 +20,32 @@ $success: #3FA34D;
     --bl-crimson-tint: #FBE3E1;  // icon chips, soft badges
     --bl-page: #FAF3F1;          // page background
 
-    // Sidebars (member, organization and admin portals): deep wine with cream text
-    --sb-bg: #2B1615;
-    --sb-hover: #3D211F;
-    --sb-raised: #341B19;        // the account menu that opens over the sidebar
-    --sb-line: #4A2B28;          // dividers, scrollbar, empty avatar
-    --sb-text: #E9DAD5;          // 12.6:1 on --sb-bg
-    --sb-text-strong: #FFFFFF;
-    --sb-muted: #B39C97;         // section titles, role line (6.6:1)
-    --sb-faint: #A58C87;         // chevrons, menu labels (5.5:1)
-    --sb-accent: #F0B4AA;        // portal name under the logo (9.6:1)
+    // Sidebars (member, organization and admin portals): the same crimson as the landing page navbar,
+    // so signing in does not change the colour people just saw. White text, cream pill for the active item.
+    --sb-bg: #A6322F;
+    --sb-hover: #922C29;
+    --sb-raised: #8E2A27;        // the account menu that opens over the sidebar
+    --sb-line: rgba(255, 255, 255, .2); // dividers, scrollbar, empty avatar
+    --sb-text: #F2E0E0;          // 85% white, 5.3:1 on --sb-bg
+    --sb-text-strong: #FFFFFF;   // 6.7:1
+    --sb-muted: #EDD6D5;         // 80% white: section titles, role line (4.9:1)
+    --sb-faint: #EDD6D5;         // chevrons, menu labels (4.9:1)
+    --sb-accent: #F2E0E0;        // portal name under the logo
     --sb-active-bg: var(--bl-page);
     --sb-active-text: var(--bl-crimson); // 9.2:1 on the cream pill
+    --sb-badge-bg: #FFFFFF;      // attention counts: white so they show on crimson
+    --sb-badge-text: var(--bl-crimson-accent);
+}
+
+// Log out at the foot of every sidebar: a light outline, since a crimson button would vanish on the crimson sidebar.
+.sidebar-logout .btn {
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .4);
+    color: #fff;
+}
+.sidebar-logout .btn:hover,
+.sidebar-logout .btn:focus-visible {
+    background: #fff;
+    border-color: #fff;
+    color: var(--bl-crimson);
 }
