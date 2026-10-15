@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+use App\Http\Controllers\Organization\DonorCallController;
 use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
 use App\Http\Controllers\DriveSignupController;
@@ -57,6 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->middleware('throttle:20,1')->name('profile.appearance.update');
+    Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->middleware('throttle:20,1')->name('profile.notifications.update');
 
     // Profile picture: a private file, served only to the owner, organizations and admins.
     Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->middleware('throttle:10,1')->name('profile.avatar.update');
@@ -214,6 +216,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::get('/stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
         Route::get('/stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
         Route::post('/stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
+        Route::post('/stock/call-donors', [DonorCallController::class, 'store'])->middleware('throttle:10,1')->name('stock.call-donors');
         Route::post('/stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
         Route::post('/stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
 

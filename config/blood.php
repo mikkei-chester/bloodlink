@@ -28,6 +28,13 @@ return [
     // Bags that arrive any other way, such as a transfer, go through Record intake.
     'bags_per_donation' => 1,
 
+    // Telling donors that blood is needed (App\Support\DonorAlerts). At most this many donors are told
+    // at once, and an organization can call donors for the same blood type once per cooldown.
+    'donor_alerts' => [
+        'max_recipients' => 100,
+        'call_cooldown_hours' => 24,
+    ],
+
     // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
     // browser, so the member's location is never sent anywhere: straight-line distance times a road
     // detour factor, at an average city driving speed with traffic. Both are working assumptions

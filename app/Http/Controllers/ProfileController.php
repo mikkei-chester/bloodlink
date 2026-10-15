@@ -71,6 +71,18 @@ class ProfileController extends Controller
     }
 
     /**
+     * Whether notifications are also sent by email. The dashboard bell always gets them.
+     */
+    public function updateNotifications(Request $request): RedirectResponse
+    {
+        $request->validate(['email_notifications' => ['boolean']]);
+
+        $request->user()->update(['email_notifications' => $request->boolean('email_notifications')]);
+
+        return Redirect::route('profile.edit')->with('status', 'notifications-updated');
+    }
+
+    /**
      * Delete the user's account.
      */
     public function destroy(Request $request): RedirectResponse

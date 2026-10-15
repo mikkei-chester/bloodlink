@@ -3,19 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\DonorProfile;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class DonorVerificationUpdated extends Notification
+class DonorVerificationUpdated extends Notification implements ShouldQueue
 {
+    use AlsoSentByEmail;
+
     public function __construct(
         protected DonorProfile $donor,
         protected string $status
     ) {}
-
-    public function via($notifiable): array
-    {
-        return ['database'];
-    }
 
     public function toArray($notifiable): array
     {
@@ -30,5 +28,15 @@ class DonorVerificationUpdated extends Notification
             'donor_id' => $this->donor->id,
             'icon' => $this->status === 'approved' ? 'star' : 'drop',
         ];
+    }
+
+    protected function mailUrl($notifiable): ?string
+    {
+        return route('ui.profile');
+    }
+
+    protected function mailAction(): string
+    {
+        return 'See your profile';
     }
 }

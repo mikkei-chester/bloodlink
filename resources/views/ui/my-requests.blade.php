@@ -21,6 +21,9 @@
     @endphp
 
     <style>
+        .mr-alt { border: 1px solid var(--bl-border); border-radius: 12px; padding: .8rem .9rem; background: #FFFCFB; }
+        .mr-alt-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--bl-border); font-size: .86rem; }
+        .mr-alt-row:first-child { border-top: 0; }
         .mr-card { display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: .8rem 1rem; margin-bottom: .55rem; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
         .mr-card:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); }
         .mr-side { flex-shrink: 0; text-align: right; }
@@ -171,6 +174,13 @@
 
                     <div class="mb-block mb-3" id="mrHint"></div>
 
+                    <div class="mr-alt mb-3" id="mrAlt" hidden>
+                        <div class="mb-block-title"><i class="bi bi-hospital"></i> These blood banks have <span id="mrAltType"></span> in stock now</div>
+                        <p class="ob-muted mb-2">Your blood bank is waiting for stock. You can call one of these, or post a new request to it from Request Blood. Distances are from your blood bank; times are estimates.</p>
+                        <div id="mrAltList"></div>
+                        <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-sm mt-2"><i class="bi bi-plus-lg"></i> Request from another blood bank</a>
+                    </div>
+
                     <div class="row g-3">
                         <div class="col-md-7">
                             <div class="mb-block-title">Request details</div>
@@ -276,6 +286,37 @@
                     li.append(dot, body);
                     timeline.appendChild(li);
                 });
+
+                // Other blood banks with this type in stock, when this one is waiting for stock.
+                const alt = document.getElementById('mrAlt');
+                const altList = document.getElementById('mrAltList');
+                altList.innerHTML = '';
+                alt.hidden = !(r.alternatives && r.alternatives.length);
+                if (!alt.hidden) {
+                    document.getElementById('mrAltType').textContent = r.type;
+                    r.alternatives.forEach((f) => {
+                        const row = document.createElement('div');
+                        row.className = 'mr-alt-row';
+                        const info = document.createElement('div');
+                        info.className = 'me-auto';
+                        const name = document.createElement('div');
+                        name.className = 'fw-bold';
+                        name.textContent = f.name;
+                        const meta = document.createElement('div');
+                        meta.className = 'ob-muted';
+                        meta.textContent = [f.city, f.bags + ' bag' + (f.bags === 1 ? '' : 's') + ' in stock', f.distance ? f.distance + ' · about ' + f.drive + ' by car' : null].filter(Boolean).join(' · ');
+                        info.append(name, meta);
+                        row.append(info);
+                        if (f.phone) {
+                            const tel = document.createElement('a');
+                            tel.className = 'ob-btn ob-btn-sm';
+                            tel.href = 'tel:' + f.phone.replace(/[^\d+]/g, '');
+                            tel.innerHTML = '<i class="bi bi-telephone"></i> Call';
+                            row.append(tel);
+                        }
+                        altList.append(row);
+                    });
+                }
 
                 const call = document.getElementById('mrCall');
                 if (r.phone) {

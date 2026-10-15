@@ -9,6 +9,8 @@ use App\Models\Response;
 use Illuminate\Http\Request;
 use App\Models\Organization;
 use App\Support\BloodCompatibility;
+use App\Support\DonorAlerts;
+use App\Support\NearbyFacilities;
 use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
@@ -178,6 +180,9 @@ class BloodRequestController extends Controller
 
         AuditLog::record('Request Posted', "Request #{$bloodRequest->id} for {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} was posted.");
 
+        // If the blood bank does not have enough of this type, tell matching donors nearby now.
+        DonorAlerts::forRequest($bloodRequest);
+
         return redirect()->route('ui.my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
     }
 
@@ -214,6 +219,8 @@ class BloodRequestController extends Controller
                     'priorityConfirmed' => (bool) $r->priority_confirmed,
                     'offers' => $r->responses_count,
                     'hasFile' => (bool) $r->document_path,
+                    // Waiting for stock: other blood banks that have this type now, nearest first.
+                    'alternatives' => $r->status === 'awaiting_stock' ? NearbyFacilities::withStockFor($r) : [],
                     'daysLeft' => $r->expires_at && in_array($r->status, ['open', 'awaiting_stock'])
                         ? (int) floor(now()->localDate()->diffInDays($r->expires_at->copy()->startOfDay(), false))
                         : null,

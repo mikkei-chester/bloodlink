@@ -57,6 +57,8 @@
             <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your password was changed.</div>
         @elseif (session('status') === 'appearance-updated')
             <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your appearance settings were saved.</div>
+        @elseif (session('status') === 'notifications-updated')
+            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your notification settings were saved.</div>
         @endif
 
         <div class="row g-3 mb-3">
@@ -132,6 +134,23 @@
                     </form>
                 </div>
             </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="fda-panel mb-3" style="height:auto;">
+            <form method="POST" action="{{ route('profile.notifications.update') }}" class="ap-toggle form-switch" style="border-top:0; padding:0;">
+                @csrf
+                @method('PATCH')
+                <label for="ntEmail">
+                    <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="bi bi-envelope-fill" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
+                    <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
+                </label>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="email_notifications" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ntEmail" name="email_notifications" value="1" @checked($user->email_notifications ?? true)>
+                    <button type="submit" class="fda-btn" style="padding:.4rem .8rem;">Save</button>
+                </div>
+            </form>
         </div>
 
         <!-- Appearance -->
