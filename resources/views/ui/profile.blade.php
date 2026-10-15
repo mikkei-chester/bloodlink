@@ -15,7 +15,7 @@
     <style>
         .pf-avatar { width: 60px; height: 60px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; }
         .pf-tips { list-style: none; margin: 0; padding: 0; }
-        .pf-tips li { display: flex; gap: .55rem; font-size: .84rem; color: #4A4744; padding: .28rem 0; }
+        .pf-tips li { display: flex; gap: .55rem; font-size: .84rem; color: var(--bl-text-2); padding: .28rem 0; }
         .pf-tips i { color: #7A231D; width: 1.1rem; text-align: center; flex-shrink: 0; margin-top: .1rem; }
 
         /* On a desktop-sized window the page fits one screen; a long donation list scrolls inside its panel. */
@@ -74,7 +74,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
@@ -119,7 +119,7 @@
                     <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Personal information</p>
                     <div class="pf-scroll">
                     @include('profile.partials.avatar-form')
-                    <hr class="my-2" style="border-color:#EFEAE6;">
+                    <hr class="my-2" style="border-color:var(--bl-border);">
                     <div class="mb-kv"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
                     <div class="mb-kv"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
                     <div class="mb-kv"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?: 'Not set' }}</span></div>

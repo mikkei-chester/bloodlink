@@ -18,17 +18,17 @@
     @endphp
 
     <style>
-        .us-hero { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1.25rem 1.4rem; margin-bottom: 1rem; }
+        .us-hero { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: 1.25rem 1.4rem; margin-bottom: 1rem; }
         .us-avatar { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; }
         .us-hero h1 { font-weight: 800; font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
         .us-facts { display: flex; gap: 1.75rem; flex-wrap: wrap; margin-left: auto; }
         .us-fact { text-align: right; line-height: 1.15; }
         .us-fact .n { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .us-fact .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
+        .us-fact .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
 
         .us-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
         .us-row:last-child { border-bottom: 0; }
-        .us-row .k { color: #6B6862; }
+        .us-row .k { color: var(--bl-muted); }
         .us-row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 
         .us-danger { background: #FFF8F7; border: 1px solid #F3C9C5; border-radius: 14px; padding: 1rem 1.25rem; }

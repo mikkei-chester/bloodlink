@@ -1283,6 +1283,53 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get(route('organizations.show', $org))->assertSee('Go to your dashboard');
     }
 
+    // ---- Appearance settings ----
+
+    public function test_appearance_settings_are_saved_and_applied_to_every_portal(): void
+    {
+        $member = User::factory()->create();
+
+        // Defaults: dark crimson sidebar, normal text, full motion, normal contrast.
+        $this->actingAs($member)->get('/dashboard')->assertOk()
+            ->assertSee('data-text-size="normal" data-sidebar="dark_crimson" data-motion="full" data-contrast="normal"', false);
+
+        $this->actingAs($member)->get(route('profile.edit'))->assertOk()->assertSee('Appearance')->assertSee('Reduce motion');
+
+        $this->actingAs($member)->patch(route('profile.appearance.update'), [
+            'text_size' => 'larger', 'sidebar_theme' => 'charcoal', 'reduce_motion' => '1', 'high_contrast' => '1',
+        ])->assertRedirect(route('profile.edit'))->assertSessionHas('status', 'appearance-updated');
+
+        $member->refresh();
+        $this->assertSame(['larger', 'charcoal', true, true], [$member->text_size, $member->sidebar_theme, $member->reduce_motion, $member->high_contrast]);
+        $this->actingAs($member)->get('/dashboard')
+            ->assertSee('data-text-size="larger" data-sidebar="charcoal" data-motion="reduce" data-contrast="high"', false);
+
+        // Unticked switches send 0 and turn the option off again.
+        $this->actingAs($member)->patch(route('profile.appearance.update'), [
+            'text_size' => 'normal', 'sidebar_theme' => 'crimson', 'reduce_motion' => '0', 'high_contrast' => '0',
+        ]);
+        $this->assertFalse($member->fresh()->reduce_motion);
+
+        // The organization and admin portals use the same settings.
+        $org = $this->organization();
+        $org->user->update(['sidebar_theme' => 'crimson']);
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertSee('data-sidebar="crimson"', false);
+        $admin = User::factory()->create(['role' => 'admin', 'text_size' => 'large']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertSee('data-text-size="large"', false);
+    }
+
+    public function test_appearance_settings_refuse_values_outside_the_lists(): void
+    {
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->patch(route('profile.appearance.update'), [
+            'text_size' => 'huge', 'sidebar_theme' => 'neon', 'reduce_motion' => 'maybe',
+        ])->assertSessionHasErrors(['text_size', 'sidebar_theme', 'reduce_motion']);
+
+        $this->assertSame('normal', $member->fresh()->text_size);
+        $this->assertSame('', \App\Support\Appearance::attributes(null));
+    }
+
     // ---- Profile pictures and moved addresses ----
 
     public function test_a_user_can_upload_replace_and_remove_a_profile_picture(): void

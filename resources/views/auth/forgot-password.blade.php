@@ -1,18 +1,18 @@
 <x-guest-layout>
     <style>
         .fdd-forgot { min-height: 70vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
-        .fdd-forgot-card { width: 100%; max-width: 440px; background: #fff; border: 1px solid #EFEAE6; border-radius: 20px; padding: 2.5rem 2.25rem; box-shadow: 0 12px 32px rgba(28,28,30,.06); }
+        .fdd-forgot-card { width: 100%; max-width: 440px; background: #fff; border: 1px solid var(--bl-border); border-radius: 20px; padding: 2.5rem 2.25rem; box-shadow: 0 12px 32px rgba(28,28,30,.06); }
 
         .fdd-forgot-logo { width: 60px; height: 60px; margin: 0 auto 1rem; border-radius: 16px; background: linear-gradient(135deg, #C85A54 0%, #7A231D 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
         .fdd-forgot-eyebrow { color: #A6322F; font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
-        .fdd-forgot-card h1 { font-weight: 800; font-size: 1.5rem; text-align: center; color: #1C1C1E; letter-spacing: -0.01em; margin: .35rem 0 .6rem; }
-        .fdd-forgot-desc { color: #6B6862; font-size: .88rem; text-align: center; margin: 0 0 1.5rem; }
+        .fdd-forgot-card h1 { font-weight: 800; font-size: 1.5rem; text-align: center; color: var(--bl-text); letter-spacing: -0.01em; margin: .35rem 0 .6rem; }
+        .fdd-forgot-desc { color: var(--bl-muted); font-size: .88rem; text-align: center; margin: 0 0 1.5rem; }
 
         .fdd-forgot-field { margin-bottom: 1.25rem; }
-        .fdd-forgot-field label { display: block; font-size: .8rem; font-weight: 700; color: #4A4744; margin-bottom: .35rem; }
+        .fdd-forgot-field label { display: block; font-size: .8rem; font-weight: 700; color: var(--bl-text-2); margin-bottom: .35rem; }
         .fdd-forgot-field .input-wrap { position: relative; }
         .fdd-forgot-field .input-wrap > i { position: absolute; left: .95rem; top: 50%; transform: translateY(-50%); color: #B8B3AC; font-size: .95rem; }
-        .fdd-forgot-field input { width: 100%; border: 1px solid #E4E1DC; border-radius: 10px; padding: .7rem 1rem .7rem 2.6rem; font-size: .9rem; color: #1C1C1E; }
+        .fdd-forgot-field input { width: 100%; border: 1px solid var(--bl-border-strong); border-radius: 10px; padding: .7rem 1rem .7rem 2.6rem; font-size: .9rem; color: var(--bl-text); }
         .fdd-forgot-field input::placeholder { color: #B8B3AC; }
         .fdd-forgot-field input:focus { outline: none; border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.12); }
         .fdd-forgot-field input.is-invalid { border-color: var(--bl-crimson-accent); }

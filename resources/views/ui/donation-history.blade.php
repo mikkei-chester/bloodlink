@@ -51,7 +51,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>

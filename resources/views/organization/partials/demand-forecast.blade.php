@@ -16,15 +16,15 @@
 @endphp
 
 <style>
-    .df-toggle { display: inline-flex; border: 1px solid #E4E1DC; border-radius: 8px; overflow: hidden; }
-    .df-toggle button { border: 0; background: #fff; color: #4A4744; font-size: .78rem; font-weight: 600; padding: .3rem .7rem; }
-    .df-toggle button + button { border-left: 1px solid #E4E1DC; }
+    .df-toggle { display: inline-flex; border: 1px solid var(--bl-border-strong); border-radius: 8px; overflow: hidden; }
+    .df-toggle button { border: 0; background: #fff; color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .3rem .7rem; }
+    .df-toggle button + button { border-left: 1px solid var(--bl-border-strong); }
     .df-toggle button.active { background: #7A231D; color: #fff; }
     .df-headline { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
-    .df-headline .num { font-size: 1.6rem; font-weight: 800; color: #1C1C1E; font-variant-numeric: tabular-nums; }
-    .df-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .76rem; color: #4A4744; }
+    .df-headline .num { font-size: 1.6rem; font-weight: 800; color: var(--bl-text); font-variant-numeric: tabular-nums; }
+    .df-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .76rem; color: var(--bl-text-2); }
     .df-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
-    .df-legend .sw.fc { background: rgba(107,104,98,.18); border: 1.5px dashed #6B6862; }
+    .df-legend .sw.fc { background: rgba(107,104,98,.18); border: 1.5px dashed var(--bl-muted); }
     .df-chart { position: relative; height: 240px; }
     .df-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-top: .8rem; }
     .df-type { border: 1px solid #F1EDE9; border-radius: 10px; padding: .4rem .55rem; display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }

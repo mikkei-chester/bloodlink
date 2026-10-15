@@ -38,6 +38,7 @@
           <thead><tr><th>When you</th><th>We collect</th></tr></thead>
           <tbody>
             <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read.</td></tr>
+            <tr><td>Appearance settings</td><td>The text size, sidebar colour, reduce motion and high contrast choices you make under Account Settings. They only change how BloodLink looks for you.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
             <tr><td>Donate</td><td>The blood bank records the date, blood type and number of units, and the drive or request it was for.</td></tr>

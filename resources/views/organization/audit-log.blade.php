@@ -19,14 +19,14 @@
     @endphp
 
     <style>
-        .al-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6862; margin: 1rem 0 .4rem; }
+        .al-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); margin: 1rem 0 .4rem; }
         .al-day:first-child { margin-top: 0; }
         .al-item { display: flex; align-items: flex-start; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; }
         .al-item:last-child { border-bottom: 0; }
         .al-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
         .al-action { font-weight: 700; font-size: .9rem; }
-        .al-desc { color: #4A4744; font-size: .84rem; }
-        .al-time { flex-shrink: 0; color: #6B6862; font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .al-desc { color: var(--bl-text-2); font-size: .84rem; }
+        .al-time { flex-shrink: 0; color: var(--bl-muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     </style>
 
     <div class="ob" style="max-width: 62rem; margin: 0 auto;">

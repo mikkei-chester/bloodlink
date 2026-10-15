@@ -26,21 +26,21 @@
     <style>
         /* Status tabs with counts */
         .br-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
-        .br-tab { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid #E4E1DC; background: #fff; color: #4A4744; font-size: .82rem; font-weight: 600; padding: .4rem .8rem; border-radius: 999px; text-decoration: none; }
+        .br-tab { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text-2); font-size: .82rem; font-weight: 600; padding: .4rem .8rem; border-radius: 999px; text-decoration: none; }
         .br-tab:hover { border-color: #7A231D; color: #7A231D; }
         .br-tab.active { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .br-tab .cnt { font-size: .72rem; font-weight: 700; background: #F1EDE9; color: #4A4744; border-radius: 999px; padding: 0 .45rem; font-variant-numeric: tabular-nums; }
+        .br-tab .cnt { font-size: .72rem; font-weight: 700; background: #F1EDE9; color: var(--bl-text-2); border-radius: 999px; padding: 0 .45rem; font-variant-numeric: tabular-nums; }
         .br-tab.active .cnt { background: rgba(255,255,255,.22); color: #fff; }
 
         .br-toolbar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .9rem 0; }
         .br-toolbar .search { flex: 1 1 220px; }
 
-        .br-name { font-weight: 700; color: #1C1C1E; text-decoration: none; }
+        .br-name { font-weight: 700; color: var(--bl-text); text-decoration: none; }
         a.br-name:hover { color: #7A231D; }
         .br-links a { font-size: .78rem; font-weight: 600; color: #7A231D; text-decoration: none; margin-right: .7rem; white-space: nowrap; }
         .br-links a:hover { text-decoration: underline; }
         .br-urgent { color: #7A231D; font-weight: 700; }
-        .br-action-select { border: 1px solid #E4E1DC; border-radius: 8px; font-size: .8rem; padding: .3rem 1.8rem .3rem .6rem; width: auto; }
+        .br-action-select { border: 1px solid var(--bl-border-strong); border-radius: 8px; font-size: .8rem; padding: .3rem 1.8rem .3rem .6rem; width: auto; }
     </style>
 
     <div class="ob">

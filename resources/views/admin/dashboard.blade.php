@@ -28,12 +28,12 @@
         .da-donut { position: relative; height: 150px; margin-bottom: .6rem; }
         .da-donut-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; line-height: 1.1; }
         .da-donut-total .n { font-size: 1.6rem; font-weight: 700; }
-        .da-donut-total .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; }
+        .da-donut-total .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
 
         .da-legend { list-style: none; margin: 0; padding: 0; }
-        .da-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: #4A4744; }
+        .da-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: var(--bl-text-2); }
         .da-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .da-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
+        .da-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
         .da-legend.inline { display: flex; gap: 1.1rem; flex-wrap: wrap; }
         .da-legend.inline .line { width: 16px; height: 3px; border-radius: 2px; }
 
@@ -50,7 +50,7 @@
 
         .da-item { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }
         .da-item:last-child { border-bottom: 0; }
-        .da-sub { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6B6862; margin-bottom: .2rem; }
+        .da-sub { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); margin-bottom: .2rem; }
     </style>
 
     <div class="ob">

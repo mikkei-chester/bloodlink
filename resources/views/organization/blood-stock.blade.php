@@ -17,7 +17,7 @@
     <style>
         /* Stock by blood type: one hue, length carries the amount */
         .bs-row { display: flex; align-items: center; gap: .7rem; padding: .38rem 0; }
-        .bs-name { width: 92px; flex-shrink: 0; font-size: .82rem; color: #4A4744; }
+        .bs-name { width: 92px; flex-shrink: 0; font-size: .82rem; color: var(--bl-text-2); }
         .bs-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
         .bs-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .bs-num { width: 30px; text-align: right; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
@@ -36,7 +36,7 @@
         .bs-modal .modal-title { font-weight: 800; font-size: 1.05rem; }
         .bs-modal .modal-body { padding: 1.1rem 1.25rem 1.25rem; }
         .bs-quick { display: flex; gap: .4rem; flex-wrap: wrap; }
-        .bs-quick button { border: 1px solid #E4E1DC; background: #fff; border-radius: 8px; font-weight: 800; font-size: .8rem; color: #7A231D; padding: .35rem .7rem; }
+        .bs-quick button { border: 1px solid var(--bl-border-strong); background: #fff; border-radius: 8px; font-weight: 800; font-size: .8rem; color: #7A231D; padding: .35rem .7rem; }
         .bs-quick button:hover { background: #7A231D; color: #fff; border-color: #7A231D; }
 
         /* Expiring units slide-over */
@@ -82,7 +82,7 @@
                     <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-exclamation-triangle-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Low types</div>
-                        <div class="ob-kpi-value">{{ $lowCount }} <span style="font-size:1rem; font-weight:600; color:#6B6862;">of 8</span></div>
+                        <div class="ob-kpi-value">{{ $lowCount }} <span style="font-size:1rem; font-weight:600; color:var(--bl-muted);">of 8</span></div>
                         <div class="ob-kpi-caption">Out, critical or low by days of supply</div>
                     </div>
                 </div>
@@ -109,7 +109,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:#4A4744;"><i class="bi bi-trash3"></i></span>
+                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:var(--bl-text-2);"><i class="bi bi-trash3"></i></span>
                     <div>
                         <div class="ob-kpi-label">Wastage</div>
                         <div class="ob-kpi-value">{{ $stats['wastage']['percent'] !== null ? $stats['wastage']['percent'] . '%' : '—' }}</div>

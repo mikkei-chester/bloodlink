@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Support\Appearance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -43,6 +45,29 @@ class ProfileController extends Controller
 
         // Return to the page the form was on (the donor profile or the account page).
         return Redirect::to(url()->previous(route('profile.edit')))->with('status', 'profile-updated');
+    }
+
+    /**
+     * Save the person's display choices (text size, sidebar colour, motion, contrast).
+     * They affect only how the portal looks for this account, so they are not written to the audit log.
+     */
+    public function updateAppearance(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'text_size' => ['required', Rule::in(array_keys(Appearance::TEXT_SIZES))],
+            'sidebar_theme' => ['required', Rule::in(array_keys(Appearance::SIDEBAR_THEMES))],
+            'reduce_motion' => ['boolean'],
+            'high_contrast' => ['boolean'],
+        ]);
+
+        $request->user()->update([
+            'text_size' => $data['text_size'],
+            'sidebar_theme' => $data['sidebar_theme'],
+            'reduce_motion' => $request->boolean('reduce_motion'),
+            'high_contrast' => $request->boolean('high_contrast'),
+        ]);
+
+        return Redirect::route('profile.edit')->with('status', 'appearance-updated');
     }
 
     /**

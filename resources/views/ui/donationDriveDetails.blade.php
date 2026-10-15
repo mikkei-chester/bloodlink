@@ -22,39 +22,39 @@
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <style>
-        .fdd { color: #1C1C1E; }
+        .fdd { color: var(--bl-text); }
 
         /* Back link */
-        .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: #6B6862; font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }
+        .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: var(--bl-muted); font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }
         .fddd-back:hover { color: #7A231D; }
 
         /* Hero card */
-        .fddd-hero { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; overflow: hidden; }
+        .fddd-hero { background: #fff; border: 1px solid var(--bl-border); border-radius: 16px; overflow: hidden; }
         .fddd-hero-img { width: 100%; height: 84px; position: relative; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); display: flex; align-items: center; justify-content: center; }
         .fddd-hero-img i { color: #fff; font-size: 2rem; opacity: .85; }
         .fddd-hero-img .featured-tag { position: absolute; top: 12px; left: 12px; background: #C0362D; color: #fff; font-size: .7rem; font-weight: 700; padding: .2rem .55rem; border-radius: 5px; }
         .fddd-hero-body { padding: 1rem 1.35rem; }
         .fddd-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
         .fddd-hero-top h1 { font-size: 1.35rem; font-weight: 800; margin: 0; }
-        .fddd-hero-top .org { color: #6B6862; font-size: .85rem; margin-top: .25rem; }
-        .fddd-icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #EFEAE6; background: #fff; color: #6B6862; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .fddd-hero-top .org { color: var(--bl-muted); font-size: .85rem; margin-top: .25rem; }
+        .fddd-icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bl-border); background: #fff; color: var(--bl-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .fddd-icon-btn:hover { background: #F7F4F1; color: #7A231D; }
 
         /* Quick facts strip */
         .fddd-facts { margin-top: .85rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
         .fddd-fact { background: #F7F4F1; border-radius: 10px; padding: .7rem .8rem; }
         .fddd-fact i { color: #A6322F; font-size: .95rem; }
-        .fddd-fact .label { color: #6B6862; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-top: .3rem; }
+        .fddd-fact .label { color: var(--bl-muted); font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-top: .3rem; }
         .fddd-fact .value { font-weight: 700; font-size: .85rem; margin-top: .1rem; }
         @media (max-width: 575.98px) { .fddd-facts { grid-template-columns: 1fr 1fr; } }
 
         /* Section panels */
-        .fdd-panel { background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; padding: 1rem 1.25rem; }
+        .fdd-panel { background: #fff; border: 1px solid var(--bl-border); border-radius: 16px; padding: 1rem 1.25rem; }
         .fdd-panel-title { font-weight: 700; font-size: 1.0625rem; display: flex; align-items: center; gap: .4rem; margin-bottom: 0; }
-        .fddd-section-text { color: #4A4744; font-size: .88rem; line-height: 1.6; margin-top: .8rem; }
+        .fddd-section-text { color: var(--bl-text-2); font-size: .88rem; line-height: 1.6; margin-top: .8rem; }
 
         .fdd-elig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
-        .fdd-elig-list li { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; color: #4A4744; }
+        .fdd-elig-list li { display: flex; align-items: flex-start; gap: .55rem; font-size: .84rem; color: var(--bl-text-2); }
         .fdd-elig-list i { color: #3E8E5A; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
 
         .fdd-tags { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -85,7 +85,7 @@
         }
 
         /* Location / map panel */
-        .fddd-loc-row { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: #4A4744; margin-top: .85rem; }
+        .fddd-loc-row { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: var(--bl-text-2); margin-top: .85rem; }
         .fddd-loc-row i { color: #A6322F; font-size: 1rem; margin-top: .1rem; flex-shrink: 0; }
         .fddd-map-wrap { margin-top: 1rem; height: 190px; border-radius: 10px; overflow: hidden; }
         #fdddMap { height: 100%; width: 100%; }
@@ -93,7 +93,7 @@
 
         /* Requirements panel tabs (Eligibility / What to Bring) */
         .fdd-panel-tabs { display: flex; gap: .4rem; margin-bottom: .9rem; }
-        .fdd-tab-btn { flex: 1; background: #F7F4F1; border: 1px solid #EFEAE6; color: #6B6862; border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
+        .fdd-tab-btn { flex: 1; background: #F7F4F1; border: 1px solid var(--bl-border); color: var(--bl-muted); border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
         .fdd-tab-btn.active { background: #7A231D; border-color: #7A231D; color: #fff; }
 
         /* On a desktop-sized window the page fits one screen. The map takes the spare height,
