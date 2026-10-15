@@ -1298,6 +1298,150 @@ class BloodLinkWorkflowTest extends TestCase
         $this->get(route('find-drive'))->assertOk()->assertSee('{"road_factor":1.5,"speed_kmh":20}', false);
     }
 
+    // ---- Telling donors that blood is needed ----
+
+    private function cityDonor(string $type, string $city = 'Panabo City', array $profile = []): User
+    {
+        $user = $this->donor($type, $profile['verification_status'] ?? 'approved');
+        $user->update(['city' => $city]);
+        $user->donorProfile->update(array_diff_key($profile, ['verification_status' => 1]));
+
+        return $user->fresh();
+    }
+
+    private function postRequest(Organization $org, User $requester, string $type, int $bags = 1): BloodRequest
+    {
+        Storage::fake('local');
+        $this->actingAs($requester)->post('/my-requests', [
+            'organization_id' => $org->id,
+            'blood_type_needed' => $type,
+            'units_needed' => $bags,
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'expires_at' => now()->addDays(3)->toDateString(),
+            'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
+        ]);
+
+        return BloodRequest::latest('id')->firstOrFail();
+    }
+
+    public function test_matching_donors_nearby_are_told_once_when_the_blood_bank_is_short(): void
+    {
+        $org = $this->organization();
+        $match = $this->cityDonor('O-');                     // O- can give to A+
+        $alsoMatch = $this->cityDonor('A+', 'panabo city ');  // same city, different spelling
+        $farAway = $this->cityDonor('A+', 'Davao City');
+        $wrongType = $this->cityDonor('B+');
+        $tooSoon = $this->cityDonor('A+', 'Panabo City', ['last_donation_date' => now()->localDate()->subMonth()->toDateString()]);
+        $rejected = $this->cityDonor('A+', 'Panabo City', ['verification_status' => 'rejected']);
+        $unavailable = $this->cityDonor('A+', 'Panabo City', ['is_available' => false]);
+        $requester = $this->cityDonor('A+');                  // never told about their own request
+
+        $request = $this->postRequest($org, $requester, 'A+');
+
+        $told = fn (User $u) => $u->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count();
+        $this->assertSame([1, 1], [$told($match), $told($alsoMatch)]);
+        foreach ([$farAway, $wrongType, $tooSoon, $rejected, $unavailable, $requester] as $u) {
+            $this->assertSame(0, $told($u), $u->donorProfile->blood_type.' '.$u->city);
+        }
+        $this->assertNotNull($request->fresh()->donors_alerted_at);
+        $this->assertStringNotContainsString($requester->name, json_encode($match->notifications()->first()->data));
+
+        // Waiting for stock later does not tell them a second time.
+        $request->update(['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+        $this->assertSame('awaiting_stock', $request->fresh()->status);
+        $this->assertSame(1, $told($match));
+    }
+
+    public function test_donors_are_not_alerted_while_the_blood_bank_has_enough_stock(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'A+', 2);
+        $donor = $this->cityDonor('A+');
+
+        $request = $this->postRequest($org, $this->cityDonor('O+'), 'A+', 2);
+
+        $this->assertNull($request->donors_alerted_at);
+        $this->assertSame(0, $donor->notifications()->count());
+    }
+
+    public function test_an_organization_can_call_donors_for_a_low_type_once_a_day(): void
+    {
+        $org = $this->organization();
+        $donor = $this->cityDonor('B-');
+        $other = $this->cityDonor('O-'); // could give, but a call restocks one exact type
+
+        $this->actingAs($org->user)->get('/organization/stock')->assertOk()->assertSee('Call B- donors');
+
+        $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])
+            ->assertSessionHas('success');
+        $this->assertSame(1, $donor->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
+        $this->assertSame(0, $other->notifications()->count());
+        $this->assertDatabaseHas('donor_calls', ['organization_id' => $org->id, 'blood_type' => 'B-', 'recipients' => 1]);
+
+        // Too soon to call again.
+        $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])->assertSessionHas('error');
+        $this->assertSame(1, \App\Models\DonorCall::count());
+
+        // A type with healthy stock cannot be called for.
+        $this->stock($org, 'O+', 8);
+        $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'O+'])->assertSessionHas('error');
+        $this->assertSame(1, \App\Models\DonorCall::count());
+    }
+
+    public function test_notifications_are_emailed_unless_the_person_turns_it_off(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $notice = new \App\Notifications\DonorsNeeded($org, 'O+');
+
+        $this->assertSame(['database', 'mail'], $notice->via($member));
+        $mail = $notice->toMail($member);
+        $this->assertSame("{$org->org_name} is running low on O+ blood.", $mail->subject);
+        $this->assertSame(route('ui.findDonationDrive'), $mail->actionUrl);
+
+        $this->actingAs($member)->patch(route('profile.notifications.update'), ['email_notifications' => '0'])
+            ->assertSessionHas('status', 'notifications-updated');
+        $this->assertSame(['database'], $notice->via($member->fresh()));
+
+        // Every notification the app sends can go by email.
+        $this->assertSame(['database', 'mail'], (new DriveReminder(DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Drive', 'city' => 'Panabo City', 'date' => now()->addDay()->toDateString(),
+            'start_time' => '08:00', 'end_time' => '12:00', 'status' => 'upcoming',
+        ])))->via(User::factory()->create()));
+    }
+
+    public function test_a_request_waiting_for_stock_lists_other_blood_banks_that_have_the_type(): void
+    {
+        $org = $this->organization();
+        $org->update(['latitude' => 7.30, 'longitude' => 125.68]);
+        $near = $this->organization();
+        $near->update(['org_name' => 'Near Bank', 'latitude' => 7.32, 'longitude' => 125.68]);
+        $far = $this->organization();
+        $far->update(['org_name' => 'Far Bank', 'latitude' => 7.60, 'longitude' => 125.68]);
+        $empty = $this->organization();
+        $empty->update(['org_name' => 'Empty Bank', 'latitude' => 7.31, 'longitude' => 125.68]);
+        $this->stock($near, 'AB-', 1);
+        $this->stock($far, 'AB-', 4);
+
+        $requester = User::factory()->create();
+        $request = $this->bloodRequest($org, ['requester_id' => $requester->id, 'blood_type_needed' => 'AB-', 'status' => 'awaiting_stock']);
+
+        $mine = $this->actingAs($requester)->get('/my-requests')->assertOk()->viewData('requests')->first();
+        $this->assertSame(['Near Bank', 'Far Bank'], array_column($mine['alternatives'], 'name'));
+        $this->assertSame(1, $mine['alternatives'][0]['bags']);
+        $this->assertSame('2.2 km', $mine['alternatives'][0]['distance']);
+        $this->assertSame('7 min', $mine['alternatives'][0]['drive']);
+
+        $this->actingAs($org->user)->get("/organization/requests/{$request->id}")->assertOk()
+            ->assertSee('Nearby Facilities With AB- In Stock')->assertSee('Near Bank')->assertDontSee('Empty Bank');
+
+        // Only while waiting for stock.
+        $request->update(['status' => 'open']);
+        $this->assertSame([], $this->actingAs($requester)->get('/my-requests')->viewData('requests')->first()['alternatives']);
+    }
+
     // ---- Appearance settings ----
 
     public function test_appearance_settings_are_saved_and_applied_to_every_portal(): void

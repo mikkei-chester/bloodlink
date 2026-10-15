@@ -3,19 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\BloodRequest;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class DonorResponseUpdated extends Notification
+class DonorResponseUpdated extends Notification implements ShouldQueue
 {
+    use AlsoSentByEmail;
+
     public function __construct(
         protected BloodRequest $bloodRequest,
         protected string $event
     ) {}
-
-    public function via($notifiable): array
-    {
-        return ['database'];
-    }
 
     public function toArray($notifiable): array
     {
@@ -31,5 +29,15 @@ class DonorResponseUpdated extends Notification
             'request_id' => $this->bloodRequest->id,
             'icon' => $this->event === 'declined' ? 'drop' : 'check',
         ];
+    }
+
+    protected function mailUrl($notifiable): ?string
+    {
+        return route('requests.index');
+    }
+
+    protected function mailAction(): string
+    {
+        return 'Open requests';
     }
 }

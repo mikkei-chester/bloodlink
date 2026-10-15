@@ -3,16 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\DonationDrive;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class DriveCancelled extends Notification
+class DriveCancelled extends Notification implements ShouldQueue
 {
-    public function __construct(protected DonationDrive $drive) {}
+    use AlsoSentByEmail;
 
-    public function via($notifiable): array
-    {
-        return ['database'];
-    }
+    public function __construct(protected DonationDrive $drive) {}
 
     public function toArray($notifiable): array
     {
@@ -22,5 +20,15 @@ class DriveCancelled extends Notification
             'drive_id' => $this->drive->id,
             'icon' => 'x',
         ];
+    }
+
+    protected function mailUrl($notifiable): ?string
+    {
+        return route('ui.findDonationDrive');
+    }
+
+    protected function mailAction(): string
+    {
+        return 'Find another drive';
     }
 }

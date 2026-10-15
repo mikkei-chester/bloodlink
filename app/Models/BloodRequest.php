@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'requester_id', 'organization_id', 'blood_type_needed', 'units_needed',
     'urgency', 'hospital_location', 'city', 'province', 'notes',
     'status', 'expires_at', 'document_path', 'priority_confirmed', 'confirmed_urgency',
-    'dispatched_at', 'dispatched_by',
+    'dispatched_at', 'dispatched_by', 'donors_alerted_at',
 ])]
 class BloodRequest extends Model
 {
@@ -25,6 +25,7 @@ class BloodRequest extends Model
         return [
             'expires_at' => 'datetime',
             'priority_confirmed' => 'boolean',
+            'donors_alerted_at' => 'datetime',
         ];
     }
 

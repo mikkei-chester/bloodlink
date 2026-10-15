@@ -11,6 +11,7 @@ use App\Models\DriveDonation;
 use App\Models\StockMovement;
 use App\Models\AuditLog;
 use App\Support\DemandForecast;
+use App\Support\DonorAlerts;
 use App\Support\StockStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -262,7 +263,10 @@ class DashboardController extends Controller
             ->where('blood_type', $bloodRequest->blood_type_needed)
             ->first();
 
-        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock', 'issuedBags'));
+        // Waiting for stock: other blood banks that have the type, to refer the requester or arrange a transfer.
+        $nearby = $bloodRequest->status === 'awaiting_stock' ? \App\Support\NearbyFacilities::withStockFor($bloodRequest) : [];
+
+        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby'));
     }
 
     public function confirmPriority(Request $request, BloodRequest $bloodRequest)
@@ -340,6 +344,9 @@ class DashboardController extends Controller
                 ));
 
                 AuditLog::record('Dispatch Blocked', "Request #{$bloodRequest->id} blocked — insufficient {$bloodRequest->blood_type_needed} stock (had {$available}, needed {$bloodRequest->units_needed}).");
+
+                // Waiting for stock: tell matching donors nearby, unless they were told when it was posted.
+                DonorAlerts::forRequest($bloodRequest, $available);
 
                 return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock to dispatch (have {$available}, need {$bloodRequest->units_needed}). The request is now awaiting stock.");
             }
@@ -436,6 +443,10 @@ class DashboardController extends Controller
             'expiringUnits' => $expiringUnits,
             'stats'         => $stats,
             'stockStatus'   => $this->stockStatus($stock, $org),
+            // Donor calls still inside the cooldown, so the page can say when each type was last called.
+            'recentCalls'   => \App\Models\DonorCall::where('organization_id', $org->id)
+                ->where('created_at', '>=', now()->subHours((int) config('blood.donor_alerts.call_cooldown_hours')))
+                ->latest()->get()->unique('blood_type')->keyBy('blood_type'),
             'bloodTypes'    => $this->bloodTypes,
         ]);
     }

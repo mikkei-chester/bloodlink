@@ -189,6 +189,26 @@
             </div>
         @endif
 
+        @if(! empty($nearby))
+            <div class="fdo-section">
+                <h3 class="fdo-section-title">Nearby Facilities With {{ $bloodRequest->blood_type_needed }} In Stock</h3>
+                <p style="color:var(--bl-muted); font-size:.85rem; margin-top:-.5rem;">You are waiting for stock. These verified facilities have the type now, so you can refer the requester or arrange a transfer. Drive times are estimates.</p>
+                @foreach($nearby as $f)
+                    <div class="d-flex align-items-center gap-3 py-2" style="border-top:1px solid var(--bl-border);">
+                        <div class="me-auto">
+                            <div style="font-weight:700;">{{ $f['name'] }}</div>
+                            <div style="color:var(--bl-muted); font-size:.82rem;">
+                                {{ collect([$f['city'], $f['bags'] . ' bag' . ($f['bags'] === 1 ? '' : 's') . ' in stock', $f['distance'] ? $f['distance'] . ' · about ' . $f['drive'] . ' by car' : null])->filter()->join(' · ') }}
+                            </div>
+                        </div>
+                        @if($f['phone'])
+                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="fdo-btn-secondary"><i class="bi bi-telephone"></i> {{ $f['phone'] }}</a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         @if($issuedBags->isNotEmpty())
             <div class="fdo-section">
                 <h3 class="fdo-section-title">Bags Issued ({{ $issuedBags->count() }})</h3>

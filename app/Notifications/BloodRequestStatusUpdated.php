@@ -3,20 +3,18 @@
 namespace App\Notifications;
 
 use App\Models\BloodRequest;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class BloodRequestStatusUpdated extends Notification
+class BloodRequestStatusUpdated extends Notification implements ShouldQueue
 {
+    use AlsoSentByEmail;
+
     public function __construct(
         protected BloodRequest $bloodRequest,
         protected string $event,
         protected ?string $extra = null
     ) {}
-
-    public function via($notifiable): array
-    {
-        return ['database'];
-    }
 
     public function toArray($notifiable): array
     {
@@ -37,5 +35,15 @@ class BloodRequestStatusUpdated extends Notification
                 default => 'star',
             },
         ];
+    }
+
+    protected function mailUrl($notifiable): ?string
+    {
+        return route('ui.my-requests');
+    }
+
+    protected function mailAction(): string
+    {
+        return 'See your requests';
     }
 }
