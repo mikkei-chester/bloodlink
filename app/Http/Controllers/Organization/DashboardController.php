@@ -778,7 +778,6 @@ class DashboardController extends Controller
 
         $data = $request->validate([
             'blood_type'    => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units_donated' => 'required|integer|min:1|max:100',
             'donor_id'      => [
                 'nullable',
                 'exists:users,id',
@@ -795,15 +794,17 @@ class DashboardController extends Controller
         }
 
         $data['drive_id'] = $drive->id;
+        // One person gives one bag of whole blood per donation; the number is not typed in.
+        $data['units_donated'] = (int) config('blood.bags_per_donation');
 
         DB::transaction(function () use ($org, $drive, $data) {
             $donation = DriveDonation::create($data);
 
             $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
-            AuditLog::record('Donation Logged', "Logged {$data['units_donated']} unit(s) of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
+            AuditLog::record('Donation Logged', "Logged {$data['units_donated']} bag of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
 
             if ($data['attended']) {
-                // One unit record per unit donated, expiring 42 days after the drive.
+                // One bag record per bag donated, expiring the shelf life after the drive.
                 for ($i = 0; $i < $data['units_donated']; $i++) {
                     BloodUnit::create([
                         'organization_id' => $org->id,

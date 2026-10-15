@@ -298,8 +298,8 @@
                                         </select>
                                     </div>
                                     <div class="col-5">
-                                        <label class="ob-label" for="logUnits">Units</label>
-                                        <input type="number" id="logUnits" name="units_donated" min="1" value="{{ old('units_donated', 1) }}" class="ob-input form-control" required>
+                                        <span class="ob-label d-block">Bags</span>
+                                        <div class="ob-input form-control" style="background:#F7F4F1;" aria-label="One bag per donation">1 bag</div>
                                     </div>
                                 </div>
                                 <div class="mb-3">
