@@ -16,6 +16,13 @@ return [
     // 42 days is the figure for red cells in additive solution (CPDA-1 bags keep 35); unconfirmed for the Philippines.
     'shelf_life_days' => 42,
 
+    // One unit is one bag of whole blood. Standard bags hold 450 mL (plus or minus 10%) and 500 mL bag
+    // systems exist, so a bag's recorded volume must fall in this range. Study-guide figures, unconfirmed
+    // for the Philippines. Blood components (red cells, plasma, platelets) are not tracked separately.
+    'bag_volume_ml' => 450,
+    'bag_volume_min_ml' => 405,
+    'bag_volume_max_ml' => 550,
+
     // Units expiring within this many days are listed under "Expiring soon".
     'expiring_soon_days' => 7,
 

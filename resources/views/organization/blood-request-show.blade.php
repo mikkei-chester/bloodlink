@@ -63,6 +63,7 @@
         /* Section */
         .fdo-section { margin-top: 1.5rem; }
         .fdo-section-title { font-size: 1rem; font-weight: 800; color: #1C1C1E; margin-bottom: 1rem; }
+        .fdo-bag { display: inline-block; background: #F1EDE9; color: #4A4744; font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
         .fdo-text { font-size: .88rem; color: #4A4744; line-height: 1.6; }
         .fdo-stock-compare { background: #F9F7F5; border: 1px solid #EFEAE6; border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
         .fdo-stock-item { display: flex; flex-direction: column; }
@@ -185,6 +186,17 @@
                         Insufficient stock to fulfill this request. Need {{ $bloodRequest->units_needed - ($currentStock->units_available ?? 0) }} more units.
                     </div>
                 @endif
+            </div>
+        @endif
+
+        @if($issuedBags->isNotEmpty())
+            <div class="fdo-section">
+                <h3 class="fdo-section-title">Bags Issued ({{ $issuedBags->count() }})</h3>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach($issuedBags as $bag)
+                        <span class="fdo-bag" title="{{ $bag->volume_ml }} mL, {{ str_replace('_', ' ', $bag->source) }}">{{ $bag->unit_number }} &middot; {{ $bag->blood_type }}</span>
+                    @endforeach
+                </div>
             </div>
         @endif
 

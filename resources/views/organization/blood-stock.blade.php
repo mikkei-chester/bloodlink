@@ -189,7 +189,7 @@
                                     </select>
                                 </div>
                                 <div class="col-5">
-                                    <label class="ob-label">Units</label>
+                                    <label class="ob-label">Bags</label>
                                     <input type="number" name="units" min="1" value="{{ old('units', 1) }}" class="ob-input form-control" required>
                                 </div>
                             </div>
@@ -221,15 +221,24 @@
                                 <input type="number" name="reference_id" value="{{ old('source') === 'transfer' ? old('reference_id') : '' }}" class="ob-input form-control">
                             </div>
 
-                            <div class="mb-3">
-                                <label class="ob-label">Expiry date</label>
-                                <input type="date" name="expires_at" value="{{ old('expires_at') }}" class="ob-input form-control" required>
+                            <div class="row g-2 mb-3">
+                                <div class="col-7">
+                                    <label class="ob-label">Expiry date</label>
+                                    <input type="date" name="expires_at" value="{{ old('expires_at') }}" class="ob-input form-control" required>
+                                </div>
+                                <div class="col-5">
+                                    <label class="ob-label">Volume per bag (mL)</label>
+                                    <input type="number" name="volume_ml" value="{{ old('volume_ml', config('blood.bag_volume_ml')) }}" min="{{ config('blood.bag_volume_min_ml') }}" max="{{ config('blood.bag_volume_max_ml') }}" class="ob-input form-control">
+                                </div>
+                                <div class="col-12">
+                                    <div class="ob-hint">One unit is one bag of whole blood. Each bag gets its own number when it is recorded.</div>
+                                </div>
                             </div>
                             <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-plus-lg"></i> Record intake</button>
                         </form>
 
                         <hr class="my-3">
-                        <p class="ob-label mb-2">Quick add: one walk-in unit</p>
+                        <p class="ob-label mb-2">Quick add: one walk-in bag</p>
                         <div class="bs-quick">
                             @foreach ($bloodTypes as $type)
                                 <form method="POST" action="{{ route('organization.stock.intake') }}">
@@ -313,20 +322,20 @@
                         <div class="bs-expire-meta">
                             <span class="ob-bt">{{ $unit->blood_type }}</span>
                             <div class="me-auto" style="min-width:0;">
-                                <div style="font-weight:700; font-size:.88rem;">Unit #{{ $unit->id }} &middot; {{ $unit->expires_at->format('M j, Y') }}</div>
+                                <div style="font-weight:700; font-size:.88rem;">{{ $unit->unit_number }} &middot; {{ $unit->expires_at->format('M j, Y') }}</div>
                                 <div class="ob-muted">
-                                    {{ ucfirst(str_replace('_', ' ', $unit->source)) }}@if ($unit->donor) &middot; {{ $unit->donor->name }}@endif
+                                    {{ $unit->volume_ml }} mL &middot; {{ ucfirst(str_replace('_', ' ', $unit->source)) }}@if ($unit->donor) &middot; {{ $unit->donor->name }}@endif
                                 </div>
                             </div>
                             <span class="ob-badge {{ $daysLeft < 0 ? 'ob-badge-red' : 'ob-badge-amber' }}">{{ $daysLabel }}</span>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
-                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Discard unit #{{ $unit->id }} ({{ $unit->blood_type }})?');">
+                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Discard bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
                                 @csrf
                                 <input type="hidden" name="action" value="discard">
                                 <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-trash3"></i> Discard</button>
                             </form>
-                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Priority dispatch unit #{{ $unit->id }} ({{ $unit->blood_type }})?');">
+                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Priority dispatch bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
                                 @csrf
                                 <input type="hidden" name="action" value="priority_dispatch">
                                 <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-lightning-charge-fill"></i> Priority dispatch</button>
