@@ -23,6 +23,11 @@ return [
     'bag_volume_min_ml' => 405,
     'bag_volume_max_ml' => 550,
 
+    // A whole-blood donation draws about 450 mL, one unit, so one person's donation is always one bag.
+    // (PRC donor guidance and other Philippine sources; unconfirmed against an official DOH document.)
+    // Bags that arrive any other way, such as a transfer, go through Record intake.
+    'bags_per_donation' => 1,
+
     // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
     // browser, so the member's location is never sent anywhere: straight-line distance times a road
     // detour factor, at an average city driving speed with traffic. Both are working assumptions

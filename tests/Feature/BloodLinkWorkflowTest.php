@@ -528,14 +528,16 @@ class BloodLinkWorkflowTest extends TestCase
             'donor_id' => $donor->id,
         ]);
 
-        $this->assertSame(2, $this->unitsAvailable($org, 'B+'));
-        $this->assertSame(2, $this->counter($org, 'B+'));
+        // One person's donation is one bag, whatever number is sent.
+        $this->assertSame(1, $this->unitsAvailable($org, 'B+'));
+        $this->assertSame(1, $this->counter($org, 'B+'));
         $this->assertSame('approved', $donor->donorProfile->verification_status);
         $this->assertSame('B+', $donor->donorProfile->blood_type);
         $this->assertSame(1, $donor->notifications()->where('type', DriveDonationRecorded::class)->count());
 
         $donation = DriveDonation::firstOrFail();
-        $this->assertSame(2, BloodUnit::where('drive_donation_id', $donation->id)->count());
+        $this->assertSame(1, $donation->units_donated);
+        $this->assertSame(1, BloodUnit::where('drive_donation_id', $donation->id)->count());
         $this->assertDatabaseHas('stock_movements', ['type' => 'INTAKE', 'drive_id' => $drive->id]);
         $this->actingAs($org->user)->delete("/organization/drives/{$drive->id}/donations/{$donation->id}");
 
@@ -613,10 +615,11 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}", ['status' => 'confirmed']);
         $this->actingAs($org->user)->post("/organization/requests/{$request->id}/responses/{$response->id}/donation", ['blood_type' => 'O+', 'units' => 2]);
 
-        $this->assertDatabaseHas('donations', ['donor_id' => $donor->id, 'blood_request_id' => $request->id, 'blood_type' => 'O+', 'units' => 2]);
-        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
-        $this->assertSame(2, $this->counter($org, 'O+'));
-        $this->assertSame(2, BloodUnit::where('donation_id', Donation::firstOrFail()->id)->count());
+        // One bag per donation, even if a larger number is sent.
+        $this->assertDatabaseHas('donations', ['donor_id' => $donor->id, 'blood_request_id' => $request->id, 'blood_type' => 'O+', 'units' => 1]);
+        $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertSame(1, BloodUnit::where('donation_id', Donation::firstOrFail()->id)->count());
         $this->assertDatabaseHas('stock_movements', ['type' => 'INTAKE', 'blood_request_id' => $request->id]);
         $this->assertSame('approved', $donor->donorProfile->fresh()->verification_status);
         $this->assertSame('open', $request->fresh()->status);

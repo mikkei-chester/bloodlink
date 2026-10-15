@@ -66,8 +66,9 @@ class RequestResponseController extends Controller
 
         $data = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'units'      => 'required|integer|min:1|max:10',
         ]);
+        // One person gives one bag of whole blood per donation.
+        $data['units'] = (int) config('blood.bags_per_donation');
 
         DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
             $donation = Donation::create([
@@ -116,12 +117,12 @@ class RequestResponseController extends Controller
             ]);
 
             $donorName = $response->donor->name ?? 'a donor';
-            AuditLog::record('Request Donation Recorded', "Recorded {$data['units']} unit(s) of {$data['blood_type']} from {$donorName} for request #{$bloodRequest->id}.");
+            AuditLog::record('Request Donation Recorded', "Recorded {$data['units']} bag of {$data['blood_type']} from {$donorName} for request #{$bloodRequest->id}.");
         });
 
         $response->donor?->notify(new DonorResponseUpdated($bloodRequest, 'donated'));
 
-        return back()->with('success', "Donation recorded: {$data['units']} unit(s) of {$data['blood_type']} added to stock.");
+        return back()->with('success', "Donation recorded: 1 bag of {$data['blood_type']} added to stock.");
     }
 
     private function donationExists(BloodRequest $bloodRequest, Response $response): bool

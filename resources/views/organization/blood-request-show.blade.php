@@ -321,7 +321,7 @@
                                                 <option value="{{ $type }}" @selected($type === ($profile->blood_type ?? $bloodRequest->blood_type_needed))>{{ $type }}</option>
                                             @endforeach
                                         </select>
-                                        <input type="number" name="units" value="1" min="1" max="10" class="form-control form-control-sm" style="width:5rem;" aria-label="Units donated">
+                                        <span class="small text-secondary">1 bag</span>
                                         <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="bi bi-droplet-half"></i> Record donation</button>
                                     </form>
                                     <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}" class="mt-2">
