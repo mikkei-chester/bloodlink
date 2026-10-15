@@ -86,6 +86,25 @@ class User extends Authenticatable
         return ! $this->isAdmin() && ! $this->isOrganizationAccount();
     }
 
+    /**
+     * The random code in this member's drive check-in QR code, made the first time it is needed.
+     * It identifies the member to blood bank staff only; the check-in page is closed to everyone else.
+     */
+    public function checkinCode(): string
+    {
+        if (! $this->checkin_code) {
+            // No 0/O or 1/I, so a code read aloud or typed from a card is not mistaken.
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            do {
+                $code = collect(range(1, 10))->map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)])->join('');
+            } while (static::where('checkin_code', $code)->exists());
+
+            $this->forceFill(['checkin_code' => $code])->save();
+        }
+
+        return $this->checkin_code;
+    }
+
     public function accountType(): string
     {
         return $this->isAdmin() ? 'admin' : ($this->isOrganizationAccount() ? 'organization' : 'member');

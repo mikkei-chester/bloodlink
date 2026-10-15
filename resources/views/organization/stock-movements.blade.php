@@ -11,6 +11,7 @@
                 <p class="ob-head-sub">{{ number_format($movements->total()) }} movement{{ $movements->total() === 1 ? '' : 's' }}{{ $type || $bloodType ? ' match the filter' : ' on record' }}. Every intake, dispatch and discard is logged by the system.</p>
             </div>
 
+            <a href="{{ route('organization.exports.movements') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
             <form method="GET" action="{{ route('organization.stock.movements') }}" class="d-flex gap-2 flex-wrap">
                 <select name="type" class="ob-input form-select" style="width:auto;" aria-label="Movement type">
                     <option value="">All types</option>

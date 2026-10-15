@@ -57,6 +57,7 @@
                     @endif
                 </p>
             </div>
+            <a href="{{ route('organization.exports.requests') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
             <a href="{{ route('organization.stock.index') }}" class="ob-btn"><i class="bi bi-droplet-half"></i> Check stock</a>
         </div>
 

@@ -41,7 +41,8 @@
             <tr><td>Appearance settings</td><td>The text size, sidebar colour, reduce motion and high contrast choices you make under Account Settings. They only change how BloodLink looks for you.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
-            <tr><td>Donate</td><td>The blood bank records the date, blood type and number of units, and the drive or request it was for.</td></tr>
+            <tr><td>Donate</td><td>The blood bank records the date and blood type of your donation (one bag), the bag's number, and the drive or request it was for.</td></tr>
+            <tr><td>Use your check-in code</td><td>A random code, made the first time your donor card or a drive you signed up for is shown. Its QR code lets blood bank staff find your account at a drive. The code says nothing about you by itself, and only blood bank staff can open the page it leads to.</td></tr>
             <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
             <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>
             <tr><td>Use the site while signed in</td><td>A record of key actions (for example "request posted" or "donor card approved") and the notifications sent to you.</td></tr>
@@ -55,7 +56,8 @@
           <li>To send your blood request to the blood bank you chose, so it can review the document, confirm the priority and release units.</li>
           <li>To let blood banks verify donors and record donations.</li>
           <li>To show you your own history: requests, donations, sign-ups and activity.</li>
-          <li>To notify you when something changes, such as a request being fulfilled.</li>
+          <li>To notify you when something changes, such as a request being fulfilled, in BloodLink and by email unless you turn email off in Account Settings.</li>
+          <li>If you have a donor card, are marked available and can give again, to tell you when a blood bank in your city needs blood your type can give. We use your city, blood type and last donation date for this; the person who needs the blood is never named.</li>
           <li>To let administrators verify organizations and donor cards and keep the platform safe.</li>
         </ul>
         <p>We do not sell your information, and we do not use it for advertising.</p>
@@ -67,7 +69,8 @@
             <tr><td>Other donors</td><td>On the open requests page they see only the need: blood type, number of bags, hospital, city, the priority the blood bank set and the needed-by date. They never see the requester's name or contact details.</td></tr>
             <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document.</td></tr>
             <tr><td>A blood bank you offer to help or whose drive you sign up for</td><td>Your name and the blood type on your donor card.</td></tr>
-            <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name or email to attach the donation to the right account.</td></tr>
+            <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name or email, or by scanning the member's check-in code, to attach the donation to the right account. On the check-in page they see your name, city, phone, the blood type on your donor card and whether your last donation was long enough ago.</td></tr>
+            <tr><td>A blood bank, in its own downloads</td><td>A blood bank can download its records as a spreadsheet: the requests sent to it (with the requester's name), its stock movements, and who donated at its drives. Administrators can download organizations and requests, without the requester's name.</td></tr>
             <tr><td>Blood banks and administrators, where your name is listed</td><td>Your profile picture, if you added one. Other members never see it.</td></tr>
             <tr><td>Administrators</td><td>Account details, donor card files and organization documents, in order to verify them, and the record of actions on the platform.</td></tr>
           </tbody>
@@ -81,6 +84,7 @@
         <ul>
           <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
           <li><strong>Fonts, icons and scripts.</strong> Some of these are loaded from public content networks, which also receive your device's internet address.</li>
+          <li><strong>Email.</strong> Notification emails are sent through the mail service the site is set up with, which receives your email address and the message.</li>
           <li><strong>Cookies.</strong> BloodLink uses only essential cookies, to keep you signed in and to protect forms. It does not use advertising or tracking cookies.</li>
         </ul>
 

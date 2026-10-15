@@ -1442,6 +1442,111 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame([], $this->actingAs($requester)->get('/my-requests')->viewData('requests')->first()['alternatives']);
     }
 
+    // ---- Drive check-in by QR code ----
+
+    public function test_a_member_gets_a_lasting_check_in_code_shown_as_a_qr_code(): void
+    {
+        $donor = $this->donor('O+', 'approved');
+        $code = $donor->checkinCode();
+
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{10}$/', $code);
+        $this->assertSame($code, $donor->fresh()->checkinCode());
+
+        $this->actingAs($donor)->get(route('donors.show', $donor->donorProfile))->assertOk()
+            ->assertSee('data-qr="'.route('organization.checkin', $code).'"', false)
+            ->assertSee(implode('-', str_split($code, 5)));
+
+        // A member signed up for a drive sees the same code on the drive's page.
+        $drive = DonationDrive::create([
+            'organization_id' => $this->organization()->id, 'title' => 'Mall Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(3)->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'upcoming',
+        ]);
+        $this->actingAs($donor)->get(route('ui.donationDriveDetails', $drive))->assertDontSee('data-qr=', false);
+        $this->actingAs($donor)->post(route('ui.drives.signup', $drive));
+        $this->actingAs($donor)->get(route('ui.donationDriveDetails', $drive))->assertSee('data-qr="'.route('organization.checkin', $code).'"', false);
+    }
+
+    public function test_staff_check_in_a_member_by_code_and_log_one_bag_at_todays_drive(): void
+    {
+        $org = $this->organization();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'ongoing',
+        ]);
+        $donor = $this->donor('A-', 'approved');
+        $code = $donor->checkinCode();
+
+        // Dashes, spaces and lower case are forgiven.
+        $this->actingAs($org->user)->get(route('organization.checkin', ['code' => strtolower(substr($code, 0, 5)).'-'.substr($code, 5)]))
+            ->assertOk()->assertSee($donor->name)->assertSee('Plaza Drive')->assertSee('Log 1 bag');
+
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), [
+            'donor_id' => $donor->id, 'blood_type' => 'A-', 'attended' => 1,
+        ]);
+        $this->assertSame(1, DriveDonation::where('donor_id', $donor->id)->value('units_donated'));
+        $this->actingAs($org->user)->get(route('organization.checkin', $code))->assertSee('Donation logged');
+
+        // Unknown codes and non-member accounts are not found.
+        $this->actingAs($org->user)->get(route('organization.checkin', 'ZZZZZZZZZZ'))->assertSee('No donor has that code');
+        $this->actingAs($org->user)->get(route('organization.checkin', $this->organization()->user->checkinCode()))->assertSee('No donor has that code');
+
+        // Only organization staff can open the page.
+        $this->actingAs($this->donor())->get(route('organization.checkin', $code))->assertForbidden();
+        $this->assertSame(0, DriveDonation::where('donor_id', '!=', $donor->id)->count());
+    }
+
+    // ---- CSV exports ----
+
+    public function test_an_organization_exports_its_own_records_as_csv(): void
+    {
+        $org = $this->organization();
+        $requester = User::factory()->create(['name' => '=HYPERLINK("http://evil")']);
+        $this->bloodRequest($org, ['requester_id' => $requester->id, 'blood_type_needed' => 'B+']);
+        $this->bloodRequest($this->organization(), ['hospital_location' => 'Someone Else Hospital']);
+
+        $response = $this->actingAs($org->user)->get(route('organization.exports.requests'))->assertOk();
+        $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
+        $csv = $response->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF".'Request,Posted,Requester', $csv);
+        $this->assertStringContainsString('B+', $csv);
+        $this->assertStringContainsString("'=HYPERLINK", $csv);           // never runs as a formula
+        $this->assertStringNotContainsString('Someone Else Hospital', $csv);
+        $this->assertSame(1, AuditLog::where('action', 'Data Exported')->count());
+
+        $this->stock($org, 'O+', 1);
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => 1, 'reference' => 'walk in']);
+        $this->assertStringContainsString('INTAKE,O+,1', $this->actingAs($org->user)->get(route('organization.exports.movements'))->streamedContent());
+
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'ongoing',
+        ]);
+        $donor = $this->donor('AB+');
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), ['donor_id' => $donor->id, 'blood_type' => 'AB+', 'attended' => 1]);
+        $bag = BloodUnit::where('donor_id', $donor->id)->value('unit_number');
+        $lines = array_map('str_getcsv', array_filter(explode("
+", $this->actingAs($org->user)->get(route('organization.exports.drive', $drive))->streamedContent())));
+        $this->assertSame([$donor->name, 'AB+', '1', 'Attended', $bag], array_slice($lines[1], 0, 5));
+
+        // Another organization's drive cannot be exported.
+        $this->actingAs($this->organization()->user)->get(route('organization.exports.drive', $drive))->assertForbidden();
+    }
+
+    public function test_admin_exports_are_admin_only_and_leave_out_the_requester(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $requester = User::factory()->create(['name' => 'Private Person']);
+        $org = $this->organization();
+        $this->bloodRequest($org, ['requester_id' => $requester->id]);
+
+        $csv = $this->actingAs($admin)->get(route('admin.exports.requests'))->assertOk()->streamedContent();
+        $this->assertStringContainsString($org->org_name, $csv);
+        $this->assertStringNotContainsString('Private Person', $csv);
+        $this->assertStringContainsString($org->org_name, $this->actingAs($admin)->get(route('admin.exports.organizations'))->streamedContent());
+
+        $this->actingAs($org->user)->get(route('admin.exports.requests'))->assertForbidden();
+    }
+
     // ---- Appearance settings ----
 
     public function test_appearance_settings_are_saved_and_applied_to_every_portal(): void

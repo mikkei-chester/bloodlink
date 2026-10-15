@@ -19,6 +19,7 @@
                     @endif
                 </p>
             </div>
+            <a href="{{ route('admin.exports.organizations') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
         </div>
 
         @include('admin.partials.ui')

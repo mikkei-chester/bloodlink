@@ -65,6 +65,10 @@
                         <button type="submit" class="ob-btn">Update status</button>
                     </form>
                     @if ($canLog)
+                        <a href="{{ route('organization.checkin') }}" class="ob-btn"><i class="bi bi-qr-code-scan"></i> Check in by code</a>
+                    @endif
+                    <a href="{{ route('organization.exports.drive', $drive) }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+                    @if ($canLog)
                         <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#logModal" id="openLogModal"><i class="bi bi-plus-lg"></i> Log donation</button>
                     @endif
                 </div>
