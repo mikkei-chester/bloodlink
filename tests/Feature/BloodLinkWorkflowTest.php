@@ -431,6 +431,56 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    // ---- Bags: one unit is one bag, numbered and traceable ----
+
+    public function test_every_bag_gets_its_own_number_per_organization_and_year(): void
+    {
+        $org = $this->organization();
+        $other = $this->organization();
+        $year = now()->toDisplay()->format('Y');
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 3, 'volume_ml' => 500])
+            ->assertSessionHas('success', "Added 3 bag(s) of O+ to stock: BL-{$org->id}-{$year}-000001 to BL-{$org->id}-{$year}-000003.");
+        $this->stock($org, 'A+', 1);
+        $this->stock($other, 'A+', 1);
+
+        $this->assertSame(
+            ["BL-{$org->id}-{$year}-000001", "BL-{$org->id}-{$year}-000002", "BL-{$org->id}-{$year}-000003", "BL-{$org->id}-{$year}-000004"],
+            BloodUnit::where('organization_id', $org->id)->orderBy('id')->pluck('unit_number')->all()
+        );
+        $this->assertSame("BL-{$other->id}-{$year}-000001", BloodUnit::where('organization_id', $other->id)->value('unit_number'));
+
+        // The volume typed in is kept; a bag recorded without one gets the standard 450 mL.
+        $this->assertSame([500, 500, 500, 450], BloodUnit::where('organization_id', $org->id)->orderBy('id')->pluck('volume_ml')->all());
+    }
+
+    public function test_a_bag_volume_outside_the_accepted_range_is_refused(): void
+    {
+        $org = $this->organization();
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'volume_ml' => 50])
+            ->assertSessionHasErrors('volume_ml');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'volume_ml' => 900])
+            ->assertSessionHasErrors('volume_ml');
+        $this->assertSame(0, BloodUnit::count());
+    }
+
+    public function test_the_request_page_lists_the_bags_issued_to_it(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $this->stock($org, 'O+', 3);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+
+        $issued = BloodUnit::where('dispatched_request_id', $request->id)->orderBy('unit_number')->pluck('unit_number');
+        $this->assertCount(2, $issued);
+        $this->actingAs($org->user)->get("/organization/requests/{$request->id}")->assertOk()
+            ->assertSee('Bags Issued (2)')
+            ->assertSee($issued[0])
+            ->assertSee($issued[1]);
+    }
+
     // ---- Drive donations ----
 
     public function test_logging_and_removing_a_drive_donation_keeps_the_ledger_in_step(): void

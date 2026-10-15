@@ -303,8 +303,10 @@ erDiagram
     }
     blood_units {
         bigint id PK
+        string unit_number UK "one bag: BL-org-year-sequence"
         bigint organization_id FK
         enum blood_type "8 blood types"
+        smallint volume_ml "default 450"
         enum source "drive, walk_in, transfer"
         bigint donor_id FK "nullable"
         bigint drive_donation_id FK "nullable"

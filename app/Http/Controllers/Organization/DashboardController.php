@@ -253,13 +253,16 @@ class DashboardController extends Controller
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
         $bloodRequest->load('requester', 'donations.donor', 'responses.donor.donorProfile');
+
+        // The bags issued to this request, so each one can be traced back to its source.
+        $issuedBags = BloodUnit::where('dispatched_request_id', $bloodRequest->id)->orderBy('unit_number')->get();
         
         // Calculate current stock for comparison
         $currentStock = BloodStock::where('organization_id', $org->id)
             ->where('blood_type', $bloodRequest->blood_type_needed)
             ->first();
 
-        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock'));
+        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock', 'issuedBags'));
     }
 
     public function confirmPriority(Request $request, BloodRequest $bloodRequest)
@@ -497,9 +500,11 @@ class DashboardController extends Controller
             'source'       => 'nullable|string|in:drive,walk_in,transfer',
             'reference_id' => 'nullable|integer',
             'expires_at'   => 'nullable|date|after:' . now()->localDate()->toDateString() . '|before:' . now()->localDate()->addYear()->toDateString(),
+            'volume_ml'    => 'nullable|integer|min:' . config('blood.bag_volume_min_ml') . '|max:' . config('blood.bag_volume_max_ml'),
         ]);
 
         $source = $data['source'] ?? 'walk_in';
+        $volume = (int) ($data['volume_ml'] ?? config('blood.bag_volume_ml'));
         $expiresAt = $data['expires_at'] ?? now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString();
         $units = (int) $data['units'];
 
@@ -515,16 +520,18 @@ class DashboardController extends Controller
             }
         }
 
-        DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units) {
+        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume) {
+            $numbers = [];
             for ($i = 0; $i < $units; $i++) {
-                BloodUnit::create([
+                $numbers[] = BloodUnit::create([
                     'organization_id' => $org->id,
                     'blood_type'      => $data['blood_type'],
+                    'volume_ml'       => $volume,
                     'source'          => $source,
                     'donor_id'        => $donorId,
                     'expires_at'      => $expiresAt,
                     'status'          => 'available',
-                ]);
+                ])->unit_number;
             }
 
             $stock = BloodStock::firstOrCreate(
@@ -533,7 +540,7 @@ class DashboardController extends Controller
             );
             $stock->increment('units_available', $data['units']);
 
-            AuditLog::record('Stock Intake', "Added {$data['units']} unit(s) of {$data['blood_type']} via " . str_replace('_', ' ', $source) . ".");
+            AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} via " . str_replace('_', ' ', $source) . ' (' . self::bagRange($numbers) . ').');
 
             StockMovement::create([
                 'organization_id' => $org->id,
@@ -544,9 +551,19 @@ class DashboardController extends Controller
                 'reference'       => $reference
                     ?? ($source === 'drive' ? 'donation drive' : str_replace('_', ' ', $source)),
             ]);
+
+            return $numbers;
         });
 
-        return back()->with('success', "Added {$units} unit(s) of {$data['blood_type']} to stock.");
+        return back()->with('success', "Added {$units} bag(s) of {$data['blood_type']} to stock: " . self::bagRange($numbers) . '.');
+    }
+
+    /**
+     * "BL-3-2026-000012" for one bag, "BL-3-2026-000012 to BL-3-2026-000014" for several.
+     */
+    private static function bagRange(array $numbers): string
+    {
+        return count($numbers) > 1 ? reset($numbers) . ' to ' . end($numbers) : (string) reset($numbers);
     }
 
     public function recordDispatch(Request $request)
@@ -662,7 +679,7 @@ class DashboardController extends Controller
 
         if ($unit->status !== 'available') {
             return back()
-                ->with('error', "Unit #{$unit->id} is no longer available.")
+                ->with('error', "Bag {$unit->unit_number} is no longer available.")
                 ->with('open_expiring_panel', true);
         }
 
@@ -670,7 +687,7 @@ class DashboardController extends Controller
 
         if (! $isDiscard && $unit->expires_at->lt(now()->localDate())) {
             return back()
-                ->with('error', "Unit #{$unit->id} has expired and can only be discarded.")
+                ->with('error', "Bag {$unit->unit_number} has expired and can only be discarded.")
                 ->with('open_expiring_panel', true);
         }
 
@@ -686,7 +703,7 @@ class DashboardController extends Controller
                     ->first();
 
                 if (! $locked) {
-                    throw new \RuntimeException("Unit #{$unit->id} is no longer available.");
+                    throw new \RuntimeException("Bag {$unit->unit_number} is no longer available.");
                 }
 
                 $locked->update(['status' => $unitStatus]);
@@ -711,7 +728,7 @@ class DashboardController extends Controller
                     'reference'       => "{$reference} · unit:#{$locked->id}",
                 ]);
 
-                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed unit #{$locked->id} ({$locked->blood_type}) from stock ({$reference}).");
+                AuditLog::record('Stock ' . ucfirst(strtolower($movementType)), "Removed bag {$locked->unit_number} ({$locked->blood_type}) from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
             return back()
@@ -722,7 +739,7 @@ class DashboardController extends Controller
         $label = $isDiscard ? 'Discarded' : 'Priority dispatched';
 
         return back()
-            ->with('success', "{$label} 1 unit of {$unit->blood_type} (unit #{$unit->id}).")
+            ->with('success', "{$label} 1 bag of {$unit->blood_type} ({$unit->unit_number}).")
             ->with('open_expiring_panel', true);
     }
 
