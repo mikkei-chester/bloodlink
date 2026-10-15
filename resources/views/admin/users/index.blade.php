@@ -1,7 +1,7 @@
 <x-landingPage.adminSidebar heading="Users" subheading="All registered accounts">
 
     @php
-        $isFiltered = request()->anyFilled(['q', 'role']);
+        $isFiltered = request()->anyFilled(['q', 'type']);
     @endphp
 
     <div class="ob">
@@ -19,11 +19,12 @@
         <div class="ob-panel">
             <form method="GET" action="{{ route('admin.users.index') }}" class="ad-toolbar mt-0">
                 <input type="search" name="q" class="ob-input form-control search" value="{{ request('q') }}" placeholder="Search by name or email..." aria-label="Search by name or email">
-                <select name="role" class="ob-input form-select" style="width:auto;" aria-label="Role">
-                    <option value="">All roles</option>
-                    <option value="donor" @selected(request('role') === 'donor')>Donor</option>
-                    <option value="requester" @selected(request('role') === 'requester')>Requester</option>
-                    <option value="admin" @selected(request('role') === 'admin')>Admin</option>
+                <select name="type" class="ob-input form-select" style="width:auto;" aria-label="Account type">
+                    <option value="">All accounts</option>
+                    <option value="member" @selected(request('type') === 'member')>Members</option>
+                    <option value="donor" @selected(request('type') === 'donor')>Members with a donor card</option>
+                    <option value="organization" @selected(request('type') === 'organization')>Organization accounts</option>
+                    <option value="admin" @selected(request('type') === 'admin')>Administrators</option>
                 </select>
                 <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
                 @if ($isFiltered)
@@ -37,7 +38,6 @@
                         <tr>
                             <th>Account</th>
                             <th>Type</th>
-                            <th>Role</th>
                             <th>Joined</th>
                             <th></th>
                         </tr>
@@ -67,12 +67,11 @@
                                         @endif
                                     @endif
                                 </td>
-                                <td class="text-capitalize">{{ $user->role }}</td>
                                 <td>{{ $user->created_at->toDisplay()->format('M j, Y') }}</td>
                                 <td class="text-end"><a href="{{ route('admin.users.show', $user) }}" class="ob-btn ob-btn-sm">View</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center ob-muted py-4">No users found.</td></tr>
+                            <tr><td colspan="4" class="text-center ob-muted py-4">No users found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

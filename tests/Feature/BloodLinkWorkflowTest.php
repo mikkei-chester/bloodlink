@@ -189,6 +189,32 @@ class BloodLinkWorkflowTest extends TestCase
         $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'admin'])->assertRedirect(route('admin.dashboard'));
     }
 
+    public function test_the_users_page_lists_account_types_not_the_stored_donor_or_requester_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Ada Admin']);
+        $org = $this->organization();
+        $org->user->update(['role' => 'donor', 'name' => 'Olive Org']); // a leftover value from older data
+        $donor = $this->donor();
+        $donor->update(['name' => 'Dina Donor']);
+        User::factory()->create(['name' => 'Mel Member']);
+
+        $names = fn (string $type) => collect($this->actingAs($admin)->get(route('admin.users.index', ['type' => $type]))
+            ->assertOk()->viewData('users')->items())->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['Olive Org'], $names('organization'));
+        $this->assertSame(['Dina Donor'], $names('donor'));
+        $this->assertSame(['Dina Donor', 'Mel Member'], $names('member'));
+        $this->assertSame(['Ada Admin'], $names('admin'));
+
+        $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()->assertDontSee('<th>Role</th>', false);
+
+        // An organization account is offered no role at all.
+        $this->actingAs($admin)->get(route('admin.users.show', $org->user))->assertOk()
+            ->assertSee('This is an organization account')
+            ->assertDontSee('Make administrator');
+        $this->actingAs($admin)->patch("/admin/users/{$org->user->id}/role", ['role' => 'donor'])->assertSessionHasErrors('role');
+    }
+
     public function test_only_a_plain_member_can_be_made_an_administrator(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

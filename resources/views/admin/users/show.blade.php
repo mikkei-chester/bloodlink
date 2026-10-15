@@ -117,26 +117,30 @@
             <!-- Actions -->
             <div class="col-lg-5">
                 <div class="ob-panel mb-3">
-                    <p class="ob-panel-title mb-1"><i class="bi bi-person-gear"></i> Role</p>
-                    <p class="ob-muted mb-3">
-                        @if ($type === 'organization')
-                            This account manages an organization, so it cannot be made an administrator.
-                        @elseif ($user->donorProfile && $type !== 'admin')
-                            This account holds a donor card, so it cannot be made an administrator.
-                        @else
-                            Administrators can verify organizations and donor cards and manage accounts.
-                        @endif
-                    </p>
-                    <form method="POST" action="{{ route('admin.users.role', $user) }}" class="d-flex gap-2">
-                        @csrf
-                        @method('PATCH')
-                        <select name="role" class="ob-input form-select" aria-label="Role">
-                            <option value="donor" @selected($user->role === 'donor')>Donor</option>
-                            <option value="requester" @selected($user->role === 'requester')>Requester</option>
-                            <option value="admin" @selected($user->role === 'admin')>Admin</option>
-                        </select>
-                        <button type="submit" class="ob-btn ob-btn-primary">Save role</button>
-                    </form>
+                    <p class="ob-panel-title mb-1"><i class="bi bi-person-gear"></i> Administrator access</p>
+                    @if ($type === 'admin')
+                        <p class="ob-muted mb-3">This account is an administrator: it can verify organizations and donor cards and manage accounts.</p>
+                        @unless ($isSelf)
+                            <form method="POST" action="{{ route('admin.users.role', $user) }}" onsubmit="return confirm('Remove administrator access from {{ addslashes($user->name) }}?');">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="role" value="requester">
+                                <button type="submit" class="ob-btn"><i class="bi bi-shield-x"></i> Remove administrator access</button>
+                            </form>
+                        @endunless
+                    @elseif ($type === 'organization')
+                        <p class="ob-muted mb-0">This is an organization account. It works only in the organization portal and cannot donate, request blood or be an administrator.</p>
+                    @elseif ($user->donorProfile)
+                        <p class="ob-muted mb-0">This member holds a donor card, so it cannot be made an administrator. Administrators use a separate account.</p>
+                    @else
+                        <p class="ob-muted mb-3">Administrators can verify organizations and donor cards and manage accounts. An administrator cannot donate or request blood with the same account.</p>
+                        <form method="POST" action="{{ route('admin.users.role', $user) }}" onsubmit="return confirm('Make {{ addslashes($user->name) }} an administrator?');">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="role" value="admin">
+                            <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-shield-check"></i> Make administrator</button>
+                        </form>
+                    @endif
                 </div>
 
                 @unless ($isSelf)

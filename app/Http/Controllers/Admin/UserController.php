@@ -20,7 +20,15 @@ class UserController extends Controller
                     $qq->where('name', 'like', "%{$v}%")
                        ->orWhere('email', 'like', "%{$v}%")
                 ))
-            ->when($request->role, fn ($q, $v) => $q->where('role', $v))
+            // Filter by account type. The stored donor/requester role means nothing on its own:
+            // a donor is a member with a donor card, and an organization account is neither.
+            ->when($request->type, fn ($q, $v) => match ($v) {
+                'admin' => $q->where('role', 'admin'),
+                'organization' => $q->where('role', '!=', 'admin')->whereHas('organization'),
+                'member' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization'),
+                'donor' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization')->whereHas('donorProfile'),
+                default => $q,
+            })
             ->latest()
             ->paginate(20)
             ->withQueryString();
@@ -44,8 +52,10 @@ class UserController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
+        // The only choice an admin makes here is whether the account has administrator access.
+        // Taking it away sets the neutral default role every non-admin account has.
         $data = $request->validate([
-            'role' => 'required|in:donor,requester,admin',
+            'role' => 'required|in:requester,admin',
         ]);
 
         // An admin cannot demote themselves, and the last admin cannot be demoted.
@@ -72,11 +82,14 @@ class UserController extends Controller
 
         $user->update(['role' => $data['role']]);
 
-        AuditLog::record('Role Changed', "{$user->name} was changed to role: {$data['role']}.");
+        $granted = $data['role'] === 'admin';
+        AuditLog::record('Role Changed', $granted
+            ? "{$user->name} was given administrator access."
+            : "{$user->name} no longer has administrator access.");
 
         return $request->wantsJson()
             ? response()->json(['ok' => true])
-            : back()->with('success', 'Role updated.');
+            : back()->with('success', $granted ? 'Administrator access granted.' : 'Administrator access removed.');
     }
 
     public function destroy(User $user)
