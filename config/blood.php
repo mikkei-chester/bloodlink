@@ -23,6 +23,15 @@ return [
     'bag_volume_min_ml' => 405,
     'bag_volume_max_ml' => 550,
 
+    // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
+    // browser, so the member's location is never sent anywhere: straight-line distance times a road
+    // detour factor, at an average city driving speed with traffic. Both are working assumptions
+    // (road networks are usually 1.2-1.4 times the straight line); adjust them to local conditions.
+    'travel_estimate' => [
+        'road_factor' => 1.3,
+        'speed_kmh' => 25,
+    ],
+
     // Units expiring within this many days are listed under "Expiring soon".
     'expiring_soon_days' => 7,
 

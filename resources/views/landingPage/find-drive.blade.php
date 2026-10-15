@@ -195,6 +195,11 @@
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r,
     h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
   const say = t => $('#finderStatus').textContent = t;
+  // Rough driving time from the straight-line distance (config/blood.php travel_estimate). An estimate, not a route.
+  const travel = @json(config('blood.travel_estimate'));
+  const mins = k => { const m = Math.round(k * travel.road_factor / travel.speed_kmh * 60);
+    if (m < 2) return 'under 2 min'; if (m < 60) return m + ' min';
+    const t = Math.round(m / 5) * 5, h = Math.floor(t / 60), r = t % 60; return r ? `${h} h ${r} min` : `${h} h`; };
 
   const map = L.map('driveMap', { scrollWheelZoom: false });
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -207,7 +212,7 @@
       <h4 class="h6 fw-bold mb-1">${esc(d.name)}</h4>
       <p class="small text-secondary mb-2">${esc(d.org)}</p>
       <p class="small mb-1"><strong>${nice(d.date)}</strong> · ${esc(d.time)}</p>
-      <p class="small text-secondary mb-3">${esc(d.address)}${d.dist != null ? ' · ' + d.dist.toFixed(1) + ' km away' : ''}</p>
+      <p class="small text-secondary mb-3">${esc(d.address)}${d.dist != null ? ' · ' + d.dist.toFixed(1) + ' km away, about ' + mins(d.dist) + ' by car' : ''}</p>
       <button type="button" class="btn btn-brand btn-sm fw-bold w-100 js-book" data-id="${d.id}">Book an appointment</button>
     </div>`;
   }
@@ -244,7 +249,7 @@
             <p class="small text-secondary mb-1">${esc(d.address)}</p>
             <span class="small text-secondary">${fmt(d.date, { weekday: 'short' })} · ${esc(d.time)}</span>
             ${d.lat === null ? '<span class="small text-secondary d-block">Not shown on the map</span>' : ''}
-            ${d.dist != null ? `<span class="small text-secondary ms-1">${d.dist.toFixed(1)} km</span>` : ''}
+            ${d.dist != null ? `<span class="small text-secondary ms-1">${d.dist.toFixed(1)} km · ~${mins(d.dist)} drive</span>` : ''}
           </div>
         </div>`);
     });

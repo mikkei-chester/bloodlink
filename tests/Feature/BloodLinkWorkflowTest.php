@@ -1283,6 +1283,18 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get(route('organizations.show', $org))->assertSee('Go to your dashboard');
     }
 
+    public function test_travel_time_estimates_use_the_configured_assumptions_on_both_maps(): void
+    {
+        config(['blood.travel_estimate' => ['road_factor' => 1.5, 'speed_kmh' => 20]]);
+        $this->organization();
+
+        $this->actingAs(User::factory()->create())->get(route('ui.request-donation'))->assertOk()
+            ->assertSee('{"road_factor":1.5,"speed_kmh":20}', false)
+            ->assertSee('by car');
+        auth()->logout();
+        $this->get(route('find-drive'))->assertOk()->assertSee('{"road_factor":1.5,"speed_kmh":20}', false);
+    }
+
     // ---- Appearance settings ----
 
     public function test_appearance_settings_are_saved_and_applied_to_every_portal(): void
