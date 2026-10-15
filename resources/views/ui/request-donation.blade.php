@@ -396,6 +396,17 @@
                 return `${Math.round(km).toLocaleString()} km`;
             }
 
+            // Rough driving time: straight-line distance stretched to road length, at an average
+            // city speed with traffic (config/blood.php travel_estimate). An estimate, not a route.
+            const travel = @json(config('blood.travel_estimate'));
+            function formatMinutes(km) {
+                const mins = Math.round(km * travel.road_factor / travel.speed_kmh * 60);
+                if (mins < 2) return 'under 2 min';
+                if (mins < 60) return `${mins} min`;
+                const total = Math.round(mins / 5) * 5, h = Math.floor(total / 60), m = total % 60;
+                return m ? `${h} h ${m} min` : `${h} h`;
+            }
+
             const locateBtn = document.getElementById('rbLocate');
             const locStatus = document.getElementById('rbLocStatus');
             const listEl = document.getElementById('rbList');
@@ -404,7 +415,7 @@
             function applyLocation(lat, lng) {
                 facilities.forEach((f, i) => {
                     f.km = haversineKm(lat, lng, f.lat, f.lng);
-                    const text = `${formatDistance(f.km)} away`;
+                    const text = `${formatDistance(f.km)} away · about ${formatMinutes(f.km)} by car`;
 
                     const card = cards.find((c) => parseInt(c.dataset.index, 10) === i);
                     const dist = card.querySelector('[data-dist]');
@@ -436,7 +447,7 @@
 
                 const nearest = facilities.slice().sort((a, b) => a.km - b.km)[0];
                 locStatus.textContent = nearest
-                    ? `Nearest first. The closest is ${nearest.name}, ${formatDistance(nearest.km)} away in a straight line; the road distance will be longer.`
+                    ? `Nearest first. The closest is ${nearest.name}, ${formatDistance(nearest.km)} away, about ${formatMinutes(nearest.km)} by car. Times are estimates from the straight-line distance; traffic and the route you take will change them.`
                     : 'Your location is on the map.';
                 locateBtn.querySelector('span').textContent = 'Update my location';
                 showAllPins();
