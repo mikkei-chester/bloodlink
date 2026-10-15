@@ -35,9 +35,9 @@
         .od-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
         .od-stack span { min-width: 6px; }
         .od-legend { list-style: none; margin: 0; padding: 0; }
-        .od-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .84rem; color: #4A4744; }
+        .od-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .84rem; color: var(--bl-text-2); }
         .od-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .od-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
+        .od-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
 
         /* Ranked lists */
         .od-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }

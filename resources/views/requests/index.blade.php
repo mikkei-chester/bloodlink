@@ -19,14 +19,14 @@
     @endphp
 
     <style>
-        .hr-card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: 1rem 1.1rem; }
+        .hr-card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: 1rem 1.1rem; }
         .hr-card.match { border-color: #BFE0C8; }
         .hr-top { display: flex; align-items: center; gap: .75rem; margin-bottom: .7rem; }
         .hr-units { font-weight: 700; font-size: .95rem; line-height: 1.2; }
-        .hr-lines { display: flex; flex-direction: column; gap: .2rem; font-size: .84rem; color: #4A4744; margin-bottom: .8rem; }
-        .hr-lines i { color: #9A968F; width: 1.1rem; text-align: center; }
+        .hr-lines { display: flex; flex-direction: column; gap: .2rem; font-size: .84rem; color: var(--bl-text-2); margin-bottom: .8rem; }
+        .hr-lines i { color: var(--bl-faint); width: 1.1rem; text-align: center; }
         .hr-urgent { color: #7A231D; font-weight: 700; }
-        .hr-note { font-size: .78rem; color: #6B6862; margin-top: .35rem; }
+        .hr-note { font-size: .78rem; color: var(--bl-muted); margin-top: .35rem; }
     </style>
 
     <div class="ob">

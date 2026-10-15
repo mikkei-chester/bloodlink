@@ -20,20 +20,29 @@ $success: #3FA34D;
     --bl-crimson-tint: #FBE3E1;  // icon chips, soft badges
     --bl-page: #FAF3F1;          // page background
 
-    // Sidebars (member, organization and admin portals): the same crimson as the landing page navbar,
-    // so signing in does not change the colour people just saw. White text, cream pill for the active item.
-    --sb-bg: #A6322F;
-    --sb-hover: #922C29;
-    --sb-raised: #8E2A27;        // the account menu that opens over the sidebar
-    --sb-line: rgba(255, 255, 255, .2); // dividers, scrollbar, empty avatar
-    --sb-text: #F2E0E0;          // 85% white, 5.3:1 on --sb-bg
-    --sb-text-strong: #FFFFFF;   // 6.7:1
-    --sb-muted: #EDD6D5;         // 80% white: section titles, role line (4.9:1)
-    --sb-faint: #EDD6D5;         // chevrons, menu labels (4.9:1)
-    --sb-accent: #F2E0E0;        // portal name under the logo
+    // Text and borders on pages. High contrast (below) darkens them.
+    --bl-text: #1C1C1E;
+    --bl-text-2: #4A4744;        // secondary text
+    --bl-muted: #6B6862;         // hints, captions (5.6:1 on white)
+    --bl-faint: #9A968F;         // decorative icons only, never text
+    --bl-border: #EFEAE6;
+    --bl-border-strong: #E4E1DC;
+
+    // Sidebars (member, organization and admin portals). Default: dark crimson, the colour of the main
+    // buttons, with light text; the active item is a cream pill. Each person can pick another set
+    // under Account Settings > Appearance (html[data-sidebar], below).
+    --sb-bg: #7A231D;
+    --sb-hover: #8A2C25;
+    --sb-raised: #661D18;        // the account menu that opens over the sidebar
+    --sb-line: rgba(255, 255, 255, .18); // dividers, scrollbar, empty avatar
+    --sb-text: #EBDEDD;          // 7.7:1
+    --sb-text-strong: #FFFFFF;
+    --sb-muted: #D7BDBB;         // section titles, role line (5.7:1)
+    --sb-faint: #D7BDBB;         // chevrons, menu labels
+    --sb-accent: #F4C9C3;        // portal name under the logo (6.7:1)
     --sb-active-bg: var(--bl-page);
     --sb-active-text: var(--bl-crimson); // 9.2:1 on the cream pill
-    --sb-badge-bg: #FFFFFF;      // attention counts: white so they show on crimson
+    --sb-badge-bg: #FFFFFF;      // attention counts
     --sb-badge-text: var(--bl-crimson-accent);
 }
 
@@ -49,3 +58,62 @@ $success: #3FA34D;
     border-color: #fff;
     color: var(--bl-crimson);
 }
+
+// ===== Appearance settings (App\Support\Appearance, saved per account) =====
+
+// Sidebar colour: crimson matches the landing page navbar.
+html[data-sidebar="crimson"] {
+    --sb-bg: #A6322F;
+    --sb-hover: #922C29;
+    --sb-raised: #8E2A27;
+    --sb-line: rgba(255, 255, 255, .2);
+    --sb-text: #F2E0E0;          // 5.3:1
+    --sb-muted: #EDD6D5;         // 4.9:1
+    --sb-faint: #EDD6D5;
+    --sb-accent: #F2E0E0;
+}
+
+// Sidebar colour: charcoal, a neutral for people who find red tiring.
+html[data-sidebar="charcoal"] {
+    --sb-bg: #1F1B1B;
+    --sb-hover: #2E2828;
+    --sb-raised: #292323;
+    --sb-line: rgba(255, 255, 255, .12);
+    --sb-text: #E8E2E1;          // 13.3:1
+    --sb-muted: #B5ACAA;         // 7.7:1
+    --sb-faint: #B5ACAA;
+    --sb-accent: #F0B4AA;        // 9.6:1
+}
+
+// Text size: pages are sized in rem, so scaling the root scales everything together.
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="larger"] { font-size: 125%; }
+
+// High contrast: darker secondary text, firmer borders, solid sidebar text and a strong focus ring.
+html[data-contrast="high"] {
+    --bl-text: #000000;
+    --bl-text-2: #2A2725;        // 14.8:1
+    --bl-muted: #3F3B38;         // 11.1:1
+    --bl-faint: #5F5A55;
+    --bl-border: #8F8782;        // 3.5:1 against white, enough to see a card's edge
+    --bl-border-strong: #6F6863;
+    --sb-text: #FFFFFF;
+    --sb-muted: #FFFFFF;
+    --sb-faint: #FFFFFF;
+
+    .form-control, .form-select, .form-check-input { border-color: var(--bl-border-strong); }
+    a:not(.btn):not([class*="ob-btn"]) { text-decoration: underline; text-underline-offset: 2px; }
+    :focus-visible { outline: 3px solid #000 !important; outline-offset: 2px; box-shadow: 0 0 0 5px #fff !important; }
+}
+
+// Reduce motion: chosen in Appearance, or asked for by the device.
+@mixin bl-still {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+html[data-motion="reduce"] { @include bl-still; }
+@media (prefers-reduced-motion: reduce) { html { @include bl-still; } }

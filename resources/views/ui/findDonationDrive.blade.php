@@ -24,25 +24,25 @@
     @endphp
 
     <style>
-        .fd-card { display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: .9rem 1.1rem; margin-bottom: .6rem; transition: border-color .15s ease, box-shadow .15s ease; }
+        .fd-card { display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: .9rem 1.1rem; margin-bottom: .6rem; transition: border-color .15s ease, box-shadow .15s ease; }
         .fd-card:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); }
         .fd-card.mine { border-color: #BFE0C8; }
-        .fd-title { font-weight: 700; font-size: 1rem; color: #1C1C1E; text-decoration: none; }
+        .fd-title { font-weight: 700; font-size: 1rem; color: var(--bl-text); text-decoration: none; }
         a.fd-title:hover { color: #7A231D; }
         .fd-types { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .35rem; align-items: center; }
         .fd-side { flex-shrink: 0; text-align: right; }
         @media (max-width: 575.98px) { .fd-card { flex-wrap: wrap; } .fd-side { width: 100%; text-align: left; } }
 
         .fd-tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
-        .fd-tabs button { flex: 1; background: #F7F4F1; border: 1px solid #EFEAE6; color: #4A4744; border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; font-weight: 600; }
+        .fd-tabs button { flex: 1; background: #F7F4F1; border: 1px solid var(--bl-border); color: var(--bl-text-2); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; font-weight: 600; }
         .fd-tabs button.active { background: #7A231D; border-color: #7A231D; color: #fff; }
         .fd-list { list-style: none; margin: 0; padding: 0; }
-        .fd-list li { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: #4A4744; padding: .3rem 0; }
+        .fd-list li { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: var(--bl-text-2); padding: .3rem 0; }
         .fd-list i { color: #7A231D; margin-top: .1rem; flex-shrink: 0; width: 1.1rem; text-align: center; }
         .fd-list.ok i { color: #2E7D42; }
         .fd-fact { text-align: center; flex: 1; }
         .fd-fact .n { font-size: 1.25rem; font-weight: 700; }
-        .fd-fact .l { font-size: .72rem; color: #6B6862; line-height: 1.25; }
+        .fd-fact .l { font-size: .72rem; color: var(--bl-muted); line-height: 1.25; }
     </style>
 
     <div class="ob">

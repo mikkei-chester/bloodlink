@@ -15,7 +15,7 @@
     @endphp
 
     <style>
-        .ds-meta { display: flex; flex-wrap: wrap; gap: .15rem 1rem; color: #6B6862; font-size: .84rem; margin-top: .15rem; }
+        .ds-meta { display: flex; flex-wrap: wrap; gap: .15rem 1rem; color: var(--bl-muted); font-size: .84rem; margin-top: .15rem; }
         .ds-status-form { display: flex; gap: .4rem; align-items: center; }
         .ds-status-form select { width: auto; }
         .ds-delete { border: 0; background: none; color: #7A231D; font-size: .8rem; font-weight: 600; padding: 0; }
@@ -109,7 +109,7 @@
                     <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-people-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Signed up</div>
-                        <div class="ob-kpi-value">{{ number_format($signups->count()) }}@if ($drive->max_signups) <span style="font-size:1rem; font-weight:600; color:#6B6862;">of {{ $drive->max_signups }}</span>@endif</div>
+                        <div class="ob-kpi-value">{{ number_format($signups->count()) }}@if ($drive->max_signups) <span style="font-size:1rem; font-weight:600; color:var(--bl-muted);">of {{ $drive->max_signups }}</span>@endif</div>
                         <div class="ob-kpi-caption">Members expecting to donate</div>
                     </div>
                 </div>

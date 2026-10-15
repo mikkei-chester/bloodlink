@@ -7,12 +7,12 @@
         .dc-map-panel { display: flex; flex-direction: column; height: 100%; min-height: 460px; }
         .dc-map-tools { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
         .dc-search { position: relative; flex: 1 1 240px; }
-        .dc-search-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000; background: #fff; border: 1px solid #E4E1DC; border-radius: 10px; box-shadow: 0 10px 24px rgba(28,28,30,.12); max-height: 240px; overflow-y: auto; display: none; }
+        .dc-search-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000; background: #fff; border: 1px solid var(--bl-border-strong); border-radius: 10px; box-shadow: 0 10px 24px rgba(28,28,30,.12); max-height: 240px; overflow-y: auto; display: none; }
         .dc-search-results button { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: .5rem .75rem; font-size: .82rem; border-bottom: 1px solid #F5F2EF; }
         .dc-search-results button:last-child { border-bottom: 0; }
         .dc-search-results button:hover { background: #F7F4F1; }
-        .dc-search-results .none { padding: .5rem .75rem; font-size: .82rem; color: #6B6862; }
-        #driveLocationMap { flex: 1; min-height: 360px; border-radius: 12px; border: 1px solid #EFEAE6; }
+        .dc-search-results .none { padding: .5rem .75rem; font-size: .82rem; color: var(--bl-muted); }
+        #driveLocationMap { flex: 1; min-height: 360px; border-radius: 12px; border: 1px solid var(--bl-border); }
         .dc-pin-status { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; font-size: .84rem; }
         .dc-pin-status i { color: #A6322F; }
 

@@ -21,16 +21,16 @@
     @endphp
 
     <style>
-        .mr-card { display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid #EFEAE6; border-radius: 14px; padding: .8rem 1rem; margin-bottom: .55rem; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+        .mr-card { display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: .8rem 1rem; margin-bottom: .55rem; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
         .mr-card:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); }
         .mr-side { flex-shrink: 0; text-align: right; }
         .mr-urgent { color: #7A231D; font-weight: 700; }
         .mr-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
         .mr-stack span { min-width: 6px; }
         .mr-legend { list-style: none; margin: 0; padding: 0; }
-        .mr-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: #4A4744; }
+        .mr-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: var(--bl-text-2); }
         .mr-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .mr-legend .num { margin-left: auto; font-weight: 700; color: #1C1C1E; font-variant-numeric: tabular-nums; }
+        .mr-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
         @media (max-width: 575.98px) { .mr-card { flex-wrap: wrap; } .mr-side { width: 100%; text-align: left; } }
     </style>
 

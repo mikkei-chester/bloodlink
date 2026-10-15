@@ -194,6 +194,11 @@ erDiagram
         string phone "nullable"
         string city "nullable"
         string province "nullable"
+        string avatar_path "nullable"
+        enum text_size "normal, large, larger"
+        enum sidebar_theme "dark_crimson, crimson, charcoal"
+        boolean reduce_motion
+        boolean high_contrast
     }
     donor_profiles {
         bigint id PK

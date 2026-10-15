@@ -22,15 +22,15 @@
     @endphp
 
     <style>
-        .au-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6862; margin: 1rem 0 .3rem; }
+        .au-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); margin: 1rem 0 .3rem; }
         .au-day:first-child { margin-top: 0; }
         .au-item { display: flex; align-items: flex-start; gap: .8rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; }
         .au-item:last-child { border-bottom: 0; }
         .au-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
         .au-action { font-weight: 700; font-size: .9rem; }
-        .au-desc { color: #4A4744; font-size: .84rem; }
-        .au-meta { flex-shrink: 0; text-align: right; font-size: .8rem; color: #6B6862; white-space: nowrap; line-height: 1.35; }
-        .au-meta .by { color: #1C1C1E; font-weight: 600; }
+        .au-desc { color: var(--bl-text-2); font-size: .84rem; }
+        .au-meta { flex-shrink: 0; text-align: right; font-size: .8rem; color: var(--bl-muted); white-space: nowrap; line-height: 1.35; }
+        .au-meta .by { color: var(--bl-text); font-weight: 600; }
     </style>
 
     <div class="ob">

@@ -24,14 +24,14 @@
 
     <style>
         .fdc-wrap { max-width: 46rem; margin: 0 auto; }
-        .fdc-card { background: #fff; border: 1px solid #EFEAE6; border-radius: 20px; overflow: hidden; }
+        .fdc-card { background: #fff; border: 1px solid var(--bl-border); border-radius: 20px; overflow: hidden; }
         .fdc-top { background: #7A231D; color: #fff; padding: 1.6rem 1.75rem; display: flex; align-items: center; gap: 1.1rem; position: relative; overflow: hidden; }
         .fdc-top::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
         .fdc-avatar { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
         .fdc-top .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .76rem; letter-spacing: .05em; }
         .fdc-top h1 { font-weight: 800; font-size: 1.5rem; margin: .15rem 0 0; letter-spacing: -0.01em; }
         .fdc-type { margin-left: auto; background: #fff; border-radius: 14px; padding: .55rem 1rem; text-align: center; position: relative; z-index: 1; }
-        .fdc-type .t { color: #6B6862; font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+        .fdc-type .t { color: var(--bl-muted); font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
         .fdc-type .v { color: #A6322F; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
         .fdc-body { padding: 1.5rem 1.75rem; }
         .fdc-state { display: flex; align-items: flex-start; gap: .9rem; border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem; }
@@ -44,12 +44,12 @@
         .fdc-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .2rem .65rem; border-radius: 999px; background: rgba(255,255,255,.6); margin-bottom: .3rem; }
         .fdc-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; font-size: .9rem; }
         .fdc-row:last-child { border-bottom: 0; }
-        .fdc-row .k { color: #6B6862; }
-        .fdc-row .v { font-weight: 600; color: #1C1C1E; text-align: right; }
+        .fdc-row .k { color: var(--bl-muted); }
+        .fdc-row .v { font-weight: 600; color: var(--bl-text); text-align: right; }
         .fdc-btn { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
         .fdc-btn:hover { background: #611B16; color: #fff; }
-        .fdc-btn-outline { background: #fff; border: 1px solid #E4E1DC; color: #4A4744; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdc-btn-outline:hover { background: #F7F4F1; color: #4A4744; }
+        .fdc-btn-outline { background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+        .fdc-btn-outline:hover { background: #F7F4F1; color: var(--bl-text-2); }
     </style>
 
     <div class="fdc-wrap">

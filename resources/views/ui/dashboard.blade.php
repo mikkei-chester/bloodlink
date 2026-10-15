@@ -19,10 +19,10 @@
         .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 
         /* Notification bell */
-        .md-bell { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid #E4E1DC; color: #4A4744; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
-        .md-bell:hover, .md-bell:focus { background: #F7F4F1; color: #1C1C1E; }
+        .md-bell { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+        .md-bell:hover, .md-bell:focus { background: #F7F4F1; color: var(--bl-text); }
         .md-bell-badge { position: absolute; top: -6px; right: -6px; background: #7A231D; color: #fff; font-size: .68rem; font-weight: 700; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
-        .md-bell-menu { width: 320px; padding: .5rem; border: 1px solid #EFEAE6; border-radius: 12px; box-shadow: 0 12px 28px rgba(28,28,30,.12); }
+        .md-bell-menu { width: 320px; padding: .5rem; border: 1px solid var(--bl-border); border-radius: 12px; box-shadow: 0 12px 28px rgba(28,28,30,.12); }
         .md-bell-item { display: block; padding: .5rem .6rem; border-radius: 8px; text-decoration: none; color: inherit; }
         .md-bell-item:hover { background: #F7F4F1; }
 
@@ -31,7 +31,7 @@
         .md-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--bl-crimson-accent); }
 
         /* Map + drive list */
-        .md-map { position: relative; height: clamp(250px, calc(100vh - 22rem), 430px); border-radius: 12px; overflow: hidden; border: 1px solid #EFEAE6; }
+        .md-map { position: relative; height: clamp(250px, calc(100vh - 22rem), 430px); border-radius: 12px; overflow: hidden; border: 1px solid var(--bl-border); }
         #drivesMap { height: 100%; width: 100%; }
         .md-map-legend { position: absolute; bottom: 10px; left: 10px; z-index: 500; background: #fff; border-radius: 8px; padding: .35rem .6rem; font-size: .72rem; display: flex; gap: .8rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
         .md-map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
@@ -39,7 +39,7 @@
         .md-drive { display: flex; gap: .7rem; padding: .6rem .5rem; border-radius: 10px; cursor: pointer; }
         .md-drive:hover { background: #F7F4F1; }
         .leaflet-popup-content .popup-title { font-weight: 700; font-size: .85rem; }
-        .leaflet-popup-content .popup-meta { color: #6B6862; font-size: .76rem; }
+        .leaflet-popup-content .popup-meta { color: var(--bl-muted); font-size: .76rem; }
         .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: #7A231D; color: #fff; border-radius: 6px; padding: .25rem .6rem; font-size: .74rem; font-weight: 600; text-decoration: none; }
     </style>
 

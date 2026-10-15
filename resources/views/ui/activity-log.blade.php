@@ -16,9 +16,9 @@
     @endphp
 
     <style>
-        .ua-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6862; margin: 1rem 0 .2rem; }
+        .ua-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); margin: 1rem 0 .2rem; }
         .ua-group:first-child .ua-day { margin-top: 0; }
-        .ua-time { flex-shrink: 0; color: #6B6862; font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .ua-time { flex-shrink: 0; color: var(--bl-muted); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     </style>
 
     <div class="ob" style="max-width: 62rem; margin: 0 auto;">
