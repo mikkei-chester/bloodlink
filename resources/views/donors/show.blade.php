@@ -93,6 +93,10 @@
                     @endif
                 </div>
 
+                @if ($isOwner)
+                    <div class="mb-3">@include('partials.checkin-qr', ['user' => auth()->user()])</div>
+                @endif
+
                 <div class="d-flex flex-wrap gap-2">
                     @if ($isOwner)
                         @if ($donor->verification_status === 'rejected')

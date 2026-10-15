@@ -95,6 +95,9 @@
                 <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.create', 'organization.drives.show') ? 'active' : '' }}">
                     <span><i class="bi bi-megaphone"></i> Donation Drives</span>
                 </a>
+                <a href="{{ route('organization.checkin') }}" class="{{ request()->routeIs('organization.checkin') ? 'active' : '' }}">
+                    <span><i class="bi bi-qr-code-scan"></i> Drive Check-in</span>
+                </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
                     <span><i class="bi bi-clipboard-data"></i> Reports</span>
                 </a>

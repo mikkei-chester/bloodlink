@@ -13,6 +13,9 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+use App\Http\Controllers\Organization\CheckInController;
+use App\Http\Controllers\Organization\ExportController as OrgExportController;
+use App\Http\Controllers\Admin\ExportController as AdminExportController;
 use App\Http\Controllers\Organization\DonorCallController;
 use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\DonationDriveController;
@@ -149,6 +152,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/exports/organizations.csv', [AdminExportController::class, 'organizations'])->middleware('throttle:10,1')->name('exports.organizations');
+        Route::get('/exports/requests.csv', [AdminExportController::class, 'requests'])->middleware('throttle:10,1')->name('exports.requests');
 
         // --------------------
         // Organization Actions
@@ -215,7 +220,11 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
 
         Route::get('/stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
         Route::get('/stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
+        Route::get('/exports/requests.csv', [OrgExportController::class, 'requests'])->middleware('throttle:10,1')->name('exports.requests');
+        Route::get('/exports/stock-movements.csv', [OrgExportController::class, 'movements'])->middleware('throttle:10,1')->name('exports.movements');
+        Route::get('/exports/drives/{drive}.csv', [OrgExportController::class, 'drive'])->middleware('throttle:10,1')->name('exports.drive');
         Route::post('/stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
+        Route::get('/check-in/{code?}', [CheckInController::class, 'show'])->middleware('throttle:60,1')->name('checkin');
         Route::post('/stock/call-donors', [DonorCallController::class, 'store'])->middleware('throttle:10,1')->name('stock.call-donors');
         Route::post('/stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
         Route::post('/stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');

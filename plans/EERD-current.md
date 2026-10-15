@@ -199,6 +199,8 @@ erDiagram
         enum sidebar_theme "dark_crimson, crimson, charcoal"
         boolean reduce_motion
         boolean high_contrast
+        boolean email_notifications "default true"
+        string checkin_code UK "nullable; made when first shown"
     }
     donor_profiles {
         bigint id PK
@@ -245,6 +247,7 @@ erDiagram
         enum urgency "nullable; legacy, requesters no longer set it"
         boolean priority_confirmed
         enum confirmed_urgency "nullable; the priority the blood bank sets"
+        timestamp donors_alerted_at "nullable"
         string hospital_location
         string city
         string province "nullable"
@@ -320,6 +323,13 @@ erDiagram
         date expires_at
         enum status "available, used, expired"
     }
+    donor_calls {
+        bigint id PK
+        bigint organization_id FK
+        enum blood_type "8 blood types"
+        bigint user_id FK "nullable; who sent it"
+        int recipients
+    }
     stock_movements {
         bigint id PK
         bigint organization_id FK
@@ -373,6 +383,8 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | users | drive_signups (`user_id`) | 1 : many | cascade | The member who signed up. A sign-up is a plan, not history, so it goes with the account; the donation itself is kept in `drive_donations`. |
 | organizations | blood_stock (`organization_id`) | 1 : many | cascade | One total per blood type. |
 | organizations | blood_units (`organization_id`) | 1 : many | cascade | Each unit of blood held. |
+| organizations | donor_calls (`organization_id`) | 1 : many | cascade | Each time it called donors for a blood type. |
+| users | donor_calls (`user_id`) | 0..1 : many | set null | The staff member who sent the call. |
 | users | blood_units (`donor_id`) | 0..1 : many | set null | Who the unit came from, if known. |
 | drive_donations | blood_units (`drive_donation_id`) | 0..1 : many | set null | The drive donation that produced the unit. |
 | donations | blood_units (`donation_id`) | 0..1 : many | set null | The request donation that produced the unit. |

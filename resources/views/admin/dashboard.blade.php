@@ -67,6 +67,7 @@
                     @endif
                 </p>
             </div>
+            <a href="{{ route('admin.exports.requests') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export requests</a>
             <a href="{{ route('admin.organizations.index') }}" class="ob-btn"><i class="bi bi-building"></i> Organizations</a>
             <a href="{{ route('admin.donors.index') }}" class="ob-btn ob-btn-primary"><i class="bi bi-person-check"></i> Donor cards</a>
         </div>

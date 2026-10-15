@@ -226,6 +226,10 @@
                     </div>
                 </div>
 
+                @if ($drive['signed_up'] && in_array($drive['status'], ['upcoming', 'ongoing']))
+                    <div class="mt-3">@include('partials.checkin-qr', ['user' => auth()->user()])</div>
+                @endif
+
             </div>
 
             <div class="col-lg-4">
