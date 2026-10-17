@@ -27,7 +27,7 @@
         .ck-qr-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 800; font-size: 1.15rem; letter-spacing: .08em; color: var(--bl-crimson); margin: .15rem 0; }
         .ck-qr-text { color: var(--bl-muted); font-size: .8rem; }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         document.querySelectorAll('[data-qr]').forEach((el) => {
             if (typeof qrcode === 'undefined') { el.textContent = ''; return; }

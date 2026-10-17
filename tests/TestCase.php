@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use RuntimeException;
 
@@ -24,5 +25,17 @@ abstract class TestCase extends BaseTestCase
         }
 
         return parent::setUpTraits();
+    }
+
+    /**
+     * A real sign-in stores the new account's password fingerprint in the session; actingAs() does
+     * not. Forget the previous account's fingerprint so a test that switches accounts is not signed
+     * out by AuthenticateSession, the middleware that signs out other devices after a password change.
+     */
+    public function actingAs(UserContract $user, $guard = null)
+    {
+        $this->app['session.store']->forget('password_hash_'.($guard ?? config('auth.defaults.guard')));
+
+        return parent::actingAs($user, $guard);
     }
 }

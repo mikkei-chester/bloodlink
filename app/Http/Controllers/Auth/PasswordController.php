@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
@@ -23,6 +24,10 @@ class PasswordController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // Anyone else signed in to this account (another phone, a shared computer) is signed out.
+        // This device stays signed in. Takes effect through the AuthenticateSession middleware.
+        Auth::logoutOtherDevices($validated['password']);
 
         return back()->with('status', 'password-updated');
     }

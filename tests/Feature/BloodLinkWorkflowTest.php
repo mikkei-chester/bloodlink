@@ -14,6 +14,7 @@ use App\Models\Organization;
 use App\Models\Response;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
@@ -25,6 +26,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -689,6 +691,33 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->counter($org, 'A+'));
         $this->assertSame(1, StockMovement::count());
         $this->assertSame(1, AuditLog::where('action', 'Units Expired')->whereNull('admin_id')->count());
+    }
+
+    public function test_requests_past_their_need_by_date_are_closed_by_the_expiry_command(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $today = now()->localDate();
+
+        $overdue = $this->bloodRequest($org, ['expires_at' => $today->copy()->subDay()->toDateString()]);
+        $overdueWaiting = $this->bloodRequest($org, ['status' => 'awaiting_stock', 'expires_at' => $today->copy()->subDays(3)->toDateString()]);
+        $dueToday = $this->bloodRequest($org, ['expires_at' => $today->toDateString()]);
+        $noDate = $this->bloodRequest($org);
+        $fulfilled = $this->bloodRequest($org, ['status' => 'fulfilled', 'expires_at' => $today->copy()->subDay()->toDateString()]);
+
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+
+        $this->assertSame('expired', $overdue->fresh()->status);
+        $this->assertSame('expired', $overdueWaiting->fresh()->status);
+        $this->assertSame('open', $dueToday->fresh()->status);
+        $this->assertSame('open', $noDate->fresh()->status);
+        $this->assertSame('fulfilled', $fulfilled->fresh()->status);
+        Notification::assertSentTo($overdue->requester, BloodRequestStatusUpdated::class);
+        Notification::assertNotSentTo($dueToday->requester, BloodRequestStatusUpdated::class);
+
+        // Running it again changes nothing.
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+        $this->assertSame(2, AuditLog::where('action', 'Request Expired')->whereNull('admin_id')->count());
     }
 
     public function test_stock_status_bands_follow_days_of_supply_and_the_small_number_rules(): void
