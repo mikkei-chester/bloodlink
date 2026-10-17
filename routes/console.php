@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonationDrive;
 use App\Models\DriveSignup;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveReminder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -97,6 +99,30 @@ Artisan::command('bloodlink:expire-units', function () {
     return 0;
 })->purpose('Mark blood units past their expiry date as expired and take them out of stock');
 
+Artisan::command('bloodlink:expire-requests', function () {
+    $today = now()->localDate()->toDateString();
+
+    // A request is still good on its need-by date and closes the day after, the same rule as units.
+    $requests = BloodRequest::with('requester')
+        ->whereIn('status', ['open', 'awaiting_stock'])
+        ->whereNotNull('expires_at')
+        ->whereDate('expires_at', '<', $today)
+        ->get();
+
+    foreach ($requests as $bloodRequest) {
+        $bloodRequest->update(['status' => 'expired']);
+
+        $bloodRequest->requester?->notify(new BloodRequestStatusUpdated($bloodRequest, 'expired'));
+
+        // Recorded by the system, so there is no signed-in user behind it.
+        AuditLog::record('Request Expired', "Request #{$bloodRequest->id} passed its need-by date and was closed automatically.");
+    }
+
+    $this->info($requests->count().' request(s) past their need-by date closed.');
+
+    return 0;
+})->purpose('Close open and awaiting-stock requests whose need-by date has passed');
+
 Artisan::command('bloodlink:update-drives', function () {
     $today = now()->localDate();
 
@@ -129,3 +155,4 @@ Artisan::command('bloodlink:update-drives', function () {
 
 Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));
+Schedule::command('bloodlink:expire-requests')->dailyAt('00:15')->timezone(config('app.display_timezone'));

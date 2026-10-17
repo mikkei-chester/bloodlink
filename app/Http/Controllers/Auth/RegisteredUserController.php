@@ -79,6 +79,7 @@ class RegisteredUserController extends Controller
                 'city' => trim($request->city),
                 'password' => Hash::make($request->password),
                 'role' => 'requester',
+                'terms_accepted_at' => now(),
             ]);
 
             if ($wantsDonor) {

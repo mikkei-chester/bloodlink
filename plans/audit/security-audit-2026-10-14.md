@@ -122,11 +122,11 @@ These are real but were left, with the reason.
 | Email addresses are never verified, and the app sends no email | Needs a mail service. Someone can register with another person's email address. | Configure outgoing mail, then switch on Laravel's email verification. This also closes finding 11 fully and lets approvals be announced. |
 | A taken email can still be detected one address at a time at registration | The form must stop somewhere; the wording is neutral and the check is limited to 10 a minute. | Email confirmation, as above. |
 | No Content-Security-Policy header | Every page has inline scripts and loads Bootstrap icons, Leaflet, Chart.js and fonts from public networks. A strict policy would break them. | Move page scripts to files and host the libraries locally, then add the header. |
-| Some libraries load from public networks without an integrity check | Leaflet has one; Bootstrap Icons, Chart.js and the fonts do not. If that network were compromised, its script would run on BloodLink. | Add `integrity` attributes or host them locally. |
+| ~~Some libraries load from public networks without an integrity check~~ | **Fixed 2026-10-17:** every CDN script and stylesheet now carries an `integrity` hash. Google Fonts cannot (its CSS differs by browser). | Hosting the libraries locally would also allow a Content-Security-Policy. |
 | An image that is a valid JPEG with extra data appended is accepted as a document | It is stored privately under a random name and never run, and browsers are now told not to guess its type. | Re-encode uploaded images on arrival. |
-| Changing a password does not sign out other devices | Standard Breeze behaviour. | Call `Auth::logoutOtherDevices()` on password change. |
+| ~~Changing a password does not sign out other devices~~ | **Fixed 2026-10-17:** `PasswordController` calls `Auth::logoutOtherDevices()` and `AuthenticateSession` is on the web group. | — |
 | Approved organizations can look up any member's name and email | Needed to attach a walk-in donation to the right account. Now limited to 60 searches a minute. | Show a masked email, or search only people signed up for that drive. |
-| Agreement to the Terms is checked but not recorded | Needs a new column. | Add `users.terms_accepted_at`. |
+| ~~Agreement to the Terms is checked but not recorded~~ | **Fixed 2026-10-17:** `users.terms_accepted_at` is set at member and organization registration. Older accounts stay null. | — |
 | Personal details other than passwords are stored unencrypted | Normal for an application database. | See "If the server is breached". |
 
 ## Before deploying

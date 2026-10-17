@@ -307,4 +307,51 @@ class SecurityTest extends TestCase
             // The database refuses the second row; bootstrap/app.php turns this into a flash message.
         }
     }
+
+    public function test_changing_the_password_signs_out_other_devices_but_not_this_one(): void
+    {
+        $user = User::factory()->create();
+        $oldHash = $user->password;
+
+        $this->actingAs($user)->put('/password', [
+            'current_password' => 'password',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ])->assertSessionHasNoErrors();
+
+        // This device was given the new password's fingerprint, so it stays signed in.
+        $this->get('/profile')->assertOk();
+        $this->assertAuthenticatedAs($user);
+
+        // Another device still carries the old password's fingerprint and is signed out.
+        $this->withSession(['password_hash_web' => $oldHash])->get('/profile')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_registering_records_when_the_terms_were_accepted(): void
+    {
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'terms@example.com',
+            'city' => 'Panabo City',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+            'terms' => '1',
+        ]);
+
+        $this->assertNotNull(User::where('email', 'terms@example.com')->value('terms_accepted_at'));
+    }
+
+    public function test_error_pages_are_branded_and_leak_nothing(): void
+    {
+        $this->get('/this-page-does-not-exist')
+            ->assertNotFound()
+            ->assertSee('Page not found')
+            ->assertSee('BloodLink');
+
+        $this->actingAs(User::factory()->create())
+            ->get('/admin')
+            ->assertForbidden()
+            ->assertSee("You can't open this page");
+    }
 }

@@ -201,6 +201,7 @@ erDiagram
         boolean high_contrast
         boolean email_notifications "default true"
         string checkin_code UK "nullable; made when first shown"
+        timestamp terms_accepted_at "nullable; set at registration"
     }
     donor_profiles {
         bigint id PK
