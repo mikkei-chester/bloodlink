@@ -2,11 +2,12 @@
 
 namespace App\Providers;
 
+use App\View\Components\Composers\AdminSidebarComposer;
+use App\View\Components\Composers\OrgSidebarComposer;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\View;
-use App\View\Components\Composers\AdminSidebarComposer;
-use App\View\Components\Composers\OrgSidebarComposer;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -42,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
         Carbon::macro('localDate', function () {
             return static::parse($this->copy()->setTimezone(config('app.display_timezone'))->toDateString());
         });
+
+        // When the stock-alert pipeline queues on Redis (failover), `artisan dev` also runs a Redis worker.
+        // Its own worker keeps reading the default database queue, where jobs land when Redis is down.
+        if ($this->app->runningInConsole() && config('blood.stock_alerts.queue_connection') === 'failover') {
+            DevCommands::artisan('queue:listen redis --tries=1 --timeout=0', 'queue-redis');
+        }
 
         View::composer('components.landingPage.orgSidebar', OrgSidebarComposer::class);
         View::composer('components.landingPage.adminSidebar', AdminSidebarComposer::class);

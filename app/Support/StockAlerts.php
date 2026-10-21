@@ -8,8 +8,12 @@ use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\User;
 use App\Notifications\LowStockAlert;
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * Opens, raises and closes stock alerts after a stock change (App\Jobs\CheckStockLevel).
@@ -27,10 +31,62 @@ class StockAlerts
      */
     public static function check(Organization $org, string $bloodType): ?StockAlert
     {
-        // One check at a time per type, so two stock changes at once cannot open two alerts. The lock
-        // lives in the cache store (Redis when configured, the database otherwise).
-        return Cache::lock("stock-alert:{$org->id}:{$bloodType}", 10)
-            ->block(5, fn () => self::evaluate($org, $bloodType));
+        // One check at a time per type, so two stock changes at once cannot open two alerts.
+        return self::withLock("stock-alert:{$org->id}:{$bloodType}", fn () => self::evaluate($org, $bloodType));
+    }
+
+    /**
+     * Check every blood type every organization has a stock counter for (bloodlink:check-stock, daily),
+     * so a type that drifts low because daily use went up, with no stock change to trigger a check, is
+     * still caught.
+     * Returns how many types were checked.
+     */
+    public static function checkAll(): int
+    {
+        $checked = 0;
+
+        BloodStock::with('organization')->get()->each(function (BloodStock $stock) use (&$checked) {
+            if ($stock->organization) {
+                self::check($stock->organization, $stock->blood_type);
+                $checked++;
+            }
+        });
+
+        return $checked;
+    }
+
+    /**
+     * Run the callback holding a lock from the first lock store that answers (blood.stock_alerts.lock_stores,
+     * e.g. Redis then the database). Laravel's failover cache cannot do this for locks: it hands back a
+     * Redis lock without contacting Redis, and the error only comes when the lock is taken.
+     */
+    private static function withLock(string $key, Closure $callback): mixed
+    {
+        $stores = config('blood.stock_alerts.lock_stores') ?: [null];
+
+        foreach ($stores as $i => $store) {
+            try {
+                $lock = Cache::store($store)->lock($key, 10);
+                $lock->block(5);
+            } catch (LockTimeoutException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                if ($i === array_key_last($stores)) {
+                    throw $e;
+                }
+                Log::warning("Stock alert lock store [{$store}] could not be reached; using the next one.", ['error' => $e->getMessage()]);
+
+                continue;
+            }
+
+            try {
+                return $callback();
+            } finally {
+                rescue(fn () => $lock->release(), report: false);
+            }
+        }
+
+        return null;
     }
 
     private static function evaluate(Organization $org, string $bloodType): ?StockAlert

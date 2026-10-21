@@ -541,6 +541,46 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('Open stock alerts')->assertSee('Test Blood Bank');
     }
 
+    public function test_stock_alerts_still_work_when_redis_is_down(): void
+    {
+        // Redis set up for the pipeline but pointed at a port nothing listens on.
+        config([
+            'database.redis.client' => 'predis',
+            'database.redis.default.port' => 6391, 'database.redis.default.timeout' => 0.2,
+            'database.redis.cache.port' => 6391, 'database.redis.cache.timeout' => 0.2,
+            'blood.stock_alerts.lock_stores' => ['redis', 'array'],
+            'blood.stock_alerts.queue_connection' => 'failover',
+            'queue.connections.failover.connections' => ['redis', 'sync'],
+        ]);
+        $this->app->forgetInstance('redis');
+        \Illuminate\Support\Facades\Redis::clearResolvedInstances();
+
+        $org = $this->organization();
+        $this->stock($org, 'O+', 10);
+
+        // The job cannot be pushed to Redis and runs on the next queue; its lock comes from the next store.
+        BloodStock::where('organization_id', $org->id)->where('blood_type', 'O+')->first()->decrement('units_available', 9);
+
+        $this->assertSame('critical', StockAlert::open()->where('organization_id', $org->id)->sole()->status);
+    }
+
+    public function test_the_daily_stock_check_catches_types_that_are_low_without_a_stock_change(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'A+', 1); // created, not changed: nothing triggered a check
+        $this->stock($org, 'B+', 20);
+        $this->assertSame(0, StockAlert::count());
+
+        $this->artisan('bloodlink:check-stock')->assertSuccessful()
+            ->expectsOutputToContain('2 blood type stock level(s) checked, 1 alert(s) open.');
+
+        $this->assertSame('A+', StockAlert::open()->sole()->blood_type);
+
+        // Running it again changes nothing.
+        $this->artisan('bloodlink:check-stock')->assertSuccessful();
+        $this->assertSame(1, StockAlert::count());
+    }
+
     // ---- Donor contact details stay hidden from organizations ----
 
     public function test_organizations_find_donors_without_seeing_their_email_or_phone(): void
