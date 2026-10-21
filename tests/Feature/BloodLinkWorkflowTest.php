@@ -21,6 +21,7 @@ use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
 use App\Support\DemandForecast;
+use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemandHistoryDemoSeeder;
@@ -539,6 +540,38 @@ class BloodLinkWorkflowTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('Open stock alerts')->assertSee('Test Blood Bank');
+    }
+
+    public function test_admin_alerts_suggest_the_nearest_facilities_with_the_type_to_spare(): void
+    {
+        $short = $this->organization();
+        $short->forceFill(['org_name' => 'Short Bank', 'latitude' => 7.30, 'longitude' => 125.68])->save();
+        $near = $this->organization();
+        $near->forceFill(['org_name' => 'Near Bank', 'latitude' => 7.31, 'longitude' => 125.68])->save();
+        $far = $this->organization();
+        $far->forceFill(['org_name' => 'Far Bank', 'latitude' => 7.07, 'longitude' => 125.61])->save();
+        $alsoShort = $this->organization();
+        $alsoShort->forceFill(['org_name' => 'Also Short Bank', 'latitude' => 7.30, 'longitude' => 125.685])->save();
+        $unverified = $this->organization('pending');
+        $unverified->forceFill(['org_name' => 'Pending Bank', 'latitude' => 7.30, 'longitude' => 125.68])->save();
+
+        foreach ([[$short, 10], [$near, 20], [$far, 20], [$alsoShort, 10], [$unverified, 20]] as [$org, $bags]) {
+            $this->stock($org, 'O+', $bags);
+        }
+        // Short Bank and Also Short Bank both fall to critical; only the healthy, verified banks are suggested.
+        foreach ([$short, $alsoShort] as $org) {
+            BloodStock::where('organization_id', $org->id)->where('blood_type', 'O+')->first()->decrement('units_available', 9);
+        }
+
+        $spare = NearbyFacilities::nearest($short, 'O+', 2, onlyWithoutAlert: true);
+        $this->assertSame(['Near Bank', 'Far Bank'], array_column($spare, 'name'));
+        $this->assertSame(['Also Short Bank', 'Near Bank'], array_column(NearbyFacilities::nearest($short, 'O+', 2), 'name'));
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Nearest with O+ to spare:')
+            ->assertSee('<strong>Near Bank</strong>', false)
+            ->assertDontSee('<strong>Pending Bank</strong>', false);
     }
 
     public function test_stock_alerts_still_work_when_redis_is_down(): void

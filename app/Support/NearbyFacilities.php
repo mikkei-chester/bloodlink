@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\BloodRequest;
 use App\Models\Organization;
+use App\Models\StockAlert;
 
 /**
  * Other verified blood banks and hospitals that have a blood type in stock, nearest first, for a
@@ -17,15 +18,28 @@ class NearbyFacilities
      */
     public static function withStockFor(BloodRequest $request, int $limit = 3): array
     {
-        $origin = $request->organization;
+        return $request->organization
+            ? self::nearest($request->organization, $request->blood_type_needed, $limit)
+            : [];
+    }
 
+    /**
+     * Other verified facilities with the blood type in stock, nearest to $origin first. With
+     * $onlyWithoutAlert, a facility that has its own open stock alert for the type is left out, so a
+     * blood bank that is short itself is never suggested (used next to stock alerts on the admin dashboard).
+     *
+     * @return array<int, array{id: int, name: string, city: ?string, address: ?string, phone: ?string, bags: int, km: ?float, distance: ?string, drive: ?string}>
+     */
+    public static function nearest(Organization $origin, string $bloodType, int $limit = 3, bool $onlyWithoutAlert = false): array
+    {
         return Organization::verified()
-            ->where('id', '!=', $request->organization_id)
-            ->whereHas('bloodStock', fn ($q) => $q->where('blood_type', $request->blood_type_needed)->where('units_available', '>', 0))
-            ->with(['bloodStock' => fn ($q) => $q->where('blood_type', $request->blood_type_needed)])
+            ->where('id', '!=', $origin->id)
+            ->whereHas('bloodStock', fn ($q) => $q->where('blood_type', $bloodType)->where('units_available', '>', 0))
+            ->when($onlyWithoutAlert, fn ($q) => $q->whereNotIn('id', StockAlert::open()->where('blood_type', $bloodType)->select('organization_id')))
+            ->with(['bloodStock' => fn ($q) => $q->where('blood_type', $bloodType)])
             ->get()
             ->map(function (Organization $org) use ($origin) {
-                $km = ($origin?->latitude !== null && $origin?->longitude !== null && $org->latitude !== null && $org->longitude !== null)
+                $km = ($origin->latitude !== null && $origin->longitude !== null && $org->latitude !== null && $org->longitude !== null)
                     ? self::haversineKm((float) $origin->latitude, (float) $origin->longitude, (float) $org->latitude, (float) $org->longitude)
                     : null;
 

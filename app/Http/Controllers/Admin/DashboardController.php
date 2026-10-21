@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\StockAlert;
 use App\Support\DemandForecast;
+use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
@@ -63,13 +64,20 @@ class DashboardController extends Controller
         $pendingDonors = DonorProfile::where('verification_status', 'pending')->count();
 
         // Open automatic stock alerts across every organization, worst first.
-        $stockAlerts = StockAlert::open()->with('organization:id,org_name')
+        $stockAlerts = StockAlert::open()->with('organization')
             ->orderByRaw("FIELD(status, 'out_of_stock', 'critical', 'low')")->latest('id')
             ->limit(10)->get();
+
+        // For each alert, the nearest facilities with that type to spare (no open alert of their own),
+        // so an administrator can point the organization to them. Admins suggest; they never move stock.
+        $spare = $stockAlerts->mapWithKeys(fn ($alert) => [
+            $alert->id => $alert->organization ? NearbyFacilities::nearest($alert->organization, $alert->blood_type, 2, onlyWithoutAlert: true) : [],
+        ]);
 
         return view('admin.dashboard', [
             'stockAlerts' => $stockAlerts,
             'stockAlertCount' => StockAlert::open()->count(),
+            'stockAlertSpare' => $spare,
             'stats' => [
                 'pendingOrganizations' => $pendingOrganizations,
                 'pendingDonors'        => $pendingDonors,
