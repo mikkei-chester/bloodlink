@@ -2,6 +2,35 @@
 
 Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22).
 
+## Resume here (paused 2026-10-22)
+
+**State:** all three phases are built and committed on this branch, local only: not pushed, no pull request (the owner asked to wait). Both migrations ran on the development database. Tests: 129 of 130 pass. The one failure is `SecurityTest::test_disguised_and_oversized_uploads_are_refused`; PHP cannot read its temp upload in `D:\Temp`. It failed before this branch.
+
+**Next steps, in order:**
+
+1. **Install Memurai.** winget failed twice with MSI 1603, "Failed to create temp directory. Error code 5", because Windows Installer uses the account's `TEMP` of `D:\Temp`.
+   - First try `winget install Memurai.MemuraiDeveloper` in your own PowerShell window.
+   - If that fails the same way, set the user `TEMP` and `TMP` to `%USERPROFILE%\AppData\Local\Temp` and sign out and in. This may also fix the failing upload test (unconfirmed).
+   - Then add `REDIS_CLIENT=predis`, `STOCK_ALERTS_QUEUE=failover` and `STOCK_ALERTS_LOCK_STORES=redis,database` to `.env`, and run `php artisan config:clear`.
+2. **Manual test**, with `composer dev` running and alert emails read from `storage/logs/laravel.log`:
+   - **Stock alerts:** record 6 O+, then dispatch down to 4 (Low, email), 3 (no new email), 1 (Critical, "getting worse"), and 0 (Out of stock, admin email and admin dashboard). Intake about 30 bags closes it. After any dispatch, the status follows days of supply, not bag count.
+   - **Admin "to spare":** with a second verified organization that has O+ and a map location, `/admin` lists it under the alert.
+   - **Stockout estimate:** "O+ may run out around ..." shows on the stock page while O+ is low or critical.
+   - **Donor privacy:** donor search shows no email; a partial email finds nothing; the full email finds the member; the check-in page shows no phone.
+   - **Daily re-check:** `php artisan bloodlink:check-stock`.
+   - **Redis:** run `memurai-cli monitor` while dispatching (expect `queues:default`), then `net stop memurai` and dispatch again (it should still work through the database). `net start memurai` afterwards.
+3. **Ask officials** (Q1 below):
+   - their low and critical levels per blood type;
+   - restock lead time;
+   - any DOH or PRC policy document;
+   - monthly bags issued per blood type for 2-3 years, totals only, for the `ml/` experiment.
+4. **Push and open the pull request** to `main` once testing passes.
+
+**Not done, by choice:**
+- The ML model is not wired into the app; it only ties the 3-month average (`ml/RESULTS.md`).
+- No public demand dataset was found.
+- The smoothing comparison was dropped.
+
 Three goals, in phases:
 
 1. Statistical forecasting and predictive indicators.
