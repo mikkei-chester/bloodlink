@@ -614,17 +614,23 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $org->forceFill(['created_at' => now()->subDays(40)])->save();
         $this->stock($org, 'O+', 6);
+        $this->stock($org, 'B+', 30);
         $this->stock($org, 'A+', 4);
 
-        // 6 bags of O+ out over the last 30 days is 0.2 a day, so the 6 on hand last 30 days.
-        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISPATCH', 'change' => -6, 'reference' => 'Test']);
+        // 60 bags of O+ out over the last 30 days is 2 a day, so the 6 on hand last 3 days (low).
+        // 30 bags of B+ out is 1 a day, so its 30 last 30 days (oversupply): no date shown for it.
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISPATCH', 'change' => -60, 'reference' => 'Test']);
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'B+', 'type' => 'DISPATCH', 'change' => -30, 'reference' => 'Test']);
 
-        $status = StockStatus::forUnits(collect(['O+' => 6, 'A+' => 4]), $org);
-        $this->assertSame(now()->localDate()->addDays(30)->toDateString(), $status['O+']['runs_out']->toDateString());
+        $status = StockStatus::forUnits(collect(['O+' => 6, 'B+' => 30, 'A+' => 4]), $org);
+        $this->assertSame('low', $status['O+']['status']);
+        $this->assertSame(now()->localDate()->addDays(3)->toDateString(), $status['O+']['runs_out']->toDateString());
+        $this->assertSame(now()->localDate()->addDays(30)->toDateString(), $status['B+']['runs_out']->toDateString());
         $this->assertNull($status['A+']['runs_out']); // nothing dispatched, so no rate to project from
 
         $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
-            ->assertSee('runs out about '.now()->localDate()->addDays(30)->format('M j'), false);
+            ->assertSee('<strong>O+</strong> may run out around <strong>'.now()->localDate()->addDays(3)->format('M j').'</strong>', false)
+            ->assertDontSee('<strong>B+</strong> may run out', false);
     }
 
     public function test_forecasts_outlooks_and_stock_alerts_never_change_the_order_of_requests(): void
