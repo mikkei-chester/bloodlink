@@ -122,6 +122,27 @@
             </div>
         </div>
 
+        @if ($openAlerts->isNotEmpty())
+            <!-- Automatic stock alerts (App\Support\StockAlerts): opened after a stock change, closed when the type is back to normal -->
+            <div class="ob-panel mb-3" id="stockAlertsPanel">
+                <div class="ob-panel-head">
+                    <p class="ob-panel-title"><i class="bi bi-bell-fill"></i> Stock alerts</p>
+                    <span class="ob-muted">Closes by itself when the type is back to normal</span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    @foreach ($openAlerts as $alert)
+                        @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="ob-bt">{{ $alert->blood_type }}</span>
+                            <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
+                            <span>{{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }} on hand{{ $alert->days_of_supply !== null ? ', about ' . $alert->days_of_supply . ' days of supply' : '' }}</span>
+                            <span class="ob-muted ms-auto">since {{ $alert->created_at->diffForHumans() }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="row g-3">
             <!-- Current stock -->
             <div class="col-lg-7">
@@ -281,7 +302,7 @@
 
                             <div class="mb-3 position-relative" data-source-fields="drive">
                                 <label class="ob-label">Registered donor</label>
-                                <input type="text" id="intakeDonorSearchInput" class="ob-input form-control" placeholder="Search by name or email..." autocomplete="off">
+                                <input type="text" id="intakeDonorSearchInput" class="ob-input form-control" placeholder="Search by name, or the exact email the donor gives you" autocomplete="off">
                                 <input type="hidden" name="reference_id" id="intakeDonorIdField" value="{{ old('source') === 'drive' ? old('reference_id') : '' }}">
                                 <div id="intakeDonorResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
                                 <div id="intakeDonorSelected" class="small text-success mt-1" style="display:none;"></div>
@@ -476,7 +497,7 @@
                                 const item = document.createElement('button');
                                 item.type = 'button';
                                 item.className = 'list-group-item list-group-item-action';
-                                item.textContent = `${record.name} — ${record.email}`;
+                                item.textContent = `${record.display} · ${record.city || 'City not set'}`;
                                 item.addEventListener('click', () => {
                                     donorIdField.value = record.id;
                                     donorSearchInput.value = record.name;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\StockAlert;
 use App\Support\DemandForecast;
 use App\Support\StockStatus;
 use App\Models\AuditLog;
@@ -61,7 +62,14 @@ class DashboardController extends Controller
         $pendingOrganizations = Organization::where('verification_status', 'pending')->count();
         $pendingDonors = DonorProfile::where('verification_status', 'pending')->count();
 
+        // Open automatic stock alerts across every organization, worst first.
+        $stockAlerts = StockAlert::open()->with('organization:id,org_name')
+            ->orderByRaw("FIELD(status, 'out_of_stock', 'critical', 'low')")->latest('id')
+            ->limit(10)->get();
+
         return view('admin.dashboard', [
+            'stockAlerts' => $stockAlerts,
+            'stockAlertCount' => StockAlert::open()->count(),
             'stats' => [
                 'pendingOrganizations' => $pendingOrganizations,
                 'pendingDonors'        => $pendingDonors,

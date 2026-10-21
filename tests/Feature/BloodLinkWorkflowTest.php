@@ -12,12 +12,14 @@ use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\Organization;
 use App\Models\Response;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
+use App\Notifications\LowStockAlert;
 use App\Support\DemandForecast;
 use App\Support\StockStatus;
 use Carbon\CarbonImmutable;
@@ -481,6 +483,85 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('Advisory')
             ->assertSee('More bags may be asked for than you have of O+.')
             ->assertSee('Short by 2');
+    }
+
+    // ---- Automatic stock alerts ----
+
+    public function test_a_stock_change_opens_one_alert_tells_staff_again_only_when_worse_and_closes_it(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization();
+        $this->stock($org, 'O+', 10);
+        $stock = BloodStock::where('organization_id', $org->id)->where('blood_type', 'O+')->first();
+
+        // No dispatch history, so the unit floors apply: under 5 is low, under 2 critical, 0 out of stock.
+        $stock->decrement('units_available', 6); // 4: low
+        $this->assertSame('low', StockAlert::open()->sole()->status);
+        Notification::assertSentToTimes($org->user, LowStockAlert::class, 1);
+
+        $stock->decrement('units_available', 1); // 3: still low, nobody is told again
+        Notification::assertSentToTimes($org->user, LowStockAlert::class, 1);
+        $this->assertSame(3, StockAlert::open()->sole()->units_on_hand);
+
+        $stock->decrement('units_available', 2); // 1: critical
+        Notification::assertSentToTimes($org->user, LowStockAlert::class, 2);
+        Notification::assertNotSentTo($admin, LowStockAlert::class);
+
+        $stock->decrement('units_available', 1); // 0: out of stock, administrators are told too
+        Notification::assertSentToTimes($org->user, LowStockAlert::class, 3);
+        Notification::assertSentToTimes($admin, LowStockAlert::class, 1);
+
+        $stock->increment('units_available', 10); // back to normal
+        $this->assertSame(0, StockAlert::open()->count());
+        $this->assertSame(1, StockAlert::count());
+        $this->assertNotNull(StockAlert::sole()->resolved_at);
+        $this->assertTrue(AuditLog::where('action', 'Stock Alert Opened')->exists());
+        $this->assertTrue(AuditLog::where('action', 'Stock Alert Resolved')->exists());
+    }
+
+    public function test_a_dispatch_that_leaves_stock_low_shows_an_alert_to_the_organization_and_admin(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org);
+        $this->stock($org, 'O+', 3);
+
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/priority", ['confirmed_urgency' => 'critical']);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+
+        $alert = StockAlert::open()->where('organization_id', $org->id)->sole();
+        $this->assertSame('critical', $alert->status);
+        $this->assertSame(1, $alert->units_on_hand);
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('Stock alerts')->assertSee('1 bag on hand');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Open stock alerts')->assertSee('Test Blood Bank');
+    }
+
+    // ---- Donor contact details stay hidden from organizations ----
+
+    public function test_organizations_find_donors_without_seeing_their_email_or_phone(): void
+    {
+        $org = $this->organization();
+        $donor = User::factory()->create(['name' => 'Maria Santos', 'email' => 'maria.santos@example.test', 'phone' => '09171234567', 'city' => 'Panabo City']);
+
+        $byName = $this->actingAs($org->user)->getJson('/organization/donors/search?q=Maria')->assertOk()->json();
+        $this->assertSame([$donor->id], array_column($byName, 'id'));
+        $this->assertArrayNotHasKey('email', $byName[0]);
+        $this->assertSame('Panabo City', $byName[0]['city']);
+        $this->assertStringNotContainsString('maria.santos@', json_encode($byName));
+
+        // Only the exact email finds someone, so typing part of an address reveals nothing.
+        $this->assertSame([], $this->actingAs($org->user)->getJson('/organization/donors/search?q=example.test')->json());
+        $this->assertSame([$donor->id], array_column($this->actingAs($org->user)->getJson('/organization/donors/search?q=maria.santos@example.test')->json(), 'id'));
+
+        $this->actingAs($org->user)->get(route('organization.checkin', $donor->checkinCode()))->assertOk()
+            ->assertSee('Maria Santos')
+            ->assertDontSee('09171234567')
+            ->assertDontSee('maria.santos@example.test');
     }
 
     // ---- Dispatch and the unit ledger ----

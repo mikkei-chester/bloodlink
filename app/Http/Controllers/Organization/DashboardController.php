@@ -445,6 +445,8 @@ class DashboardController extends Controller
             'stats'         => $stats,
             'stockStatus'   => $this->stockStatus($stock, $org),
             // Next month's expected requests against bags on hand (advisory, never used to rank requests).
+            'openAlerts'    => \App\Models\StockAlert::open()->where('organization_id', $org->id)
+                ->orderByRaw("FIELD(status, 'out_of_stock', 'critical', 'low')")->latest('id')->get(),
             'outlook'       => DemandForecast::outlook($org, $stock->map(fn ($s) => (int) $s->units_available)),
             'forecastDemo'  => DemandForecast::demoRequests($org),
             // Donor calls still inside the cooldown, so the page can say when each type was last called.
@@ -993,13 +995,15 @@ class DashboardController extends Controller
         // A donor is anyone with a donor profile, but first-time donors have none yet
         // (logging their donation creates it), so search every personal account and
         // list the ones that already have a profile first. Only members can donate, so admin and
-        // organization accounts are left out.
-        $donors = \App\Models\User::select('id', 'name', 'email')
+        // organization accounts are left out. Staff never see a member's email or phone: a member can
+        // be found by name, or by their exact email if they give it, and results show only the name,
+        // city and donor card (Data Privacy Act: data minimization).
+        $donors = \App\Models\User::select('id', 'name', 'city')
             ->where('role', '!=', 'admin')
             ->whereDoesntHave('organization')
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")
-                ->orWhere('email', 'like', "%{$query}%");
+                ->orWhere('email', $query);
             })
             ->with('donorProfile:user_id,blood_type,verification_status')
             ->withCount('donorProfile')
@@ -1013,7 +1017,7 @@ class DashboardController extends Controller
             return [
                 'id' => $user->id,
                 'name' => $user->name,
-                'email' => $user->email,
+                'city' => $user->city,
                 'blood_type' => $user->donorProfile->blood_type ?? 'Unknown',
                 'verification_status' => $user->donorProfile->verification_status ?? 'unverified',
                 'display' => $user->name . ' (' . ($user->donorProfile->blood_type ?? 'Unknown') . ')' .

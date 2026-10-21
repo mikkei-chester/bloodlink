@@ -35,6 +35,15 @@ return [
         'call_cooldown_hours' => 24,
     ],
 
+    // Automatic stock alerts (App\Support\StockAlerts). After any stock change, a blood type that falls to
+    // one of the statuses above is flagged to the organization's staff; the statuses listed here are also
+    // emailed to administrators. Only out of stock goes to administrators so they are not flooded: a
+    // working choice, not a published rule. Donors are never told automatically: staff decide whether
+    // to call donors from the stock page.
+    'stock_alerts' => [
+        'notify_admins' => ['out_of_stock'],
+    ],
+
     // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
     // browser, so the member's location is never sent anywhere: straight-line distance times a road
     // detour factor, at an average city driving speed with traffic. Both are working assumptions

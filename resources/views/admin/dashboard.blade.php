@@ -159,6 +159,26 @@
             @include('organization.partials.demand-forecast', ['forecast' => $charts['forecast'], 'forecastDemo' => $charts['forecastDemo'], 'forecastScope' => 'Requests sent to every organization.'])
         </div>
 
+        <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
+        <div class="ob-panel mb-3" id="stockAlertsPanel">
+            <div class="ob-panel-head">
+                <p class="ob-panel-title"><i class="bi bi-bell-fill"></i> Open stock alerts</p>
+                <span class="ob-muted">{{ $stockAlertCount }} open{{ $stockAlertCount > $stockAlerts->count() ? ', worst ' . $stockAlerts->count() . ' shown' : '' }}</span>
+            </div>
+            @forelse ($stockAlerts as $alert)
+                @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
+                <div class="d-flex align-items-center gap-2 flex-wrap py-1">
+                    <span class="ob-bt">{{ $alert->blood_type }}</span>
+                    <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
+                    <span class="fw-semibold">{{ $alert->organization->org_name ?? 'Deleted organization' }}</span>
+                    <span class="ob-muted">{{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }}</span>
+                    <span class="ob-muted ms-auto">since {{ $alert->created_at->diffForHumans() }}</span>
+                </div>
+            @empty
+                <p class="ob-muted mb-0">No organization is low, critical or out of any blood type right now.</p>
+            @endforelse
+        </div>
+
         <!-- Supply and organizations -->
         <div class="row g-3 mb-3">
             <div class="col-md-6 col-xl-4">

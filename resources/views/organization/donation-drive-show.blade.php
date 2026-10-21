@@ -282,7 +282,7 @@
                                 @csrf
                                 <div class="mb-3 position-relative">
                                     <label class="ob-label" for="donorSearchInput">Donor</label>
-                                    <input type="text" id="donorSearchInput" class="ob-input form-control" placeholder="Search by name or email..." autocomplete="off">
+                                    <input type="text" id="donorSearchInput" class="ob-input form-control" placeholder="Search by name, or the exact email the donor gives you" autocomplete="off">
                                     <input type="hidden" name="donor_id" id="donorIdField" value="{{ old('donor_id') }}">
                                     <div id="donorResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
                                     <div id="donorSelected" class="small text-success mt-1" style="display:none;"></div>
@@ -373,7 +373,7 @@
                                 const item = document.createElement('button');
                                 item.type = 'button';
                                 item.className = 'list-group-item list-group-item-action';
-                                item.textContent = `${donor.name} — ${donor.email}`;
+                                item.textContent = `${donor.display} · ${donor.city || 'City not set'}`;
                                 item.addEventListener('click', () => selectDonor(donor.id, donor.name));
                                 results.appendChild(item);
                             });
