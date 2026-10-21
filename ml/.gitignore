@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+# Exported from a real database: totals only, but kept out of git.
+data/bloodlink_demand.csv
+results/bloodlink_demand.json

@@ -164,6 +164,60 @@ Artisan::command('bloodlink:check-stock', function () {
     return 0;
 })->purpose('Re-check every stock level so types that drift low without a stock change still raise an alert');
 
+Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv : Where to write the CSV} {--organization= : Only requests sent to this organization id}', function () {
+    // Totals only, for the optional forecasting experiment in ml/: bags requested per blood type per
+    // month (the month the request was posted, as on the demand chart). No names, contacts or request
+    // ids leave the database. demo_bags is the part that came from the demo seeders, so it can be
+    // left out; the current month is still running and is not included.
+    $tz = config('app.display_timezone');
+    $types = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+    $requests = BloodRequest::query()
+        ->when($this->option('organization'), fn ($q, $id) => $q->where('organization_id', $id))
+        ->with('requester:id,email')
+        ->get(['created_at', 'blood_type_needed', 'units_needed', 'notes', 'requester_id']);
+
+    $current = now()->tz($tz)->format('Y-m');
+    $totals = [];
+    foreach ($requests as $request) {
+        $month = $request->created_at->tz($tz)->format('Y-m');
+        if ($month >= $current) {
+            continue;
+        }
+        $demo = str_starts_with((string) $request->notes, '[Demo history]')
+            || str_ends_with((string) $request->requester?->email, '@bloodlink.demo');
+        $totals[$month][$request->blood_type_needed]['bags'] = ($totals[$month][$request->blood_type_needed]['bags'] ?? 0) + $request->units_needed;
+        $totals[$month][$request->blood_type_needed]['demo'] = ($totals[$month][$request->blood_type_needed]['demo'] ?? 0) + ($demo ? $request->units_needed : 0);
+    }
+
+    $path = base_path($this->option('path'));
+    if (! is_dir(dirname($path))) {
+        mkdir(dirname($path), 0755, true);
+    }
+    $out = fopen($path, 'w');
+    fputcsv($out, ['month', 'blood_type', 'bags', 'demo_bags'], escape: '');
+
+    // Every month from the first to the last complete one, with zeros where nothing was asked for.
+    $months = 0;
+    if ($totals) {
+        $month = \Carbon\CarbonImmutable::createFromFormat('Y-m-d', min(array_keys($totals)).'-01', $tz);
+        while ($month->format('Y-m') < $current) {
+            foreach ($types as $type) {
+                $row = $totals[$month->format('Y-m')][$type] ?? [];
+                fputcsv($out, [$month->format('Y-m'), $type, $row['bags'] ?? 0, $row['demo'] ?? 0], escape: '');
+            }
+            $month = $month->addMonth();
+            $months++;
+        }
+    }
+    fclose($out);
+
+    AuditLog::record('Demand Exported', "Monthly demand totals for {$months} month(s) were exported for the forecasting experiment (no personal data).");
+    $this->info("{$months} month(s) of demand written to {$this->option('path')}.");
+
+    return 0;
+})->purpose('Export bags requested per blood type per month (totals only) for the ml/ forecasting experiment');
+
 Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-requests')->dailyAt('00:15')->timezone(config('app.display_timezone'));
