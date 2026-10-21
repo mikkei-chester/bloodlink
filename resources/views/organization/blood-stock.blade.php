@@ -166,15 +166,16 @@
                         </div>
                     @endforeach
 
-                    @php $runningOut = $stockStatus->filter(fn ($s) => $s['runs_out'])->sortBy('days'); @endphp
+                    {{-- Only for types already flagged low or critical, where the date helps decide when to restock. --}}
+                    @php $runningOut = $stockStatus->filter(fn ($s) => $s['runs_out'] && \App\Support\StockStatus::needsAttention($s['status']))->sortBy('days'); @endphp
                     @if ($runningOut->isNotEmpty())
-                        <p class="ob-hint mt-2 mb-0" id="runsOut">
-                            <span class="ob-badge ob-badge-blue">Advisory</span>
-                            If bags keep going out at the rate of the last {{ config('blood.stock.usage_window_days') }} days and none come in:
+                        <div class="ob-hint mt-2 mb-0" id="runsOut">
+                            <span class="ob-badge ob-badge-blue">Estimate</span>
                             @foreach ($runningOut as $type => $st)
-                                <strong>{{ $type }}</strong> runs out about {{ $st['runs_out']->format('M j') }}{{ $loop->last ? '.' : ';' }}
+                                <div><strong>{{ $type }}</strong> may run out around <strong>{{ $st['runs_out']->format('M j') }}</strong> if no new bags come in.</div>
                             @endforeach
-                        </p>
+                            <div>Based on how many bags went out over the last {{ config('blood.stock.usage_window_days') }} days. A busier week makes it sooner.</div>
+                        </div>
                     @endif
 
                     @php $attention = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status'])); @endphp
