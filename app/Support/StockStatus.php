@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Organization;
 use App\Models\StockMovement;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -86,10 +87,12 @@ class StockStatus
     }
 
     /**
-     * Status of every blood type given the units on hand.
+     * Status of every blood type given the units on hand. runs_out is the day the type would run out if
+     * bags keep going out at the recent daily rate and none come in (null without dispatch history).
+     * Advisory: it is never used to order or hold a request.
      *
      * @param  Collection<string, int>  $units  units on hand keyed by blood type
-     * @return Collection<string, array{units: int, daily_use: float, days: float|null, status: string, label: string, class: string}>
+     * @return Collection<string, array{units: int, daily_use: float, days: float|null, runs_out: Carbon|null, status: string, label: string, class: string}>
      */
     public static function forUnits(Collection $units, ?Organization $org = null): Collection
     {
@@ -103,6 +106,7 @@ class StockStatus
                 'units' => (int) $onHand,
                 'daily_use' => round($daily, 2),
                 'days' => $days,
+                'runs_out' => $days !== null ? now()->localDate()->addDays((int) floor($days)) : null,
                 'status' => $status,
                 'label' => static::META[$status][0],
                 'class' => static::META[$status][1],
