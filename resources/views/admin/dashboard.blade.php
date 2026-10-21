@@ -174,6 +174,17 @@
                     <span class="ob-muted">{{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }}</span>
                     <span class="ob-muted ms-auto">since {{ $alert->created_at->diffForHumans() }}</span>
                 </div>
+                @php $spare = $stockAlertSpare[$alert->id] ?? []; @endphp
+                <div class="ob-muted small ps-1 pb-1">
+                    @if ($spare)
+                        Nearest with {{ $alert->blood_type }} to spare:
+                        @foreach ($spare as $f)
+                            <strong>{{ $f['name'] }}</strong> ({{ $f['bags'] }} bag{{ $f['bags'] === 1 ? '' : 's' }}{{ $f['distance'] ? ', ' . $f['distance'] . ', about ' . $f['drive'] . ' by car' : ($f['city'] ? ', ' . $f['city'] : '') }}{{ $f['phone'] ? ', ' . $f['phone'] : '' }}){{ $loop->last ? '' : ';' }}
+                        @endforeach
+                    @else
+                        No other verified facility has {{ $alert->blood_type }} to spare right now.
+                    @endif
+                </div>
             @empty
                 <p class="ob-muted mb-0">No organization is low, critical or out of any blood type right now.</p>
             @endforelse
