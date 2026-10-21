@@ -30,6 +30,20 @@ Three goals, in phases:
 | F5 | Dataset for Phase 3. No real Philippine demand data is available; any public dataset must be named and labelled. | Phase 3 | Decided 2026-10-22: labelled synthetic data plus BloodLink's own export. A public dataset is still [NEEDS RESEARCH] |
 | F6 | Minimum of 3 past periods before the forecast error is shown. | Phase 1 | Working value, not sourced |
 
+## Questions for the owner and adviser
+
+None of these block the work; each is a working value in the code that someone should confirm or change.
+
+| # | Question | Where it lives | Current value |
+|---|----------|----------------|---------------|
+| Q1 | Stock status cutoffs (critical under 2 days of supply, low under 4, oversupply over 7, unit floors 2 / 5 / 10). Canadian Blood Services approach; no Philippine cutoffs found. Ask the adviser or PRC. | `config/blood.php` `stock` | Unconfirmed |
+| Q2 | Administrators are emailed only when a type is out of stock. Should critical also reach them? | `blood.stock_alerts.notify_admins` | `['out_of_stock']` |
+| Q3 | Forecast error is shown only after 3 past periods can be tested. | `DemandForecast::MIN_BACKTESTS` | 3 |
+| Q4 | Memurai Developer licence limits for development use, if Memurai is the Redis choice. | README | [NEEDS RESEARCH] |
+| Q5 | A public blood-demand dataset for the ML experiment (named, licensed, labelled as not Philippine). | `ml/` | [NEEDS RESEARCH] |
+| Q6 | Whether the ML model is ever shown in the app. Only if it beats the three-period average on real data. | `ml/RESULTS.md` | No |
+| Q7 | The stockout date assumes bags keep going out at the last 30 days' rate and none come in. Is that framing clear enough for staff, or should it be hidden until there is more history? | stock page | Shown, marked advisory |
+
 ## Phase 0: review (no edits)
 
 Gate: none.
@@ -46,9 +60,10 @@ Gate: Phase 0 reported and approved (2026-10-22).
 - [x] Forecast accuracy: past-period test of the three-period average against "same as last period"
 - [x] Next-month outlook per blood type on the stock page (expected requests vs bags on hand), marked advisory
 - [x] Tests in `BloodLinkWorkflowTest`
-- [ ] Projected days to stockout per type from current daily use (`StockStatus`), shown as a date
-- [ ] Optional: a seasonal or smoothing method compared on the same past-period test, kept only if it beats the three-period average [NEEDS DECISION]
-- [ ] Docs: `CLAUDE.md` forecast paragraph, `/terms` or `/privacy` only if what is collected changes (it does not so far)
+- [x] Projected stockout date per type at the recent dispatch rate (`StockStatus` `runs_out`), on the stock page, marked advisory
+- [x] Test that forecasts, outlooks, stockout dates and stock alerts never change the order of requests (member and organization lists)
+- [x] Docs: `CLAUDE.md` forecast and stock-alert paragraphs. `/privacy` needed no change for Phase 1 (nothing new is collected)
+- [-] Smoothing method comparison: dropped 2026-10-22. Phase 3 showed even a gradient-boosting model only ties the three-period average, so a further method is not worth the time now
 
 ## Phase 2: Redis low-stock alert pipeline
 
@@ -84,3 +99,4 @@ Gate: F4-F5 answered. Started 2026-10-22 on the owner's go-ahead, with Phase 2's
 - **2026-10-22, Phase 2 batch 1:** donor contact details hidden from organizations (F1); automatic stock alerts (`stock_alerts`, `StockAlerts`, `CheckStockLevel`, `LowStockAlert`) with panels on the org stock page and admin dashboard. New migration `2026_10_22_000001_create_stock_alerts_table`, not run. No Redis yet: runs on the database queue and cache.
 - **2026-10-22, Phase 2 batch 2:** predis, Redis-first queue and lock for stock alerts with database fallback, `StockAlerts::withLock` (Laravel's failover cache does not cover locks), `bloodlink:check-stock` daily, README Redis setup for Windows. Redis itself still not installed, so the Redis-up path is unverified.
 - **2026-10-22, Phase 3 batch 1:** `ml/` experiment (synthetic generator, rolling-origin evaluation, results), `bloodlink:export-demand`. Finding: the gradient-boosting model ties the three-period average (wins on totals in 3 of 6 synthetic runs, loses in 3). Recommendation: keep the average; no app integration yet.
+- **2026-10-22, Phase 1 batch 2:** projected stockout date on the stock page; test that advisory figures never reorder requests; questions table for the owner and adviser. Smoothing comparison dropped (see Phase 3 result).

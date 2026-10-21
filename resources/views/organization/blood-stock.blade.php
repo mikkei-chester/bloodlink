@@ -166,6 +166,17 @@
                         </div>
                     @endforeach
 
+                    @php $runningOut = $stockStatus->filter(fn ($s) => $s['runs_out'])->sortBy('days'); @endphp
+                    @if ($runningOut->isNotEmpty())
+                        <p class="ob-hint mt-2 mb-0" id="runsOut">
+                            <span class="ob-badge ob-badge-blue">Advisory</span>
+                            If bags keep going out at the rate of the last {{ config('blood.stock.usage_window_days') }} days and none come in:
+                            @foreach ($runningOut as $type => $st)
+                                <strong>{{ $type }}</strong> runs out about {{ $st['runs_out']->format('M j') }}{{ $loop->last ? '.' : ';' }}
+                            @endforeach
+                        </p>
+                    @endif
+
                     @php $attention = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status'])); @endphp
                     @if ($attention->isNotEmpty())
                         <div class="bs-call">
