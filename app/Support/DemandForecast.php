@@ -14,6 +14,9 @@ use Illuminate\Support\Collection;
  * split by what became of it, so unmet demand shows next to demand that was met. The forecast for the
  * next period is the average of the last three complete periods; with fewer than three complete
  * periods since the first request there is not enough data and the forecast is null.
+ *
+ * Everything here is advisory: it describes past requests and is never used to rank, delay or
+ * refuse a blood request.
  */
 class DemandForecast
 {
@@ -29,6 +32,12 @@ class DemandForecast
 
     /** Periods averaged for the forecast. */
     private const WINDOW = 3;
+
+    /**
+     * Past forecasts needed before the typical error is shown. A working choice so that one lucky or
+     * unlucky period does not stand for the method; not a published figure.
+     */
+    private const MIN_BACKTESTS = 3;
 
     /**
      * Every period kind at once, so the page can switch between them without reloading.
@@ -89,6 +98,7 @@ class DemandForecast
 
         $average = fn (callable $unitsFor) => round($complete->sum($unitsFor) / self::WINDOW, 1);
         $next = self::shift($current, $kind, 1);
+        $totals = $keys->map(fn ($key) => array_sum($byPeriod[$key]))->values();
 
         return [
             'labels' => $starts->map(fn ($start) => self::label($start, $kind))->all(),
@@ -96,7 +106,7 @@ class DemandForecast
             'series' => collect(self::STATUSES)->mapWithKeys(fn ($status) => [
                 $status => $keys->map(fn ($key) => $byPeriod[$key][$status])->all(),
             ])->all(),
-            'totals' => $keys->map(fn ($key) => array_sum($byPeriod[$key]))->all(),
+            'totals' => $totals->all(),
             'forecast' => $enough ? $average(fn ($key) => array_sum($byPeriod[$key])) : null,
             'forecastLabel' => self::label($next, $kind),
             'forecastByType' => $enough
@@ -106,6 +116,85 @@ class DemandForecast
                 : null,
             'completePeriods' => $completeSinceFirst,
             'window' => self::WINDOW,
+            'accuracy' => self::backtest($totals, $starts, $kind, $first),
+        ];
+    }
+
+    /**
+     * How far off the forecast would have been in past periods: for every complete period with three
+     * complete periods before it (all on or after the first request), the average of those three is
+     * compared with what was actually asked for. The same is done for the simplest possible guess,
+     * "the same as the period before", so the method can be judged against it. Null until there are
+     * MIN_BACKTESTS such periods.
+     *
+     * @return array{tests: int, error: float, naiveError: float}|null
+     */
+    private static function backtest(Collection $totals, Collection $starts, string $kind, ?CarbonImmutable $first): ?array
+    {
+        if (! $first) {
+            return null;
+        }
+
+        // The first period that contains the first request (or 0 if it came before the chart starts).
+        $from = (int) $starts->search(fn ($start) => self::shift($start, $kind, 1)->gt($first));
+        $errors = [];
+        $naive = [];
+
+        // The last period is still running, so it is never tested.
+        for ($i = $from + self::WINDOW; $i < $totals->count() - 1; $i++) {
+            $predicted = $totals->slice($i - self::WINDOW, self::WINDOW)->sum() / self::WINDOW;
+            $errors[] = abs($totals[$i] - $predicted);
+            $naive[] = abs($totals[$i] - $totals[$i - 1]);
+        }
+
+        if (count($errors) < self::MIN_BACKTESTS) {
+            return null;
+        }
+
+        return [
+            'tests' => count($errors),
+            'error' => round(array_sum($errors) / count($errors), 1),
+            'naiveError' => round(array_sum($naive) / count($naive), 1),
+        ];
+    }
+
+    /**
+     * Requests in scope that came from the opt-in demo seeders (demo accounts end in @bloodlink.demo,
+     * and the history seeder marks its notes "[Demo history]"), so pages can say the chart is not real demand.
+     */
+    public static function demoRequests(?Organization $org = null): int
+    {
+        return BloodRequest::query()
+            ->when($org, fn ($q) => $q->where('organization_id', $org->id))
+            ->where(fn ($q) => $q->where('notes', 'like', '[Demo history]%')
+                ->orWhereHas('requester', fn ($q) => $q->where('email', 'like', '%@bloodlink.demo')))
+            ->count();
+    }
+
+    /**
+     * Next month's forecast for each blood type set against the bags on hand now. A blood type is
+     * short when more bags are expected to be asked for than are on hand. Only requests for that exact
+     * type are counted, units on hand may expire during the month, and compatible types are left out,
+     * so this is a prompt to look, not an order. Null when there is not enough data for a forecast.
+     *
+     * @param  Collection<string, int>  $onHand  bags on hand keyed by blood type
+     * @return array{label: string, types: array<string, array{expected: float, onHand: int, short: float}>}|null
+     */
+    public static function outlook(Organization $org, Collection $onHand, ?CarbonImmutable $now = null): ?array
+    {
+        $month = self::all($org, $now)['month'];
+
+        if ($month['forecastByType'] === null) {
+            return null;
+        }
+
+        return [
+            'label' => $month['forecastLabel'],
+            'types' => collect($month['forecastByType'])->map(fn ($expected, $type) => [
+                'expected' => $expected,
+                'onHand' => (int) ($onHand[$type] ?? 0),
+                'short' => max(0.0, round($expected - (int) ($onHand[$type] ?? 0), 1)),
+            ])->all(),
         ];
     }
 

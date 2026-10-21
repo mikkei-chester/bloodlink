@@ -1,6 +1,7 @@
 {{--
     Blood demand over time and the forecast for the next period (App\Support\DemandForecast).
-    Expects $forecast (DemandForecast::all()) and $forecastScope (who the numbers cover).
+    Expects $forecast (DemandForecast::all()), $forecastScope (who the numbers cover) and
+    $forecastDemo (DemandForecast::demoRequests(), demo requests in scope).
     The page must load Chart.js.
 --}}
 @php
@@ -32,6 +33,8 @@
     .df-table { font-size: .8rem; margin-top: .6rem; }
     .df-table th, .df-table td { padding: .3rem .5rem; text-align: right; font-variant-numeric: tabular-nums; }
     .df-table th:first-child, .df-table td:first-child { text-align: left; }
+    .df-demo { background: #FCF3D9; color: #7A5200; border-radius: 10px; padding: .5rem .8rem; font-size: .82rem; font-weight: 600; margin: 0 0 .6rem; display: flex; gap: .5rem; align-items: flex-start; }
+    .df-accuracy { font-size: .8rem; color: var(--bl-text-2); margin: -.3rem 0 .6rem; }
     @media (max-width: 575.98px) { .df-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 
@@ -45,6 +48,11 @@
         </div>
     </div>
 
+    @if (($forecastDemo ?? 0) > 0)
+        <p class="df-demo" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Includes {{ $forecastDemo }} demo request{{ $forecastDemo === 1 ? '' : 's' }} made up for testing. These numbers are not real demand.</span></p>
+    @endif
+
     @foreach ($forecast as $kind => $f)
         <div data-period-view="{{ $kind }}" @if ($kind !== 'month') hidden @endif>
             <div class="df-headline">
@@ -56,6 +64,14 @@
                     <span class="ob-muted">Not enough data for a forecast yet: it needs {{ $f['window'] }} complete {{ $periodNames[$kind][2] }} of requests ({{ $f['completePeriods'] }} so far).</span>
                 @endif
             </div>
+            @if ($f['accuracy'])
+                <p class="df-accuracy">
+                    Tested on the past {{ $f['accuracy']['tests'] }} {{ $periodNames[$kind][2] }}, this forecast was off by
+                    {{ rtrim(rtrim(number_format($f['accuracy']['error'], 1), '0'), '.') }} bags on average.
+                    Guessing "the same as the {{ $periodNames[$kind][1] }} before" was off by {{ rtrim(rtrim(number_format($f['accuracy']['naiveError'], 1), '0'), '.') }}.
+                    A guide for planning, not a promise.
+                </p>
+            @endif
         </div>
     @endforeach
 

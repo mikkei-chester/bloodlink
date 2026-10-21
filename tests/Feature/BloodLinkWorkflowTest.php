@@ -414,6 +414,75 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Requests sent to every organization.');
     }
 
+    public function test_the_forecast_is_tested_on_past_periods_against_repeating_the_last_one(): void
+    {
+        $org = $this->organization();
+        $now = CarbonImmutable::parse('2026-10-14 10:00', config('app.display_timezone'));
+
+        // March to September alternate 3 and 6 bags.
+        foreach (['03' => 3, '04' => 6, '05' => 3, '06' => 6, '07' => 3, '08' => 6, '09' => 3] as $month => $units) {
+            $this->bloodRequest($org, ['units_needed' => $units, 'status' => 'fulfilled'])
+                ->forceFill(['created_at' => CarbonImmutable::parse("2026-{$month}-10 09:00", config('app.display_timezone'))->utc()])->save();
+        }
+
+        $forecast = DemandForecast::all($org, $now);
+
+        // June to September each have three months before them: every average is off by 2, the last month by 3.
+        $this->assertSame(['tests' => 4, 'error' => 2.0, 'naiveError' => 3.0], $forecast['month']['accuracy']);
+        // Three complete quarters, none with three before it: nothing to test yet.
+        $this->assertNull($forecast['quarter']['accuracy']);
+
+        // Next month expects (3 + 6 + 3) / 3 = 4 bags of O+ against 1 on hand.
+        $outlook = DemandForecast::outlook($org, collect(['O+' => 1]), $now);
+        $this->assertSame('Nov 2026', $outlook['label']);
+        $this->assertSame(['expected' => 4.0, 'onHand' => 1, 'short' => 3.0], $outlook['types']['O+']);
+        $this->assertSame(0.0, $outlook['types']['A+']['short']);
+
+        $this->assertNull(DemandForecast::outlook($this->organization(), collect(), $now));
+    }
+
+    public function test_demo_requests_are_counted_and_flagged_on_the_forecast_and_outlook(): void
+    {
+        $org = $this->organization();
+        $this->bloodRequest($org);
+        $this->assertSame(0, DemandForecast::demoRequests($org));
+
+        $this->bloodRequest($org, ['notes' => DemandHistoryDemoSeeder::NOTE]);
+        $this->bloodRequest($org, ['requester_id' => User::factory()->create(['email' => 'someone@bloodlink.demo'])->id]);
+        $this->bloodRequest($this->organization(), ['notes' => DemandHistoryDemoSeeder::NOTE]);
+
+        $this->assertSame(2, DemandForecast::demoRequests($org));
+        $this->assertSame(3, DemandForecast::demoRequests());
+
+        $this->actingAs($org->user)->get('/organization/dashboard')->assertOk()
+            ->assertSee('Includes 2 demo requests made up for testing. These numbers are not real demand.');
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('includes 2 demo requests made up for testing. Not real demand.', false);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Includes 3 demo requests');
+    }
+
+    public function test_the_stock_page_shows_the_advisory_outlook(): void
+    {
+        $org = $this->organization();
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('Not enough request history yet');
+
+        // Three bags of O+ asked for in each of the last three months, one on hand.
+        foreach ([1, 2, 3] as $monthsAgo) {
+            $this->bloodRequest($org, ['units_needed' => 3, 'status' => 'fulfilled'])
+                ->forceFill(['created_at' => now()->toDisplay()->startOfMonth()->subMonths($monthsAgo)->addDays(4)->utc()])->save();
+        }
+        $this->stock($org, 'O+', 1);
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('Advisory')
+            ->assertSee('More bags may be asked for than you have of O+.')
+            ->assertSee('Short by 2');
+    }
+
     // ---- Dispatch and the unit ledger ----
 
     public function test_dispatch_needs_confirmed_priority_then_consumes_units(): void
