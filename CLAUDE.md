@@ -83,6 +83,7 @@ Nearly all organization behaviour lives in one large controller, `app/Http/Contr
 
 ### Other notes
 
+- `ml/` is an optional Python forecasting experiment (research only; the app never reads it). `php artisan bloodlink:export-demand` writes monthly totals per blood type for it, with no personal data. Its synthetic data is labelled as not real demand, and `ml/RESULTS.md` found the model no better than the 3-month average, so it is not wired into the app.
 - `TODO.md` and `TODOaudit.md` track what is built, what is deliberately out of scope, and what is unverified. Read `TODOaudit.md` before changing organization features.
 - `plans/EERD-current.md` is the EERD for the schema as built (entities, relationships, delete rules, the two-level User specialization). Update it when a migration changes a table. The other ERD/EERD files in `plans/` are superseded drafts; the migrations are the source of truth.
 - The logo is the `<x-brand-mark size="32" />` component; it takes the surrounding text colour. Do not paste the SVG into a view. The tab icon is `public/favicon.svg`.

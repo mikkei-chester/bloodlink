@@ -26,8 +26,8 @@ Three goals, in phases:
 | F1 | Organizations currently see donor emails (donor search, drive and stock donor pickers) and phone (check-in page). Remove them, finding walk-ins by name and check-in code instead? | Privacy rule, before Phase 2 | Decided 2026-10-22: removed. Search by name or exact email; results show name, city, donor card |
 | F2 | Who the automatic low-stock alert tells: organization staff only (recommended), or donors as well? | Phase 2 | Decided 2026-10-22: staff of the organization, plus administrators for out of stock (`blood.stock_alerts.notify_admins`, a working choice). Donors only when staff press "Call donors" |
 | F3 | Redis on Windows: Memurai, WSL or Docker. None is installed (checked 2026-10-22: no Docker, no Memurai, WSL has no distribution). Recommended: Memurai Developer, a native Windows service like XAMPP's MySQL; its licence limits for development use are [NEEDS RESEARCH]. | Phase 2 batch 2 | Recommended, waiting on install |
-| F4 | What the ML model predicts: bags requested per blood type per period (recommended, totals only) or donor return (personal data, needs a consent review). | Phase 3 | [NEEDS DECISION] |
-| F5 | Dataset for Phase 3. No real Philippine demand data is available; any public dataset must be named and labelled. | Phase 3 | [NEEDS RESEARCH] |
+| F4 | What the ML model predicts: bags requested per blood type per period (recommended, totals only) or donor return (personal data, needs a consent review). | Phase 3 | Decided 2026-10-22 (owner left it to Claude): bags per blood type per month, totals only |
+| F5 | Dataset for Phase 3. No real Philippine demand data is available; any public dataset must be named and labelled. | Phase 3 | Decided 2026-10-22: labelled synthetic data plus BloodLink's own export. A public dataset is still [NEEDS RESEARCH] |
 | F6 | Minimum of 3 past periods before the forecast error is shown. | Phase 1 | Working value, not sourced |
 
 ## Phase 0: review (no edits)
@@ -68,13 +68,14 @@ Design change (2026-10-22): the app-wide cache is **not** moved onto the failove
 
 ## Phase 3: optional Python ML service
 
-Gate: Phase 2 complete, F4-F5 answered.
+Gate: F4-F5 answered. Started 2026-10-22 on the owner's go-ahead, with Phase 2's Redis-up check left for the owner to test.
 
-- [ ] Python service in its own folder with pinned dependencies; receives totals only
-- [ ] Evaluated on the labelled dataset with the same past-period test as Phase 1, compared against the three-period average
-- [ ] Laravel calls it with a short timeout and falls back to `DemandForecast` when it is down or slower
-- [ ] Output labelled as a model estimate and as advisory wherever shown
-- [ ] Dataset source, licence and "not Philippine demand" label in code, UI and docs
+- [x] `ml/` with pinned dependencies (`requirements.txt`); reads totals only
+- [x] `bloodlink:export-demand`: monthly bags per blood type, demo share separate, no personal data, audit entry
+- [x] Labelled synthetic dataset (`ml/synthetic.py`, `source` column, docs)
+- [x] Evaluated with a rolling-origin test against the three-period average, last month and same month last year (`ml/RESULTS.md`)
+- [ ] Re-run on real BloodLink data once there are at least 16 complete months (two years preferred)
+- [ ] Laravel integration: **not recommended for now.** The model did not reliably beat the three-period average on six synthetic datasets. Revisit only if it wins on real data, and then show it as an advisory model estimate next to the average, with a short timeout and `DemandForecast` as the fallback [NEEDS DECISION]
 
 ## Progress log
 
@@ -82,3 +83,4 @@ Gate: Phase 2 complete, F4-F5 answered.
 - **2026-10-22, Phase 1 batch 1:** demo-data notice, forecast accuracy test, next-month outlook on the stock page, tests. No migration. See the commit for verification.
 - **2026-10-22, Phase 2 batch 1:** donor contact details hidden from organizations (F1); automatic stock alerts (`stock_alerts`, `StockAlerts`, `CheckStockLevel`, `LowStockAlert`) with panels on the org stock page and admin dashboard. New migration `2026_10_22_000001_create_stock_alerts_table`, not run. No Redis yet: runs on the database queue and cache.
 - **2026-10-22, Phase 2 batch 2:** predis, Redis-first queue and lock for stock alerts with database fallback, `StockAlerts::withLock` (Laravel's failover cache does not cover locks), `bloodlink:check-stock` daily, README Redis setup for Windows. Redis itself still not installed, so the Redis-up path is unverified.
+- **2026-10-22, Phase 3 batch 1:** `ml/` experiment (synthetic generator, rolling-origin evaluation, results), `bloodlink:export-demand`. Finding: the gradient-boosting model ties the three-period average (wins on totals in 3 of 6 synthetic runs, loses in 3). Recommendation: keep the average; no app integration yet.

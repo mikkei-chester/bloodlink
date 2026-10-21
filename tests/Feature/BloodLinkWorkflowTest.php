@@ -581,6 +581,34 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, StockAlert::count());
     }
 
+    public function test_the_demand_export_writes_monthly_totals_without_personal_data(): void
+    {
+        $org = $this->organization();
+        $requester = User::factory()->create(['name' => 'Private Person', 'email' => 'private.person@example.test']);
+        $at = fn (int $monthsAgo) => now()->toDisplay()->startOfMonth()->subMonths($monthsAgo)->addDays(3)->utc();
+
+        $this->bloodRequest($org, ['requester_id' => $requester->id, 'units_needed' => 3])->forceFill(['created_at' => $at(2)])->save();
+        $this->bloodRequest($org, ['units_needed' => 2, 'notes' => DemandHistoryDemoSeeder::NOTE])->forceFill(['created_at' => $at(2)])->save();
+        $this->bloodRequest($org, ['units_needed' => 4, 'blood_type_needed' => 'A+'])->forceFill(['created_at' => $at(0)])->save(); // this month: left out
+
+        $path = 'storage/framework/testing/demand-export.csv';
+        $this->artisan('bloodlink:export-demand', ['--path' => $path])->assertSuccessful()
+            ->expectsOutputToContain('2 month(s) of demand written');
+
+        $csv = file_get_contents(base_path($path));
+        unlink(base_path($path));
+        $twoAgo = now()->toDisplay()->startOfMonth()->subMonths(2)->format('Y-m');
+        $lastMonth = now()->toDisplay()->startOfMonth()->subMonth()->format('Y-m');
+
+        $this->assertStringStartsWith("month,blood_type,bags,demo_bags\n", $csv);
+        $this->assertStringContainsString("{$twoAgo},O+,5,2\n", $csv);
+        $this->assertStringContainsString("{$lastMonth},O+,0,0\n", $csv);
+        $this->assertSame(1 + 2 * 8, substr_count($csv, "\n"));
+        $this->assertStringNotContainsString('Private', $csv);
+        $this->assertStringNotContainsString('@', $csv);
+        $this->assertTrue(AuditLog::where('action', 'Demand Exported')->exists());
+    }
+
     // ---- Donor contact details stay hidden from organizations ----
 
     public function test_organizations_find_donors_without_seeing_their_email_or_phone(): void

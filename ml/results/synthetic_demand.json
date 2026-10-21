@@ -1,0 +1,107 @@
+{
+  "data": "data\\synthetic_demand.csv",
+  "sources": [
+    "SYNTHETIC - not real Philippine demand"
+  ],
+  "exclude_demo": false,
+  "demo_share": 1.0,
+  "run_on": "2026-10-22",
+  "model": "HistGradientBoostingRegressor",
+  "model_settings": {
+    "loss": "poisson",
+    "max_iter": 200,
+    "learning_rate": 0.05,
+    "min_samples_leaf": 10,
+    "random_state": 0
+  },
+  "lags": [
+    1,
+    2,
+    3,
+    12
+  ],
+  "test_months": [
+    "2024-01",
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12",
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12"
+  ],
+  "methods": {
+    "model": {
+      "mae_per_type_month": 2.15,
+      "mae_monthly_total": 8.18,
+      "mae_by_type": {
+        "A+": 3.59,
+        "A-": 1.12,
+        "B+": 3.04,
+        "B-": 1.53,
+        "AB+": 1.65,
+        "AB-": 1.08,
+        "O+": 3.8,
+        "O-": 1.39
+      }
+    },
+    "average_3": {
+      "mae_per_type_month": 2.11,
+      "mae_monthly_total": 9.0,
+      "mae_by_type": {
+        "A+": 4.42,
+        "A-": 1.36,
+        "B+": 2.51,
+        "B-": 1.39,
+        "AB+": 1.72,
+        "AB-": 0.99,
+        "O+": 3.49,
+        "O-": 1.01
+      }
+    },
+    "last_month": {
+      "mae_per_type_month": 2.54,
+      "mae_monthly_total": 9.71,
+      "mae_by_type": {
+        "A+": 4.38,
+        "A-": 1.42,
+        "B+": 3.46,
+        "B-": 1.71,
+        "AB+": 2.42,
+        "AB-": 1.08,
+        "O+": 4.5,
+        "O-": 1.33
+      }
+    },
+    "same_month_ly": {
+      "mae_per_type_month": 2.52,
+      "mae_monthly_total": 9.38,
+      "mae_by_type": {
+        "A+": 4.79,
+        "A-": 1.25,
+        "B+": 3.79,
+        "B-": 1.79,
+        "AB+": 2.0,
+        "AB-": 1.08,
+        "O+": 3.88,
+        "O-": 1.54
+      }
+    }
+  }
+}
