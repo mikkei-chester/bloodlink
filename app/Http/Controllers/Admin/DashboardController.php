@@ -99,6 +99,7 @@ class DashboardController extends Controller
                 'stockByType'    => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)]),
                 // Status across all organizations, from network-wide days of supply.
                 'forecast'       => DemandForecast::all(),
+                'forecastDemo'   => DemandForecast::demoRequests(),
                 'stockStatus'    => StockStatus::forUnits(collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)])),
                 'trendLabels'    => $months->map(fn ($m) => \Carbon\Carbon::parse($m . '-01')->format('M Y')),
                 'requestTrend'   => $months->map(fn ($m) => $requestTrend[$m] ?? 0),

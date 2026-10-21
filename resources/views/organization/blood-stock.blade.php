@@ -198,6 +198,46 @@
             </div>
         </div>
 
+        <!-- Next month's expected requests against bags on hand (App\Support\DemandForecast::outlook) -->
+        <div class="ob-panel mt-3" id="outlookPanel">
+            <div class="ob-panel-head">
+                <p class="ob-panel-title"><i class="bi bi-binoculars-fill"></i> Outlook{{ $outlook ? ' for ' . $outlook['label'] : '' }}</p>
+                <span class="ob-badge ob-badge-blue">Advisory</span>
+            </div>
+            @if ($forecastDemo > 0)
+                <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Based on request history that includes {{ $forecastDemo }} demo request{{ $forecastDemo === 1 ? '' : 's' }} made up for testing. Not real demand.</span></div>
+            @endif
+            @if ($outlook)
+                @php $short = collect($outlook['types'])->filter(fn ($t) => $t['short'] > 0); @endphp
+                <p class="ob-muted mb-2">
+                    @if ($short->isEmpty())
+                        Bags on hand cover the requests expected for every blood type.
+                    @else
+                        More bags may be asked for than you have of {{ $short->keys()->join(', ', ' and ') }}.
+                    @endif
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0" style="font-size:.82rem;">
+                        <thead><tr><th>Type</th><th class="text-end">Expected requests</th><th class="text-end">On hand</th><th class="text-end">Gap</th></tr></thead>
+                        <tbody>
+                            @foreach ($outlook['types'] as $type => $t)
+                                <tr>
+                                    <td><span class="ob-bt">{{ $type }}</span></td>
+                                    <td class="text-end">{{ rtrim(rtrim(number_format($t['expected'], 1), '0'), '.') }}</td>
+                                    <td class="text-end">{{ $t['onHand'] }}</td>
+                                    <td class="text-end">@if ($t['short'] > 0)<span class="ob-badge ob-badge-amber">Short by {{ rtrim(rtrim(number_format($t['short'], 1), '0'), '.') }}</span>@else<span class="ob-muted">Covered</span>@endif</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="ob-hint mb-0">Expected requests are the average of the last three complete months for that exact type. Compatible types are not counted, and bags on hand may expire before they are needed. A prompt to plan intake or a drive, never a rule for which request is served.</p>
+            @else
+                <p class="ob-muted mb-0">Not enough request history yet: the outlook needs three complete months of requests.</p>
+            @endif
+        </div>
+
         <!-- ===== Record intake ===== -->
         <div class="modal fade bs-modal" id="intakeModal" tabindex="-1" aria-labelledby="intakeModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

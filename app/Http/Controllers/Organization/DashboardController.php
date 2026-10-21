@@ -69,6 +69,7 @@ class DashboardController extends Controller
             'stats' => $stats,
             'stockStatus' => $this->stockStatus($stock, $org),
             'forecast' => DemandForecast::all($org),
+            'forecastDemo' => DemandForecast::demoRequests($org),
             'bloodTypes' => $this->bloodTypes,
         ]);
     }
@@ -443,6 +444,9 @@ class DashboardController extends Controller
             'expiringUnits' => $expiringUnits,
             'stats'         => $stats,
             'stockStatus'   => $this->stockStatus($stock, $org),
+            // Next month's expected requests against bags on hand (advisory, never used to rank requests).
+            'outlook'       => DemandForecast::outlook($org, $stock->map(fn ($s) => (int) $s->units_available)),
+            'forecastDemo'  => DemandForecast::demoRequests($org),
             // Donor calls still inside the cooldown, so the page can say when each type was last called.
             'recentCalls'   => \App\Models\DonorCall::where('organization_id', $org->id)
                 ->where('created_at', '>=', now()->subHours((int) config('blood.donor_alerts.call_cooldown_hours')))

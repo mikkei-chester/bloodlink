@@ -43,6 +43,10 @@ Scope scanned:
 - Drive creation should store full venue/address and coordinates if public maps are expected to be accurate.
 - Dashboard donation KPI currently counts donation records this week, not units collected; decide whether this should be record count or `units_donated` sum.
 
+### Forecasting (tracked in `ROADMAP.md`)
+- The demand panel and the stock-page outlook say so whenever the history includes demo requests (`DemandForecast::demoRequests`: notes starting `[Demo history]` or a requester ending `@bloodlink.demo`). Demo data must never be shown as real Philippine demand.
+- The forecast shows its own past error next to "same as last period" once three past periods can be tested. The minimum of three is a working choice, not a published figure.
+
 ---
 
 ## Blood Requests Module

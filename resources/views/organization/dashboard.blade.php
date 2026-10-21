@@ -187,7 +187,7 @@
 
         <!-- Demand over time and forecast -->
         <div class="mb-3">
-            @include('organization.partials.demand-forecast', ['forecast' => $forecast, 'forecastScope' => 'Requests sent to ' . $org->org_name . '.'])
+            @include('organization.partials.demand-forecast', ['forecast' => $forecast, 'forecastDemo' => $forecastDemo, 'forecastScope' => 'Requests sent to ' . $org->org_name . '.'])
         </div>
 
         <div class="row g-3">

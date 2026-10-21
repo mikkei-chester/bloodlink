@@ -156,7 +156,7 @@
 
         <!-- Demand over time and forecast, across every organization -->
         <div class="mb-3">
-            @include('organization.partials.demand-forecast', ['forecast' => $charts['forecast'], 'forecastScope' => 'Requests sent to every organization.'])
+            @include('organization.partials.demand-forecast', ['forecast' => $charts['forecast'], 'forecastDemo' => $charts['forecastDemo'], 'forecastScope' => 'Requests sent to every organization.'])
         </div>
 
         <!-- Supply and organizations -->
