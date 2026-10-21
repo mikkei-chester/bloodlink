@@ -59,9 +59,12 @@ Gate: F1-F3 answered, Redis running locally. Started 2026-10-22 on the owner's g
 - [x] Low-stock check uses `StockStatus` (config thresholds); one open alert per type in `stock_alerts`, told again only when worse, closed when normal; cache lock per type
 - [x] `LowStockAlert` through `AlsoSentByEmail` and `ShouldQueue`; audit entries; open alerts on the org stock page and admin dashboard
 - [ ] Migration `2026_10_22_000001_create_stock_alerts_table` run on the development database (owner runs `php artisan migrate`)
-- [ ] `predis/predis` installed; `REDIS_CLIENT=predis`; `failover` cache and queue (Redis first, database second)
-- [ ] Works with Redis stopped (falls back to the database), tested
-- [ ] Optional: scheduled re-check so a type that drifts low from rising daily use (no stock change) is still caught [NEEDS DECISION]
+- [x] `predis/predis` 3.7 installed; `.env.example` uses `REDIS_CLIENT=predis`; failover queue (Redis, then database) and lock stores (`redis,database`) for the alert pipeline only, opt-in by `.env`
+- [x] Works with Redis stopped (falls back to the database queue and lock), tested against a closed port
+- [x] Daily `bloodlink:check-stock` catches types that drift low without a stock change
+- [ ] Verified with Redis actually running: jobs land in Redis, the Redis worker runs them, the lock is taken in Redis (blocked: no Redis server installed)
+
+Design change (2026-10-22): the app-wide cache is **not** moved onto the failover store. Measured with Redis down on this Windows machine: about 2 s per cache call with the default timeout and about 0.3 s even at a 0.1 s timeout, because the failover store retries Redis on every call. Rate limits use the cache on every form, so the whole site would slow down. Redis carries only the alert pipeline.
 
 ## Phase 3: optional Python ML service
 
@@ -78,3 +81,4 @@ Gate: Phase 2 complete, F4-F5 answered.
 - **2026-10-22, Phase 0:** review done, no edits. Baseline: 120 routes, views compile, 117/118 tests pass (the failing one is `SecurityTest::test_disguised_and_oversized_uploads_are_refused`: PHP cannot read its temp upload in `D:\Temp`, likely the known `upload_tmp_dir` issue, unconfirmed). One migration pending on the development database (`2026_10_17_000001_add_terms_accepted_at_to_users_table`).
 - **2026-10-22, Phase 1 batch 1:** demo-data notice, forecast accuracy test, next-month outlook on the stock page, tests. No migration. See the commit for verification.
 - **2026-10-22, Phase 2 batch 1:** donor contact details hidden from organizations (F1); automatic stock alerts (`stock_alerts`, `StockAlerts`, `CheckStockLevel`, `LowStockAlert`) with panels on the org stock page and admin dashboard. New migration `2026_10_22_000001_create_stock_alerts_table`, not run. No Redis yet: runs on the database queue and cache.
+- **2026-10-22, Phase 2 batch 2:** predis, Redis-first queue and lock for stock alerts with database fallback, `StockAlerts::withLock` (Laravel's failover cache does not cover locks), `bloodlink:check-stock` daily, README Redis setup for Windows. Redis itself still not installed, so the Redis-up path is unverified.

@@ -6,10 +6,12 @@ use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonationDrive;
 use App\Models\DriveSignup;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveReminder;
+use App\Support\StockAlerts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -153,6 +155,16 @@ Artisan::command('bloodlink:update-drives', function () {
     return 0;
 })->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow');
 
+Artisan::command('bloodlink:check-stock', function () {
+    $checked = StockAlerts::checkAll();
+    $open = StockAlert::open()->count();
+
+    $this->info("{$checked} blood type stock level(s) checked, {$open} alert(s) open.");
+
+    return 0;
+})->purpose('Re-check every stock level so types that drift low without a stock change still raise an alert');
+
 Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-requests')->dailyAt('00:15')->timezone(config('app.display_timezone'));
+Schedule::command('bloodlink:check-stock')->dailyAt('00:20')->timezone(config('app.display_timezone'));

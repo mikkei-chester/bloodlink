@@ -81,11 +81,14 @@ return [
             'driver' => 'background',
         ],
 
+        // Used by the stock-alert pipeline (STOCK_ALERTS_QUEUE=failover): Redis first, the database
+        // queue when Redis cannot be reached. A worker reads only one connection, so `artisan dev` runs
+        // one for Redis (AppServiceProvider) beside its usual worker on the default database queue.
         'failover' => [
             'driver' => 'failover',
             'connections' => [
+                'redis',
                 'database',
-                'deferred',
             ],
         ],
 

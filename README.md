@@ -24,6 +24,7 @@ A blood donation matching platform connecting donors with urgent blood requests,
 - Composer
 - Node.js 18+ and npm
 - MySQL (e.g. via XAMPP)
+- Optional: Redis, for the stock-alert queue (see "Stock alerts and Redis" below). Everything works without it.
 
 ### Steps
 
@@ -100,6 +101,26 @@ Units past their expiry date are taken out of stock by:
     php artisan bloodlink:expire-units
 
 It is scheduled to run daily. For the schedule to fire on its own, keep `php artisan schedule:work` running (or have the system run `php artisan schedule:run` every minute); otherwise run the command by hand.
+
+### Stock alerts and Redis
+
+After any stock change, BloodLink checks that blood type in the background and opens an alert on the stock page (and, when a type runs out, on the admin dashboard) if it is low, critical or out of stock. Staff are emailed; donors are only told when staff press "Call donors". `php artisan bloodlink:check-stock` re-checks every type daily, for types that drift low without a stock change.
+
+The checks run on the queue, so keep a worker running (`composer dev` starts one). Without Redis they use the database queue. To put them on Redis:
+
+1. Install a Redis server on Windows. Two options:
+   - **Memurai Developer** (memurai.com): a Redis-compatible Windows service, closest to how XAMPP runs MySQL. Check its licence terms for development use before relying on it.
+   - **WSL**: `wsl --install -d Ubuntu`, restart, then inside Ubuntu `sudo apt install redis-server` and `sudo service redis-server start`. WSL 2 forwards `127.0.0.1:6379` to Windows.
+2. Check it answers: `memurai-cli ping` or, in WSL, `redis-cli ping` should print `PONG`.
+3. In `.env`:
+
+        REDIS_CLIENT=predis
+        STOCK_ALERTS_QUEUE=failover
+        STOCK_ALERTS_LOCK_STORES=redis,database
+
+4. `php artisan config:clear`, then restart `composer dev`. It now also runs a Redis worker.
+
+If Redis stops, new checks fall back to the database queue and lock after a short timeout (`REDIS_TIMEOUT`, 0.5 s). Only this pipeline uses Redis: sessions, rate limits and the cache stay on the database, so a Redis outage never slows down or breaks the rest of the site.
 
 ### Running the tests
 

@@ -42,6 +42,13 @@ return [
     // to call donors from the stock page.
     'stock_alerts' => [
         'notify_admins' => ['out_of_stock'],
+
+        // Where the check runs. With Redis installed set STOCK_ALERTS_QUEUE=failover (Redis first, the
+        // database queue if Redis is down) and STOCK_ALERTS_LOCK_STORES=redis,database (the per-type lock,
+        // same order). Empty means the app's default queue and cache. Only this pipeline uses Redis, so a
+        // Redis outage never slows down or breaks the rest of the site.
+        'queue_connection' => env('STOCK_ALERTS_QUEUE') ?: null,
+        'lock_stores' => array_values(array_filter(explode(',', (string) env('STOCK_ALERTS_LOCK_STORES', '')))),
     ],
 
     // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
