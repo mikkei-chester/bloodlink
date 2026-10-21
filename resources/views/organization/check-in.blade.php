@@ -51,7 +51,7 @@
                             <x-avatar :user="$member" class="ci-avatar" />
                             <div class="me-auto">
                                 <div style="font-weight:800; font-size:1.15rem;">{{ $member->name }}</div>
-                                <div class="ob-muted">{{ $member->city ?: 'City not set' }}{{ $member->phone ? ' · ' . $member->phone : '' }}</div>
+                                <div class="ob-muted">{{ $member->city ?: 'City not set' }}</div>
                                 <div class="d-flex gap-2 flex-wrap mt-1">
                                     @if ($card)
                                         <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> {{ $card->blood_type }}</span>

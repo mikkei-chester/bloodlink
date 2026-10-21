@@ -23,9 +23,9 @@ Three goals, in phases:
 
 | ID | Decision | Needed for | Status |
 |----|----------|-----------|--------|
-| F1 | Organizations currently see donor emails (donor search, drive and stock donor pickers) and phone (check-in page). Remove them, finding walk-ins by name and check-in code instead? | Privacy rule, before Phase 2 | [NEEDS DECISION] |
-| F2 | Who the automatic low-stock alert tells: organization staff only (recommended), or donors as well? | Phase 2 | [NEEDS DECISION] |
-| F3 | Redis on Windows: Memurai, WSL or Docker. | Phase 2 gate | [NEEDS DECISION] |
+| F1 | Organizations currently see donor emails (donor search, drive and stock donor pickers) and phone (check-in page). Remove them, finding walk-ins by name and check-in code instead? | Privacy rule, before Phase 2 | Decided 2026-10-22: removed. Search by name or exact email; results show name, city, donor card |
+| F2 | Who the automatic low-stock alert tells: organization staff only (recommended), or donors as well? | Phase 2 | Decided 2026-10-22: staff of the organization, plus administrators for out of stock (`blood.stock_alerts.notify_admins`, a working choice). Donors only when staff press "Call donors" |
+| F3 | Redis on Windows: Memurai, WSL or Docker. None is installed (checked 2026-10-22: no Docker, no Memurai, WSL has no distribution). Recommended: Memurai Developer, a native Windows service like XAMPP's MySQL; its licence limits for development use are [NEEDS RESEARCH]. | Phase 2 batch 2 | Recommended, waiting on install |
 | F4 | What the ML model predicts: bags requested per blood type per period (recommended, totals only) or donor return (personal data, needs a consent review). | Phase 3 | [NEEDS DECISION] |
 | F5 | Dataset for Phase 3. No real Philippine demand data is available; any public dataset must be named and labelled. | Phase 3 | [NEEDS RESEARCH] |
 | F6 | Minimum of 3 past periods before the forecast error is shown. | Phase 1 | Working value, not sourced |
@@ -37,6 +37,8 @@ Gate: none.
 - [x] Reviewed `CLAUDE.md`, `plans/revisions/bloodlink-revisions.md`, `TODOaudit.md`, `DemandForecast`, `StockStatus`, `DonorAlerts`, cache/queue config (2026-10-22). `bloodlink-revisions-review.md` was not found; the nearest file is `plans/revisions/bloodlink-revisions.md`.
 
 ## Phase 1: forecasting and predictive indicators
+
+Batch 2 deferred on 2026-10-22 when the owner moved to Phase 2.
 
 Gate: Phase 0 reported and approved (2026-10-22).
 
@@ -50,13 +52,16 @@ Gate: Phase 0 reported and approved (2026-10-22).
 
 ## Phase 2: Redis low-stock alert pipeline
 
-Gate: Phase 1 complete, F1-F3 answered, Redis running locally.
+Gate: F1-F3 answered, Redis running locally. Started 2026-10-22 on the owner's go-ahead with Phase 1 batch 2 deferred and Redis not yet installed; batch 1 needs no Redis (it runs on the database queue and cache).
 
+- [x] F1: organizations no longer see donor email or phone (search, donor pickers, check-in, donor responses); `/privacy` updated
+- [x] One trigger after every stock write: `BloodStock::booted()` queues `CheckStockLevel` after commit when `units_available` changes
+- [x] Low-stock check uses `StockStatus` (config thresholds); one open alert per type in `stock_alerts`, told again only when worse, closed when normal; cache lock per type
+- [x] `LowStockAlert` through `AlsoSentByEmail` and `ShouldQueue`; audit entries; open alerts on the org stock page and admin dashboard
+- [ ] Migration `2026_10_22_000001_create_stock_alerts_table` run on the development database (owner runs `php artisan migrate`)
 - [ ] `predis/predis` installed; `REDIS_CLIENT=predis`; `failover` cache and queue (Redis first, database second)
-- [ ] One trigger after every stock write (intake, drive donation, request donation, dispatch, discard, `bloodlink:expire-units`), run after commit
-- [ ] Low-stock check uses `StockStatus` (config thresholds); de-duplicated with a cooldown lock so one dip sends one alert
-- [ ] Notification through `AlsoSentByEmail` and `ShouldQueue`; audit entry
 - [ ] Works with Redis stopped (falls back to the database), tested
+- [ ] Optional: scheduled re-check so a type that drifts low from rising daily use (no stock change) is still caught [NEEDS DECISION]
 
 ## Phase 3: optional Python ML service
 
@@ -72,3 +77,4 @@ Gate: Phase 2 complete, F4-F5 answered.
 
 - **2026-10-22, Phase 0:** review done, no edits. Baseline: 120 routes, views compile, 117/118 tests pass (the failing one is `SecurityTest::test_disguised_and_oversized_uploads_are_refused`: PHP cannot read its temp upload in `D:\Temp`, likely the known `upload_tmp_dir` issue, unconfirmed). One migration pending on the development database (`2026_10_17_000001_add_terms_accepted_at_to_users_table`).
 - **2026-10-22, Phase 1 batch 1:** demo-data notice, forecast accuracy test, next-month outlook on the stock page, tests. No migration. See the commit for verification.
+- **2026-10-22, Phase 2 batch 1:** donor contact details hidden from organizations (F1); automatic stock alerts (`stock_alerts`, `StockAlerts`, `CheckStockLevel`, `LowStockAlert`) with panels on the org stock page and admin dashboard. New migration `2026_10_22_000001_create_stock_alerts_table`, not run. No Redis yet: runs on the database queue and cache.

@@ -318,7 +318,7 @@
                                 @if ($profile?->verification_status === 'approved')
                                     <i class="bi bi-patch-check-fill text-success" title="Verified donor"></i>
                                 @endif
-                                <div class="small text-secondary">{{ $response->donor->email ?? '' }}</div>
+                                <div class="small text-secondary">{{ $response->donor->city ?? '' }}</div>
                             </td>
                             <td>{{ $profile->blood_type ?? 'Unknown' }}</td>
                             <td>

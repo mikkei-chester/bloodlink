@@ -331,6 +331,15 @@ erDiagram
         bigint user_id FK "nullable; who sent it"
         int recipients
     }
+    stock_alerts {
+        bigint id PK
+        bigint organization_id FK
+        enum blood_type "8 blood types"
+        enum status "low, critical, out_of_stock"
+        int units_on_hand
+        decimal days_of_supply "nullable"
+        timestamp resolved_at "nullable; null while open"
+    }
     stock_movements {
         bigint id PK
         bigint organization_id FK
@@ -386,6 +395,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | organizations | blood_units (`organization_id`) | 1 : many | cascade | Each unit of blood held. |
 | organizations | donor_calls (`organization_id`) | 1 : many | cascade | Each time it called donors for a blood type. |
 | users | donor_calls (`user_id`) | 0..1 : many | set null | The staff member who sent the call. |
+| organizations | stock_alerts (`organization_id`) | 1 : many | cascade | Automatic low-stock alerts; at most one open per blood type (kept by the application). |
 | users | blood_units (`donor_id`) | 0..1 : many | set null | Who the unit came from, if known. |
 | drive_donations | blood_units (`drive_donation_id`) | 0..1 : many | set null | The drive donation that produced the unit. |
 | donations | blood_units (`donation_id`) | 0..1 : many | set null | The request donation that produced the unit. |
