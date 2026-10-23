@@ -80,6 +80,17 @@
 
         @include('ui.partials.ui')
 
+        @if (blank(auth()->user()->city))
+            {{-- Accounts made before city was required have none, and donor alerts match by city. --}}
+            <div class="d-flex align-items-start gap-2 mb-3" id="cityMissing" role="note" style="background:#FCF3D9; color:#7A5200; border-radius:10px; padding:.6rem .9rem; font-size:.88rem; font-weight:600;">
+                <i class="bi bi-geo-alt-fill"></i>
+                <span>
+                    Add your city so blood banks and drives near you can be shown{{ $donorProfile ? ', and so you get told when your blood type is needed nearby' : '' }}.
+                    <a href="{{ route('ui.profile') }}" style="color:inherit; text-decoration:underline;">Add it on My Profile</a>
+                </span>
+            </div>
+        @endif
+
         <!-- What matters today: four tiles -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">

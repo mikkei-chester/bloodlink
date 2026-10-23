@@ -593,6 +593,19 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertTrue(AuditLog::where('description', 'like', 'Added 1 bag(s) of O+ from a transfer%')->exists());
     }
 
+    public function test_members_without_a_city_are_asked_to_add_one(): void
+    {
+        $donor = $this->donor('O+', 'approved');
+        $donor->forceFill(['city' => null])->save();
+
+        $this->actingAs($donor)->get('/dashboard')->assertOk()
+            ->assertSee('id="cityMissing"', false)
+            ->assertSee('so you get told when your blood type is needed nearby');
+
+        $donor->forceFill(['city' => 'Panabo City'])->save();
+        $this->actingAs($donor)->get('/dashboard')->assertOk()->assertDontSee('id="cityMissing"', false);
+    }
+
     public function test_automatic_audit_entries_are_shown_as_system(): void
     {
         $org = $this->organization();
