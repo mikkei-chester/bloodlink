@@ -76,8 +76,10 @@
 
                         <div class="mb-3">
                             <label class="ob-label" for="driveDescription">Description (optional)</label>
-                            <textarea id="driveDescription" name="description" class="ob-input form-control" rows="3" placeholder="Venue details, what donors should know...">{{ old('description') }}</textarea>
+                            <textarea id="driveDescription" name="description" class="ob-input form-control" rows="3" placeholder="What the drive is for, who is organizing it...">{{ old('description') }}</textarea>
                         </div>
+
+                        @include('organization.partials.drive-detail-fields')
 
                         <input type="hidden" name="latitude" id="driveLatitude" value="{{ old('latitude') }}">
                         <input type="hidden" name="longitude" id="driveLongitude" value="{{ old('longitude') }}">

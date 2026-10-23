@@ -248,6 +248,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::post('/drives',[OrgDriveController::class, 'storeDrive'])->name('drives.store');
         Route::post('/drives/{drive}/donations',[OrgDriveController::class, 'logDonation'])->name('drives.log');
         Route::post('/drives/{drive}/status', [OrgDriveController::class, 'updateDriveStatus'])->name('drives.status');
+        Route::patch('/drives/{drive}/details', [OrgDriveController::class, 'updateDetails'])->middleware('throttle:30,1')->name('drives.details');
         Route::delete('/drives/{drive}', [OrgDriveController::class, 'deleteDrive'])->name('drives.destroy');
         Route::delete('/drives/{drive}/donations/{donation}', [OrgDriveController::class, 'deleteDonation'])->name('drives.donations.destroy');
 

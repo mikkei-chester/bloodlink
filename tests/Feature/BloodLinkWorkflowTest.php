@@ -21,6 +21,7 @@ use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
 use App\Support\DemandForecast;
+use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
 use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
 use Carbon\CarbonImmutable;
@@ -630,6 +631,73 @@ class BloodLinkWorkflowTest extends TestCase
         // Each portal's page is closed to the other account types.
         $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('organization.notifications.index'))->assertForbidden();
+    }
+
+    public function test_organizations_post_and_edit_the_details_donors_see_about_a_drive(): void
+    {
+        $org = $this->organization();
+        $tomorrow = now()->localDate()->addDay()->toDateString();
+
+        $this->actingAs($org->user)->post(route('organization.drives.store'), [
+            'title' => 'Barangay Drive', 'city' => 'Panabo City', 'date' => $tomorrow,
+            'address' => 'Barangay Hall, Rizal St.', 'contact_name' => 'Ana Cruz', 'contact_phone' => '0917 000 1111',
+            'donor_notes' => 'Eat before coming.', 'blood_types' => ['O+', 'A-'],
+        ])->assertSessionHasNoErrors();
+
+        $drive = DonationDrive::where('title', 'Barangay Drive')->sole();
+        $this->assertSame('Barangay Hall, Rizal St.', $drive->address);
+        $this->assertEqualsCanonicalizing(['O+', 'A-'], $drive->bloodTypes->pluck('blood_type')->all());
+
+        // Edit: change the types, then clear them.
+        $this->actingAs($org->user)->patch(route('organization.drives.details', $drive), ['blood_types' => ['B+'], 'donor_notes' => 'Bring an ID.'])->assertSessionHasNoErrors();
+        $this->assertSame(['B+'], $drive->fresh()->bloodTypes->pluck('blood_type')->all());
+        $this->assertSame('Bring an ID.', $drive->fresh()->donor_notes);
+        $this->actingAs($org->user)->patch(route('organization.drives.details', $drive), ['donor_notes' => 'Bring an ID.'])->assertSessionHasNoErrors();
+        $this->assertSame(0, $drive->fresh()->bloodTypes()->count());
+        $this->assertTrue(AuditLog::where('action', 'Drive Updated')->exists());
+
+        $this->actingAs($org->user)->patch(route('organization.drives.details', $drive), ['blood_types' => ['Z+']])->assertSessionHasErrors('blood_types.0');
+        $this->actingAs($this->organization()->user)->patch(route('organization.drives.details', $drive), ['donor_notes' => 'Hijack'])->assertForbidden();
+
+        $this->actingAs($org->user)->get(route('organization.drives.show', $drive))->assertOk()->assertSee('Details donors see');
+
+        // The types go with the drive.
+        $drive->setBloodTypes(['O+']);
+        $drive->delete();
+        $this->assertSame(0, DB::table('drive_blood_types')->count());
+    }
+
+    public function test_the_drive_page_shows_needed_types_contact_and_the_organizers_notes(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City', 'address' => 'Town Plaza',
+            'contact_name' => 'Ana Cruz', 'contact_phone' => '0917 000 1111', 'donor_notes' => 'Parking behind the hall.',
+            'date' => now()->localDate()->addDays(3)->toDateString(), 'status' => 'upcoming',
+        ]);
+        $page = fn () => $this->actingAs($member)->get(route('ui.donationDriveDetails', $drive))->assertOk();
+
+        // No stock at all and no choice: every type is welcome.
+        $page()->assertSee('All blood types are welcome.')
+            ->assertSee('Town Plaza, Panabo City')
+            ->assertSee('Ana Cruz · 0917 000 1111')
+            ->assertSee('From the organizer:')
+            ->assertSee('Parking behind the hall.');
+
+        // Plenty of every type except O+ (low): O+ is needed, from stock.
+        foreach (DriveBloodTypesSupport::ALL as $type) {
+            $this->stock($org, $type, $type === 'O+' ? 3 : 20);
+        }
+        $page()->assertSee('<span class="fdd-tag">O+</span>', false)
+            ->assertDontSee('<span class="fdd-tag">A+</span>', false)
+            ->assertSee('Types the organizer is low on right now.');
+
+        // The organizer's choice wins.
+        $drive->setBloodTypes(['AB-']);
+        $page()->assertSee('<span class="fdd-tag">AB-</span>', false)
+            ->assertDontSee('<span class="fdd-tag">O+</span>', false)
+            ->assertSee('Chosen by the organizer.');
     }
 
     public function test_reconcile_stock_reports_counters_that_drift_from_the_bags_and_fixes_them_on_request(): void

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['organization_id', 'title', 'description', 'latitude', 'longitude', 'city', 'date', 'start_time', 'end_time', 'status', 'max_signups'])]
+#[Fillable(['organization_id', 'title', 'description', 'donor_notes', 'latitude', 'longitude', 'city', 'address', 'contact_name', 'contact_phone', 'date', 'start_time', 'end_time', 'status', 'max_signups'])]
 class DonationDrive extends Model
 {
     /**
@@ -55,6 +55,28 @@ class DonationDrive extends Model
     public function activeSignups(): HasMany
     {
         return $this->signups()->where('status', 'signed_up');
+    }
+
+    /**
+     * The blood types the organizer says this drive is asking for (may be none).
+     */
+    public function bloodTypes(): HasMany
+    {
+        return $this->hasMany(DriveBloodType::class, 'drive_id');
+    }
+
+    /**
+     * Replace the drive's target blood types with the given ones.
+     *
+     * @param  array<int, string>  $types
+     */
+    public function setBloodTypes(array $types): void
+    {
+        $this->bloodTypes()->delete();
+        foreach (array_unique($types) as $type) {
+            $this->bloodTypes()->create(['blood_type' => $type]);
+        }
+        $this->unsetRelation('bloodTypes');
     }
 
     /**

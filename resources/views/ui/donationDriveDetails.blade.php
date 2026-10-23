@@ -172,11 +172,19 @@
                     <div class="col-md-5">
                         <div class="fdd-panel">
                             <p class="fdd-panel-title"><i class="bi bi-droplet-fill text-primary"></i> Blood Types Needed</p>
-                            <div class="fdd-tags">
-                                @foreach ($drive['types'] as $type)
-                                    <span class="fdd-tag">{{ $type }}</span>
-                                @endforeach
-                            </div>
+                            @if ($drive['types'] === [])
+                                <p class="fddd-section-text mb-0">All blood types are welcome.</p>
+                            @else
+                                <div class="fdd-tags">
+                                    @foreach ($drive['types'] as $type)
+                                        <span class="fdd-tag">{{ $type }}</span>
+                                    @endforeach
+                                </div>
+                                <p class="fddd-section-text mb-0 mt-2" style="font-size:.8rem;">
+                                    {{ $drive['types_source'] === 'organizer' ? 'Chosen by the organizer.' : 'Types the organizer is low on right now.' }}
+                                    Every type is still welcome.
+                                </p>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -239,7 +247,7 @@
                     <p class="fdd-panel-title"><i class="bi bi-geo-alt text-primary"></i> Location &amp; Contact</p>
                     <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
                     <div class="fddd-loc-row"><i class="bi bi-pin-map-fill"></i> <span>{{ $drive['address'] }}</span></div>
-                    <div class="fddd-loc-row"><i class="bi bi-telephone-fill"></i> <span>{{ $drive['contact_phone'] }}</span></div>
+                    <div class="fddd-loc-row"><i class="bi bi-telephone-fill"></i> <span>{{ $drive['contact_name'] ? $drive['contact_name'].' · ' : '' }}{{ $drive['contact_phone'] }}</span></div>
                     
                 </div>
 
@@ -258,6 +266,9 @@
                         @foreach ($eligibility as $item)
                             <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
                         @endforeach
+                        @if ($drive['donor_notes'])
+                            <li id="driveDonorNotes"><i class="bi bi-chat-left-text-fill"></i> <span><strong>From the organizer:</strong> {{ $drive['donor_notes'] }}</span></li>
+                        @endif
                     </ul>
 
                     <ul class="fdd-elig-list" id="fddReqBring" style="display:none;">

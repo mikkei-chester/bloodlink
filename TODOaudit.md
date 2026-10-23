@@ -75,7 +75,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: DELETE route for drives added; drives with donations cannot be deleted (cascade prevention with user-friendly error message)
 - [ ] ⚠️ **PARTLY DONE (checked 2026-10-23)**: a drive's donations can be exported as CSV (`organization.exports.drive`); importing attendance is not built
 - [x] ✅ **FIXED 2026-10-23**: drive logic lives in `Organization\DriveController`
-- [ ] ⚠️ No separate street address field (only city + lat/long coordinates)
+- [x] ✅ **DONE 2026-10-23**: `donation_drives.address` (optional street address, shown with the city)
 - [ ] ❌ No published/draft visibility field
 - [ ] ❌ No audit fields (`created_by`, `cancelled_by`, `completed_at`, etc.)
 
@@ -116,17 +116,17 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 - [x] ✅ **BUILT 2026-10-14**: the drive details CTA is a working "Sign up" / "Cancel sign-up" button
 - [x] ✅ **FIXED**: share button now uses the Web Share API with clipboard-copy fallback
-- [ ] ⚠️ Eligibility / what-to-bring lists are hardcoded in the view, not org/admin-managed
-- [ ] ⚠️ "Blood types needed" derived from current org stock rather than the drive's actual target types — worth a real design decision here, not just a fix
+- [ ] ⚠️ **PARTLY DONE 2026-10-23**: the eligibility and what-to-bring lists are still fixed in the view, but each drive can add notes for donors
+- [x] ✅ **DONE 2026-10-23**: the drive page shows the organizer's chosen types, otherwise the types low, critical or out at the organization (it used to list the types in stock), otherwise all types welcome
 - [x] ✅ **BUILT 2026-10-14**: sign-up and cancel routes (`ui.drives.signup`, `ui.drives.signup.cancel`), open to any member
 - [x] ✅ **BUILT 2026-10-14**: the organization's drive page lists sign-ups; "Log donation" on a row fills the existing log form, and attendance is read from the logged donation
 - [x] ✅ **BUILT 2026-10-14**: `bloodlink:update-drives` moves drives to ongoing and completed by date and sends the day-before reminder
 - [x] ✅ **DONE (checked 2026-10-23)**: the drive page shares with the Web Share API and falls back to copying the link
-- [ ] ❌ No org/admin controls for drive-specific eligibility instructions
+- [ ] ⚠️ **PARTLY DONE 2026-10-23**: organizers add their own notes (`donation_drives.donor_notes`), shown under the standard eligibility list; the standard list itself is still fixed in the view
 - [x] ✅ **DONE (checked 2026-10-23)**: `drive_signups` (drive, user, status, timestamps)
-- [ ] ❌ No drive target-blood-types table/column
+- [x] ✅ **DONE 2026-10-23**: `drive_blood_types`, set on the new-drive form and in the drive page's Details donors see
 - [x] ✅ **DONE (checked 2026-10-23)**: `donation_drives.max_signups` (optional limit)
-- [ ] ❌ No drive-specific contact fields
+- [x] ✅ **DONE 2026-10-23**: `donation_drives.contact_name` and `contact_phone`, falling back to the organization's number
 
 ---
 

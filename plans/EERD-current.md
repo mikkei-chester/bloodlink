@@ -279,7 +279,11 @@ erDiagram
         bigint organization_id FK
         string title
         text description "nullable"
+        text donor_notes "nullable; shown under eligibility"
         string city
+        string address "nullable; street address"
+        string contact_name "nullable"
+        string contact_phone "nullable"
         decimal latitude "nullable"
         decimal longitude "nullable"
         date date
@@ -287,6 +291,11 @@ erDiagram
         time end_time "nullable"
         enum status "upcoming, ongoing, completed, cancelled"
         int max_signups "nullable (no limit)"
+    }
+    drive_blood_types {
+        bigint id PK
+        bigint drive_id FK
+        enum blood_type "8 blood types; unique per drive"
     }
     drive_signups {
         bigint id PK
@@ -388,6 +397,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | blood_requests | donations (`blood_request_id`) | 0..1 : many | set null | Donations made for a request. |
 | users | donations (`donor_id`) | 0..1 : many | set null | Who donated. |
 | organizations | donation_drives (`organization_id`) | 1 : many | cascade | Drives an organization hosts. |
+| donation_drives | drive_blood_types (`drive_id`) | 1 : many | cascade | Blood types the organizer says the drive is asking for. |
 | donation_drives | drive_donations (`drive_id`) | 1 : many | cascade | Donations logged at a drive. |
 | users | drive_donations (`donor_id`) | 0..1 : many | set null | The registered donor; null for a walk-in. |
 | donation_drives | drive_signups (`drive_id`) | 1 : many | cascade | Members who signed up for a drive. |
