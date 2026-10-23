@@ -57,10 +57,11 @@ class DriveController extends OrganizationController
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'max_signups' => 'nullable|integer|min:1|max:10000',
-        ]);
+        ] + self::detailRules());
 
         $data['organization_id'] = $org->id;
-        $drive = DonationDrive::create($data);
+        $drive = DonationDrive::create(collect($data)->except('blood_types')->all());
+        $drive->setBloodTypes($data['blood_types'] ?? []);
 
         AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
 
@@ -109,6 +110,39 @@ class DriveController extends OrganizationController
             'stats' => $stats,
             'bloodTypes' => $this->bloodTypes,
         ]);
+    }
+
+    /**
+     * Validation for the details donors see, shared by posting a drive and editing it.
+     */
+    private static function detailRules(): array
+    {
+        return [
+            'address' => 'nullable|string|max:255',
+            'contact_name' => 'nullable|string|max:120',
+            'contact_phone' => 'nullable|string|max:30',
+            'donor_notes' => 'nullable|string|max:1000',
+            'blood_types' => 'nullable|array',
+            'blood_types.*' => 'in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+        ];
+    }
+
+    /**
+     * Edit what donors see about a drive: description, address, contact, target blood types and notes.
+     */
+    public function updateDetails(Request $request, DonationDrive $drive)
+    {
+        $org = auth()->user()->organization;
+        abort_unless($drive->organization_id === $org->id, 403);
+
+        $data = $request->validate(['description' => 'nullable|string|max:2000'] + self::detailRules());
+
+        $drive->update(collect($data)->except('blood_types')->all());
+        $drive->setBloodTypes($data['blood_types'] ?? []);
+
+        AuditLog::record('Drive Updated', "Updated the details of drive \"{$drive->title}\".");
+
+        return back()->with('success', 'Drive details saved.');
     }
 
     public function updateDriveStatus(Request $request, DonationDrive $drive)

@@ -86,6 +86,27 @@
 
         @include('organization.partials.ui')
 
+        <!-- What donors see: address, contact, target types, notes -->
+        <details class="ob-panel mb-3" id="driveDetails" @if ($errors->hasAny(['address', 'contact_name', 'contact_phone', 'donor_notes', 'blood_types', 'blood_types.*', 'description'])) open @endif>
+            <summary class="ob-panel-title" style="cursor:pointer;">
+                <i class="bi bi-pencil-square"></i> Details donors see
+                <span class="ob-muted fw-normal ms-2" style="font-size:.82rem;">
+                    {{ $drive->address ?: 'No street address' }} &middot;
+                    {{ $drive->bloodTypes->isNotEmpty() ? 'Asking for '.$drive->bloodTypes->pluck('blood_type')->join(', ') : 'Blood types from current stock' }}
+                </span>
+            </summary>
+            <form method="POST" action="{{ route('organization.drives.details', $drive) }}" class="mt-3">
+                @csrf
+                @method('PATCH')
+                <div class="mb-3">
+                    <label class="ob-label" for="driveDescriptionEdit">Description <span class="ob-muted fw-normal">(optional)</span></label>
+                    <textarea id="driveDescriptionEdit" name="description" class="ob-input form-control" rows="2" maxlength="2000">{{ old('description', $drive->description) }}</textarea>
+                </div>
+                @include('organization.partials.drive-detail-fields', ['drive' => $drive])
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check2"></i> Save details</button>
+            </form>
+        </details>
+
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
