@@ -169,8 +169,10 @@ class SecurityTest extends TestCase
 
         // Real files on disk, so the type is read from the content the way it is for a real upload.
         // (Laravel's fake upload helper goes by the file name, which would hide the problem.)
+        // The PHP sample is harmless on purpose: a real web-shell line is flagged by Windows Defender
+        // (Trojan:PHP/WebShell), which then blocks reading the temp file and breaks the test.
         $disguised = [
-            'shell.php.jpg' => '<?php system($_GET["c"]); ?>',
+            'shell.php.jpg' => '<?php echo "this is a script, not a picture"; ?>',
             'page.png' => '<html><script>alert(1)</script></html>',
             'logo.svg' => '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
         ];

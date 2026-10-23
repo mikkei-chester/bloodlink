@@ -4,7 +4,7 @@ Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22)
 
 ## Resume here (paused 2026-10-22)
 
-**State:** all three phases are built and committed on this branch, local only: not pushed, no pull request (the owner asked to wait). Both migrations ran on the development database. Tests: 129 of 130 pass. The one failure is `SecurityTest::test_disguised_and_oversized_uploads_are_refused`; PHP cannot read its temp upload in `D:\Temp`. It failed before this branch.
+**State:** all three phases are built, tested by the owner, and in an open pull request to `main` from this branch (with the staff Notifications page). All 135 tests pass: the long-failing upload test was Windows Defender quarantining its web-shell sample (fixed 2026-10-23 with a harmless sample).
 
 **Next steps, in order:**
 
@@ -131,3 +131,4 @@ Gate: F4-F5 answered. Started 2026-10-22 on the owner's go-ahead, with Phase 2's
 - **2026-10-23, Redis skipped:** Memurai failed to install twice more (owner's window, then after moving TEMP to `C:` and restarting). The owner chose to skip Redis for now; alerts run on the database. Resume from step 2 (manual test).
 - **2026-10-23, fixes from manual testing:** Record intake fills in the expiry from a "Collected on" date (today + shelf life by default) and refuses bags already expired; clearer sources (walk-in, registered member, transfer), with the walk-in name saved; audit entries made by BloodLink itself show "System" (new migration `2026_10_23_000001_add_by_system_to_audit_logs_table`, not run). Manual test so far: stock alerts open, show on the stock page and admin dashboard, close on restock, and the daily re-check catches old low stock.
 - **2026-10-23, manual test passed (owner):** stock alerts (open, escalate, close, daily re-check), admin dashboard alerts, "System" audit label, intake form, donor privacy. Finding: 6 of 7 members have no city because they registered before city was required, so city-matched donor alerts miss them; the member dashboard now asks them to add one. Branch pushed for a pull request.
+- **2026-10-23, Notifications page and test fix:** organization and admin accounts got a Notifications page with an unread sidebar badge; the upload security test failed because Windows Defender flagged its sample as Trojan:PHP/WebShell and blocked reading it, so the sample is now harmless PHP. Full suite green.
