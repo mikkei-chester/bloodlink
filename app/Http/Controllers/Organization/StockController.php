@@ -1,0 +1,399 @@
+<?php
+
+namespace App\Http\Controllers\Organization;
+
+use App\Models\AuditLog;
+use App\Models\BloodRequest;
+use App\Models\BloodStock;
+use App\Models\BloodUnit;
+use App\Models\DonorCall;
+use App\Models\StockAlert;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Support\DemandForecast;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The unit ledger from the stock page: stock levels, movement history, intake, dispatch and per-unit actions. Units, counter and movement are always written together in one transaction.
+ */
+class StockController extends OrganizationController
+{
+    public function stock()
+    {
+        $org = auth()->user()->organization;
+
+        $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
+
+        // Only the latest few are shown here; the full history has its own page.
+        $movements = StockMovement::with('actor')
+            ->where('organization_id', $org->id)
+            ->latest()
+            ->limit(6)
+            ->get();
+
+        $movementTotal = StockMovement::where('organization_id', $org->id)->count();
+
+        $expiringUnits = BloodUnit::with('donor')
+            ->where('organization_id', $org->id)
+            ->where('status', 'available')
+            // Already expired units are included so they can be discarded.
+            ->whereDate('expires_at', '<=', now()->localDate()->addDays(config('blood.expiring_soon_days'))->toDateString())
+            ->orderBy('expires_at')
+            ->orderBy('created_at')
+            ->get();
+
+        $stats = [
+            'totalStock' => $stock->sum('units_available'),
+            'expiringSoon' => $expiringUnits->count(),
+            'unitsThisWeek' => (int) StockMovement::where('organization_id', $org->id)
+                ->where('type', 'INTAKE')
+                ->where('created_at', '>=', now()->startOfWeek())
+                ->sum('change'),
+            'wastage' => $this->wastage($org),
+        ];
+
+        return view('organization.blood-stock', [
+            'org' => $org,
+            'stock' => $stock,
+            'movements' => $movements,
+            'movementTotal' => $movementTotal,
+            'expiringUnits' => $expiringUnits,
+            'stats' => $stats,
+            'stockStatus' => $this->stockStatus($stock, $org),
+            // Next month's expected requests against bags on hand (advisory, never used to rank requests).
+            'openAlerts' => StockAlert::open()->where('organization_id', $org->id)
+                ->orderByRaw("FIELD(status, 'out_of_stock', 'critical', 'low')")->latest('id')->get(),
+            'outlook' => DemandForecast::outlook($org, $stock->map(fn ($s) => (int) $s->units_available)),
+            'forecastDemo' => DemandForecast::demoRequests($org),
+            // Donor calls still inside the cooldown, so the page can say when each type was last called.
+            'recentCalls' => DonorCall::where('organization_id', $org->id)
+                ->where('created_at', '>=', now()->subHours((int) config('blood.donor_alerts.call_cooldown_hours')))
+                ->latest()->get()->unique('blood_type')->keyBy('blood_type'),
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    /**
+     * Units discarded (expired or unusable) against units taken in over the wastage window.
+     */
+    private function wastage($org): array
+    {
+        $since = now()->subDays(config('blood.wastage_window_days'));
+        $totals = StockMovement::where('organization_id', $org->id)
+            ->whereIn('type', ['INTAKE', 'DISCARD'])
+            ->where('created_at', '>=', $since)
+            ->selectRaw('type, sum(abs(`change`)) as units')
+            ->groupBy('type')
+            ->pluck('units', 'type');
+
+        $intake = (int) ($totals['INTAKE'] ?? 0);
+        $discarded = (int) ($totals['DISCARD'] ?? 0);
+
+        return [
+            'discarded' => $discarded,
+            'intake' => $intake,
+            'percent' => $intake > 0 ? round($discarded / $intake * 100, 1) : null,
+            'days' => (int) config('blood.wastage_window_days'),
+        ];
+    }
+
+    public function stockMovements(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $types = ['INTAKE', 'DISPATCH', 'DISCARD', 'ADJUST'];
+        $type = in_array($request->input('type'), $types, true) ? $request->input('type') : null;
+        $bloodType = in_array($request->input('blood_type'), $this->bloodTypes, true) ? $request->input('blood_type') : null;
+
+        $movements = StockMovement::with('actor')
+            ->where('organization_id', $org->id)
+            ->when($type, fn ($q) => $q->where('type', $type))
+            ->when($bloodType, fn ($q) => $q->where('blood_type', $bloodType))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('organization.stock-movements', [
+            'org' => $org,
+            'movements' => $movements,
+            'types' => $types,
+            'type' => $type,
+            'bloodType' => $bloodType,
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    public function recordIntake(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        // Sources: walk_in is a donor without a BloodLink account (name typed by staff), drive is a
+        // registered member found by search (the stored value keeps its old name; donations at one of
+        // the organization's drives are logged from the drive's page), transfer is bags from another facility.
+        $today = now()->localDate();
+        $data = $request->validate([
+            'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            'units' => 'required|integer|min:1|max:100',
+            'source' => 'nullable|string|in:drive,walk_in,transfer',
+            'reference_id' => 'nullable|required_if:source,drive|integer',
+            'walk_in_name' => 'nullable|string|max:255',
+            'collected_on' => 'nullable|date|before_or_equal:'.$today->toDateString().'|after:'.$today->copy()->subYear()->toDateString(),
+            'expires_at' => 'nullable|date|before:'.$today->copy()->addYear()->toDateString(),
+            'volume_ml' => 'nullable|integer|min:'.config('blood.bag_volume_min_ml').'|max:'.config('blood.bag_volume_max_ml'),
+        ], [
+            'reference_id.required_if' => 'Choose the registered member who gave the blood, or pick "Walk-in donor" instead.',
+        ]);
+
+        $source = $data['source'] ?? 'walk_in';
+        $volume = (int) ($data['volume_ml'] ?? config('blood.bag_volume_ml'));
+        $units = (int) $data['units'];
+
+        // Without an expiry date from the bag's label, the bag keeps the configured shelf life from the
+        // day it was collected (today unless staff say otherwise). Bags already past it are refused.
+        $collectedOn = isset($data['collected_on']) ? Carbon::parse($data['collected_on']) : $today;
+        $expiresAt = $data['expires_at'] ?? $collectedOn->copy()->addDays(config('blood.shelf_life_days'))->toDateString();
+        if ($expiresAt <= $today->toDateString()) {
+            return back()->withInput()->withErrors(['expires_at' => 'These bags would already be expired. Check the collection date or the expiry date on the label.']);
+        }
+
+        // A registered donor must be a member; admin and organization accounts are never credited.
+        // A transfer's reference is another facility's number, never a donor.
+        $donorId = null;
+        $reference = null;
+        if ($source === 'drive') {
+            if (! User::find($data['reference_id'])?->isMember()) {
+                return back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']);
+            }
+            $donorId = (int) $data['reference_id'];
+            $reference = 'registered donor';
+        } elseif ($source === 'transfer' && ! empty($data['reference_id'])) {
+            $reference = 'transfer #'.$data['reference_id'];
+        } elseif ($source === 'walk_in' && filled($data['walk_in_name'] ?? null)) {
+            $reference = 'walk-in: '.trim($data['walk_in_name']);
+        }
+
+        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume) {
+            $numbers = [];
+            for ($i = 0; $i < $units; $i++) {
+                $numbers[] = BloodUnit::create([
+                    'organization_id' => $org->id,
+                    'blood_type' => $data['blood_type'],
+                    'volume_ml' => $volume,
+                    'source' => $source,
+                    'donor_id' => $donorId,
+                    'expires_at' => $expiresAt,
+                    'status' => 'available',
+                ])->unit_number;
+            }
+
+            $stock = BloodStock::firstOrCreate(
+                ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
+                ['units_available' => 0]
+            );
+            $stock->increment('units_available', $data['units']);
+
+            $via = ['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source];
+            AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} from {$via} (".self::bagRange($numbers).').');
+
+            StockMovement::create([
+                'organization_id' => $org->id,
+                'blood_type' => $data['blood_type'],
+                'type' => 'INTAKE',
+                'change' => $units,
+                'user_id' => auth()->id(),
+                'reference' => $reference ?? str_replace('_', ' ', $source),
+            ]);
+
+            return $numbers;
+        });
+
+        return back()->with('success', "Added {$units} bag(s) of {$data['blood_type']} to stock: ".self::bagRange($numbers).'.');
+    }
+
+    /**
+     * "BL-3-2026-000012" for one bag, "BL-3-2026-000012 to BL-3-2026-000014" for several.
+     */
+    private static function bagRange(array $numbers): string
+    {
+        return count($numbers) > 1 ? reset($numbers).' to '.end($numbers) : (string) reset($numbers);
+    }
+
+    public function recordDispatch(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $data = $request->validate([
+            'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            'units' => 'required|integer|min:1|max:100',
+            'reason' => 'required|in:hospital_order,expired_discarded,transfer',
+            'request_id' => 'nullable|integer',
+        ]);
+
+        $units = (int) $data['units'];
+        $movementType = $data['reason'] === 'expired_discarded' ? 'DISCARD' : 'DISPATCH';
+        $unitStatus = $data['reason'] === 'expired_discarded' ? 'expired' : 'used';
+
+        $reasonLabels = [
+            'hospital_order' => 'Hospital Order',
+            'expired_discarded' => 'Expired/Discarded',
+            'transfer' => 'Transfer',
+        ];
+        $reasonLabel = $reasonLabels[$data['reason']];
+
+        $reference = $reasonLabel;
+        $linkedRequestId = null;
+        if (! empty($data['request_id'])) {
+            $bloodRequest = BloodRequest::where('organization_id', $org->id)
+                ->whereKey($data['request_id'])
+                ->first();
+
+            if (! $bloodRequest) {
+                return back()
+                    ->withInput()
+                    ->with('error', "Blood request #{$data['request_id']} was not found for your organization.")
+                    ->with('stock_tab', 'dispatch');
+            }
+
+            $reference = "{$reasonLabel} · req:#{$bloodRequest->id}";
+            $linkedRequestId = $bloodRequest->id;
+        }
+
+        try {
+            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference, $linkedRequestId) {
+                // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
+                // unexpired units; a discard takes expired units too, and takes those first.
+                $batch = BloodUnit::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->where('status', 'available')
+                    ->when($data['reason'] !== 'expired_discarded', fn ($q) => $q->whereDate('expires_at', '>=', now()->localDate()->toDateString()))
+                    ->orderBy('expires_at')
+                    ->orderBy('created_at')
+                    ->lockForUpdate()
+                    ->limit($units)
+                    ->get();
+
+                if ($batch->count() < $units) {
+                    throw new \RuntimeException(
+                        "Not enough non-expired {$data['blood_type']} stock. Available: {$batch->count()}, requested: {$units}."
+                    );
+                }
+
+                BloodUnit::whereIn('id', $batch->pluck('id'))->update([
+                    'status' => $unitStatus,
+                    'dispatched_request_id' => $unitStatus === 'used' ? $linkedRequestId : null,
+                ]);
+
+                $stock = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock || $stock->units_available < $units) {
+                    throw new \RuntimeException(
+                        "Stock count for {$data['blood_type']} is out of sync or too low."
+                    );
+                }
+
+                $stock->decrement('units_available', $units);
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type' => $data['blood_type'],
+                    'type' => $movementType,
+                    'change' => -$units,
+                    'user_id' => auth()->id(),
+                    'blood_request_id' => $linkedRequestId,
+                    'reference' => $reference,
+                ]);
+
+                AuditLog::record('Stock '.ucfirst(strtolower($movementType)), "Removed {$units} unit(s) of {$data['blood_type']} from stock ({$reference}).");
+            });
+        } catch (\RuntimeException $e) {
+            return back()
+                ->withInput()
+                ->with('error', $e->getMessage())
+                ->with('stock_tab', 'dispatch');
+        }
+
+        return back()
+            ->with('success', "Logged {$movementType}: {$units} unit(s) of {$data['blood_type']} ({$reasonLabel}).")
+            ->with('stock_tab', 'dispatch');
+    }
+
+    public function recordUnitAction(Request $request, BloodUnit $unit)
+    {
+        $org = auth()->user()->organization;
+        abort_unless($unit->organization_id === $org->id, 403);
+
+        $data = $request->validate([
+            'action' => 'required|in:discard,priority_dispatch',
+        ]);
+
+        if ($unit->status !== 'available') {
+            return back()
+                ->with('error', "Bag {$unit->unit_number} is no longer available.")
+                ->with('open_expiring_panel', true);
+        }
+
+        $isDiscard = $data['action'] === 'discard';
+
+        if (! $isDiscard && $unit->expires_at->lt(now()->localDate())) {
+            return back()
+                ->with('error', "Bag {$unit->unit_number} has expired and can only be discarded.")
+                ->with('open_expiring_panel', true);
+        }
+
+        $movementType = $isDiscard ? 'DISCARD' : 'DISPATCH';
+        $unitStatus = $isDiscard ? 'expired' : 'used';
+        $reference = $isDiscard ? 'Expired/Discarded' : 'Priority Dispatch';
+
+        try {
+            DB::transaction(function () use ($org, $unit, $movementType, $unitStatus, $reference) {
+                $locked = BloodUnit::whereKey($unit->id)
+                    ->where('status', 'available')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $locked) {
+                    throw new \RuntimeException("Bag {$unit->unit_number} is no longer available.");
+                }
+
+                $locked->update(['status' => $unitStatus]);
+
+                $stock = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $locked->blood_type)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock || $stock->units_available < 1) {
+                    throw new \RuntimeException("Stock count for {$locked->blood_type} is out of sync or too low.");
+                }
+
+                $stock->decrement('units_available');
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type' => $locked->blood_type,
+                    'type' => $movementType,
+                    'change' => -1,
+                    'user_id' => auth()->id(),
+                    'reference' => "{$reference} · unit:#{$locked->id}",
+                ]);
+
+                AuditLog::record('Stock '.ucfirst(strtolower($movementType)), "Removed bag {$locked->unit_number} ({$locked->blood_type}) from stock ({$reference}).");
+            });
+        } catch (\RuntimeException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->with('open_expiring_panel', true);
+        }
+
+        $label = $isDiscard ? 'Discarded' : 'Priority dispatched';
+
+        return back()
+            ->with('success', "{$label} 1 bag of {$unit->blood_type} ({$unit->unit_number}).")
+            ->with('open_expiring_panel', true);
+    }
+}
