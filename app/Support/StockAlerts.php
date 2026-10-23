@@ -106,7 +106,7 @@ class StockAlerts
         if (! StockStatus::needsAttention($now['status'])) {
             if ($open) {
                 $open->update(['resolved_at' => now(), 'units_on_hand' => $onHand, 'days_of_supply' => $now['days']]);
-                AuditLog::record('Stock Alert Resolved', "{$bloodType} stock at {$org->org_name} is back to {$now['label']} ({$onHand} bag(s)).");
+                AuditLog::system('Stock Alert Resolved', "{$bloodType} stock at {$org->org_name} is back to {$now['label']} ({$onHand} bag(s)).");
             }
 
             return null;
@@ -147,7 +147,7 @@ class StockAlerts
             Notification::send($admins, new LowStockAlert($alert, $org, $worse, forAdmin: true));
         }
 
-        AuditLog::record(
+        AuditLog::system(
             $worse ? 'Stock Alert Raised' : 'Stock Alert Opened',
             "{$alert->blood_type} stock at {$org->org_name} is {$label} ({$alert->units_on_hand} bag(s)). Staff".($admins->isNotEmpty() ? ' and administrators' : '').' were told.'
         );
