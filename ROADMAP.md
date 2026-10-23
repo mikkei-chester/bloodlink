@@ -8,17 +8,14 @@ Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22)
 
 **Next steps, in order:**
 
-1. **Install Memurai.** winget failed twice with MSI 1603, "Failed to create temp directory. Error code 5", because Windows Installer uses the account's `TEMP` of `D:\Temp`.
-   - First try `winget install Memurai.MemuraiDeveloper` in your own PowerShell window.
-   - If that fails the same way, set the user `TEMP` and `TMP` to `%USERPROFILE%\AppData\Local\Temp` and sign out and in. This may also fix the failing upload test (unconfirmed).
-   - Then add `REDIS_CLIENT=predis`, `STOCK_ALERTS_QUEUE=failover` and `STOCK_ALERTS_LOCK_STORES=redis,database` to `.env`, and run `php artisan config:clear`.
+1. **Redis: skipped for now (decided 2026-10-23).** Alerts run on the database queue and cache, the default that the tests cover. Memurai would not install: MSI 1603, "SFXCA: Failed to create temp directory. Error code 5". This happened 4 times, from this session and from the owner's own window, with `TEMP` on `D:\Temp` and again on `C:`, so the temp folder was not the cause; Controlled folder access is off. The real cause is unknown. If Redis is wanted later (for example, the adviser asks to see it): try a portable Redis for Windows build (no installer) or WSL with official Redis, then add `REDIS_CLIENT=predis`, `STOCK_ALERTS_QUEUE=failover` and `STOCK_ALERTS_LOCK_STORES=redis,database` to `.env` and run `php artisan config:clear`.
 2. **Manual test**, with `composer dev` running and alert emails read from `storage/logs/laravel.log`:
    - **Stock alerts:** record 6 O+, then dispatch down to 4 (Low, email), 3 (no new email), 1 (Critical, "getting worse"), and 0 (Out of stock, admin email and admin dashboard). Intake about 30 bags closes it. After any dispatch, the status follows days of supply, not bag count.
    - **Admin "to spare":** with a second verified organization that has O+ and a map location, `/admin` lists it under the alert.
    - **Stockout estimate:** "O+ may run out around ..." shows on the stock page while O+ is low or critical.
    - **Donor privacy:** donor search shows no email; a partial email finds nothing; the full email finds the member; the check-in page shows no phone.
    - **Daily re-check:** `php artisan bloodlink:check-stock`.
-   - **Redis:** run `memurai-cli monitor` while dispatching (expect `queues:default`), then `net stop memurai` and dispatch again (it should still work through the database). `net start memurai` afterwards.
+   - **Redis:** only if Redis is set up later. Run `redis-cli monitor` while dispatching (expect `queues:default`), then stop Redis and dispatch again (it should still work through the database).
 3. **Ask officials** (Q1 below):
    - their low and critical levels per blood type;
    - restock lead time;
@@ -54,7 +51,7 @@ Three goals, in phases:
 |----|----------|-----------|--------|
 | F1 | Organizations currently see donor emails (donor search, drive and stock donor pickers) and phone (check-in page). Remove them, finding walk-ins by name and check-in code instead? | Privacy rule, before Phase 2 | Decided 2026-10-22: removed. Search by name or exact email; results show name, city, donor card |
 | F2 | Who the automatic low-stock alert tells: organization staff only (recommended), or donors as well? | Phase 2 | Decided 2026-10-22: staff of the organization, plus administrators for out of stock (`blood.stock_alerts.notify_admins`, a working choice). Donors only when staff press "Call donors" |
-| F3 | Redis on Windows: Memurai, WSL or Docker. None is installed (checked 2026-10-22: no Docker, no Memurai, WSL has no distribution). Recommended: Memurai Developer, a native Windows service like XAMPP's MySQL; its licence limits for development use are [NEEDS RESEARCH]. | Phase 2 batch 2 | Recommended, waiting on install |
+| F3 | Redis on Windows: Memurai, WSL or Docker. None is installed (checked 2026-10-22: no Docker, no Memurai, WSL has no distribution). Recommended: Memurai Developer, a native Windows service like XAMPP's MySQL; its licence limits for development use are [NEEDS RESEARCH]. | Phase 2 batch 2 | Skipped 2026-10-23: Memurai install failed 4 times (cause unknown); Redis stays optional |
 | F4 | What the ML model predicts: bags requested per blood type per period (recommended, totals only) or donor return (personal data, needs a consent review). | Phase 3 | Decided 2026-10-22 (owner left it to Claude): bags per blood type per month, totals only |
 | F5 | Dataset for Phase 3. No real Philippine demand data is available; any public dataset must be named and labelled. | Phase 3 | Decided 2026-10-22: labelled synthetic data plus BloodLink's own export. A public dataset is still [NEEDS RESEARCH] |
 | F6 | Minimum of 3 past periods before the forecast error is shown. | Phase 1 | Working value, not sourced |
@@ -68,7 +65,7 @@ None of these block the work; each is a working value in the code that someone s
 | Q1 | Stock status cutoffs (critical under 2 days of supply, low under 4, oversupply over 7, unit floors 2 / 5 / 10). Canadian Blood Services approach; no Philippine cutoffs found. Ask the adviser or PRC. | `config/blood.php` `stock` | Kept for now (owner, 2026-10-22); owner is asking officials |
 | Q2 | Administrators are emailed only when a type is out of stock. Should critical also reach them? | `blood.stock_alerts.notify_admins` | `['out_of_stock']`; Claude recommends keeping it (admins see every open alert on the dashboard anyway). Kept 2026-10-22 (owner's go-ahead on Claude's recommendation). Instead, each admin alert now lists the nearest facilities with that type to spare |
 | Q3 | Forecast error is shown only after 3 past periods can be tested. | `DemandForecast::MIN_BACKTESTS` | 3, kept (owner left it to Claude) |
-| Q4 | Memurai Developer licence limits for development use, if Memurai is the Redis choice. | README | Checked 2026-10-22: Developer licence allows design, development, testing and demos, forbids production, no expiry; may send usage data to Memurai; auto-updates cannot be switched off. Owner said yes. Install failed twice (MSI 1603: "Failed to create temp directory. Error code 5"; Windows Installer uses the account's TEMP, `D:\Temp`). Owner to install by hand or change TEMP |
+| Q4 | Memurai Developer licence limits for development use, if Memurai is the Redis choice. | README | Checked 2026-10-22: Developer licence allows design, development, testing and demos, forbids production, no expiry; may send usage data to Memurai; auto-updates cannot be switched off. Owner said yes. Install failed 4 times (MSI 1603, "Failed to create temp directory. Error code 5"), also after moving TEMP to `C:`. Redis skipped for now |
 | Q5 | A public blood-demand dataset for the ML experiment (named, licensed, labelled as not Philippine). | `ml/` | Searched 2026-10-22: no open monthly demand-by-type dataset found (Korea's data.go.kr has one year of monthly donations only; NHSBT and Korea HIRA data need a request). Best source: aggregated monthly totals from a local blood bank |
 | Q6 | Whether the ML model is ever shown in the app. Only if it beats the three-period average on real data. | `ml/RESULTS.md` | No (owner, 2026-10-22) |
 | Q7 | The stockout date assumes bags keep going out at the last 30 days' rate and none come in. Is that framing clear enough for staff, or should it be hidden until there is more history? | stock page | Owner found it unclear. Reworded 2026-10-22 and shown only for types already low or critical |
@@ -106,7 +103,7 @@ Gate: F1-F3 answered, Redis running locally. Started 2026-10-22 on the owner's g
 - [x] `predis/predis` 3.7 installed; `.env.example` uses `REDIS_CLIENT=predis`; failover queue (Redis, then database) and lock stores (`redis,database`) for the alert pipeline only, opt-in by `.env`
 - [x] Works with Redis stopped (falls back to the database queue and lock), tested against a closed port
 - [x] Daily `bloodlink:check-stock` catches types that drift low without a stock change
-- [ ] Verified with Redis actually running: jobs land in Redis, the Redis worker runs them, the lock is taken in Redis (blocked: no Redis server installed)
+- [ ] Verified with Redis actually running: jobs land in Redis, the Redis worker runs them, the lock is taken in Redis (deferred 2026-10-23: Redis skipped for now; the database fallback is tested)
 
 Design change (2026-10-22): the app-wide cache is **not** moved onto the failover store. Measured with Redis down on this Windows machine: about 2 s per cache call with the default timeout and about 0.3 s even at a 0.1 s timeout, because the failover store retries Redis on every call. Rate limits use the cache on every form, so the whole site would slow down. Redis carries only the alert pipeline.
 
@@ -131,3 +128,4 @@ Gate: F4-F5 answered. Started 2026-10-22 on the owner's go-ahead, with Phase 2's
 - **2026-10-22, Phase 1 batch 2:** projected stockout date on the stock page; test that advisory figures never reorder requests; questions table for the owner and adviser. Smoothing comparison dropped (see Phase 3 result).
 - **2026-10-22, answers to Q1-Q7:** stockout line reworded and limited to low or critical types; licence and dataset research recorded in the questions table; Memurai not installed yet.
 - **2026-10-22, admin alerts and Memurai:** each open alert on the admin dashboard lists the nearest verified facilities with that type to spare. Memurai install attempted twice with winget and failed on the temp folder; handed to the owner.
+- **2026-10-23, Redis skipped:** Memurai failed to install twice more (owner's window, then after moving TEMP to `C:` and restarting). The owner chose to skip Redis for now; alerts run on the database. Resume from step 2 (manual test).
