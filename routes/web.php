@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Organization\NotificationController as OrgNotificationController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
@@ -152,6 +154,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('notifications.index');
         Route::get('/exports/organizations.csv', [AdminExportController::class, 'organizations'])->middleware('throttle:10,1')->name('exports.organizations');
         Route::get('/exports/requests.csv', [AdminExportController::class, 'requests'])->middleware('throttle:10,1')->name('exports.requests');
 
@@ -261,6 +264,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // --------------------
 
         Route::get('/activity', [OrgDashboardController::class, 'auditLog'])->name('audit.index');
+        Route::get('/notifications', [OrgNotificationController::class, 'index'])->name('notifications.index');
 
         // --------------------
         // Settings

@@ -21,6 +21,7 @@ class OrgSidebarComposer
             : collect();
 
         $view->with([
+            'unreadNotificationCount' => auth()->user()?->unreadNotifications()->count() ?? 0,
             'pendingRequestCount' => $org
                 ? BloodRequest::where('organization_id', $org->id)
                     ->where('status', 'open')

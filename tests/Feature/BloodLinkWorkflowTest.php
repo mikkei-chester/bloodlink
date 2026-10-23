@@ -593,6 +593,45 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertTrue(AuditLog::where('description', 'like', 'Added 1 bag(s) of O+ from a transfer%')->exists());
     }
 
+    public function test_staff_see_stock_alerts_on_a_notifications_page_with_an_unread_badge(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization();
+        $other = $this->organization();
+        $this->stock($org, 'O+', 10);
+
+        // Low, then out of stock: the organization is told twice, the admin once.
+        $stock = BloodStock::where('organization_id', $org->id)->where('blood_type', 'O+')->first();
+        $stock->decrement('units_available', 6);
+        $stock->decrement('units_available', 4);
+
+        $badge = '<span class="nav-badge" aria-label="2 unread">2</span>';
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()->assertSee($badge, false);
+
+        $this->actingAs($org->user)->get(route('organization.notifications.index'))->assertOk()
+            ->assertSee('O+ blood is out of stock at Test Blood Bank')
+            ->assertSee('O+ blood is low at Test Blood Bank')
+            ->assertSee('<span class="nl-new">New</span>', false)
+            ->assertSee(route('organization.stock.index'), false);
+
+        // Seen now: the badge is gone and the entries are no longer new.
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertDontSee($badge, false);
+        $this->actingAs($org->user)->get(route('organization.notifications.index'))->assertDontSee('<span class="nl-new">New</span>', false);
+
+        // Another organization sees none of it.
+        $this->actingAs($other->user)->get(route('organization.notifications.index'))->assertOk()
+            ->assertSee('No notifications yet')->assertDontSee('O+ blood is');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertSee('<span class="nav-badge" aria-label="1 unread">1</span>', false);
+        $this->actingAs($admin)->get(route('admin.notifications.index'))->assertOk()
+            ->assertSee('O+ blood is out of stock at Test Blood Bank')
+            ->assertSee('The organization decides whether to call donors.');
+
+        // Each portal's page is closed to the other account types.
+        $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('organization.notifications.index'))->assertForbidden();
+    }
+
     public function test_members_without_a_city_are_asked_to_add_one(): void
     {
         $donor = $this->donor('O+', 'approved');
