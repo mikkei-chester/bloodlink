@@ -102,7 +102,7 @@ Gate: F1-F3 answered, Redis running locally. Started 2026-10-22 on the owner's g
 - [x] One trigger after every stock write: `BloodStock::booted()` queues `CheckStockLevel` after commit when `units_available` changes
 - [x] Low-stock check uses `StockStatus` (config thresholds); one open alert per type in `stock_alerts`, told again only when worse, closed when normal; cache lock per type
 - [x] `LowStockAlert` through `AlsoSentByEmail` and `ShouldQueue`; audit entries; open alerts on the org stock page and admin dashboard
-- [ ] Migration `2026_10_22_000001_create_stock_alerts_table` run on the development database (owner runs `php artisan migrate`)
+- [x] Migration `2026_10_22_000001_create_stock_alerts_table` run on the development database (owner, 2026-10-22)
 - [x] `predis/predis` 3.7 installed; `.env.example` uses `REDIS_CLIENT=predis`; failover queue (Redis, then database) and lock stores (`redis,database`) for the alert pipeline only, opt-in by `.env`
 - [x] Works with Redis stopped (falls back to the database queue and lock), tested against a closed port
 - [x] Daily `bloodlink:check-stock` catches types that drift low without a stock change
