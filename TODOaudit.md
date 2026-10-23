@@ -22,7 +22,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **Verified correct**: Dashboard "View Stock" button uses `#stock` on-page anchor (intentional UX—stock panel is inline below); blood-requests page has separate "Check Stock" button linking to `organization.stock.index`
 - [x] ✅ **Verified implemented**: `New Drive` form captures title/city/description/date/time/lat/long via Leaflet map UI (hidden fields `latitude`/`longitude` at lines 204-205); `storeDrive()` validates and saves coordinates
 - [x] ✅ **Verified consistent**: "Stock is fully auto-tracked" messaging matches implementation—aggregate `blood_stock` updates via intake/dispatch, no per-unit ledger (by design per top note)
-- [ ] ❌ Dashboard controller is monolithic (`Organization\DashboardController` does everything) — not split into request/stock/drive sub-controllers
+- [x] ✅ **FIXED 2026-10-23**: the organization controller is split by area (dashboard, requests, stock, drives, donor search, activity log, settings); routes unchanged
 - [x] ✅ **FIXED**: `donationsThisWeek` now uses `->sum('units_donated')` instead of `->count()`
 
 ---
@@ -74,7 +74,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: removed unused `.quick-add`/`.chip-btn` rules and the leftover `cursor: not-allowed`/`opacity` styling on `.fdo-btn-primary` now that the form is fully functional
 - [x] ✅ **FIXED**: DELETE route for drives added; drives with donations cannot be deleted (cascade prevention with user-friendly error message)
 - [ ] ❌ No import/export for attendance records
-- [ ] ❌ Drive logic still lives in `Organization\DashboardController`, not a dedicated controller
+- [x] ✅ **FIXED 2026-10-23**: drive logic lives in `Organization\DriveController`
 - [ ] ⚠️ No separate street address field (only city + lat/long coordinates)
 - [ ] ❌ No published/draft visibility field
 - [ ] ❌ No audit fields (`created_by`, `cancelled_by`, `completed_at`, etc.)

@@ -33,11 +33,7 @@ Scope scanned:
 - Dashboard stock display says stock is fully auto-tracked, but not all stock-affecting flows write to the unit/movement ledger yet.
 
 ### Missing controllers/routes
-- Consider splitting the oversized organization dashboard controller into module controllers:
-  - `Organization\DashboardController` for dashboard summary only.
-  - `Organization\BloodRequestController` for organization request triage.
-  - `Organization\BloodStockController` for inventory and unit actions.
-  - `Organization\DonationDriveController` for drive CRUD and logging.
+- Done 2026-10-23: the organization controller is split into `DashboardController`, `BloodRequestController`, `StockController`, `DriveController`, `DonorSearchController`, `ActivityLogController` and `SettingsController` (see CLAUDE.md).
 
 ### Database wiring needed
 - Drive creation should store full venue/address and coordinates if public maps are expected to be accurate.

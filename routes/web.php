@@ -15,6 +15,12 @@ use App\Http\Controllers\Organization\NotificationController as OrgNotificationC
 use App\Http\Controllers\OrganizationRegisteredUserController;
 use App\Http\Controllers\DonorRegisteredUserController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
+use App\Http\Controllers\Organization\BloodRequestController as OrgRequestController;
+use App\Http\Controllers\Organization\StockController as OrgStockController;
+use App\Http\Controllers\Organization\DriveController as OrgDriveController;
+use App\Http\Controllers\Organization\DonorSearchController as OrgDonorSearchController;
+use App\Http\Controllers\Organization\ActivityLogController as OrgActivityLogController;
+use App\Http\Controllers\Organization\SettingsController as OrgSettingsController;
 use App\Http\Controllers\Organization\CheckInController;
 use App\Http\Controllers\Organization\ExportController as OrgExportController;
 use App\Http\Controllers\Admin\ExportController as AdminExportController;
@@ -209,69 +215,69 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // Blood Requests
         // --------------------
 
-        Route::get('/requests',[OrgDashboardController::class, 'bloodRequests'])->name('requests.index');
-        Route::get('/requests/{bloodRequest}', [OrgDashboardController::class, 'showRequest'])->name('requests.show');
-        Route::get('/requests/{bloodRequest}/document', [OrgDashboardController::class, 'viewRequestDocument'])->name('requests.document');
-        Route::post('/requests/{bloodRequest}/priority',[OrgDashboardController::class, 'confirmPriority'])->name('requests.priority');
-        Route::post('/requests/{bloodRequest}/dispatch', [OrgDashboardController::class, 'dispatchRequest'])->name('requests.dispatch');
-        Route::post('/requests/{bloodRequest}/expire', [OrgDashboardController::class, 'expireRequest'])->name('requests.expire');
+        Route::get('/requests',[OrgRequestController::class, 'bloodRequests'])->name('requests.index');
+        Route::get('/requests/{bloodRequest}', [OrgRequestController::class, 'showRequest'])->name('requests.show');
+        Route::get('/requests/{bloodRequest}/document', [OrgRequestController::class, 'viewRequestDocument'])->name('requests.document');
+        Route::post('/requests/{bloodRequest}/priority',[OrgRequestController::class, 'confirmPriority'])->name('requests.priority');
+        Route::post('/requests/{bloodRequest}/dispatch', [OrgRequestController::class, 'dispatchRequest'])->name('requests.dispatch');
+        Route::post('/requests/{bloodRequest}/expire', [OrgRequestController::class, 'expireRequest'])->name('requests.expire');
         Route::post('/requests/{bloodRequest}/responses/{response}', [RequestResponseController::class, 'update'])->name('requests.responses.update');
         Route::post('/requests/{bloodRequest}/responses/{response}/donation', [RequestResponseController::class, 'storeDonation'])->name('requests.responses.donation');
         // --------------------
         // Blood Stock
         // --------------------
 
-        Route::get('/stock',[OrgDashboardController::class, 'stock'])->name('stock.index');
-        Route::get('/stock/movements', [OrgDashboardController::class, 'stockMovements'])->name('stock.movements');
+        Route::get('/stock',[OrgStockController::class, 'stock'])->name('stock.index');
+        Route::get('/stock/movements', [OrgStockController::class, 'stockMovements'])->name('stock.movements');
         Route::get('/exports/requests.csv', [OrgExportController::class, 'requests'])->middleware('throttle:10,1')->name('exports.requests');
         Route::get('/exports/stock-movements.csv', [OrgExportController::class, 'movements'])->middleware('throttle:10,1')->name('exports.movements');
         Route::get('/exports/drives/{drive}.csv', [OrgExportController::class, 'drive'])->middleware('throttle:10,1')->name('exports.drive');
-        Route::post('/stock/intake',[OrgDashboardController::class, 'recordIntake'])->name('stock.intake');
+        Route::post('/stock/intake',[OrgStockController::class, 'recordIntake'])->name('stock.intake');
         Route::get('/check-in/{code?}', [CheckInController::class, 'show'])->middleware('throttle:60,1')->name('checkin');
         Route::post('/stock/call-donors', [DonorCallController::class, 'store'])->middleware('throttle:10,1')->name('stock.call-donors');
-        Route::post('/stock/dispatch',[OrgDashboardController::class, 'recordDispatch'])->name('stock.dispatch');
-        Route::post('/stock/units/{unit}/action',[OrgDashboardController::class, 'recordUnitAction'])->name('stock.unit-action');
+        Route::post('/stock/dispatch',[OrgStockController::class, 'recordDispatch'])->name('stock.dispatch');
+        Route::post('/stock/units/{unit}/action',[OrgStockController::class, 'recordUnitAction'])->name('stock.unit-action');
 
 
         // --------------------
         // Donation Drives
         // --------------------
 
-        Route::get('/drives', [OrgDashboardController::class, 'driveIndex'])->name('drives.index');
-        Route::get('/drives/create', [OrgDashboardController::class, 'createDrive'])->name('drives.create');
-        Route::post('/drives',[OrgDashboardController::class, 'storeDrive'])->name('drives.store');
-        Route::post('/drives/{drive}/donations',[OrgDashboardController::class, 'logDonation'])->name('drives.log');
-        Route::post('/drives/{drive}/status', [OrgDashboardController::class, 'updateDriveStatus'])->name('drives.status');
-        Route::delete('/drives/{drive}', [OrgDashboardController::class, 'deleteDrive'])->name('drives.destroy');
-        Route::delete('/drives/{drive}/donations/{donation}', [OrgDashboardController::class, 'deleteDonation'])->name('drives.donations.destroy');
+        Route::get('/drives', [OrgDriveController::class, 'driveIndex'])->name('drives.index');
+        Route::get('/drives/create', [OrgDriveController::class, 'createDrive'])->name('drives.create');
+        Route::post('/drives',[OrgDriveController::class, 'storeDrive'])->name('drives.store');
+        Route::post('/drives/{drive}/donations',[OrgDriveController::class, 'logDonation'])->name('drives.log');
+        Route::post('/drives/{drive}/status', [OrgDriveController::class, 'updateDriveStatus'])->name('drives.status');
+        Route::delete('/drives/{drive}', [OrgDriveController::class, 'deleteDrive'])->name('drives.destroy');
+        Route::delete('/drives/{drive}/donations/{donation}', [OrgDriveController::class, 'deleteDonation'])->name('drives.donations.destroy');
 
         // -------------------
         // Reports
         // -------------------
 
-        Route::get('/reports', [OrgDashboardController::class, 'driveReports'])->name('drives.reports');
-        Route::get('/drives/{drive}', [OrgDashboardController::class, 'driveShow'])->name('drives.show');
+        Route::get('/reports', [OrgDriveController::class, 'driveReports'])->name('drives.reports');
+        Route::get('/drives/{drive}', [OrgDriveController::class, 'driveShow'])->name('drives.show');
         
         // --------------------
         // Donor Search
         // --------------------
 
         // Returns members' names and emails, so it is limited.
-        Route::get('/donors/search',[OrgDashboardController::class, 'searchDonors'])->middleware('throttle:60,1')->name('donors.search');
+        Route::get('/donors/search',[OrgDonorSearchController::class, 'searchDonors'])->middleware('throttle:60,1')->name('donors.search');
 
         // --------------------
         // Audit Log
         // --------------------
 
-        Route::get('/activity', [OrgDashboardController::class, 'auditLog'])->name('audit.index');
+        Route::get('/activity', [OrgActivityLogController::class, 'auditLog'])->name('audit.index');
         Route::get('/notifications', [OrgNotificationController::class, 'index'])->name('notifications.index');
 
         // --------------------
         // Settings
         // --------------------
 
-        Route::get('/settings', [OrgDashboardController::class, 'settingsEdit'])->name('settings.edit');
-        Route::patch('/settings', [OrgDashboardController::class, 'settingsUpdate'])->name('settings.update');
+        Route::get('/settings', [OrgSettingsController::class, 'settingsEdit'])->name('settings.edit');
+        Route::patch('/settings', [OrgSettingsController::class, 'settingsUpdate'])->name('settings.update');
 
     });
 
