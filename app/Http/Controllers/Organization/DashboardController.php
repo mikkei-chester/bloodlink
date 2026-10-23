@@ -511,30 +511,49 @@ class DashboardController extends Controller
     {
         $org = auth()->user()->organization;
 
+        // Sources: walk_in is a donor without a BloodLink account (name typed by staff), drive is a
+        // registered member found by search (the stored value keeps its old name; donations at one of
+        // the organization's drives are logged from the drive's page), transfer is bags from another facility.
+        $today = now()->localDate();
         $data = $request->validate([
             'blood_type'   => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units'        => 'required|integer|min:1|max:100',
             'source'       => 'nullable|string|in:drive,walk_in,transfer',
-            'reference_id' => 'nullable|integer',
-            'expires_at'   => 'nullable|date|after:' . now()->localDate()->toDateString() . '|before:' . now()->localDate()->addYear()->toDateString(),
+            'reference_id' => 'nullable|required_if:source,drive|integer',
+            'walk_in_name' => 'nullable|string|max:255',
+            'collected_on' => 'nullable|date|before_or_equal:' . $today->toDateString() . '|after:' . $today->copy()->subYear()->toDateString(),
+            'expires_at'   => 'nullable|date|before:' . $today->copy()->addYear()->toDateString(),
             'volume_ml'    => 'nullable|integer|min:' . config('blood.bag_volume_min_ml') . '|max:' . config('blood.bag_volume_max_ml'),
+        ], [
+            'reference_id.required_if' => 'Choose the registered member who gave the blood, or pick "Walk-in donor" instead.',
         ]);
 
         $source = $data['source'] ?? 'walk_in';
         $volume = (int) ($data['volume_ml'] ?? config('blood.bag_volume_ml'));
-        $expiresAt = $data['expires_at'] ?? now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString();
         $units = (int) $data['units'];
 
-        // Prefer linking a real donor account; otherwise keep the value as a free-text reference.
+        // Without an expiry date from the bag's label, the bag keeps the configured shelf life from the
+        // day it was collected (today unless staff say otherwise). Bags already past it are refused.
+        $collectedOn = isset($data['collected_on']) ? \Illuminate\Support\Carbon::parse($data['collected_on']) : $today;
+        $expiresAt = $data['expires_at'] ?? $collectedOn->copy()->addDays(config('blood.shelf_life_days'))->toDateString();
+        if ($expiresAt <= $today->toDateString()) {
+            return back()->withInput()->withErrors(['expires_at' => 'These bags would already be expired. Check the collection date or the expiry date on the label.']);
+        }
+
+        // A registered donor must be a member; admin and organization accounts are never credited.
         // A transfer's reference is another facility's number, never a donor.
         $donorId = null;
         $reference = null;
-        if (! empty($data['reference_id'])) {
-            $reference = (string) $data['reference_id'];
-            // Only a member can be a donor; admin and organization accounts are never credited.
-            if ($source !== 'transfer' && \App\Models\User::find($data['reference_id'])?->isMember()) {
-                $donorId = (int) $data['reference_id'];
+        if ($source === 'drive') {
+            if (! \App\Models\User::find($data['reference_id'])?->isMember()) {
+                return back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']);
             }
+            $donorId = (int) $data['reference_id'];
+            $reference = 'registered donor';
+        } elseif ($source === 'transfer' && ! empty($data['reference_id'])) {
+            $reference = 'transfer #' . $data['reference_id'];
+        } elseif ($source === 'walk_in' && filled($data['walk_in_name'] ?? null)) {
+            $reference = 'walk-in: ' . trim($data['walk_in_name']);
         }
 
         $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume) {
@@ -557,7 +576,8 @@ class DashboardController extends Controller
             );
             $stock->increment('units_available', $data['units']);
 
-            AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} via " . str_replace('_', ' ', $source) . ' (' . self::bagRange($numbers) . ').');
+            $via = ['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source];
+            AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} from {$via} (" . self::bagRange($numbers) . ').');
 
             StockMovement::create([
                 'organization_id' => $org->id,
@@ -565,8 +585,7 @@ class DashboardController extends Controller
                 'type'            => 'INTAKE',
                 'change'          => $units,
                 'user_id'         => auth()->id(),
-                'reference'       => $reference
-                    ?? ($source === 'drive' ? 'donation drive' : str_replace('_', ' ', $source)),
+                'reference'       => $reference ?? str_replace('_', ' ', $source),
             ]);
 
             return $numbers;

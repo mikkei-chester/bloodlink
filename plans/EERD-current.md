@@ -354,6 +354,7 @@ erDiagram
     audit_logs {
         bigint id PK
         bigint admin_id FK "nullable; the acting user"
+        boolean by_system "made by BloodLink itself, not a person"
         string action
         text description
     }

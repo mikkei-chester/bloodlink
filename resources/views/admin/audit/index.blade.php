@@ -73,7 +73,7 @@
                             <div class="au-desc">{{ $log->description }}</div>
                         </div>
                         <div class="au-meta">
-                            <div class="by">{{ $log->admin->name ?? 'Deleted account' }}</div>
+                            <div class="by">{{ $log->actorName() }}</div>
                             <div title="{{ $log->created_at->diffForHumans() }}">{{ $log->created_at->toDisplay()->format('g:i A') }}</div>
                         </div>
                     </div>

@@ -542,6 +542,89 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('Open stock alerts')->assertSee('Test Blood Bank');
     }
 
+    public function test_intake_fills_in_the_expiry_from_the_collection_date_and_refuses_expired_bags(): void
+    {
+        $org = $this->organization();
+        $today = now()->localDate();
+        $shelf = (int) config('blood.shelf_life_days');
+        $expiry = fn () => BloodUnit::where('organization_id', $org->id)->latest('id')->value('expires_at');
+
+        // The form offers today and today + shelf life.
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('name="collected_on" id="intakeCollectedOn" value="'.$today->toDateString().'"', false)
+            ->assertSee('value="'.$today->copy()->addDays($shelf)->toDateString().'"', false);
+
+        // No dates at all (the quick-add buttons): today + shelf life.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1])->assertSessionHasNoErrors();
+        $this->assertSame($today->copy()->addDays($shelf)->toDateString(), \Illuminate\Support\Carbon::parse($expiry())->toDateString());
+
+        // Collected 10 days ago, no expiry typed: 10 days fewer left.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'collected_on' => $today->copy()->subDays(10)->toDateString()])->assertSessionHasNoErrors();
+        $this->assertSame($today->copy()->subDays(10)->addDays($shelf)->toDateString(), \Illuminate\Support\Carbon::parse($expiry())->toDateString());
+
+        // Collected longer ago than the shelf life, or an expiry of today: refused, nothing added.
+        $before = BloodUnit::count();
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'collected_on' => $today->copy()->subDays($shelf + 1)->toDateString()])->assertSessionHasErrors('expires_at');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'expires_at' => $today->toDateString()])->assertSessionHasErrors('expires_at');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'collected_on' => $today->copy()->addDay()->toDateString()])->assertSessionHasErrors('collected_on');
+        $this->assertSame($before, BloodUnit::count());
+    }
+
+    public function test_intake_sources_record_the_walk_in_name_and_require_a_member_for_a_registered_donor(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $movement = fn () => StockMovement::where('organization_id', $org->id)->latest('id')->value('reference');
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'walk_in', 'walk_in_name' => ' Maria Santos '])->assertSessionHasNoErrors();
+        $this->assertSame('walk-in: Maria Santos', $movement());
+
+        // A registered donor must be chosen, and must be a member.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive'])->assertSessionHasErrors('reference_id');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $org->user_id])->assertSessionHasErrors('reference_id');
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $member->id])->assertSessionHasNoErrors();
+        $this->assertSame($member->id, BloodUnit::latest('id')->value('donor_id'));
+        $this->assertSame('registered donor', $movement());
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'transfer', 'reference_id' => 77])->assertSessionHasNoErrors();
+        $this->assertSame('transfer #77', $movement());
+        $this->assertNull(BloodUnit::latest('id')->value('donor_id'));
+        $this->assertTrue(AuditLog::where('description', 'like', 'Added 1 bag(s) of O+ from a transfer%')->exists());
+    }
+
+    public function test_automatic_audit_entries_are_shown_as_system(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 10);
+
+        // An alert opened straight after a signed-in person's stock change is still the system's doing.
+        $this->actingAs($org->user);
+        BloodStock::where('organization_id', $org->id)->where('blood_type', 'O+')->first()->decrement('units_available', 9);
+        $opened = AuditLog::where('action', 'Stock Alert Opened')->sole();
+        $this->assertTrue($opened->by_system);
+        $this->assertNull($opened->admin_id);
+
+        // With nobody signed in (scheduled jobs, the command line) record() marks it as system too.
+        auth()->logout();
+        AuditLog::record('Units Expired', 'Test entry.');
+        $this->assertTrue(AuditLog::where('action', 'Units Expired')->sole()->by_system);
+
+        // A person's entry is not, even after that person is deleted.
+        $person = User::factory()->create();
+        $this->actingAs($person);
+        AuditLog::record('Stock Intake', 'By a person.');
+        $person->delete();
+        $byPerson = AuditLog::where('action', 'Stock Intake')->sole();
+        $this->assertFalse($byPerson->by_system);
+        $this->assertSame('Deleted account', $byPerson->actorName());
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.audit.index'))->assertOk()
+            ->assertSee('<div class="by">System</div>', false)
+            ->assertSee('<div class="by">Deleted account</div>', false);
+    }
+
     public function test_admin_alerts_suggest_the_nearest_facilities_with_the_type_to_spare(): void
     {
         $short = $this->organization();

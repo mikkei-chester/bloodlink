@@ -49,8 +49,8 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 >
 > ⚪ **DECIDED: out of scope.** We deliberately chose to keep the simple aggregate `blood_stock` counter rather than build a full `blood_units`/`stock_movements` ledger — not worth the build time for a capstone given it doesn't change user-facing behavior. Everything below is intentionally **not being fixed**, not a bug backlog. If asked in a defense: "we track aggregate stock per blood type; a full batch/expiry ledger is a noted future enhancement."
 
-- [ ] ⚠️ `Record Intake` source field (`donation drive / registered donor`) uses donor/user search but doesn't actually link to a drive
-- [ ] ⚠️ `Walk-in Donor Name` on the *intake* form (different from the drive-donation walk-in name we built) — not validated/stored
+- [x] ✅ **FIXED 2026-10-23**: `Record Intake` sources are now walk-in donor, registered BloodLink member (required, must be a member) and transfer; drive donations are pointed to the drive's page
+- [x] ✅ **FIXED 2026-10-23**: the intake form's walk-in donor name is validated and kept in the stock movement's reference
 - [ ] ⚠️ `Transfer Reference ID` is a free numeric field, not linked to a real partner-org transfer record
 - [ ] ⚠️ `Reference Request ID` in dispatch is raw number entry, no searchable picker
 - [ ] ⚠️ `Priority Dispatch` on expiring units doesn't link to a request/hospital/recipient

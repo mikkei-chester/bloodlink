@@ -227,8 +227,8 @@ class SecurityTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $member = User::factory()->create();
 
-        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $admin->id]);
-        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $org->user_id]);
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $admin->id])->assertSessionHasErrors('reference_id');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $org->user_id])->assertSessionHasErrors('reference_id');
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $member->id]);
 
         $this->assertSame(0, \App\Models\BloodUnit::whereIn('donor_id', [$admin->id, $org->user_id])->count());

@@ -300,35 +300,52 @@
                             <div class="mb-3">
                                 <label class="ob-label">Source</label>
                                 <select name="source" id="stockIntakeSource" class="ob-input form-select" required>
-                                    <option value="walk_in" @selected(old('source', 'walk_in') === 'walk_in')>Walk-in donor</option>
-                                    <option value="drive" @selected(old('source') === 'drive')>Donation drive / registered donor</option>
-                                    <option value="transfer" @selected(old('source') === 'transfer')>Transfer from partner bank</option>
+                                    <option value="walk_in" @selected(old('source', 'walk_in') === 'walk_in')>Walk-in donor (no BloodLink account)</option>
+                                    <option value="drive" @selected(old('source') === 'drive')>Registered BloodLink member</option>
+                                    <option value="transfer" @selected(old('source') === 'transfer')>Transfer from another blood bank or hospital</option>
                                 </select>
+                                <div class="ob-hint">Donated at one of your drives? Log it from that drive's page so it counts for the drive.</div>
                             </div>
 
                             <div class="mb-3" data-source-fields="walk_in">
                                 <label class="ob-label">Walk-in donor name</label>
                                 <input type="text" name="walk_in_name" value="{{ old('walk_in_name') }}" class="ob-input form-control" placeholder="e.g. Maria Santos">
-                                <div class="ob-hint">Use this when the donor has no BloodLink account.</div>
+                                <div class="ob-hint">Optional. Kept in your stock history so you know who gave the bag.</div>
                             </div>
 
                             <div class="mb-3 position-relative" data-source-fields="drive">
-                                <label class="ob-label">Registered donor</label>
+                                <label class="ob-label">Member who gave the blood</label>
                                 <input type="text" id="intakeDonorSearchInput" class="ob-input form-control" placeholder="Search by name, or the exact email the donor gives you" autocomplete="off">
                                 <input type="hidden" name="reference_id" id="intakeDonorIdField" value="{{ old('source') === 'drive' ? old('reference_id') : '' }}">
                                 <div id="intakeDonorResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
                                 <div id="intakeDonorSelected" class="small text-success mt-1" style="display:none;"></div>
+                                @error('reference_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>
 
                             <div class="mb-3" data-source-fields="transfer">
-                                <label class="ob-label">Transfer reference ID (optional)</label>
+                                <label class="ob-label">Transfer reference number (optional)</label>
                                 <input type="number" name="reference_id" value="{{ old('source') === 'transfer' ? old('reference_id') : '' }}" class="ob-input form-control">
                             </div>
 
+                            @php
+                                $today = now()->localDate();
+                                $shelfLife = (int) config('blood.shelf_life_days');
+                                $collectedOn = old('collected_on', $today->toDateString());
+                            @endphp
                             <div class="row g-2 mb-3">
-                                <div class="col-7">
-                                    <label class="ob-label">Expiry date</label>
-                                    <input type="date" name="expires_at" value="{{ old('expires_at') }}" class="ob-input form-control" required>
+                                <div class="col-6">
+                                    <label class="ob-label" for="intakeCollectedOn">Collected on</label>
+                                    <input type="date" name="collected_on" id="intakeCollectedOn" value="{{ $collectedOn }}" max="{{ $today->toDateString() }}" class="ob-input form-control">
+                                </div>
+                                <div class="col-6">
+                                    <label class="ob-label" for="intakeExpiresAt">Expires on</label>
+                                    <input type="date" name="expires_at" id="intakeExpiresAt" data-shelf-life="{{ $shelfLife }}"
+                                        value="{{ old('expires_at', \Illuminate\Support\Carbon::parse($collectedOn)->addDays($shelfLife)->toDateString()) }}"
+                                        min="{{ $today->copy()->addDay()->toDateString() }}" class="ob-input form-control">
+                                </div>
+                                <div class="col-12">
+                                    <div class="ob-hint">Filled in as {{ $shelfLife }} days after collection, BloodLink's shelf life for whole blood. Change it if the bag's label says otherwise.</div>
+                                    @error('expires_at')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-5">
                                     <label class="ob-label">Volume per bag (mL)</label>
@@ -465,6 +482,20 @@
             const donorResults = document.getElementById('intakeDonorResults');
             const donorSelected = document.getElementById('intakeDonorSelected');
             let donorSearchDebounce;
+
+            // Expiry follows the collection date until staff type their own expiry date.
+            const collectedOn = document.getElementById('intakeCollectedOn');
+            const expiresAt = document.getElementById('intakeExpiresAt');
+            let expiryEdited = false;
+            if (collectedOn && expiresAt) {
+                expiresAt.addEventListener('input', () => { expiryEdited = true; });
+                collectedOn.addEventListener('change', () => {
+                    if (expiryEdited || !collectedOn.value) return;
+                    const d = new Date(collectedOn.value + 'T00:00:00');
+                    d.setDate(d.getDate() + Number(expiresAt.dataset.shelfLife));
+                    expiresAt.value = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+                });
+            }
 
             function syncSourceFields() {
                 sourceGroups.forEach((group) => {
