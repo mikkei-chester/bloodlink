@@ -13,6 +13,7 @@ class AdminSidebarComposer
         $view->with([
             'pendingOrgCount' => Organization::where('verification_status', 'pending')->count(),
             'pendingDonorCount' => DonorProfile::where('verification_status', 'pending')->count(),
+            'unreadNotificationCount' => auth()->user()?->unreadNotifications()->count() ?? 0,
         ]);
     }
 }

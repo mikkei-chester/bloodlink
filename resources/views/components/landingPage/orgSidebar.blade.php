@@ -86,6 +86,12 @@
                         <span class="nav-badge">{{ $pendingRequestCount }}</span>
                     @endif
                 </a>
+                <a href="{{ route('organization.notifications.index') }}" class="{{ request()->routeIs('organization.notifications.*') ? 'active' : '' }}">
+                    <span><i class="bi bi-bell"></i> Notifications</span>
+                    @if(($unreadNotificationCount ?? 0) > 0)
+                        <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('organization.stock.index') }}" class="{{ request()->routeIs('organization.stock.*') ? 'active' : '' }}">
                     <span><i class="bi bi-droplet-half"></i> Blood Stock</span>
                     @if(($lowStockCount ?? 0) > 0)

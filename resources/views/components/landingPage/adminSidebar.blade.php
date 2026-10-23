@@ -111,6 +111,12 @@
                 <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                     <span><i class="bi bi-grid-1x2"></i> Dashboard</span>
                 </a>
+                <a href="{{ route('admin.notifications.index') }}" class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}">
+                    <span><i class="bi bi-bell"></i> Notifications</span>
+                    @if(($unreadNotificationCount ?? 0) > 0)
+                        <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('admin.organizations.index') }}" class="{{ request()->routeIs('admin.organizations.*') ? 'active' : '' }}">
                     <span><i class="bi bi-building"></i> Organizations</span>
                     @if(($pendingOrgCount ?? 0) > 0)
