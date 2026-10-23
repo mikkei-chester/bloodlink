@@ -632,6 +632,31 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('organization.notifications.index'))->assertForbidden();
     }
 
+    public function test_reconcile_stock_reports_counters_that_drift_from_the_bags_and_fixes_them_on_request(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 3);
+        $this->artisan('bloodlink:reconcile-stock')->assertSuccessful()->expectsOutputToContain('Every stock counter matches');
+
+        // The counter says 5 but only 3 bags exist; 2 A+ bags have no counter at all.
+        DB::table('blood_stock')->where('organization_id', $org->id)->where('blood_type', 'O+')->update(['units_available' => 5]);
+        foreach ([1, 2] as $i) {
+            BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'A+', 'source' => 'walk_in', 'expires_at' => now()->addDays(20)->toDateString(), 'status' => 'available']);
+        }
+
+        // Report only: nothing changes.
+        $this->artisan('bloodlink:reconcile-stock')->assertFailed()->expectsOutputToContain('2 counter(s) do not match');
+        $this->assertSame(5, $this->counter($org, 'O+'));
+
+        $this->artisan('bloodlink:reconcile-stock', ['--fix' => true])->assertSuccessful()->expectsOutputToContain('2 counter(s) corrected');
+        $this->assertSame(3, $this->counter($org, 'O+'));
+        $this->assertSame(2, $this->counter($org, 'A+'));
+        $this->assertSame(-2, (int) StockMovement::where('organization_id', $org->id)->where('blood_type', 'O+')->where('type', 'ADJUST')->value('change'));
+        $this->assertTrue(AuditLog::where('action', 'Stock Reconciled')->where('by_system', true)->exists());
+
+        $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
+    }
+
     public function test_members_without_a_city_are_asked_to_add_one(): void
     {
         $donor = $this->donor('O+', 'approved');

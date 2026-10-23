@@ -30,6 +30,7 @@ php artisan route:list         # check route names before using one
 - `php artisan bloodlink:update-drives` sets a drive to `ongoing` on its date and `completed` from the day after (cancelled drives are left alone), and reminds members signed up for a drive happening tomorrow. Also scheduled daily.
 - `php artisan bloodlink:expire-requests` closes open and awaiting-stock requests the day after their need-by date (`expires_at`) and tells the requester. Also scheduled daily.
 - `php artisan bloodlink:check-stock` re-checks every stock level and opens or closes stock alerts (types can drift low as daily use rises, with no stock change). Also scheduled daily. All four jobs only run by themselves while `php artisan schedule:work` is running.
+- `php artisan bloodlink:reconcile-stock` checks that every `blood_stock` counter equals the available `blood_units` and flags expired bags still counted. Report-only; `--fix` sets the counter to the bags with an `ADJUST` movement and a System audit entry. Not scheduled; never run `--fix` on the user's database without asking.
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 
 ## Architecture

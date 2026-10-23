@@ -155,6 +155,72 @@ Artisan::command('bloodlink:update-drives', function () {
     return 0;
 })->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow');
 
+Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to the bags actually available, with an ADJUST movement}', function () {
+    // The unit ledger is the truth: blood_stock.units_available must equal the available blood_units.
+    // Every stock change writes both together, so a mismatch means something wrote one without the
+    // other (or data was edited by hand). Report-only unless --fix is given.
+    $today = now()->localDate()->toDateString();
+
+    $units = BloodUnit::where('status', 'available')
+        ->selectRaw('organization_id, blood_type, count(*) as total')
+        ->groupBy('organization_id', 'blood_type')
+        ->get()
+        ->keyBy(fn ($r) => $r->organization_id.'|'.$r->blood_type);
+    $counters = BloodStock::all()->keyBy(fn ($s) => $s->organization_id.'|'.$s->blood_type);
+
+    $rows = [];
+    foreach ($counters->keys()->merge($units->keys())->unique()->sort() as $key) {
+        [$orgId, $type] = explode('|', $key);
+        $counter = (int) ($counters[$key]->units_available ?? 0);
+        $available = (int) ($units[$key]->total ?? 0);
+        if ($counter !== $available) {
+            $rows[] = [$orgId, $type, $counter, $available, $available - $counter];
+        }
+    }
+
+    // Bags past their expiry but still counted: bloodlink:expire-units should have taken them out.
+    $stale = BloodUnit::where('status', 'available')->whereDate('expires_at', '<', $today)->count();
+
+    if ($rows === []) {
+        $this->info('Every stock counter matches the bags available.'.($stale ? " {$stale} expired bag(s) are still counted; run bloodlink:expire-units." : ''));
+
+        return $stale ? 1 : 0;
+    }
+
+    $this->table(['Organization', 'Blood type', 'Counter', 'Bags available', 'Difference'], $rows);
+    if ($stale) {
+        $this->warn("{$stale} expired bag(s) are still counted; run bloodlink:expire-units.");
+    }
+
+    if (! $this->option('fix')) {
+        $this->error(count($rows).' counter(s) do not match. Nothing was changed; run again with --fix to correct them.');
+
+        return 1;
+    }
+
+    foreach ($rows as [$orgId, $type, $counter, $available, $difference]) {
+        DB::transaction(function () use ($orgId, $type, $counter, $available, $difference) {
+            $stock = BloodStock::firstOrCreate(['organization_id' => $orgId, 'blood_type' => $type], ['units_available' => 0]);
+            $stock->update(['units_available' => $available]);
+
+            StockMovement::create([
+                'organization_id' => $orgId,
+                'blood_type' => $type,
+                'type' => 'ADJUST',
+                'change' => $difference,
+                'user_id' => null,
+                'reference' => "Reconciled: counter was {$counter}, bags available {$available}",
+            ]);
+
+            AuditLog::system('Stock Reconciled', "{$type} counter of organization #{$orgId} corrected from {$counter} to {$available} to match the bags available.");
+        });
+    }
+
+    $this->info(count($rows).' counter(s) corrected.');
+
+    return 0;
+})->purpose('Check that every stock counter matches the bags actually available (report-only unless --fix)');
+
 Artisan::command('bloodlink:check-stock', function () {
     $checked = StockAlerts::checkAll();
     $open = StockAlert::open()->count();

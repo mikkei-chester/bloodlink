@@ -13,7 +13,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: added `EnsureOrganizationApproved` middleware, applied to the entire `organization` route group; resource ownership checks remain in controller actions where needed
 - [x] ✅ **FIXED**: `OrgSidebarComposer` supplies pending-request and low-stock counts; low stock now counts blood types that are out, critical or low by days of supply (`App\Support\StockStatus`, cutoffs in `config/blood.php`)
 - [x] ✅ **FIXED**: organization profile fields can be edited post-registration through the settings page and update route; changes are logged to the audit trail
-- [ ] ❌ Notification preference fields/table (alerts, email, SMS, stock thresholds) — don't exist
+- [ ] ⚠️ **PARTLY DONE (checked 2026-10-23)**: members can turn notification emails off (`users.email_notifications`). There is still no per-organization setting for alerts or SMS, and the stock thresholds are global in `config/blood.php`
 
 ---
 
@@ -30,7 +30,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 ## Blood Requests Module
 
 - [x] ✅ **FIXED**: removed hardcoded `$requestExpiryDays`, now computes days-left from the real `expires_at` column on each request; banner text updated to not reference a fixed expiry window
-- [ ] ❌ Dispatch doesn't show which physical units were dispatched (no unit-level tracking exists)
+- [x] ✅ **DONE (checked 2026-10-23)**: the request page lists the bags issued by unit number ("Bags Issued"), from `blood_units.dispatched_request_id`
 - [x] ✅ **FIXED**: `awaiting_stock` requests now show a "Retry Dispatch" button reusing the existing `dispatchRequest()` logic, plus a live comparison of current stock vs. units needed so staff know whether a retry will likely succeed before clicking
 - [x] ✅ **FIXED**: Added file existence check in `viewRequestDocument()` with user-friendly error message if file is missing from storage
 - [x] ✅ **FIXED**: same fix as above — retry button added, reusing `dispatchRequest()`
@@ -38,8 +38,8 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: Laravel database notifications wired up — `BloodRequestStatusUpdated` (priority confirmed / dispatched / awaiting stock) and `DonorVerificationUpdated` (approved / rejected) now fire real notifications, surfaced via the dashboard bell icon
 - [x] ✅ **FIXED**: Added comprehensive single-request show page at `organization.requests.show` with full requester details, status/urgency display, stock comparison panel, related donations table, and all action buttons; list view now includes "View full details" clickable links
 - [x] ❌ **Confirmed matches our actual code**: `dispatchRequest()` just decrements the aggregate `blood_stock` row — no per-unit tracking, no movement log
-- [ ] ❌ No dispatch/fulfillment linkage table connecting a request to the exact stock it consumed
-- [ ] ❌ Dispatch metadata (dispatched_at, dispatched_by, partial fulfillment, recipient confirmation) — none of this exists
+- [x] ✅ **DONE (checked 2026-10-23)**: each issued bag records its request (`blood_units.dispatched_request_id`), and each movement links its request (`stock_movements.blood_request_id`); no separate table is needed
+- [x] ✅ **DONE (checked 2026-10-23)**: `dispatched_at` and `dispatched_by` are recorded. Partial fulfilment and recipient confirmation are deliberately not built (a request is dispatched in full)
 
 ---
 
@@ -53,14 +53,14 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED 2026-10-23**: the intake form's walk-in donor name is validated and kept in the stock movement's reference
 - [ ] ⚠️ `Transfer Reference ID` is a free numeric field, not linked to a real partner-org transfer record
 - [ ] ⚠️ `Reference Request ID` in dispatch is raw number entry, no searchable picker
-- [ ] ⚠️ `Priority Dispatch` on expiring units doesn't link to a request/hospital/recipient
-- [ ] ⚠️ `updateStock` route exists even though UI copy claims stock isn't manually adjustable — contradictory messaging worth resolving either direction
-- [ ] ❌ No dedicated stock-adjustment-with-reason + audit log workflow
+- [x] ✅ **DONE (checked 2026-10-23)**: there is no "Priority Dispatch" control on expiring units any more; expiring bags are listed in the Expiring Soon drawer and can be discarded
+- [x] ✅ **DONE (checked 2026-10-23)**: the `updateStock` route no longer exists; stock only changes through intake, dispatch, discard and donations
+- [ ] ⚠️ **PARTLY DONE (checked 2026-10-23)**: dispatch and discard require a reason (hospital order, expired/discarded, transfer) and are audited. There is still no way to correct a miscount (the `ADJUST` movement type has no screen)
 - [ ] ❌ No searchable endpoint for eligible requests/drives (only donor search exists)
-- [ ] ❌ No reconciliation command between `blood_units`/`stock_movements` and the aggregate `blood_stock` count
-- [ ] ❌ No scheduled job to auto-expire units past `expires_at`
-- [ ] ⚠️ `blood_units` missing linkage fields (walk-in name, drive donation ID, movement ID, request ID, transfer ref) — **only relevant if this table actually exists**
-- [ ] ⚠️ `stock_movements.reference` is a plain string, not polymorphic/foreign-keyed — **same caveat**
+- [x] ✅ **DONE 2026-10-23**: `php artisan bloodlink:reconcile-stock` compares every counter with the available bags (report-only; `--fix` corrects with an `ADJUST` movement and a System audit entry)
+- [x] ✅ **DONE (checked 2026-10-23)**: `bloodlink:expire-units` runs daily and takes expired bags out of stock
+- [x] ✅ **DONE (checked 2026-10-23)**: `blood_units` has `drive_donation_id`, `donation_id` and `dispatched_request_id`; a walk-in name and a transfer reference are kept on the intake movement
+- [x] ✅ **DONE (checked 2026-10-23)**: movements link `blood_request_id` and `drive_id` by foreign key; `reference` stays as a free-text note
 - [x] ❌ **Confirmed matches our actual code**: `logDonation()` increments `blood_stock` directly — does **not** create `blood_units` rows or `stock_movements` entries, since neither table exists in what we built
 - [x] ❌ **Confirmed matches our actual code**: `dispatchRequest()` only touches the aggregate — no FIFO unit consumption (same root cause as above)
 
@@ -73,7 +73,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: added `status` enum column and `updateDriveStatus()` controller method + route; now also added status update form (dropdown + button) on the drive show page banner so staff can change status inline
 - [x] ✅ **FIXED**: removed unused `.quick-add`/`.chip-btn` rules and the leftover `cursor: not-allowed`/`opacity` styling on `.fdo-btn-primary` now that the form is fully functional
 - [x] ✅ **FIXED**: DELETE route for drives added; drives with donations cannot be deleted (cascade prevention with user-friendly error message)
-- [ ] ❌ No import/export for attendance records
+- [ ] ⚠️ **PARTLY DONE (checked 2026-10-23)**: a drive's donations can be exported as CSV (`organization.exports.drive`); importing attendance is not built
 - [x] ✅ **FIXED 2026-10-23**: drive logic lives in `Organization\DriveController`
 - [ ] ⚠️ No separate street address field (only city + lat/long coordinates)
 - [ ] ❌ No published/draft visibility field
@@ -84,15 +84,15 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 ## Donation Logging Module
 
 - [ ] ❌ No eligibility screening/deferral reason/consent/vitals capture — by design so far, simple attendance + units only
-- [ ] ❌ No RSVP data to compare attendance against (no RSVP system exists)
+- [x] ✅ **DONE (checked 2026-10-23)**: drive sign-ups exist (`drive_signups`), and the drive page shows attended and no-show from the logged donations
 - [x] ✅ **FIXED**: donations table now shows the donor's real name, the entered `walk_in_name` labeled as "(walk-in)", or a generic "Walk-in" only when neither exists
-- [ ] ❌ No per-unit expiry entry when logging a drive donation
-- [ ] ❌ No RSVP endpoints
+- [x] ✅ **DONE (checked 2026-10-23)**: a drive donation's bag expires automatically at the drive date plus the shelf life
+- [x] ✅ **DONE (checked 2026-10-23)**: sign-up and cancel routes exist (`ui.drives.signup`, `ui.drives.signup.cancel`)
 - [x] ✅ **FIXED**: added `deleteDonation()` controller method with stock reversal logic (decrements stock if donation was attended), plus delete button in donations table on drive show page
 - [ ] ❌ No eligibility/deferral workflow
 - [x] ✅ `walk_in_name` column + model fillable + Blade form field — **confirmed built in our session**
-- [ ] ⚠️ Drive donations generating `blood_units`/`stock_movements` — not applicable until that system exists (see flag above)
-- [ ] ❌ No expiry-date handling for drive-logged donations
+- [x] ✅ **DONE (checked 2026-10-23)**: logging an attended drive donation creates a `blood_units` row and a stock movement
+- [x] ✅ **DONE (checked 2026-10-23)**: same as above: expiry is the drive date plus `blood.shelf_life_days`
 - [ ] ❌ No screening/eligibility table
 - [x] ✅ **FIXED**: added a `Rule::unique('drive_donations', 'donor_id')->where('drive_id', $drive->id)` validation rule to `logDonation()`, with a clear custom error message. Walk-in entries (no donor_id) are unaffected.
 
@@ -103,8 +103,8 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ Export button intentionally left disabled/"Coming soon" — **this was a deliberate choice we made** (real export logic was never built; we discussed adding `barryvdh/laravel-dompdf` later if wanted)
 - [x] ✅ **FIXED**: added a conditional "Clear filters" link that appears whenever any filter is active, linking back to the base reports URL
 - [x] ❌ **Confirmed, same root cause as the drives bug above**: report table reads `$drive->status`, which doesn't exist as a real column
-- [ ] ❌ No export route (CSV/PDF)
-- [ ] ❌ No per-drive detail export
+- [x] ✅ **DONE (checked 2026-10-23)**: CSV exports exist for requests, stock movements and a drive donations list (the organization ExportController)
+- [x] ✅ **DONE (checked 2026-10-23)**: per-drive donations export: `organization.exports.drive`
 - [ ] ❌ No analytics endpoints for date-range/type/attendance trends
 - [x] ✅ **FIXED** — same migration as above, `donation_drives.status` now exists and is stored (not derived), so the Reports table's `$meta = $statusMeta[$drive->status]` now reflects a real value.
 
@@ -121,11 +121,11 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **BUILT 2026-10-14**: sign-up and cancel routes (`ui.drives.signup`, `ui.drives.signup.cancel`), open to any member
 - [x] ✅ **BUILT 2026-10-14**: the organization's drive page lists sign-ups; "Log donation" on a row fills the existing log form, and attendance is read from the logged donation
 - [x] ✅ **BUILT 2026-10-14**: `bloodlink:update-drives` moves drives to ongoing and completed by date and sends the day-before reminder
-- [ ] ❌ No share behavior (Web Share API or copy-link fallback)
+- [x] ✅ **DONE (checked 2026-10-23)**: the drive page shares with the Web Share API and falls back to copying the link
 - [ ] ❌ No org/admin controls for drive-specific eligibility instructions
-- [ ] ❌ No RSVP table (`drive_id`, `user_id`, status, timestamps)
+- [x] ✅ **DONE (checked 2026-10-23)**: `drive_signups` (drive, user, status, timestamps)
 - [ ] ❌ No drive target-blood-types table/column
-- [ ] ❌ No drive capacity/slots
+- [x] ✅ **DONE (checked 2026-10-23)**: `donation_drives.max_signups` (optional limit)
 - [ ] ❌ No drive-specific contact fields
 
 ---
@@ -145,6 +145,6 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [ ] ❌ Org staff never see requester/donor-facing confirmation states after their own actions
 - [x] ✅ **FIXED**: Laravel database notifications wired up — `BloodRequestStatusUpdated` (priority confirmed / dispatched / awaiting stock) and `DonorVerificationUpdated` (approved / rejected) now fire real notifications, surfaced via the dashboard bell icon
 - [x] ✅ **FIXED**: added `organization.audit.index` route + `organization/audit-log.blade.php` view, filtered to the logged-in org's own actions via `admin_id`; linked from the org sidebar
-- [ ] ❌ No scheduled jobs for expiring requests or units
-- [ ] ⚠️ Single consistent ledger for all stock-affecting actions — blocked on the `blood_units`/`stock_movements` decision
-- [ ] ❌ No seeders/tests covering the full org workflow end-to-end
+- [x] ✅ **DONE (checked 2026-10-23)**: `bloodlink:expire-units` and `bloodlink:expire-requests` run daily (plus `update-drives` and `check-stock`)
+- [x] ✅ **DONE (checked 2026-10-23)**: the unit ledger was chosen on 2026-10-13; intake, dispatch, discards, donations and expiry all write units, counter and movement together
+- [x] ✅ **DONE (checked 2026-10-23)**: `tests/Feature/BloodLinkWorkflowTest.php` covers the organization workflow end to end (135 tests in the suite), and `DemoSeeder` gives sample data
