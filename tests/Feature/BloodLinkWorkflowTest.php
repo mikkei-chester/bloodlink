@@ -20,6 +20,7 @@ use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
+use App\Notifications\UnitsExpiringSoon;
 use App\Support\DemandForecast;
 use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
 use App\Support\NearbyFacilities;
@@ -631,6 +632,100 @@ class BloodLinkWorkflowTest extends TestCase
         // Each portal's page is closed to the other account types.
         $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('organization.notifications.index'))->assertForbidden();
+    }
+
+    public function test_my_requests_shows_each_step_with_its_date(): void
+    {
+        $org = $this->organization();
+        $requester = User::factory()->create();
+        $request = $this->bloodRequest($org, ['requester_id' => $requester->id, 'units_needed' => 2]);
+        $progress = fn () => collect($this->actingAs($requester)->get(route('ui.my-requests'))->assertOk()->viewData('requests'))
+            ->firstWhere('id', $request->id)['progress'];
+
+        $steps = $progress();
+        $this->assertSame(['Sent to the blood bank', 'Priority confirmed', 'Bags released'], array_column($steps, 'label'));
+        $this->assertSame(['done', 'current', 'todo'], array_column($steps, 'state'));
+        $this->assertSame(now()->toDisplay()->format('M j, Y'), $steps[0]['date']);
+
+        // Confirmed, then held for stock (none on hand), then stock arrives and it is dispatched.
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/priority", ['confirmed_urgency' => 'critical']);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+        $this->assertSame('awaiting_stock', $request->fresh()->status);
+        $steps = $progress();
+        $this->assertSame(['Sent to the blood bank', 'Priority confirmed', 'Waiting for stock', 'Bags released'], array_column($steps, 'label'));
+        $this->assertSame(['done', 'done', 'current', 'todo'], array_column($steps, 'state'));
+        $this->assertNotNull($steps[1]['date']);
+
+        $this->stock($org, 'O+', 2);
+        $this->actingAs($org->user)->post("/organization/requests/{$request->id}/dispatch");
+        $this->assertSame(['done', 'done', 'done', 'done'], array_column($progress(), 'state'));
+
+        // dispatched_at is a date, so both exports show when a fulfilled request was dispatched.
+        $dispatchedOn = $request->fresh()->dispatched_at->toDisplay()->format('Y-m-d');
+        $this->assertStringContainsString($dispatchedOn, $this->actingAs($org->user)->get(route('organization.exports.requests'))->assertOk()->streamedContent());
+        $this->assertStringContainsString($dispatchedOn, $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.exports.requests'))->assertOk()->streamedContent());
+
+        // An expired request ends with a closed step, not with every step left undone.
+        $expired = $this->bloodRequest($org, ['requester_id' => $requester->id, 'status' => 'expired']);
+        $last = collect($this->actingAs($requester)->get(route('ui.my-requests'))->viewData('requests'))->firstWhere('id', $expired->id)['progress'];
+        $this->assertSame(['Closed', 'closed'], [end($last)['label'], end($last)['state']]);
+    }
+
+    public function test_a_drive_can_be_added_to_a_calendar(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City', 'address' => 'Town Plaza',
+            'date' => '2026-12-05', 'start_time' => '09:00', 'end_time' => '15:00', 'status' => 'upcoming',
+        ]);
+
+        $ics = $this->actingAs($member)->get(route('ui.drives.calendar', $drive))->assertOk()
+            ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->getContent();
+        $this->assertStringContainsString("SUMMARY:Blood donation: Plaza Drive\r\n", $ics);
+        $this->assertStringContainsString("DTSTART:20261205T010000Z\r\n", $ics); // 9:00 AM in Manila
+        $this->assertStringContainsString("DTEND:20261205T070000Z\r\n", $ics);
+        $this->assertStringContainsString('LOCATION:Town Plaza\, Panabo City', $ics);
+
+        // No start time: an all-day event.
+        $drive->update(['start_time' => null, 'end_time' => null]);
+        $ics = $this->actingAs($member)->get(route('ui.drives.calendar', $drive))->getContent();
+        $this->assertStringContainsString("DTSTART;VALUE=DATE:20261205\r\nDTEND;VALUE=DATE:20261206\r\n", $ics);
+
+        $this->actingAs($member)->get(route('ui.donationDriveDetails', $drive))->assertOk()
+            ->assertSee('https://calendar.google.com/calendar/render?action=TEMPLATE', false)
+            ->assertSee('dates=20261205%2F20261206', false)
+            ->assertSee(route('ui.drives.calendar', $drive), false);
+    }
+
+    public function test_organizations_are_told_once_about_bags_that_expire_soon(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $bag = fn (string $type, int $days) => BloodUnit::create([
+            'organization_id' => $org->id, 'blood_type' => $type, 'source' => 'walk_in',
+            'expires_at' => now()->localDate()->addDays($days)->toDateString(), 'status' => 'available',
+        ]);
+        $bag('O+', 3);
+        $bag('O+', 3);
+        $bag('A+', (int) config('blood.expiring_soon_days'));
+        $bag('B+', 20);   // outside the window
+        $bag('AB+', -1);  // already expired: left to bloodlink:expire-units
+
+        $this->artisan('bloodlink:expiring-alerts')->assertSuccessful()->expectsOutputToContain('3 bag(s) expiring soon; 1 organization(s) told.');
+        Notification::assertSentToTimes($org->user, UnitsExpiringSoon::class, 1);
+        Notification::assertSentTo($org->user, UnitsExpiringSoon::class, function ($n) use ($org) {
+            $data = $n->toArray($org->user);
+
+            return str_starts_with($data['title'], '3 bags at Test Blood Bank expire within') && str_starts_with($data['subtitle'], '1 A+, 2 O+.');
+        });
+
+        // The same bags are not mentioned again; a new one is.
+        $this->artisan('bloodlink:expiring-alerts')->expectsOutputToContain('0 bag(s) expiring soon');
+        $bag('O-', 2);
+        $this->artisan('bloodlink:expiring-alerts')->expectsOutputToContain('1 bag(s) expiring soon; 1 organization(s) told.');
+        Notification::assertSentToTimes($org->user, UnitsExpiringSoon::class, 2);
+        $this->assertTrue(AuditLog::where('action', 'Expiry Alert')->where('by_system', true)->exists());
     }
 
     public function test_organizations_post_and_edit_the_details_donors_see_about_a_drive(): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DonationDrive;
 use App\Models\DriveSignup;
 use App\Support\DriveBloodTypes;
+use App\Support\DriveCalendar;
 
 class DonationDriveController extends Controller
 {
@@ -114,8 +115,22 @@ class DonationDriveController extends Controller
             'signed_up' => $signedUp,
             'signups_open' => $drive->signupsOpen(),
             'is_full' => $isFull,
+            'calendar_google' => DriveCalendar::googleUrl($drive),
         ];
 
         return view('ui.donationDriveDetails', ['drive' => $driveData]);
+    }
+
+    /**
+     * The drive as a calendar file for phones and desktop calendars (made here, nothing is sent anywhere).
+     */
+    public function calendar(DonationDrive $drive)
+    {
+        $drive->load('organization');
+
+        return response(DriveCalendar::ics($drive), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="blood-drive-'.$drive->id.'.ics"',
+        ]);
     }
 }

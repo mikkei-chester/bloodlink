@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\Donation;
-use App\Models\Response;
-use Illuminate\Http\Request;
 use App\Models\Organization;
+use App\Models\Response;
 use App\Support\BloodCompatibility;
 use App\Support\DonorAlerts;
 use App\Support\NearbyFacilities;
+use App\Support\RequestProgress;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
@@ -134,20 +135,20 @@ class BloodRequestController extends Controller
     public function create()
     {
         $organizations = Organization::verified()
-        ->whereNotNull('latitude')->whereNotNull('longitude')
-        ->with('bloodStock')
-        ->get()
-        ->map(fn ($org) => [
-            'id' => $org->id,
-            'name' => $org->org_name,
-            'address' => $org->facility_address ?: $org->org_name,
-            'city' => $org->city ?? 'Unknown',
-            'lat' => (float) $org->latitude,
-            'lng' => (float) $org->longitude,
-            'phone' => $org->phone,
-            'status' => 'Verified',
-            'types' => $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values(),
-        ]);
+            ->whereNotNull('latitude')->whereNotNull('longitude')
+            ->with('bloodStock')
+            ->get()
+            ->map(fn ($org) => [
+                'id' => $org->id,
+                'name' => $org->org_name,
+                'address' => $org->facility_address ?: $org->org_name,
+                'city' => $org->city ?? 'Unknown',
+                'lat' => (float) $org->latitude,
+                'lng' => (float) $org->longitude,
+                'phone' => $org->phone,
+                'status' => 'Verified',
+                'types' => $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values(),
+            ]);
 
         return view('ui.request-donation', compact('organizations'));
     }
@@ -165,7 +166,7 @@ class BloodRequestController extends Controller
             'city' => 'required|string|max:255',
             'province' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
-            'expires_at' => 'nullable|date|after_or_equal:' . now()->localDate()->toDateString(),
+            'expires_at' => 'nullable|date|after_or_equal:'.now()->localDate()->toDateString(),
             'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
@@ -186,15 +187,16 @@ class BloodRequestController extends Controller
         return redirect()->route('ui.my-requests')->with('success', 'Your blood request has been posted and sent to the blood bank for review.');
     }
 
-
     public function myRequests()
     {
+        $events = RequestProgress::eventsFor(auth()->user());
+
         $requests = BloodRequest::with('organization')
             ->withCount('responses')
             ->where('requester_id', auth()->id())
             ->latest()
             ->get()
-            ->map(function ($r) {
+            ->map(function ($r) use ($events) {
                 $statusMap = [
                     'open' => 'Pending',
                     'awaiting_stock' => 'Awaiting Stock',
@@ -219,6 +221,8 @@ class BloodRequestController extends Controller
                     'priorityConfirmed' => (bool) $r->priority_confirmed,
                     'offers' => $r->responses_count,
                     'hasFile' => (bool) $r->document_path,
+                    // Each step with its date where known, for the details pop-up.
+                    'progress' => RequestProgress::steps($r, $events[$r->id] ?? []),
                     // Waiting for stock: other blood banks that have this type now, nearest first.
                     'alternatives' => $r->status === 'awaiting_stock' ? NearbyFacilities::withStockFor($r) : [],
                     'daysLeft' => $r->expires_at && in_array($r->status, ['open', 'awaiting_stock'])
@@ -229,5 +233,4 @@ class BloodRequestController extends Controller
 
         return view('ui.my-requests', compact('requests'));
     }
-
 }
