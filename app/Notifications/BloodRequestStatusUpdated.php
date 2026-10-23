@@ -29,6 +29,8 @@ class BloodRequestStatusUpdated extends Notification implements ShouldQueue
             'title' => $messages[$this->event] ?? 'Your blood request was updated.',
             'subtitle' => "{$this->bloodRequest->blood_type_needed} · {$this->bloodRequest->hospital_location}",
             'request_id' => $this->bloodRequest->id,
+            // Which step this was, so My Requests can date the step (App\Support\RequestProgress).
+            'event' => $this->event,
             'icon' => match ($this->event) {
                 'dispatched' => 'check',
                 'awaiting_stock' => 'drop',

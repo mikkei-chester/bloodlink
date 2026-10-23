@@ -11,6 +11,8 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveReminder;
+use Illuminate\Support\Carbon;
+use App\Notifications\UnitsExpiringSoon;
 use App\Support\StockAlerts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -221,6 +223,40 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     return 0;
 })->purpose('Check that every stock counter matches the bags actually available (report-only unless --fix)');
 
+Artisan::command('bloodlink:expiring-alerts', function () {
+    // Bags still in stock that expire within the expiring-soon window, not yet mentioned to the
+    // organization. Already expired bags are left to bloodlink:expire-units.
+    $today = now()->localDate();
+    $until = $today->copy()->addDays((int) config('blood.expiring_soon_days'))->toDateString();
+
+    $units = BloodUnit::with('organization.user')
+        ->where('status', 'available')
+        ->whereNull('expiry_alerted_at')
+        ->whereDate('expires_at', '>=', $today->toDateString())
+        ->whereDate('expires_at', '<=', $until)
+        ->get();
+
+    $told = 0;
+    foreach ($units->groupBy('organization_id') as $bags) {
+        $org = $bags->first()->organization;
+        if (! $org) {
+            continue;
+        }
+
+        $byType = $bags->countBy('blood_type')->sortKeys()->all();
+        $soonest = $bags->min('expires_at')->format('M j, Y');
+
+        $org->user?->notify(new UnitsExpiringSoon($org, $byType, $soonest));
+        BloodUnit::whereIn('id', $bags->pluck('id'))->update(['expiry_alerted_at' => now()]);
+        AuditLog::system('Expiry Alert', "{$bags->count()} bag(s) at {$org->org_name} expire by ".Carbon::parse($until)->format('M j, Y').'; staff were told.');
+        $told++;
+    }
+
+    $this->info("{$units->count()} bag(s) expiring soon; {$told} organization(s) told.");
+
+    return 0;
+})->purpose('Tell organizations once about bags in stock that expire within the expiring-soon window');
+
 Artisan::command('bloodlink:check-stock', function () {
     $checked = StockAlerts::checkAll();
     $open = StockAlert::open()->count();
@@ -288,3 +324,4 @@ Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config(
 Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:expire-requests')->dailyAt('00:15')->timezone(config('app.display_timezone'));
 Schedule::command('bloodlink:check-stock')->dailyAt('00:20')->timezone(config('app.display_timezone'));
+Schedule::command('bloodlink:expiring-alerts')->dailyAt('00:25')->timezone(config('app.display_timezone'));

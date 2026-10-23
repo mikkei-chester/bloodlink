@@ -127,6 +127,7 @@ Route::middleware(['auth', 'member'])->group(function () {
         Route::get('/drives/{drive}', [DonationDriveController::class, 'show'])->name('donationDriveDetails');
         Route::post('/drives/{drive}/signup', [DriveSignupController::class, 'store'])->middleware('throttle:30,1')->name('drives.signup');
         Route::delete('/drives/{drive}/signup', [DriveSignupController::class, 'destroy'])->name('drives.signup.cancel');
+        Route::get('/drives/{drive}/calendar.ics', [DonationDriveController::class, 'calendar'])->name('drives.calendar');
         Route::get('/donation-history', [DonorPageController::class, 'history'])->name('donation-history');
         Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity-log');
         Route::get('/my-profile', [DonorPageController::class, 'profile'])->name('profile');

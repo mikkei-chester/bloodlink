@@ -23,8 +23,8 @@ class NotificationController extends Controller
             'subtitle' => $n->data['subtitle'] ?? '',
             'at' => $n->created_at,
             'unread' => $n->read_at === null,
-            'url' => isset($n->data['stock_alert_id']) ? route('organization.stock.index') : null,
-            'action' => isset($n->data['stock_alert_id']) ? 'Open the stock page' : null,
+            'url' => isset($n->data['stock_alert_id']) || ($n->data['link'] ?? null) === 'stock' ? route('organization.stock.index') : null,
+            'action' => isset($n->data['stock_alert_id']) || ($n->data['link'] ?? null) === 'stock' ? 'Open the stock page' : null,
         ]);
 
         $user->unreadNotifications()->update(['read_at' => now()]);

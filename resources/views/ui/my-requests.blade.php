@@ -241,18 +241,7 @@
             document.body.appendChild(modalEl); // keeps it above the page layout
             const trigger = document.getElementById('mrModalTrigger');
 
-            const steps = [
-                ['Sent to the blood bank', 'They review your document and confirm the priority.'],
-                ['Stock checked', 'Released straight away, or held until enough units arrive.'],
-                ['Units released', 'Arrange pickup with the blood bank.'],
-            ];
-            // Which step is done / current for each status.
-            const progress = {
-                'Pending':        ['current', 'todo', 'todo'],
-                'Awaiting Stock': ['done', 'current', 'todo'],
-                'Fulfilled':      ['done', 'done', 'done'],
-                'Expired':        ['todo', 'todo', 'todo'],
-            };
+            // Steps and dates come from App\Support\RequestProgress (r.progress).
 
             function openDetails(i) {
                 const r = requests[i];
@@ -270,19 +259,29 @@
                 document.getElementById('mrFile').textContent = r.hasFile ? 'Attached' : 'None attached';
                 document.getElementById('mrPhone').textContent = r.phone || 'No phone number listed';
 
-                const states = progress[r.status] || ['todo', 'todo', 'todo'];
                 const timeline = document.getElementById('mrTimeline');
                 timeline.innerHTML = '';
-                steps.forEach((step, n) => {
+                (r.progress || []).forEach((step, n) => {
                     const li = document.createElement('li');
-                    li.className = states[n];
+                    li.className = step.state;
                     const dot = document.createElement('span');
                     dot.className = 'dot';
-                    if (states[n] === 'done') { dot.innerHTML = '<i class="bi bi-check-lg"></i>'; } else { dot.textContent = n + 1; }
+                    if (step.state === 'done') { dot.innerHTML = '<i class="bi bi-check-lg"></i>'; }
+                    else if (step.state === 'closed') { dot.innerHTML = '<i class="bi bi-x-lg"></i>'; }
+                    else { dot.textContent = n + 1; }
                     const body = document.createElement('div');
                     const strong = document.createElement('strong');
-                    strong.textContent = step[0];
-                    body.append(strong, step[1]);
+                    strong.textContent = step.label;
+                    body.appendChild(strong);
+                    if (step.date) {
+                        const when = document.createElement('span');
+                        when.className = 'ob-muted ms-1';
+                        when.textContent = '· ' + step.date;
+                        body.appendChild(when);
+                    }
+                    const detail = document.createElement('div');
+                    detail.textContent = step.detail;
+                    body.appendChild(detail);
                     li.append(dot, body);
                     timeline.appendChild(li);
                 });

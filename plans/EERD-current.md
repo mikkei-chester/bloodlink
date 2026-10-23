@@ -331,6 +331,7 @@ erDiagram
         bigint donation_id FK "nullable"
         bigint dispatched_request_id FK "nullable"
         date expires_at
+        timestamp expiry_alerted_at "nullable; when staff were told it expires soon"
         enum status "available, used, expired"
     }
     donor_calls {

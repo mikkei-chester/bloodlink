@@ -69,6 +69,8 @@
         .fddd-progress-fill { height: 100%; background: #fff; border-radius: 999px; }
         .fddd-progress-label { margin-top: .5rem; font-size: .74rem; color: rgba(255,255,255,.78); }
         .fddd-cta-action { flex-shrink: 0; }
+        .fddd-cal-btn { display: inline-flex; align-items: center; border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text); border-radius: 8px; padding: .3rem .7rem; font-size: .82rem; font-weight: 600; text-decoration: none; }
+        .fddd-cal-btn:hover { background: #F7F4F1; color: var(--bl-text); }
         .fddd-btn-primary { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .75rem 1.85rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
         .fddd-btn-primary:hover { background: #FDEDEF; }
         .fddd-btn-primary:disabled { opacity: .7; }
@@ -233,6 +235,14 @@
                         @endif
                     </div>
                 </div>
+
+                @if (in_array($drive['status'], ['upcoming', 'ongoing']))
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="driveCalendar">
+                        <span style="font-size:.85rem; color: var(--bl-text-2);"><i class="bi bi-calendar-plus"></i> Add to your calendar:</span>
+                        <a href="{{ $drive['calendar_google'] }}" class="fddd-cal-btn" target="_blank" rel="noopener">Google Calendar</a>
+                        <a href="{{ route('ui.drives.calendar', $drive['id']) }}" class="fddd-cal-btn">Phone or other calendar (.ics)</a>
+                    </div>
+                @endif
 
                 @if ($drive['signed_up'] && in_array($drive['status'], ['upcoming', 'ongoing']))
                     <div class="mt-3">@include('partials.checkin-qr', ['user' => auth()->user()])</div>

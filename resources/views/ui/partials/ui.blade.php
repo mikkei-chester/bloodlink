@@ -48,6 +48,7 @@
     .mb-steps .dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800; background: #F1EDE9; color: var(--bl-muted); }
     .mb-steps li.done .dot { background: #DCEEE0; color: #1F5C36; }
     .mb-steps li.current .dot { background: var(--bl-crimson); color: #fff; }
+    .mb-steps li.closed .dot { background: #EDE3F2; color: #6B4685; }
     .mb-steps li.current strong { color: var(--bl-crimson); }
     .mb-steps strong { display: block; color: var(--bl-text); font-size: .86rem; }
 </style>

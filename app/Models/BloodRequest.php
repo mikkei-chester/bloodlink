@@ -26,6 +26,7 @@ class BloodRequest extends Model
             'expires_at' => 'datetime',
             'priority_confirmed' => 'boolean',
             'donors_alerted_at' => 'datetime',
+            'dispatched_at' => 'datetime',
         ];
     }
 
