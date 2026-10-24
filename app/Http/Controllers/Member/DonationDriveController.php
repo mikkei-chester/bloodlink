@@ -77,7 +77,7 @@ class DonationDriveController extends Controller
 
         $cities = $drives->pluck('city')->unique()->take(3)->values();
 
-        return view('landingPage.find-drive', compact('drives', 'cities'));
+        return view('site.find-drive', compact('drives', 'cities'));
     }
 
     public function show(DonationDrive $drive)

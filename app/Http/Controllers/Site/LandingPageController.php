@@ -14,7 +14,7 @@ class LandingPageController extends Controller
 {
     public function home()
     {
-        return view('landingPage.home', [
+        return view('site.home', [
             'stats' => $this->stats(),
             'supply' => $this->supply(),
         ]);
@@ -22,7 +22,7 @@ class LandingPageController extends Controller
 
     public function about()
     {
-        return view('landingPage.about', ['stats' => $this->stats()]);
+        return view('site.about', ['stats' => $this->stats()]);
     }
 
     /**

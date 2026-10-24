@@ -17,7 +17,7 @@ class OrganizationRegisteredUserController extends Controller
 {
     public function create()
     {
-        return view('auth.registerOrganization');
+        return view('auth.register-organization');
     }
 
     public function store(Request $request)

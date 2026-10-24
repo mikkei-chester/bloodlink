@@ -20,7 +20,7 @@ class ApplicationController extends Controller
     {
         abort_unless($organization->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
 
-        return view('organizations.show', compact('organization'));
+        return view('organization.application', compact('organization'));
     }
 
     /**
