@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Member;
 
+use App\Http\Controllers\Controller;
 use App\Models\DonationDrive;
 use App\Models\DriveSignup;
 use App\Support\DriveBloodTypes;
