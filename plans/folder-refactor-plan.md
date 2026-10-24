@@ -1,6 +1,6 @@
 # Folder refactor plan (2026-10-24)
 
-Goal: make it obvious from the path which portal owns a file. Moves and renames only. No route name, URL, behaviour, style or copy changes. Status: **awaiting approval**.
+Goal: make it obvious from the path which portal owns a file. Moves and renames only. No route name, URL, behaviour, style or copy changes. Status: **done** (2026-10-25, branch `refactor/folder-layout`, all 8 batches including the split). Historical records in `plans/audit/` and `plans/todofixes.md` keep the old paths on purpose.
 
 Findings from the inspection that shape the plan:
 

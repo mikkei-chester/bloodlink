@@ -54,7 +54,7 @@ class StockController extends OrganizationController
             'wastage' => $this->wastage($org),
         ];
 
-        return view('organization.blood-stock', [
+        return view('organization.stock.index', [
             'org' => $org,
             'stock' => $stock,
             'movements' => $movements,
@@ -115,7 +115,7 @@ class StockController extends OrganizationController
             ->paginate(20)
             ->withQueryString();
 
-        return view('organization.stock-movements', [
+        return view('organization.stock.movements', [
             'org' => $org,
             'movements' => $movements,
             'types' => $types,

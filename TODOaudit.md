@@ -144,7 +144,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: `AuditLog::record()` calls added to `confirmPriority`, `dispatchRequest` (both success and blocked paths), `storeDrive`, `logDonation`, `recordIntake`, and `updateStock` — org actions now log to the same `audit_logs` table as admin actions.
 - [ ] ❌ Org staff never see requester/donor-facing confirmation states after their own actions
 - [x] ✅ **FIXED**: Laravel database notifications wired up — `BloodRequestStatusUpdated` (priority confirmed / dispatched / awaiting stock) and `DonorVerificationUpdated` (approved / rejected) now fire real notifications, surfaced via the dashboard bell icon
-- [x] ✅ **FIXED**: added `organization.audit.index` route + `organization/audit-log.blade.php` view, filtered to the logged-in org's own actions via `admin_id`; linked from the org sidebar
+- [x] ✅ **FIXED**: added `organization.audit.index` route + `organization/activity.blade.php` view, filtered to the logged-in org's own actions via `admin_id`; linked from the org sidebar
 - [x] ✅ **DONE (checked 2026-10-23)**: `bloodlink:expire-units` and `bloodlink:expire-requests` run daily (plus `update-drives` and `check-stock`)
 - [x] ✅ **DONE (checked 2026-10-23)**: the unit ledger was chosen on 2026-10-13; intake, dispatch, discards, donations and expiry all write units, counter and movement together
 - [x] ✅ **DONE (checked 2026-10-23)**: `tests/Feature/BloodLinkWorkflowTest.php` covers the organization workflow end to end (135 tests in the suite), and `DemoSeeder` gives sample data
