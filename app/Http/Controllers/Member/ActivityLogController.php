@@ -21,6 +21,6 @@ class ActivityLogController extends Controller
         $typeLabels = ['all' => 'All', 'account' => 'Account', 'request' => 'Requests', 'donation' => 'Donations'];
         $counts = $activities->countBy('type');
 
-        return view('ui.activity-log', compact('activities', 'typeLabels', 'counts'));
+        return view('member.activity', compact('activities', 'typeLabels', 'counts'));
     }
 }

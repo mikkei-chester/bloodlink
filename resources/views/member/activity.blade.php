@@ -31,7 +31,7 @@
             </div>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <div class="mb-tabs mb-3" id="uaTabs">
             <button type="button" class="mb-tab active" data-type="all">All <span class="cnt">{{ count($activities) }}</span></button>

@@ -58,7 +58,7 @@
             </div>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <div class="row g-3">
             <div class="col-lg-8">

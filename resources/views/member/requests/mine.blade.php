@@ -54,7 +54,7 @@
             <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-plus-lg"></i> New request</a>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <div class="row g-3">
             <div class="col-lg-8">

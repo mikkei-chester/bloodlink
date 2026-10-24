@@ -55,7 +55,7 @@ class BloodRequestController extends Controller
             ->pluck('blood_request_id')
             ->all();
 
-        return view('requests.index', [
+        return view('member.requests.open', [
             'requests' => $requests,
             'myResponses' => $myResponses,
             'donatedTo' => $donatedTo,
@@ -151,7 +151,7 @@ class BloodRequestController extends Controller
                 'types' => $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values(),
             ]);
 
-        return view('ui.request-donation', compact('organizations'));
+        return view('member.requests.create', compact('organizations'));
     }
 
     /**
@@ -232,6 +232,6 @@ class BloodRequestController extends Controller
                 ];
             });
 
-        return view('ui.my-requests', compact('requests'));
+        return view('member.requests.mine', compact('requests'));
     }
 }

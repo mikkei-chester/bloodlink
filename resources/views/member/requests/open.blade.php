@@ -45,7 +45,7 @@
             @endif
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         @if (! $donorProfile)
             <div class="ob-alert ob-alert-warning align-items-center">

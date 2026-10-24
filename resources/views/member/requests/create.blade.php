@@ -83,7 +83,7 @@
             <a href="{{ route('ui.my-requests') }}" class="ob-btn"><i class="bi bi-card-checklist"></i> My requests</a>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <div class="mb-toolbar mb-3">
             <input type="search" id="rbSearch" class="ob-input form-control search" placeholder="Search by facility name or city..." aria-label="Search facilities">
