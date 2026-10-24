@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\BloodRequest;
 use App\Models\AuditLog;
@@ -10,16 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class OrganizationController extends Controller
 {
-    /**
-     * Show this organization's verification status.
-     */
-    public function show(Organization $organization)
-    {
-        abort_unless($organization->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
-
-        return view('organizations.show', compact('organization'));
-    }
-
     /**
      * Admin: dashboard showing platform stats + verification queue.
      */
@@ -46,7 +37,7 @@ class OrganizationController extends Controller
         ];
 
         return view('admin.organizations.index', compact('organizations', 'stats', 'status'));
-    }   
+    }
 
     /**
      * Admin: approve an organization.
@@ -86,34 +77,6 @@ class OrganizationController extends Controller
         AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
-    }
-
-    /**
-     * A rejected applicant sends a new verification document; the application goes back to pending.
-     */
-    public function resubmit(Request $request, Organization $organization)
-    {
-        abort_unless($organization->user_id === auth()->id(), 403);
-
-        if ($organization->verification_status !== 'rejected') {
-            return back()->with('error', 'Only an application that was not approved can be sent again.');
-        }
-
-        $request->validate([
-            'verification_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ]);
-
-        $organization->update([
-            'document_path' => $request->file('verification_document')->store('org-documents', 'local'),
-            'verification_status' => 'pending',
-            'verified_at' => null,
-            'verified_by' => null,
-            'rejection_note' => null,
-        ]);
-
-        AuditLog::record('Organization Resubmitted', "{$organization->org_name} sent a new verification document for review.");
-
-        return back()->with('success', 'Your new document was sent. The application is waiting for review again.');
     }
 
     /**
