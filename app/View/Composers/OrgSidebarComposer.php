@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\Composers;
+namespace App\View\Composers;
 
 use App\Models\BloodRequest;
 use App\Models\BloodStock;

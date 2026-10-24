@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\View\Components\Composers\AdminSidebarComposer;
-use App\View\Components\Composers\OrgSidebarComposer;
+use App\View\Composers\AdminSidebarComposer;
+use App\View\Composers\OrgSidebarComposer;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\Composers;
+namespace App\View\Composers;
 
 use App\Models\DonorProfile;
 use App\Models\Organization;
