@@ -23,6 +23,6 @@ class ActivityLogController extends OrganizationController
             ->paginate(20)
             ->withQueryString();
 
-        return view('organization.audit-log', compact('org', 'logs', 'search'));
+        return view('organization.activity', compact('org', 'logs', 'search'));
     }
 }

@@ -45,7 +45,7 @@ class CheckInController extends Controller
             ? DriveSignup::where('user_id', $member->id)->where('status', 'signed_up')->whereIn('drive_id', $drives->pluck('id'))->pluck('drive_id')->all()
             : [];
 
-        return view('organization.check-in', [
+        return view('organization.drives.check-in', [
             'org' => $org,
             'code' => $code,
             'member' => $member,

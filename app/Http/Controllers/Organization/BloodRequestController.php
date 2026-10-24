@@ -65,7 +65,7 @@ class BloodRequestController extends OrganizationController
         $stockByType = BloodStock::where('organization_id', $org->id)
             ->pluck('units_available', 'blood_type');
 
-        return view('organization.blood-requests', [
+        return view('organization.requests.index', [
             'org' => $org,
             'requests' => $requests,
             'counts' => $counts,
@@ -92,7 +92,7 @@ class BloodRequestController extends OrganizationController
         // Waiting for stock: other blood banks that have the type, to refer the requester or arrange a transfer.
         $nearby = $bloodRequest->status === 'awaiting_stock' ? NearbyFacilities::withStockFor($bloodRequest) : [];
 
-        return view('organization.blood-request-show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby'));
+        return view('organization.requests.show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby'));
     }
 
     public function viewRequestDocument(BloodRequest $bloodRequest)

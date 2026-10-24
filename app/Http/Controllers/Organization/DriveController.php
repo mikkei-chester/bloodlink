@@ -30,7 +30,7 @@ class DriveController extends OrganizationController
             ->orderBy('date', 'desc')
             ->get();
 
-        return view('organization.donation-drive', [
+        return view('organization.drives.index', [
             'org' => $org,
             'drives' => $drives,
         ]);
@@ -38,7 +38,7 @@ class DriveController extends OrganizationController
 
     public function createDrive()
     {
-        return view('organization.donation-drive-create', [
+        return view('organization.drives.create', [
             'org' => auth()->user()->organization,
         ]);
     }
@@ -101,7 +101,7 @@ class DriveController extends OrganizationController
             'totalLogged' => $donations->count(),
         ];
 
-        return view('organization.donation-drive-show', [
+        return view('organization.drives.show', [
             'org' => $org,
             'drive' => $drive,
             'donations' => $donations,
@@ -407,7 +407,7 @@ class DriveController extends OrganizationController
                 : 0,
         ];
 
-        return view('organization.donation-report', [
+        return view('organization.drives.reports', [
             'org' => $org,
             'drives' => $drives,
             'stats' => $stats,
