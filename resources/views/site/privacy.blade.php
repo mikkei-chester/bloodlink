@@ -13,7 +13,7 @@
     ];
   @endphp
 
-  @include('landingPage.partials.legal-style')
+  @include('site.partials.legal-style')
 
   <main class="legal">
     <div class="legal-wrap">
