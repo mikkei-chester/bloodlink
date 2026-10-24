@@ -3,7 +3,7 @@
 Scope scanned:
 - `resources/views/organization/`
 - `resources/views/ui/donationDriveDetails.blade.php`
-- `resources/views/components/landingPage/orgSidebar.blade.php`
+- `resources/views/components/layouts/organization.blade.php`
 - `routes/web.php`
 - Related organization and donation-drive controllers/models/migrations
 

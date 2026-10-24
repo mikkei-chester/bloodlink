@@ -20,7 +20,7 @@ class DonorCardController extends Controller
 
         return view('donors.show', [
             'donor' => $donor,
-            'layout' => auth()->user()->isAdmin() ? 'landingPage.adminSidebar' : 'landingPage.sidebar',
+            'layout' => auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member',
         ]);
     }
 

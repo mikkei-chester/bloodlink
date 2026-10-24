@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Blood Request Details" subheading="View complete information about this blood request">
+<x-layouts.organization heading="Blood Request Details" subheading="View complete information about this blood request">
 
     @php
         $statusBadges = [
@@ -401,4 +401,4 @@
         </div>
     @endif
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

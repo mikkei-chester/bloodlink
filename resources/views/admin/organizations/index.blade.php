@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Organizations" subheading="Verification queue and platform stats">
+<x-layouts.admin heading="Organizations" subheading="Verification queue and platform stats">
 
     @php
         $typeLabels = ['hospital' => 'Hospital', 'blood_bank' => 'Blood bank', 'ngo' => 'NGO', 'other' => 'Other'];
@@ -182,4 +182,4 @@
     </script>
     @endpush
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

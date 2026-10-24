@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Donor Verification" subheading="Review submitted blood donor cards">
+<x-layouts.admin heading="Donor Verification" subheading="Review submitted blood donor cards">
 
     @php
         $current = request('status', '');
@@ -158,4 +158,4 @@
     </script>
     @endpush
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Request Blood" subheading="Find a nearby blood bank or facility you can request from">
+<x-layouts.member heading="Request Blood" subheading="Find a nearby blood bank or facility you can request from">
 
     @php
         $facilities = $organizations;
@@ -631,4 +631,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

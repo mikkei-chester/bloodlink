@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Organization Dashboard" subheading="Manage requests, stock, and donation drives">
+<x-layouts.organization heading="Organization Dashboard" subheading="Manage requests, stock, and donation drives">
 
     @php
         $units = $stockStatus->map(fn ($s) => $s['units']);
@@ -267,4 +267,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

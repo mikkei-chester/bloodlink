@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Blood Stock" subheading="Live inventory, counted automatically from donations and usage">
+<x-layouts.organization heading="Blood Stock" subheading="Live inventory, counted automatically from donations and usage">
 
     @php
         $bloodTypeNames = [
@@ -605,4 +605,4 @@
     </script>
     @endpush
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

@@ -20,9 +20,9 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         $layouts = [
-            'admin' => 'landingPage.adminSidebar',
-            'organization' => 'landingPage.orgSidebar',
-            'member' => 'landingPage.sidebar',
+            'admin' => 'layouts.admin',
+            'organization' => 'layouts.organization',
+            'member' => 'layouts.member',
         ];
 
         return view('profile.edit', [

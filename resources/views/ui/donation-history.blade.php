@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Donation History" subheading="View your past donations and the lives you've helped">
+<x-layouts.member heading="Donation History" subheading="View your past donations and the lives you've helped">
 
     @php
         $count = $history->count();
@@ -253,4 +253,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

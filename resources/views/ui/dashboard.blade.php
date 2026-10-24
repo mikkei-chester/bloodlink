@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Dashboard" subheading="Your donations, requests and nearby drives">
+<x-layouts.member heading="Dashboard" subheading="Your donations, requests and nearby drives">
 
     @php
         $activityColors = [
@@ -311,4 +311,4 @@
     </script>
     @endif
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

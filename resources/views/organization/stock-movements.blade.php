@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Stock Movements" subheading="Every unit in and out of stock">
+<x-layouts.organization heading="Stock Movements" subheading="Every unit in and out of stock">
 
     <div class="ob">
 
@@ -69,4 +69,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

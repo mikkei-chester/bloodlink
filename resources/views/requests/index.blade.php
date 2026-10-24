@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Open Blood Requests" subheading="People who need blood right now. Tell the blood bank you can help.">
+<x-layouts.member heading="Open Blood Requests" subheading="People who need blood right now. Tell the blood bank you can help.">
 
     @php
         $urgencyMeta = [
@@ -186,4 +186,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

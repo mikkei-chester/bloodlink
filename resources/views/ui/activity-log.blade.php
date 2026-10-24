@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Activity Log" subheading="Track your recent activities and account actions">
+<x-layouts.member heading="Activity Log" subheading="Track your recent activities and account actions">
 
     {{-- Data is provided by ActivityLogController --}}
 
@@ -98,4 +98,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

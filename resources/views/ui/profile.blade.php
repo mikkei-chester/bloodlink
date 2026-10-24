@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Donor's Profile" subheading="View and manage your personal information and donation details">
+<x-layouts.member heading="Donor's Profile" subheading="View and manage your personal information and donation details">
 
     {{-- Data is provided by DonorPageController::profile --}}
 
@@ -231,4 +231,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

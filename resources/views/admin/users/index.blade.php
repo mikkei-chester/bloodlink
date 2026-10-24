@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Users" subheading="All registered accounts">
+<x-layouts.admin heading="Users" subheading="All registered accounts">
 
     @php
         $isFiltered = request()->anyFilled(['q', 'type']);
@@ -82,4 +82,4 @@
 
     </div>
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

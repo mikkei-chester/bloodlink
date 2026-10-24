@@ -7,7 +7,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 ## Organization Access, Navigation, and Account Module
 
 - [x] ✅ **FIXED**: same fix as above — links to `organization.settings.edit`
-- [x] ✅ **FIXED**: added `OrgSidebarComposer` view composer, registered against `components.landingPage.orgSidebar`, auto-injects pending-request and low-stock counts into the organization sidebar badges
+- [x] ✅ **FIXED**: added `OrgSidebarComposer` view composer, registered against `components.layouts.organization`, auto-injects pending-request and low-stock counts into the organization sidebar badges
 - [x] ✅ **FIXED**: organization routes use `EnsureOrganizationApproved` middleware in addition to `auth`; shared donor/requester routes remain outside that group
 - [x] ✅ **FIXED**: added settings routes + `settingsEdit`/`settingsUpdate` methods, fixed dead sidebar link, action logged to audit trail
 - [x] ✅ **FIXED**: added `EnsureOrganizationApproved` middleware, applied to the entire `organization` route group; resource ownership checks remain in controller actions where needed

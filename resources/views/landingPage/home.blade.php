@@ -1,4 +1,4 @@
-<x-landingPage.navigationAndFooter>
+<x-layouts.site>
   <!-- HOME-ONLY BLOOD BAG LOADING SCREEN -->
   <div id="bloodlinkLoader" class="bloodbag-loader" role="status" aria-live="polite" aria-label="Preparing BloodLink">
     <div class="bloodbag-loader__skeleton" aria-hidden="true">
@@ -666,4 +666,4 @@
       });
     })();
   </script>
-</x-landingPage.navigationAndFooter>
+</x-layouts.site>

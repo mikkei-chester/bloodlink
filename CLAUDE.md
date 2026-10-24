@@ -44,15 +44,15 @@ Login is a single form with a `portal` field (`AuthenticatedSessionController::s
 
 | Portal | Route prefix / name | Layout component | Access control |
 |---|---|---|---|
-| Donor / requester (members) | top-level paths such as `/drives`, `/open-requests`, `/my-requests`; names keep the `ui.` prefix (plus `/dashboard`, `requests.*`, `/become-donor`) | `<x-landingPage.sidebar>` | `auth` + `member` |
-| Organization | `/organization/*`, `organization.` | `<x-landingPage.orgSidebar>` | `auth` + `org.approved` (`EnsureOrganizationApproved`, aliased in `bootstrap/app.php`) |
-| Admin | `/admin/*`, `admin.` | `<x-landingPage.adminSidebar>` | `auth` + `admin` (`EnsureAdmin`); each controller action also calls `abort_unless(auth()->user()->role === 'admin', 403)` |
+| Donor / requester (members) | top-level paths such as `/drives`, `/open-requests`, `/my-requests`; names keep the `ui.` prefix (plus `/dashboard`, `requests.*`, `/become-donor`) | `<x-layouts.member>` | `auth` + `member` |
+| Organization | `/organization/*`, `organization.` | `<x-layouts.organization>` | `auth` + `org.approved` (`EnsureOrganizationApproved`, aliased in `bootstrap/app.php`) |
+| Admin | `/admin/*`, `admin.` | `<x-layouts.admin>` | `auth` + `admin` (`EnsureAdmin`); each controller action also calls `abort_unless(auth()->user()->role === 'admin', 403)` |
 
 Controllers are grouped by who uses them (moved on 2026-10-24; route names and addresses did not change): `Member/` (donor and requester pages, including `DonorCardController` for the donor card), `Organization/`, `Admin/`, `Account/` (profile and profile picture, used by every account type), `Auth/` (Breeze plus `OrganizationRegisteredUserController`) and `Site/` (public pages). Only the base `Controller.php` sits at the top. View composers live in `app/View/Composers/`.
 
 There are no policies. The `admin` middleware guards the whole `/admin` group, and new admin actions still add the `abort_unless` role check themselves, and organization actions that take a route-bound model must check ownership (`abort_unless($model->organization_id === $org->id, 403)`).
 
-Public pages use `<x-landingPage.navigationAndFooter>`; auth pages use the Breeze `<x-guest-layout>`. Each sidebar layout loads Vite assets and exposes `@stack('scripts')`. `OrgSidebarComposer` (registered in `AppServiceProvider`) injects pending-request and low-stock badge counts into the org sidebar.
+Public pages use `<x-layouts.site>`; auth pages use the Breeze `<x-guest-layout>`. Each sidebar layout loads Vite assets and exposes `@stack('scripts')`. `OrgSidebarComposer` (registered in `AppServiceProvider`) injects pending-request and low-stock badge counts into the org sidebar.
 
 ### Organization module
 

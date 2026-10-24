@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Organization Settings" subheading="Update your organization's profile information">
+<x-layouts.organization heading="Organization Settings" subheading="Update your organization's profile information">
 
     @php
         $typeLabels = ['hospital' => 'Hospital', 'blood_bank' => 'Blood bank', 'ngo' => 'NGO', 'other' => 'Organization'];
@@ -117,4 +117,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

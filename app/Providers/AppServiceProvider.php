@@ -50,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
             DevCommands::artisan('queue:listen redis --tries=1 --timeout=0', 'queue-redis');
         }
 
-        View::composer('components.landingPage.orgSidebar', OrgSidebarComposer::class);
-        View::composer('components.landingPage.adminSidebar', AdminSidebarComposer::class);
+        View::composer('components.layouts.organization', OrgSidebarComposer::class);
+        View::composer('components.layouts.admin', AdminSidebarComposer::class);
     }
 }
