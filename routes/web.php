@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProfileAvatarController;
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\ProfileAvatarController;
 use App\Http\Controllers\Member\BloodRequestController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Organization\NotificationController as OrgNotificationController;
-use App\Http\Controllers\OrganizationRegisteredUserController;
+use App\Http\Controllers\Auth\OrganizationRegisteredUserController;
 use App\Http\Controllers\Member\DonorCardController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
 use App\Http\Controllers\Organization\BloodRequestController as OrgRequestController;
@@ -29,7 +29,7 @@ use App\Http\Controllers\Organization\RequestResponseController;
 use App\Http\Controllers\Member\DonationDriveController;
 use App\Http\Controllers\Member\DriveSignupController;
 use App\Http\Controllers\Member\DonorPageController;
-use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\Site\LandingPageController;
 
 
 use Illuminate\Support\Facades\Route;
