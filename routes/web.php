@@ -3,7 +3,8 @@
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\ProfileAvatarController;
 use App\Http\Controllers\Member\BloodRequestController;
-use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\Organization\ApplicationController as OrgApplicationController;
+use App\Http\Controllers\Admin\OrganizationController as AdminOrganizationController;
 use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
 use App\Http\Controllers\Member\ActivityLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -81,8 +82,8 @@ Route::middleware('auth')->group(function () {
     // Organizations
     // --------------------
 
-    Route::resource('organizations', OrganizationController::class)->only(['show']);
-    Route::post('/organizations/{organization}/resubmit', [OrganizationController::class, 'resubmit'])->middleware('throttle:10,1')->name('organizations.resubmit');
+    Route::resource('organizations', OrgApplicationController::class)->only(['show']);
+    Route::post('/organizations/{organization}/resubmit', [OrgApplicationController::class, 'resubmit'])->middleware('throttle:10,1')->name('organizations.resubmit');
 
 
     // --------------------
@@ -154,8 +155,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         // --------------------
 
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/organizations', [OrganizationController::class, 'adminIndex'])->name('organizations.index');
-        Route::get('/organizations/{organization}/document', [OrganizationController::class, 'adminDocument'])->name('organizations.document');
+        Route::get('/organizations', [AdminOrganizationController::class, 'adminIndex'])->name('organizations.index');
+        Route::get('/organizations/{organization}/document', [AdminOrganizationController::class, 'adminDocument'])->name('organizations.document');
         Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
         Route::get('/donors/{donor}/document', [DonorController::class, 'document'])->name('donors.document');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -169,9 +170,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         // Organization Actions
         // --------------------
 
-        Route::post('organizations/{organization}/approve',[OrganizationController::class, 'approve'])->name('organizations.approve');
+        Route::post('organizations/{organization}/approve',[AdminOrganizationController::class, 'approve'])->name('organizations.approve');
 
-        Route::post('organizations/{organization}/reject',[OrganizationController::class, 'reject'])->name('organizations.reject');
+        Route::post('organizations/{organization}/reject',[AdminOrganizationController::class, 'reject'])->name('organizations.reject');
 
 
         // --------------------
