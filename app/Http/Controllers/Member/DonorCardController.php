@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Member;
 
+use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
 
-class DonorRegisteredUserController extends Controller
+class DonorCardController extends Controller
 {
     public function create()
     {

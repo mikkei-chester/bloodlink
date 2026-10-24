@@ -2,10 +2,10 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileAvatarController;
-use App\Http\Controllers\BloodRequestController;
+use App\Http\Controllers\Member\BloodRequestController;
 use App\Http\Controllers\OrganizationController;
-use App\Http\Controllers\DashboardController as UserDashboardController;
-use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Member\DashboardController as MemberDashboardController;
+use App\Http\Controllers\Member\ActivityLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DonorController;
 use App\Http\Controllers\Admin\UserController;
@@ -13,7 +13,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Organization\NotificationController as OrgNotificationController;
 use App\Http\Controllers\OrganizationRegisteredUserController;
-use App\Http\Controllers\DonorRegisteredUserController;
+use App\Http\Controllers\Member\DonorCardController;
 use App\Http\Controllers\Organization\DashboardController as OrgDashboardController;
 use App\Http\Controllers\Organization\BloodRequestController as OrgRequestController;
 use App\Http\Controllers\Organization\StockController as OrgStockController;
@@ -26,9 +26,9 @@ use App\Http\Controllers\Organization\ExportController as OrgExportController;
 use App\Http\Controllers\Admin\ExportController as AdminExportController;
 use App\Http\Controllers\Organization\DonorCallController;
 use App\Http\Controllers\Organization\RequestResponseController;
-use App\Http\Controllers\DonationDriveController;
-use App\Http\Controllers\DriveSignupController;
-use App\Http\Controllers\DonorPageController;
+use App\Http\Controllers\Member\DonationDriveController;
+use App\Http\Controllers\Member\DriveSignupController;
+use App\Http\Controllers\Member\DonorPageController;
 use App\Http\Controllers\LandingPageController;
 
 
@@ -51,7 +51,7 @@ Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name
 // GENERAL DASHBOARD
 // ============================================================
 
-Route::get('/dashboard', [UserDashboardController::class, 'index'])
+Route::get('/dashboard', [MemberDashboardController::class, 'index'])
     ->middleware(['auth', 'member'])->name('dashboard');
 
 
@@ -89,7 +89,7 @@ Route::middleware('auth')->group(function () {
     // Donor Card (owner or admin)
     // --------------------
 
-    Route::get('/donors/{donor}', [DonorRegisteredUserController::class, 'show'])->name('donors.show');
+    Route::get('/donors/{donor}', [DonorCardController::class, 'show'])->name('donors.show');
 });
 
 
@@ -138,8 +138,8 @@ Route::middleware(['auth', 'member'])->group(function () {
     // Become a Donor
     // --------------------
 
-    Route::get('/become-donor', [DonorRegisteredUserController::class, 'create'])->name('donors.create');
-    Route::post('/become-donor', [DonorRegisteredUserController::class, 'store'])->middleware('throttle:10,1')->name('donors.store');
+    Route::get('/become-donor', [DonorCardController::class, 'create'])->name('donors.create');
+    Route::post('/become-donor', [DonorCardController::class, 'store'])->middleware('throttle:10,1')->name('donors.store');
 });
 
 
