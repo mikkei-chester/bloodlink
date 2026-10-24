@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Activity Log" subheading="A record of actions taken on your organization's account">
+<x-layouts.organization heading="Activity Log" subheading="A record of actions taken on your organization's account">
 
     @php
         // Icon and tint by the kind of action, read from its name.
@@ -74,4 +74,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

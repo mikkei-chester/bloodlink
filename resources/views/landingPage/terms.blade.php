@@ -1,4 +1,4 @@
-<x-landingPage.navigationAndFooter>
+<x-layouts.site>
   @php
     $supportEmail = 'support@BLOODLINK.example'; // TODO: replace with your real support address (the FAQ page uses the same one)
     $sections = [
@@ -99,4 +99,4 @@
       </div>
     </div>
   </main>
-</x-landingPage.navigationAndFooter>
+</x-layouts.site>

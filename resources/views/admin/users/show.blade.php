@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="User Detail" :subheading="$user->name">
+<x-layouts.admin heading="User Detail" :subheading="$user->name">
 
     @php
         $type = $user->accountType();
@@ -159,4 +159,4 @@
 
     </div>
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

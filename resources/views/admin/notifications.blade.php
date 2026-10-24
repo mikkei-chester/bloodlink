@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Notifications" subheading="Stock alerts sent to administrators">
+<x-layouts.admin heading="Notifications" subheading="Stock alerts sent to administrators">
 
     <div class="ob" style="max-width: 62rem; margin: 0 auto;">
 
@@ -16,4 +16,4 @@
 
     </div>
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

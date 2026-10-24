@@ -30,7 +30,7 @@
   $total = collect($categories)->sum(fn ($c) => count($c[3]));
 @endphp
 
-<x-landingPage.navigationAndFooter>
+<x-layouts.site>
   <main class="faq-modern">
     <section class="faq-modern__hero" aria-labelledby="faqTitle">
       <div class="container">
@@ -156,4 +156,4 @@
       });
     })();
   </script>
-</x-landingPage.navigationAndFooter>
+</x-layouts.site>

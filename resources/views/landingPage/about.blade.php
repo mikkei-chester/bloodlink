@@ -1,4 +1,4 @@
-<x-landingPage.navigationAndFooter>
+<x-layouts.site>
   <main class="about-original">
     <!-- PAGE INTRO -->
     <section class="about-original__intro container text-center" aria-labelledby="aboutTitle">
@@ -117,4 +117,4 @@
       });
     })();
   </script>
-</x-landingPage.navigationAndFooter>
+</x-layouts.site>

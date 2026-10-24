@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Notifications" subheading="Stock alerts and other messages for your organization">
+<x-layouts.organization heading="Notifications" subheading="Stock alerts and other messages for your organization">
 
     <div class="ob" style="max-width: 62rem; margin: 0 auto;">
 
@@ -16,4 +16,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

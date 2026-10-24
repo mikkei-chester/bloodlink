@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Donation Drive Reports" subheading="Overview of all implemented blood donation drives and their outcomes">
+<x-layouts.organization heading="Donation Drive Reports" subheading="Overview of all implemented blood donation drives and their outcomes">
 
     @php
         $statusMeta = [
@@ -144,4 +144,4 @@
 
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

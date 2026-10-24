@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Find a Donation Drive" subheading="Discover upcoming blood donation drives near you and help save lives in your community.">
+<x-layouts.member heading="Find a Donation Drive" subheading="Discover upcoming blood donation drives near you and help save lives in your community.">
 
     @php
         $tips = [
@@ -233,4 +233,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

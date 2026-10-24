@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Dashboard" subheading="Platform overview and verification queue">
+<x-layouts.admin heading="Dashboard" subheading="Platform overview and verification queue">
 
     @php
         $waiting = $stats['pendingOrganizations'] + $stats['pendingDonors'];
@@ -377,4 +377,4 @@
     </script>
     @endpush
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

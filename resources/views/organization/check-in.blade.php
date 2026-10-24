@@ -1,4 +1,4 @@
-<x-landingPage.orgSidebar heading="Drive Check-in" subheading="Scan or type a donor's check-in code to log their donation">
+<x-layouts.organization heading="Drive Check-in" subheading="Scan or type a donor's check-in code to log their donation">
 
     <style>
         .ci-search { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -118,4 +118,4 @@
         </div>
     </div>
 
-</x-landingPage.orgSidebar>
+</x-layouts.organization>

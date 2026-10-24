@@ -1,4 +1,4 @@
-<x-landingPage.adminSidebar heading="Audit Log" subheading="Track admin actions across the platform">
+<x-layouts.admin heading="Audit Log" subheading="Track admin actions across the platform">
 
     @php
         // Icon and tint by the kind of action, matched on keywords so new action names still get one.
@@ -87,4 +87,4 @@
 
     </div>
 
-</x-landingPage.adminSidebar>
+</x-layouts.admin>

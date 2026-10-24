@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="My Requests" subheading="View and manage all the blood requests you've posted">
+<x-layouts.member heading="My Requests" subheading="View and manage all the blood requests you've posted">
 
     @php
         $statusMeta = [
@@ -337,4 +337,4 @@
         })();
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>

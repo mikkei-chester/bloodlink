@@ -1,4 +1,4 @@
-<x-landingPage.sidebar heading="Donation Drive Details" subheading="Everything you need to know before you donate.">
+<x-layouts.member heading="Donation Drive Details" subheading="Everything you need to know before you donate.">
 
     @php
         $eligibility = [
@@ -353,4 +353,4 @@
         });
     </script>
     @endpush
-</x-landingPage.sidebar>
+</x-layouts.member>
