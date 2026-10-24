@@ -11,14 +11,14 @@ class DonorCardController extends Controller
 {
     public function create()
     {
-        return view('donors.create');
+        return view('member.donor-card.create');
     }
 
     public function show(DonorProfile $donor)
     {
         abort_unless($donor->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
 
-        return view('donors.show', [
+        return view('member.donor-card.show', [
             'donor' => $donor,
             'layout' => auth()->user()->isAdmin() ? 'layouts.admin' : 'layouts.member',
         ]);

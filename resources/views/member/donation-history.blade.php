@@ -35,7 +35,7 @@
             <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary"><i class="bi bi-calendar-heart"></i> Find a drive</a>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <!-- Summary -->
         <div class="row g-3 mb-3">

@@ -49,7 +49,7 @@ class DonationDriveController extends Controller
             'types' => DriveBloodTypes::neededFor($d)['types'],
         ]);
 
-        return view('ui.findDonationDrive', compact('drives'));
+        return view('member.drives.index', compact('drives'));
     }
 
     /**
@@ -119,7 +119,7 @@ class DonationDriveController extends Controller
             'calendar_google' => DriveCalendar::googleUrl($drive),
         ];
 
-        return view('ui.donationDriveDetails', ['drive' => $driveData]);
+        return view('member.drives.show', ['drive' => $driveData]);
     }
 
     /**

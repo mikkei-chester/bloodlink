@@ -15,7 +15,7 @@ class DonorPageController extends Controller
         $user = auth()->user();
         $history = UserDonationHistory::forUser($user);
 
-        return view('ui.donation-history', [
+        return view('member.donation-history', [
             'donorProfile' => $user->donorProfile,
             'nextEligible' => UserDonationHistory::nextEligible($user->donorProfile),
             'byYear' => $history->groupBy('year')->map->sum('units')->sortKeysDesc(),
@@ -34,7 +34,7 @@ class DonorPageController extends Controller
         $user = auth()->user();
         $donations = UserDonationHistory::forUser($user);
 
-        return view('ui.profile', [
+        return view('member.profile', [
             'user' => $user,
             'donorProfile' => $user->donorProfile,
             'nextEligible' => UserDonationHistory::nextEligible($user->donorProfile),

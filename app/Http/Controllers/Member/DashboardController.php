@@ -111,7 +111,7 @@ class DashboardController extends Controller
         $notifications = $user->notifications()->latest()->take(5)->get();
         $unreadCount = $user->unreadNotifications()->count();
 
-        return view('ui.dashboard', compact(
+        return view('member.dashboard', compact(
             'stats',
             'livesSaved',
             'daysSinceLast',

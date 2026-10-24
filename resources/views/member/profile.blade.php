@@ -58,7 +58,7 @@
             <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>{{ ['profile-updated' => 'Your profile was updated.', 'avatar-updated' => 'Your profile picture was updated.', 'avatar-removed' => 'Your profile picture was removed.'][session('status')] }}</span></div>
         @endif
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         <!-- Summary -->
         <div class="row g-3 mb-3">

@@ -78,7 +78,7 @@
             </div>
         </div>
 
-        @include('ui.partials.ui')
+        @include('member.partials.ui')
 
         @if (blank(auth()->user()->city))
             {{-- Accounts made before city was required have none, and donor alerts match by city. --}}
