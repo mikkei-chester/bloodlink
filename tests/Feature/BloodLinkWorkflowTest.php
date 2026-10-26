@@ -894,7 +894,10 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('Nearest with O+ to spare:')
             ->assertSee('<strong>Near Bank</strong>', false)
-            ->assertDontSee('<strong>Pending Bank</strong>', false);
+            ->assertDontSee('<strong>Pending Bank</strong>', false)
+            // The export sits with the requests chart; the header's one primary action is the review queue.
+            ->assertSee(route('admin.exports.requests'), false)
+            ->assertDontSee('Export requests');
     }
 
     public function test_stock_alerts_still_work_when_redis_is_down(): void

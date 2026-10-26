@@ -19,6 +19,11 @@
 
     <style>
         .da-chart { position: relative; height: 220px; }
+        .da-alert { padding: .35rem 0; border-bottom: 1px solid var(--bl-divider); }
+        .da-alert:last-child { border-bottom: 0; }
+        .da-spare { list-style: none; margin: .3rem 0 0; padding: 0; }
+        .da-spare li { display: flex; align-items: center; gap: .3rem .6rem; flex-wrap: wrap; padding: .25rem 0; }
+        .da-spare strong { color: var(--bl-text); }
         .da-sub { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); margin-bottom: .2rem; }
     </style>
 
@@ -36,9 +41,13 @@
                     @endif
                 </p>
             </div>
-            <a href="{{ route('admin.exports.requests') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export requests</a>
+            {{-- One primary action, the admin's main job; exports live with the data they export (Hick's Law, Von Restorff). --}}
             <a href="{{ route('admin.organizations.index') }}" class="ob-btn"><i class="bi bi-building"></i> Organizations</a>
-            <a href="{{ route('admin.donors.index') }}" class="ob-btn ob-btn-primary"><i class="bi bi-person-check"></i> Donor cards</a>
+            @if ($waiting > 0)
+                <a href="#reviewQueue" class="ob-btn ob-btn-primary"><i class="bi bi-inbox"></i> Review queue ({{ $waiting }})</a>
+            @else
+                <a href="{{ route('admin.donors.index') }}" class="ob-btn"><i class="bi bi-person-check"></i> Donor cards</a>
+            @endif
         </div>
 
         @include('admin.partials.ui')
@@ -176,8 +185,9 @@
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
-                        <span class="ob-muted">{{ number_format($requestTotal) }} posted</span>
+                        <a href="{{ route('admin.exports.requests') }}" class="ob-link"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
                     </div>
+                    <div class="ob-muted mb-2">{{ number_format($requestTotal) }} posted</div>
                     @if ($requestTotal > 0)
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     @else
@@ -200,6 +210,7 @@
             </div>
             @forelse ($stockAlerts as $alert)
                 @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
+                <div class="da-alert">
                 <div class="d-flex align-items-center gap-2 flex-wrap py-1">
                     <span class="ob-bt">{{ $alert->blood_type }}</span>
                     <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
@@ -208,15 +219,30 @@
                     <span class="ob-muted ms-auto" title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">since {{ $alert->created_at->diffForHumans() }}</span>
                 </div>
                 @php $spare = $stockAlertSpare[$alert->id] ?? []; @endphp
+                {{-- One facility per line, so names, distances and numbers can be scanned and tapped (chunking, Fitts's Law). --}}
                 <div class="ob-muted small ps-1 pb-1">
                     @if ($spare)
                         Nearest with {{ $alert->blood_type }} to spare:
-                        @foreach ($spare as $f)
-                            <strong>{{ $f['name'] }}</strong> ({{ $f['bags'] }} bag{{ $f['bags'] === 1 ? '' : 's' }}{{ $f['distance'] ? ', ' . $f['distance'] . ', about ' . $f['drive'] . ' by car' : ($f['city'] ? ', ' . $f['city'] : '') }}{{ $f['phone'] ? ', ' . $f['phone'] : '' }}){{ $loop->last ? '' : ';' }}
-                        @endforeach
+                        <ul class="da-spare">
+                            @foreach ($spare as $f)
+                                <li>
+                                    <strong>{{ $f['name'] }}</strong>
+                                    <span class="ob-badge ob-badge-grey">{{ $f['bags'] }} bag{{ $f['bags'] === 1 ? '' : 's' }}</span>
+                                    @if ($f['distance'])
+                                        <span>{{ $f['distance'] }} &middot; about {{ $f['drive'] }} by car</span>
+                                    @elseif ($f['city'])
+                                        <span>{{ $f['city'] }}</span>
+                                    @endif
+                                    @if ($f['phone'])
+                                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $f['phone']) }}" class="ob-link"><i class="bi bi-telephone" aria-hidden="true"></i> {{ $f['phone'] }}</a>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
                     @else
                         No other verified facility has {{ $alert->blood_type }} to spare right now.
                     @endif
+                </div>
                 </div>
             @empty
                 @include('partials.empty-state', ['icon' => 'check-circle', 'title' => 'No stock alerts', 'text' => 'No organization is low, critical or out of any blood type right now.'])
