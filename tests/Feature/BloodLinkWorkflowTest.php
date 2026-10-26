@@ -1587,6 +1587,35 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($request->requester)->get(route('ui.my-requests'))->assertOk()->assertSee($label, false);
     }
 
+    public function test_the_organization_dashboard_lists_what_needs_attention_and_counts_every_bag_received(): void
+    {
+        $org = $this->organization();
+
+        // Nothing to act on: no panel.
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()->assertDontSee('Needs your attention');
+
+        $waiting = $this->bloodRequest($org, ['blood_type_needed' => 'A+']);
+        $this->stock($org, 'O+', 3);
+        $held = $this->bloodRequest($org, ['blood_type_needed' => 'O+', 'units_needed' => 1, 'status' => 'awaiting_stock', 'priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        \App\Models\StockAlert::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'status' => 'out_of_stock', 'units_on_hand' => 0]);
+        BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'source' => 'walk_in', 'expires_at' => now()->localDate()->addDay()->toDateString(), 'status' => 'available']);
+        // Two walk-in bags through Record intake, the way staff add them.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'AB+', 'units' => 2])->assertSessionHasNoErrors();
+
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee('Needs your attention')
+            ->assertSee('Set the priority')
+            ->assertSee(route('organization.requests.show', $waiting), false)
+            ->assertSee('to release 1 bag', false)
+            ->assertSee(route('organization.requests.show', $held), false)
+            ->assertSee('name="blood_type" value="B-"', false)
+            ->assertSee(e(route('organization.stock.index', ['panel' => 'expiring'])), false)
+            ->assertViewHas('stats', fn ($stats) => $stats['receivedThisWeek'] === 2);
+
+        // The link opens the expiring-bags drawer on the stock page.
+        $this->actingAs($org->user)->get(route('organization.stock.index', ['panel' => 'expiring']))->assertOk()->assertSee('openExpiringPanel();', false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());
