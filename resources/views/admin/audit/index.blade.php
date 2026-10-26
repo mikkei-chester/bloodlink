@@ -8,10 +8,10 @@
             return match (true) {
                 (bool) preg_match('/reject|declin|cancel|withdr/', $a) => ['bi-x-circle-fill', '#FBE3E1', '#A6322F'],
                 (bool) preg_match('/approv|verif|confirm/', $a) => ['bi-check-circle-fill', '#DCEEE0', '#2E7D42'],
-                (bool) preg_match('/delet|remov|discard/', $a) => ['bi-trash-fill', '#F1EDE9', '#4A4744'],
+                (bool) preg_match('/delet|remov|discard/', $a) => ['bi-trash-fill', 'var(--bl-neutral)', '#4A4744'],
                 (bool) preg_match('/updat|chang|adjust|status/', $a) => ['bi-pencil-fill', '#FCF3D9', '#8C5D00'],
                 (bool) preg_match('/post|creat|regist|sign|log|intake|sent/', $a) => ['bi-plus-circle-fill', '#DCE9F7', '#2C6BA6'],
-                default => ['bi-activity', '#F1EDE9', '#4A4744'],
+                default => ['bi-activity', 'var(--bl-neutral)', '#4A4744'],
             };
         };
 
@@ -24,7 +24,7 @@
     <style>
         .au-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); margin: 1rem 0 .3rem; }
         .au-day:first-child { margin-top: 0; }
-        .au-item { display: flex; align-items: flex-start; gap: .8rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; }
+        .au-item { display: flex; align-items: flex-start; gap: .8rem; padding: .55rem 0; border-bottom: 1px solid var(--bl-divider); }
         .au-item:last-child { border-bottom: 0; }
         .au-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
         .au-action { font-weight: 700; font-size: .9rem; }

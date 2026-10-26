@@ -5,7 +5,7 @@
             'success' => ['#DCEEE0', '#2E7D42'],
             'primary' => ['#FBE3E1', '#A6322F'],
             'warning' => ['#FCF3D9', '#8C5D00'],
-            'muted'   => ['#F1EDE9', '#4A4744'],
+            'muted'   => ['var(--bl-neutral)', '#4A4744'],
         ];
 
         $cardStatus = $donorProfile->verification_status ?? null;
@@ -16,15 +16,15 @@
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <style>
-        .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
+        .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: var(--bl-crimson); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 
         /* Notification bell */
         .md-bell { position: relative; width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
-        .md-bell:hover, .md-bell:focus { background: #F7F4F1; color: var(--bl-text); }
-        .md-bell-badge { position: absolute; top: -6px; right: -6px; background: #7A231D; color: #fff; font-size: .68rem; font-weight: 700; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+        .md-bell:hover, .md-bell:focus { background: var(--bl-hover); color: var(--bl-text); }
+        .md-bell-badge { position: absolute; top: -6px; right: -6px; background: var(--bl-crimson); color: #fff; font-size: .68rem; font-weight: 700; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
         .md-bell-menu { width: 320px; padding: .5rem; border: 1px solid var(--bl-border); border-radius: 12px; box-shadow: 0 12px 28px rgba(28,28,30,.12); }
         .md-bell-item { display: block; padding: .5rem .6rem; border-radius: 8px; text-decoration: none; color: inherit; }
-        .md-bell-item:hover { background: #F7F4F1; }
+        .md-bell-item:hover { background: var(--bl-hover); }
 
         /* Meter under the donor status */
         .md-meter { height: 5px; border-radius: 4px; background: var(--bl-crimson-tint); overflow: hidden; margin-top: .45rem; }
@@ -37,12 +37,12 @@
         .md-map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
         .you-pin-marker { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
         .md-drive { display: flex; gap: .7rem; padding: .6rem .5rem; border-radius: 10px; cursor: pointer; }
-        .md-drive:hover { background: #F7F4F1; }
+        .md-drive:hover { background: var(--bl-hover); }
         .md-drive-focus { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
         .md-drive-focus:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; border-radius: 4px; }
         .leaflet-popup-content .popup-title { font-weight: 700; font-size: .85rem; }
         .leaflet-popup-content .popup-meta { color: var(--bl-muted); font-size: .76rem; }
-        .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: #7A231D; color: #fff; border-radius: 6px; padding: .25rem .6rem; font-size: .74rem; font-weight: 600; text-decoration: none; }
+        .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: var(--bl-crimson); color: #fff; border-radius: 6px; padding: .25rem .6rem; font-size: .74rem; font-weight: 600; text-decoration: none; }
     </style>
 
     <div class="ob">
@@ -85,8 +85,8 @@
 
         @if (blank(auth()->user()->city))
             {{-- Accounts made before city was required have none, and donor alerts match by city. --}}
-            <div class="d-flex align-items-start gap-2 mb-3" id="cityMissing" role="note" style="background:#FCF3D9; color:#7A5200; border-radius:10px; padding:.6rem .9rem; font-size:.88rem; font-weight:600;">
-                <i class="bi bi-geo-alt-fill"></i>
+            <div class="ob-alert ob-alert-warning" id="cityMissing" role="note">
+                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
                 <span>
                     Add your city so blood banks and drives near you can be shown{{ $donorProfile ? ', and so you get told when your blood type is needed nearby' : '' }}.
                     <a href="{{ route('ui.profile') }}" style="color:inherit; text-decoration:underline;">Add it on My Profile</a>
@@ -98,7 +98,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('ui.donation-history') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Donations</div>
                         <div class="ob-kpi-value">{{ number_format($stats['total_donations']) }}</div>

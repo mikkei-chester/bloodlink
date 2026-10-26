@@ -29,7 +29,7 @@
         .br-tab { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text-2); font-size: .82rem; font-weight: 600; padding: .4rem .8rem; border-radius: 999px; text-decoration: none; }
         .br-tab:hover { border-color: #7A231D; color: #7A231D; }
         .br-tab.active { background: #7A231D; border-color: #7A231D; color: #fff; }
-        .br-tab .cnt { font-size: .72rem; font-weight: 700; background: #F1EDE9; color: var(--bl-text-2); border-radius: 999px; padding: 0 .45rem; font-variant-numeric: tabular-nums; }
+        .br-tab .cnt { font-size: .72rem; font-weight: 700; background: var(--bl-neutral); color: var(--bl-text-2); border-radius: 999px; padding: 0 .45rem; font-variant-numeric: tabular-nums; }
         .br-tab.active .cnt { background: rgba(255,255,255,.22); color: #fff; }
 
         .br-toolbar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .9rem 0; }

@@ -13,7 +13,7 @@
 
     /* Buttons */
     .ob-btn { border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text-2); border-radius: 10px; padding: .5rem .95rem; font-size: .84rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; white-space: nowrap; }
-    .ob-btn:hover { background: #F7F4F1; color: var(--bl-text); }
+    .ob-btn:hover { background: var(--bl-hover); color: var(--bl-text); }
     .ob-btn-primary { background: var(--bl-crimson); border-color: var(--bl-crimson); color: #fff; }
     .ob-btn-primary:hover { background: var(--bl-crimson-hover); border-color: var(--bl-crimson-hover); color: #fff; }
     .ob-btn-sm { padding: .35rem .7rem; font-size: .78rem; border-radius: 8px; }
@@ -37,8 +37,8 @@
 
     /* Tables */
     .ob-table { width: 100%; margin: 0; font-size: .86rem; }
-    .ob-table thead th { color: var(--bl-muted); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .5rem .6rem; border-bottom: 1px solid #F1EDE9; white-space: nowrap; }
-    .ob-table tbody td { padding: .6rem; border-bottom: 1px solid #F5F2EF; vertical-align: middle; }
+    .ob-table thead th { color: var(--bl-muted); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .5rem .6rem; border-bottom: 1px solid var(--bl-neutral); white-space: nowrap; }
+    .ob-table tbody td { padding: .6rem; border-bottom: 1px solid var(--bl-divider); vertical-align: middle; }
     .ob-table tbody tr:last-child td { border-bottom: 0; }
     .ob-table th:first-child, .ob-table td:first-child { padding-left: 0; }
     .ob-table th:last-child, .ob-table td:last-child { padding-right: 0; }
@@ -49,7 +49,7 @@
     .ob-badge-amber { background: #FCF3D9; color: #7A5200; }
     .ob-badge-blue { background: #DCE9F7; color: #1F4E7C; }
     .ob-badge-green { background: #DCEEE0; color: #1F5C36; }
-    .ob-badge-grey { background: #F1EDE9; color: var(--bl-text-2); }
+    .ob-badge-grey { background: var(--bl-neutral); color: var(--bl-text-2); }
     .ob-badge-red { background: var(--bl-crimson-tint); color: var(--bl-crimson); }
 
     /* Forms */

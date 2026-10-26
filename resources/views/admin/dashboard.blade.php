@@ -39,7 +39,7 @@
 
         /* Bars by blood type: one hue, length carries the amount */
         .da-bar-row { display: flex; align-items: center; gap: .65rem; padding: .24rem 0; }
-        .da-bar-track { flex: 1; height: 9px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .da-bar-track { flex: 1; height: 9px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
         .da-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .da-bar-num { width: 30px; text-align: right; font-weight: 700; font-size: .86rem; font-variant-numeric: tabular-nums; }
         .da-bar-flag { width: 92px; text-align: right; }
@@ -48,7 +48,7 @@
         .da-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
         .da-stack span { min-width: 6px; }
 
-        .da-item { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }
+        .da-item { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid var(--bl-divider); }
         .da-item:last-child { border-bottom: 0; }
         .da-sub { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); margin-bottom: .2rem; }
     </style>
@@ -98,7 +98,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-clipboard2-pulse-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Open requests</div>
                         <div class="ob-kpi-value">{{ number_format($stats['openRequests']) }}</div>

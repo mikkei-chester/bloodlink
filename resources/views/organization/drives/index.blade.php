@@ -11,7 +11,7 @@
 
     <style>
         .dd-card { display: flex; align-items: center; gap: 1rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: .85rem 1.1rem; margin-bottom: .6rem; }
-        .dd-date { flex-shrink: 0; width: 50px; text-align: center; background: #F7F4F1; border-radius: 10px; padding: .4rem 0; line-height: 1.1; }
+        .dd-date { flex-shrink: 0; width: 50px; text-align: center; background: var(--bl-hover); border-radius: 10px; padding: .4rem 0; line-height: 1.1; }
         .dd-date .m { display: block; font-size: .64rem; font-weight: 800; text-transform: uppercase; color: #A6322F; }
         .dd-date .d { display: block; font-size: 1.15rem; font-weight: 800; }
         .dd-title { font-weight: 700; font-size: .95rem; }

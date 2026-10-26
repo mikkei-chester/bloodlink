@@ -28,7 +28,7 @@
     .df-legend .sw.fc { background: rgba(107,104,98,.18); border: 1.5px dashed var(--bl-muted); }
     .df-chart { position: relative; height: 240px; }
     .df-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-top: .8rem; }
-    .df-type { border: 1px solid #F1EDE9; border-radius: 10px; padding: .4rem .55rem; display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }
+    .df-type { border: 1px solid var(--bl-neutral); border-radius: 10px; padding: .4rem .55rem; display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }
     .df-type strong { font-variant-numeric: tabular-nums; }
     .df-table { font-size: .8rem; margin-top: .6rem; }
     .df-table th, .df-table td { padding: .3rem .5rem; text-align: right; font-variant-numeric: tabular-nums; }

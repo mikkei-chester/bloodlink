@@ -8,11 +8,11 @@
     <style>
         .dh-year-row { display: flex; align-items: center; gap: .65rem; padding: .28rem 0; font-size: .86rem; }
         .dh-year-row .yr { width: 40px; font-weight: 700; }
-        .dh-year-track { flex: 1; height: 9px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .dh-year-track { flex: 1; height: 9px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
         .dh-year-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .dh-year-row .n { width: 28px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
         .dh-item { cursor: pointer; border-radius: 10px; padding-left: .5rem; padding-right: .5rem; }
-        .dh-item:hover { background: #F7F4F1; }
+        .dh-item:hover { background: var(--bl-hover); }
 
         /* On a desktop-sized window the page fits one screen; a long list scrolls inside its panel. */
         @media (min-width: 992px) and (min-height: 640px) {
@@ -51,7 +51,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>

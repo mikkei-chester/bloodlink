@@ -34,7 +34,7 @@
         @media (max-width: 575.98px) { .fd-card { flex-wrap: wrap; } .fd-side { width: 100%; text-align: left; } }
 
         .fd-tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
-        .fd-tabs button { flex: 1; background: #F7F4F1; border: 1px solid var(--bl-border); color: var(--bl-text-2); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; font-weight: 600; }
+        .fd-tabs button { flex: 1; background: var(--bl-hover); border: 1px solid var(--bl-border); color: var(--bl-text-2); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; font-weight: 600; }
         .fd-tabs button.active { background: #7A231D; border-color: #7A231D; color: #fff; }
         .fd-list { list-style: none; margin: 0; padding: 0; }
         .fd-list li { display: flex; align-items: flex-start; gap: .6rem; font-size: .84rem; color: var(--bl-text-2); padding: .3rem 0; }

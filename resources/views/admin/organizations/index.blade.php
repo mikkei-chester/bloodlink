@@ -151,7 +151,7 @@
             <div class="modal-dialog modal-dialog-centered">
                 <form method="POST" class="modal-content" id="rejectForm" style="border:0; border-radius:16px;">
                     @csrf
-                    <div class="modal-header" style="border-bottom:1px solid #F1EDE9;">
+                    <div class="modal-header" style="border-bottom:1px solid var(--bl-neutral);">
                         <h2 class="modal-title" id="rejectModalTitle" style="font-weight:800; font-size:1.05rem;">Reject organization</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>

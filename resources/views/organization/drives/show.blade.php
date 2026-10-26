@@ -23,12 +23,12 @@
 
         /* Units by blood type: one hue, length carries the amount */
         .ds-row { display: flex; align-items: center; gap: .7rem; padding: .32rem 0; }
-        .ds-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .ds-track { flex: 1; height: 10px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
         .ds-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .ds-num { width: 28px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
 
         .ds-modal .modal-content { border: 0; border-radius: 16px; }
-        .ds-modal .modal-header { border-bottom: 1px solid #F1EDE9; padding: 1rem 1.25rem; }
+        .ds-modal .modal-header { border-bottom: 1px solid var(--bl-neutral); padding: 1rem 1.25rem; }
         .ds-modal .modal-title { font-weight: 800; font-size: 1.05rem; }
         .ds-modal .modal-body { padding: 1.1rem 1.25rem 1.25rem; }
         .ds-row-link { border: 0; background: none; padding: 0; color: #7A231D; font-weight: 700; font-size: .82rem; white-space: nowrap; }
@@ -324,7 +324,7 @@
                                     </div>
                                     <div class="col-5">
                                         <span class="ob-label d-block">Bags</span>
-                                        <div class="ob-input form-control" style="background:#F7F4F1;" aria-label="One bag per donation">1 bag</div>
+                                        <div class="ob-input form-control" style="background:var(--bl-hover);" aria-label="One bag per donation">1 bag</div>
                                     </div>
                                 </div>
                                 <div class="mb-3">

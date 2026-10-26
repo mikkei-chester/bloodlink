@@ -7,7 +7,7 @@
             'success' => ['#DCEEE0', '#2E7D42'],
             'primary' => ['#FBE3E1', '#A6322F'],
             'warning' => ['#FCF3D9', '#8C5D00'],
-            'muted'   => ['#F1EDE9', '#4A4744'],
+            'muted'   => ['var(--bl-neutral)', '#4A4744'],
         ];
 
         $today = now()->localDate()->toDateString();

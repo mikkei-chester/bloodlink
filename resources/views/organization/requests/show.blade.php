@@ -42,7 +42,7 @@
         .fdo-badge-open { background: #FEF3D6; color: #92700F; border: 1px solid #FADB93; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
         .fdo-badge-awaiting { background: #E4F2FD; color: #2C5FA3; border: 1px solid #B3D8F7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
         .fdo-badge-fulfilled { background: #DFF3E6; color: #2F7B4C; border: 1px solid #A6D9B7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-        .fdo-badge-expired { background: #F1EDE9; color: var(--bl-muted); border: 1px solid #D9D3CC; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+        .fdo-badge-expired { background: var(--bl-neutral); color: var(--bl-muted); border: 1px solid #D9D3CC; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
 
         /* Info grid */
         .fdo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
@@ -63,7 +63,7 @@
         /* Section */
         .fdo-section { margin-top: 1.5rem; }
         .fdo-section-title { font-size: 1rem; font-weight: 800; color: var(--bl-text); margin-bottom: 1rem; }
-        .fdo-bag { display: inline-block; background: #F1EDE9; color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
+        .fdo-bag { display: inline-block; background: var(--bl-neutral); color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
         .fdo-text { font-size: .88rem; color: var(--bl-text-2); line-height: 1.6; }
         .fdo-stock-compare { background: #F9F7F5; border: 1px solid var(--bl-border); border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
         .fdo-stock-item { display: flex; flex-direction: column; }
@@ -74,7 +74,7 @@
         /* Donations table */
         .fdo-table { width: 100%; border-collapse: collapse; margin-top: .75rem; }
         .fdo-table thead th { text-align: left; font-size: .74rem; font-weight: 700; color: var(--bl-muted); text-transform: uppercase; letter-spacing: .05em; padding: .65rem .85rem; border-bottom: 2px solid var(--bl-border); }
-        .fdo-table tbody td { font-size: .88rem; color: var(--bl-text-2); padding: .85rem .85rem; border-bottom: 1px solid #F1EDE9; }
+        .fdo-table tbody td { font-size: .88rem; color: var(--bl-text-2); padding: .85rem .85rem; border-bottom: 1px solid var(--bl-neutral); }
         .fdo-empty { text-align: center; padding: 2rem; color: #B8B3AC; font-size: .88rem; }
     </style>
 

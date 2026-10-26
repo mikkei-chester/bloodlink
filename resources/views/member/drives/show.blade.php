@@ -38,11 +38,11 @@
         .fddd-hero-top h1 { font-size: 1.35rem; font-weight: 800; margin: 0; }
         .fddd-hero-top .org { color: var(--bl-muted); font-size: .85rem; margin-top: .25rem; }
         .fddd-icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bl-border); background: #fff; color: var(--bl-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .fddd-icon-btn:hover { background: #F7F4F1; color: #7A231D; }
+        .fddd-icon-btn:hover { background: var(--bl-hover); color: #7A231D; }
 
         /* Quick facts strip */
         .fddd-facts { margin-top: .85rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
-        .fddd-fact { background: #F7F4F1; border-radius: 10px; padding: .7rem .8rem; }
+        .fddd-fact { background: var(--bl-hover); border-radius: 10px; padding: .7rem .8rem; }
         .fddd-fact i { color: #A6322F; font-size: .95rem; }
         .fddd-fact .label { color: var(--bl-muted); font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-top: .3rem; }
         .fddd-fact .value { font-weight: 700; font-size: .85rem; margin-top: .1rem; }
@@ -70,7 +70,7 @@
         .fddd-progress-label { margin-top: .5rem; font-size: .74rem; color: rgba(255,255,255,.78); }
         .fddd-cta-action { flex-shrink: 0; }
         .fddd-cal-btn { display: inline-flex; align-items: center; border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text); border-radius: 8px; padding: .3rem .7rem; font-size: .82rem; font-weight: 600; text-decoration: none; }
-        .fddd-cal-btn:hover { background: #F7F4F1; color: var(--bl-text); }
+        .fddd-cal-btn:hover { background: var(--bl-hover); color: var(--bl-text); }
         .fddd-btn-primary { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .75rem 1.85rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
         .fddd-btn-primary:hover { background: #FDEDEF; }
         .fddd-btn-primary:disabled { opacity: .7; }
@@ -95,7 +95,7 @@
 
         /* Requirements panel tabs (Eligibility / What to Bring) */
         .fdd-panel-tabs { display: flex; gap: .4rem; margin-bottom: .9rem; }
-        .fdd-tab-btn { flex: 1; background: #F7F4F1; border: 1px solid var(--bl-border); color: var(--bl-muted); border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
+        .fdd-tab-btn { flex: 1; background: var(--bl-hover); border: 1px solid var(--bl-border); color: var(--bl-muted); border-radius: 8px; padding: .45rem .5rem; font-size: .8rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .35rem; }
         .fdd-tab-btn.active { background: #7A231D; border-color: #7A231D; color: #fff; }
 
         /* On a desktop-sized window the page fits one screen. The map takes the spare height,
