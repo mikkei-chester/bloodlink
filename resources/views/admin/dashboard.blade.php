@@ -197,10 +197,6 @@
             </div>
         </div>
 
-        <!-- Demand over time and forecast, across every organization -->
-        <div class="mb-3">
-            @include('organization.partials.demand-forecast', ['forecast' => $charts['forecast'], 'forecastDemo' => $charts['forecastDemo'], 'forecastScope' => 'Requests sent to every organization.'])
-        </div>
 
         <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
         <div class="ob-panel mb-3" id="stockAlertsPanel">
@@ -302,6 +298,10 @@
             </div>
         </div>
 
+        <!-- Last: the forecast is advisory and read now and then (progressive disclosure). Demand over time and forecast, across every organization -->
+        <div class="mb-3">
+            @include('organization.partials.demand-forecast', ['forecast' => $charts['forecast'], 'forecastDemo' => $charts['forecastDemo'], 'forecastScope' => 'Requests sent to every organization.'])
+        </div>
     </div>
 
     @push('scripts')

@@ -248,12 +248,8 @@
             </div>
         </div>
 
-        <!-- Demand over time and forecast -->
-        <div class="mb-3">
-            @include('organization.partials.demand-forecast', ['forecast' => $forecast, 'forecastDemo' => $forecastDemo, 'forecastScope' => 'Requests sent to ' . $org->org_name . '.'])
-        </div>
 
-        <div class="row g-3">
+        <div class="row g-3 mb-3">
             <!-- Upcoming drives -->
             <div class="col-md-6 col-xl-4">
                 <div class="ob-panel h-100">
@@ -316,6 +312,10 @@
             </div>
         </div>
 
+        <!-- Last: the forecast is advisory and read now and then (progressive disclosure). Demand over time and forecast -->
+        <div class="mb-3">
+            @include('organization.partials.demand-forecast', ['forecast' => $forecast, 'forecastDemo' => $forecastDemo, 'forecastScope' => 'Requests sent to ' . $org->org_name . '.'])
+        </div>
     </div>
 
     @push('scripts')
