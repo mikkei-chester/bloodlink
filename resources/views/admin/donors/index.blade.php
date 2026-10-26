@@ -66,7 +66,7 @@
                     </thead>
                     <tbody>
                         @forelse ($donors as $donor)
-                            <tr>
+                            <tr id="donor-{{ $donor->id }}">
                                 <td>
                                     <div class="ad-who">
                                         <x-avatar :user="$donor->user" class="ad-initial" />

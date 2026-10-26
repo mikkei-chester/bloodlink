@@ -114,15 +114,15 @@
             </nav>
 
             <div class="sidebar-footer" id="sidebarFooter">
-                <div class="profile-row">
+                <button type="button" class="profile-row" id="sidebarFooterToggle" aria-haspopup="true" aria-expanded="false" aria-controls="sidebarFooterMenu">
                     @php $sidebarOrg = auth()->user()->organization; @endphp
                     <x-avatar :user="auth()->user()" :fallback="$sidebarOrg->org_name ?? null" class="avatar" />
-                    <div class="flex-grow-1" style="min-width:0;">
-                        <div class="user-name" title="{{ $sidebarOrg->org_name ?? '' }}">{{ $sidebarOrg->org_name ?? 'Organization' }}</div>
-                        <div class="user-role">{{ auth()->user()->name }}</div>
-                    </div>
-                    <i class="bi bi-chevron-up chevron"></i>
-                </div>
+                    <span class="flex-grow-1" style="min-width:0;">
+                        <span class="user-name d-block" title="{{ $sidebarOrg->org_name ?? '' }}">{{ $sidebarOrg->org_name ?? 'Organization' }}</span>
+                        <span class="user-role d-block">{{ auth()->user()->name }}</span>
+                    </span>
+                    <i class="bi bi-chevron-up chevron" aria-hidden="true"></i>
+                </button>
 
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
@@ -152,18 +152,31 @@
     <script>
         (function () {
             const footer = document.getElementById('sidebarFooter');
+            const toggle = document.getElementById('sidebarFooterToggle');
             const menu = document.getElementById('sidebarFooterMenu');
-            if (!footer || !menu) return;
-            footer.addEventListener('click', (e) => {
+            if (!footer || !toggle || !menu) return;
+
+            const setOpen = (open) => {
+                menu.classList.toggle('show', open);
+                footer.classList.toggle('open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            toggle.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const isOpen = menu.classList.toggle('show');
-                footer.classList.toggle('open', isOpen);
+                setOpen(!menu.classList.contains('show'));
             });
+
             document.addEventListener('click', (e) => {
-                if (!footer.contains(e.target)) { menu.classList.remove('show'); footer.classList.remove('open'); }
+                if (!footer.contains(e.target)) setOpen(false);
             });
+
+            // Escape closes the menu and puts focus back on the button that opened it.
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') { menu.classList.remove('show'); footer.classList.remove('open'); }
+                if (e.key === 'Escape' && menu.classList.contains('show')) {
+                    setOpen(false);
+                    toggle.focus();
+                }
             });
         })();
     </script>

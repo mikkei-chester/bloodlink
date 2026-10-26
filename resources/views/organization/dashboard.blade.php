@@ -47,6 +47,12 @@
         .od-date .d { display: block; font-size: 1.05rem; font-weight: 800; }
         .od-item-title { font-weight: 700; font-size: .88rem; color: inherit; text-decoration: none; }
         a.od-item-title:hover { color: #7A231D; }
+
+        /* The whole request row opens the request (the name link is stretched over it). */
+        .od-row { position: relative; }
+        .od-row:hover td { background: #FAF8F6; }
+        .od-row .stretched-link:focus-visible { outline: none; }
+        .od-row:focus-within { outline: 2px solid var(--bl-crimson); outline-offset: -2px; }
         .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
     </style>
 
@@ -68,7 +74,7 @@
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
-                <a href="{{ route('organization.requests.index') }}" class="ob-kpi">
+                <a href="{{ route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset']) }}" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
                     <div>
                         <div class="ob-kpi-label">Awaiting priority</div>
@@ -83,7 +89,7 @@
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>
-                        <div class="ob-kpi-caption">{{ $lowCount }} of 8 blood types low or out</div>
+                        <div class="ob-kpi-caption">{{ $lowCount }} of {{ count($bloodTypes) }} blood types low or out</div>
                     </div>
                 </a>
             </div>
@@ -134,9 +140,9 @@
                                         [$statusLabel, $statusClass] = $statusBadges[$req->status] ?? [ucfirst($req->status), 'ob-badge-grey'];
                                         $urgency = $req->effective_urgency;
                                     @endphp
-                                    <tr>
+                                    <tr class="od-row">
                                         <td>
-                                            <a href="{{ route('organization.requests.show', $req) }}" class="od-item-title">{{ $req->requester->name ?? 'Deleted account' }}</a>
+                                            <a href="{{ route('organization.requests.show', $req) }}" class="od-item-title stretched-link">{{ $req->requester->name ?? 'Deleted account' }}</a>
                                             <div class="ob-muted">{{ $req->created_at->toDisplay()->format('M j, g:i A') }}</div>
                                         </td>
                                         <td><span class="ob-bt">{{ $req->blood_type_needed }}</span></td>
@@ -254,7 +260,7 @@
                             <span class="ob-bt">{{ $mv->blood_type }}</span>
                             <div style="min-width:0;" class="me-auto">
                                 <div style="font-size:.86rem; font-weight:600;">{{ ucfirst(strtolower($mv->type)) }}</div>
-                                <div class="ob-muted">{{ $mv->created_at->diffForHumans() }}</div>
+                                <div class="ob-muted" title="{{ $mv->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $mv->created_at->diffForHumans() }}</div>
                             </div>
                             <span class="od-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>
                         </div>

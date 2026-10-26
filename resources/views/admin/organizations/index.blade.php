@@ -91,7 +91,7 @@
                     </thead>
                     <tbody>
                         @forelse ($organizations as $org)
-                            <tr>
+                            <tr id="org-{{ $org->id }}">
                                 <td>
                                     <div class="ad-who">
                                         <span class="ad-initial sq">{{ strtoupper(substr($org->org_name, 0, 1)) }}</span>

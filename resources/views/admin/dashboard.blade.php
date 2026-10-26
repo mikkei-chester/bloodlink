@@ -77,7 +77,7 @@
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
-                <a href="{{ $stats['pendingOrganizations'] >= $stats['pendingDonors'] ? route('admin.organizations.index', ['status' => 'pending']) : route('admin.donors.index', ['status' => 'pending']) }}" class="ob-kpi">
+                <a href="#reviewQueue" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
                     <div>
                         <div class="ob-kpi-label">Waiting for review</div>
@@ -114,6 +114,77 @@
                         <div class="ob-kpi-value">{{ number_format($stats['unitsInStock']) }}</div>
                         <div class="ob-kpi-caption">Held by {{ $stats['orgsWithStock'] }} organization{{ $stats['orgsWithStock'] === 1 ? '' : 's' }}</div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review queue first: verifying registrations is the admin's main job. -->
+        <div class="row g-3 mb-3">
+            <div class="col-xl-7">
+                <div class="ob-panel h-100" id="reviewQueue">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-inbox"></i> Waiting for review</p>
+                        <span class="ob-muted">{{ $waiting }} in the queue</span>
+                    </div>
+                    @if ($waiting === 0)
+                        <p class="ob-muted mb-0">Nothing is waiting. New organizations and donor cards appear here when they are submitted.</p>
+                    @else
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="da-sub">Organizations</div>
+                                @forelse ($pendingOrganizations as $org)
+                                    <div class="da-item">
+                                        <span class="ad-initial sq">{{ strtoupper(substr($org->org_name, 0, 1)) }}</span>
+                                        <div style="min-width:0;">
+                                            <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}#org-{{ $org->id }}" class="ad-name d-block text-truncate">{{ $org->org_name }}</a>
+                                            <div class="ob-muted">{{ $org->user->name ?? 'Deleted account' }} &middot; <span title="{{ $org->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $org->created_at->diffForHumans() }}</span></div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="ob-muted mb-0">None waiting.</p>
+                                @endforelse
+                                @if ($stats['pendingOrganizations'] > 0)
+                                    <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review organizations</a>
+                                @endif
+                            </div>
+                            <div class="col-md-6">
+                                <div class="da-sub">Donor cards</div>
+                                @forelse ($pendingDonors as $donor)
+                                    <div class="da-item">
+                                        <span class="ob-bt">{{ $donor->blood_type }}</span>
+                                        <div style="min-width:0;">
+                                            <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}#donor-{{ $donor->id }}" class="ad-name d-block text-truncate">{{ $donor->user->name ?? 'Deleted account' }}</a>
+                                            <div class="ob-muted">Submitted <span title="{{ $donor->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $donor->created_at->diffForHumans() }}</span></div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="ob-muted mb-0">None waiting.</p>
+                                @endforelse
+                                @if ($stats['pendingDonors'] > 0)
+                                    <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review donor cards</a>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+            <div class="col-xl-5">
+                <div class="ob-panel h-100">
+                    <div class="ob-panel-head">
+                        <p class="ob-panel-title"><i class="bi bi-journal-text"></i> Latest actions</p>
+                        <a href="{{ route('admin.audit.index') }}" class="ob-link">Audit log</a>
+                    </div>
+                    @forelse ($recentActions as $log)
+                        <div class="da-item">
+                            <div class="me-auto" style="min-width:0;">
+                                <div style="font-weight:700; font-size:.86rem;">{{ $log->action }}</div>
+                                <div class="ob-muted text-truncate">{{ $log->description }}</div>
+                            </div>
+                            <span class="ob-muted" style="white-space:nowrap;" title="{{ $log->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $log->created_at->diffForHumans(null, true, true) }}</span>
+                        </div>
+                    @empty
+                        <p class="ob-muted mb-0">No actions recorded yet.</p>
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -172,7 +243,7 @@
                     <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
                     <span class="fw-semibold">{{ $alert->organization->org_name ?? 'Deleted organization' }}</span>
                     <span class="ob-muted">{{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }}</span>
-                    <span class="ob-muted ms-auto">since {{ $alert->created_at->diffForHumans() }}</span>
+                    <span class="ob-muted ms-auto" title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">since {{ $alert->created_at->diffForHumans() }}</span>
                 </div>
                 @php $spare = $stockAlertSpare[$alert->id] ?? []; @endphp
                 <div class="ob-muted small ps-1 pb-1">
@@ -250,73 +321,6 @@
                     <div class="da-sub">Verified in the last 7 days</div>
                     <div style="font-size:1.35rem; font-weight:700; line-height:1.1;">{{ number_format($stats['verifiedThisWeek']) }}</div>
                     <div class="ob-muted">Organizations and donor cards approved</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Review queue + latest actions -->
-        <div class="row g-3">
-            <div class="col-xl-7">
-                <div class="ob-panel h-100">
-                    <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-inbox"></i> Waiting for review</p>
-                        <span class="ob-muted">{{ $waiting }} in the queue</span>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="da-sub">Organizations</div>
-                            @forelse ($pendingOrganizations as $org)
-                                <div class="da-item">
-                                    <span class="ad-initial sq">{{ strtoupper(substr($org->org_name, 0, 1)) }}</span>
-                                    <div style="min-width:0;">
-                                        <div class="ad-name text-truncate">{{ $org->org_name }}</div>
-                                        <div class="ob-muted">{{ $org->user->name ?? 'Deleted account' }} &middot; {{ $org->created_at->diffForHumans() }}</div>
-                                    </div>
-                                </div>
-                            @empty
-                                <p class="ob-muted mb-0">None waiting.</p>
-                            @endforelse
-                            @if ($stats['pendingOrganizations'] > 0)
-                                <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review organizations</a>
-                            @endif
-                        </div>
-                        <div class="col-md-6">
-                            <div class="da-sub">Donor cards</div>
-                            @forelse ($pendingDonors as $donor)
-                                <div class="da-item">
-                                    <span class="ob-bt">{{ $donor->blood_type }}</span>
-                                    <div style="min-width:0;">
-                                        <div class="ad-name text-truncate">{{ $donor->user->name ?? 'Deleted account' }}</div>
-                                        <div class="ob-muted">Submitted {{ $donor->created_at->diffForHumans() }}</div>
-                                    </div>
-                                </div>
-                            @empty
-                                <p class="ob-muted mb-0">None waiting.</p>
-                            @endforelse
-                            @if ($stats['pendingDonors'] > 0)
-                                <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}" class="ob-link d-inline-block mt-2">Review donor cards</a>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-5">
-                <div class="ob-panel h-100">
-                    <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-journal-text"></i> Latest actions</p>
-                        <a href="{{ route('admin.audit.index') }}" class="ob-link">Audit log</a>
-                    </div>
-                    @forelse ($recentActions as $log)
-                        <div class="da-item">
-                            <div class="me-auto" style="min-width:0;">
-                                <div style="font-weight:700; font-size:.86rem;">{{ $log->action }}</div>
-                                <div class="ob-muted text-truncate">{{ $log->description }}</div>
-                            </div>
-                            <span class="ob-muted" style="white-space:nowrap;">{{ $log->created_at->diffForHumans(null, true, true) }}</span>
-                        </div>
-                    @empty
-                        <p class="ob-muted mb-0">No actions recorded yet.</p>
-                    @endforelse
                 </div>
             </div>
         </div>
