@@ -214,11 +214,7 @@
                             </div>
                         </div>
                     @else
-                        <div class="mb-empty">
-                            <i class="bi bi-calendar-x"></i>
-                            <div class="t">No drives scheduled right now</div>
-                            <div>New drives appear here as blood banks post them.</div>
-                        </div>
+                        @include('partials.empty-state', ['icon' => 'calendar-x', 'title' => 'No drives scheduled right now', 'text' => 'New drives appear here as blood banks post them.'])
                     @endif
                 </div>
             </div>
@@ -243,7 +239,7 @@
                             </div>
                         </div>
                     @empty
-                        <div class="mb-empty"><i class="bi bi-inbox"></i><div>No activity yet.</div></div>
+                        @include('partials.empty-state', ['icon' => 'inbox', 'title' => 'No activity yet', 'text' => 'Your requests, donations and drive sign-ups will show here.', 'action' => ['url' => route('ui.findDonationDrive'), 'label' => 'Find a drive']])
                     @endforelse
                 </div>
             </div>

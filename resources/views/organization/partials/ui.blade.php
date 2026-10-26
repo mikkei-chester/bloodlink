@@ -75,6 +75,11 @@
     .ob-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--bl-divider); }
     .ob-item:last-child { border-bottom: 0; }
 
+    /* Empty panel (partials.empty-state) */
+    .ob-empty { text-align: center; padding: 1.5rem 1rem; color: var(--bl-muted); font-size: .84rem; }
+    .ob-empty > i { font-size: 1.6rem; color: var(--bl-faint); }
+    .ob-empty .t { font-weight: 700; color: var(--bl-text); margin-top: .4rem; }
+
     /* Forms */
     .ob-label { font-size: .76rem; font-weight: 700; color: var(--bl-text-2); margin-bottom: .25rem; }
     .ob-input { border: 1px solid var(--bl-border-strong); border-radius: 10px; font-size: .88rem; padding: .55rem .8rem; }

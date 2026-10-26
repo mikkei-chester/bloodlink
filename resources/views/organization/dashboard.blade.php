@@ -134,7 +134,7 @@
                                         <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="5" class="text-center ob-muted py-4">No requests have been sent to you yet.</td></tr>
+                                    <tr><td colspan="5">@include('partials.empty-state', ['icon' => 'clipboard2-pulse', 'title' => 'No requests yet', 'text' => 'Blood requests that members send to you appear here.'])</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -192,8 +192,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="ob-muted mb-2">No drives scheduled.</p>
-                        <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-sm">Post a drive</a>
+                        @include('partials.empty-state', ['icon' => 'calendar-x', 'title' => 'No drives scheduled', 'text' => 'Drives you post appear here with their sign-ups.', 'action' => ['url' => route('organization.drives.create'), 'label' => 'Post a drive']])
                     @endforelse
                 </div>
             </div>
@@ -208,7 +207,7 @@
                     @if ($requestTotal > 0)
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     @else
-                        <p class="ob-muted mb-0">No requests received yet.</p>
+                        @include('partials.empty-state', ['icon' => 'pie-chart', 'title' => 'No requests received yet', 'text' => 'The split by status appears once requests arrive.'])
                     @endif
                 </div>
             </div>
@@ -230,7 +229,7 @@
                             <span class="od-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>
                         </div>
                     @empty
-                        <p class="ob-muted mb-0">No units have moved in or out yet.</p>
+                        @include('partials.empty-state', ['icon' => 'arrow-left-right', 'title' => 'No stock movements yet', 'text' => 'Bags received, issued and discarded appear here.', 'action' => ['url' => route('organization.stock.index'), 'label' => 'Record intake']])
                     @endforelse
                 </div>
             </div>
