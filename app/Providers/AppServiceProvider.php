@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\View\Composers\AdminSidebarComposer;
+use App\View\Composers\MemberSidebarComposer;
 use App\View\Composers\OrgSidebarComposer;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Pagination\Paginator;
@@ -52,5 +53,6 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('components.layouts.organization', OrgSidebarComposer::class);
         View::composer('components.layouts.admin', AdminSidebarComposer::class);
+        View::composer('components.layouts.member', MemberSidebarComposer::class);
     }
 }

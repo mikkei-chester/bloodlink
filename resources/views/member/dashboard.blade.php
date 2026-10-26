@@ -57,7 +57,8 @@
             <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn"><i class="bi bi-calendar-heart"></i> Find a drive</a>
             <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet"></i> Request blood</a>
 
-            <div class="dropdown">
+            {{-- Phones use the bell in the top bar instead. --}}
+            <div class="dropdown d-none d-md-block">
                 <button class="md-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{{ $unreadCount > 0 ? ', ' . $unreadCount . ' unread' : '' }}">
                     <i class="bi bi-bell"></i>
                     @if ($unreadCount > 0)
@@ -67,7 +68,7 @@
                 <div class="dropdown-menu dropdown-menu-end md-bell-menu">
                     <div class="ob-eyebrow px-2 pb-1">Notifications</div>
                     @forelse ($notifications as $notification)
-                        <a href="{{ route('ui.activity-log') }}" class="md-bell-item">
+                        <a href="{{ \App\Support\MemberNotificationLink::for($notification) }}" class="md-bell-item">
                             <div style="font-weight:700; font-size:.84rem;">{{ $notification->data['title'] ?? 'Notification' }}</div>
                             <div class="ob-muted">{{ $notification->data['subtitle'] ?? '' }}</div>
                             <div class="ob-muted" style="font-size:.72rem;" title="{{ $notification->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $notification->created_at->diffForHumans() }}</div>

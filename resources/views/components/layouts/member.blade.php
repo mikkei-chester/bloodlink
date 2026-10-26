@@ -39,6 +39,7 @@
         .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-nav a.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 600; }
         .sidebar-nav a.sub { padding-left: 2.4rem; font-size: .85rem; }
+        .sidebar-nav a .nav-badge { margin-left: auto; background: var(--sb-badge-bg); color: var(--sb-badge-text); font-weight: 700; font-size: .68rem; padding: 1px 7px; border-radius: 999px; }
 
         /* ===== Footer: pinned to bottom, never scrolls away ===== */
         .sidebar-footer {
@@ -104,14 +105,14 @@
         .badge-success { background: #E4F3E7; color: #2E7D42; }
         .badge-pending { background: #FCF3D9; color: #A98218; }
         .section-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 1rem; }
-        @media (max-width: 767.98px) { .sidebar { display: none; } }
     </style>
 </head>
 <body>
 
     <div class="app-shell">
 
-        <aside class="sidebar">
+        <aside class="sidebar offcanvas-md offcanvas-start" id="appSidebar" tabindex="-1" aria-label="Main menu">
+            <button type="button" class="btn-close btn-close-white sidebar-close d-md-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
             <div class="sidebar-brand">
                 <x-brand-mark size="34" class="brand-mark" />
                 <div>
@@ -147,6 +148,9 @@
 
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="bi bi-journal-text"></i> Activity Log
+                    @if (($unreadNotificationCount ?? 0) > 0)
+                        <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
+                    @endif
                 </a>
             </nav>
 
@@ -180,6 +184,7 @@
         </aside>
 
         <div class="app-main">
+            @include('partials.app-topbar', ['homeUrl' => route('dashboard'), 'notificationsUrl' => route('ui.activity-log')])
             <main class="page-content">
                 {{ $slot }}
             </main>

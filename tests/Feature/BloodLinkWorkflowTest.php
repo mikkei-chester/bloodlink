@@ -1542,6 +1542,38 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('id="donor-' . $card->id . '"', false);
     }
 
+    public function test_every_portal_has_a_phone_menu_and_a_bell_with_the_unread_count(): void
+    {
+        $member = User::factory()->create();
+        $member->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => \App\Notifications\BloodRequestStatusUpdated::class,
+            'data' => ['title' => 'Your request was fulfilled.', 'request_id' => 1, 'event' => 'fulfilled'],
+        ]);
+
+        // Phone top bar opens the sidebar drawer; the bell carries the count; the dashboard bell item leads to My Requests.
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('data-bs-target="#appSidebar"', false)
+            ->assertSee('id="appSidebar"', false)
+            ->assertSee('aria-label="Notifications, 1 unread"', false)
+            ->assertSee('<span class="nav-badge" aria-label="1 unread">1</span>', false)
+            ->assertSee('href="' . route('ui.my-requests') . '" class="md-bell-item"', false);
+
+        // Opening the Activity Log marks it read, so the count goes away.
+        $this->actingAs($member)->get(route('ui.activity-log'))->assertOk();
+        $this->actingAs($member)->get(route('dashboard'))->assertDontSee('1 unread');
+
+        $org = $this->organization();
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee('id="appSidebar"', false)
+            ->assertSee('href="' . route('organization.notifications.index') . '" class="app-topbar-btn"', false);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('id="appSidebar"', false)
+            ->assertSee('href="' . route('admin.notifications.index') . '" class="app-topbar-btn"', false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());

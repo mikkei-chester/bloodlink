@@ -91,14 +91,14 @@
         .badge-pending { background: #FCF3D9; color: #A98218; }
         .badge-medium { background: #FCF3D9; color: #A98218; }
         .section-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 1rem; }
-        @media (max-width: 767.98px) { .sidebar { display: none; } }
     </style>
 </head>
 <body>
 
     <div class="app-shell">
 
-        <aside class="sidebar">
+        <aside class="sidebar offcanvas-md offcanvas-start" id="appSidebar" tabindex="-1" aria-label="Main menu">
+            <button type="button" class="btn-close btn-close-white sidebar-close d-md-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
             <div class="sidebar-brand">
                 <x-brand-mark size="34" class="brand-mark" />
                 <div>
@@ -166,6 +166,7 @@
         </aside>
 
         <div class="app-main">
+            @include('partials.app-topbar', ['homeUrl' => route('admin.dashboard'), 'notificationsUrl' => route('admin.notifications.index')])
 
             <main class="page-content">
                 {{ $slot }}
