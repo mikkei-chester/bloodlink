@@ -5,13 +5,7 @@
         $maxStock = max(1, $units->max());
         $lowCount = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status']))->count();
 
-        // Fixed order and colours for request statuses, shared with the member dashboard.
-        $statusBar = [
-            ['Pending', (int) ($requestCounts['open'] ?? 0), '#B87A00'],
-            ['Awaiting stock', (int) ($requestCounts['awaiting_stock'] ?? 0), '#2C6BA6'],
-            ['Fulfilled', (int) ($requestCounts['fulfilled'] ?? 0), '#2F7B4C'],
-            ['Expired', (int) ($requestCounts['expired'] ?? 0), '#8A5FA8'],
-        ];
+        $statusBar = \App\Support\RequestStatuses::segments($requestCounts);
         $requestTotal = collect($statusBar)->sum(fn ($s) => $s[1]);
 
         $statusBadges = [
@@ -23,25 +17,7 @@
     @endphp
 
     <style>
-        /* Stock by blood type: one hue, length carries the amount */
-        .od-bar-row { display: flex; align-items: center; gap: .7rem; padding: .32rem 0; }
-        .od-bar-track { flex: 1; height: 10px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
-        .od-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
-        .od-bar-num { width: 28px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
-        .od-bar-flag { width: 92px; text-align: right; }
-        .od-bar-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
-
-        /* Requests by status: one stacked bar */
-        .od-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
-        .od-stack span { min-width: 6px; }
-        .od-legend { list-style: none; margin: 0; padding: 0; }
-        .od-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .84rem; color: var(--bl-text-2); }
-        .od-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .od-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
-
-        /* Ranked lists */
-        .od-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--bl-divider); }
-        .od-item:last-child { border-bottom: 0; }
+        /* Ranked lists (rows are .ob-item) */
         .od-date { flex-shrink: 0; width: 44px; text-align: center; background: var(--bl-hover); border-radius: 9px; padding: .3rem 0; line-height: 1.1; }
         .od-date .m { display: block; font-size: .62rem; font-weight: 800; text-transform: uppercase; color: var(--bl-crimson-accent); }
         .od-date .d { display: block; font-size: 1.05rem; font-weight: 800; }
@@ -175,15 +151,15 @@
                     </div>
                     @foreach ($bloodTypes as $type)
                         @php $st = $stockStatus[$type]; @endphp
-                        <div class="od-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
+                        <div class="ob-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
                             <span class="ob-bt">{{ $type }}</span>
-                            <div class="od-bar-track">
+                            <div class="ob-bar-track">
                                 @if ($units[$type] > 0)
-                                    <div class="od-bar-fill" style="width: {{ round($units[$type] / $maxStock * 100) }}%;"></div>
+                                    <div class="ob-bar-fill" style="width: {{ round($units[$type] / $maxStock * 100) }}%;"></div>
                                 @endif
                             </div>
-                            <span class="od-bar-num">{{ $units[$type] }}</span>
-                            <span class="od-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
+                            <span class="ob-bar-num">{{ $units[$type] }}</span>
+                            <span class="ob-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
                     <p class="ob-muted mt-2 mb-0">Units available now. Status compares them with how many you dispatched a day over the last {{ config('blood.stock.usage_window_days') }} days.</p>
@@ -205,7 +181,7 @@
                         <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
                     </div>
                     @forelse ($drives as $drive)
-                        <div class="od-item">
+                        <div class="ob-item">
                             <div class="od-date">
                                 <span class="m">{{ $drive->date->format('M') }}</span>
                                 <span class="d">{{ $drive->date->format('j') }}</span>
@@ -230,18 +206,7 @@
                         <span class="ob-muted">{{ number_format($requestTotal) }} received</span>
                     </div>
                     @if ($requestTotal > 0)
-                        <div class="od-stack" role="img" aria-label="Requests by status: {{ collect($statusBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                @if ($count > 0)
-                                    <span style="flex: {{ $count }} 1 0; background: {{ $fill }};" title="{{ $label }}: {{ $count }} of {{ $requestTotal }}"></span>
-                                @endif
-                            @endforeach
-                        </div>
-                        <ul class="od-legend">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                <li><span class="sw" style="background: {{ $fill }};"></span> {{ $label }} <span class="num">{{ $count }}</span></li>
-                            @endforeach
-                        </ul>
+                        @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     @else
                         <p class="ob-muted mb-0">No requests received yet.</p>
                     @endif
@@ -256,7 +221,7 @@
                         <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all</a>
                     </div>
                     @forelse ($movements as $mv)
-                        <div class="od-item">
+                        <div class="ob-item">
                             <span class="ob-bt">{{ $mv->blood_type }}</span>
                             <div style="min-width:0;" class="me-auto">
                                 <div style="font-size:.86rem; font-weight:600;">{{ ucfirst(strtolower($mv->type)) }}</div>

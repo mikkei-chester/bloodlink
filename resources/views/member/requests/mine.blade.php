@@ -11,12 +11,12 @@
         $counts = collect(array_keys($statusMeta))->mapWithKeys(fn ($s) => [$s => $requests->where('status', $s)->count()]);
 
         // Same fixed colours as every other status chart in the app.
-        $statusBar = [
-            ['Pending', $counts['Pending'], '#B87A00'],
-            ['Awaiting stock', $counts['Awaiting Stock'], '#2C6BA6'],
-            ['Fulfilled', $counts['Fulfilled'], '#2F7B4C'],
-            ['Expired', $counts['Expired'], '#8A5FA8'],
-        ];
+        $statusBar = \App\Support\RequestStatuses::segments([
+            'open' => $counts['Pending'],
+            'awaiting_stock' => $counts['Awaiting Stock'],
+            'fulfilled' => $counts['Fulfilled'],
+            'expired' => $counts['Expired'],
+        ]);
         $total = $requests->count();
     @endphp
 
@@ -28,12 +28,6 @@
         .mr-card:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); }
         .mr-side { flex-shrink: 0; text-align: right; }
         .mr-urgent { color: #7A231D; font-weight: 700; }
-        .mr-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
-        .mr-stack span { min-width: 6px; }
-        .mr-legend { list-style: none; margin: 0; padding: 0; }
-        .mr-legend li { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; font-size: .84rem; color: var(--bl-text-2); }
-        .mr-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-        .mr-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
         @media (max-width: 575.98px) { .mr-card { flex-wrap: wrap; } .mr-side { width: 100%; text-align: left; } }
     </style>
 
@@ -122,18 +116,7 @@
                             <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> By status</p>
                             <span class="ob-muted">{{ $total }} posted</span>
                         </div>
-                        <div class="mr-stack" role="img" aria-label="Requests by status: {{ collect($statusBar)->map(fn ($s) => $s[1] . ' ' . strtolower($s[0]))->join(', ') }}">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                @if ($count > 0)
-                                    <span style="flex: {{ $count }} 1 0; background: {{ $fill }};" title="{{ $label }}: {{ $count }} of {{ $total }}"></span>
-                                @endif
-                            @endforeach
-                        </div>
-                        <ul class="mr-legend">
-                            @foreach ($statusBar as [$label, $count, $fill])
-                                <li><span class="sw" style="background: {{ $fill }};"></span> {{ $label }} <span class="num">{{ $count }}</span></li>
-                            @endforeach
-                        </ul>
+                        @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     </div>
                 @endif
 

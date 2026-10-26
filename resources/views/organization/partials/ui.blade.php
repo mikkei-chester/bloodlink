@@ -52,6 +52,25 @@
     .ob-badge-grey { background: var(--bl-neutral); color: var(--bl-text-2); }
     .ob-badge-red { background: var(--bl-crimson-tint); color: var(--bl-crimson); }
 
+    /* Charts drawn in HTML: bars by blood type (one hue, length carries the amount),
+       a stacked bar with its legend (partials.status-bar), and ranked list rows. */
+    .ob-bar-row { display: flex; align-items: center; gap: .7rem; padding: .3rem 0; }
+    .ob-bar-track { flex: 1; height: 10px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
+    .ob-bar-fill { height: 100%; min-width: 2px; background: var(--bl-crimson-accent); border-radius: 0 4px 4px 0; }
+    .ob-bar-num { width: 30px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
+    .ob-bar-flag { width: 92px; text-align: right; }
+    .ob-bar-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
+    .ob-stack { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; margin-bottom: .7rem; }
+    .ob-stack span { min-width: 6px; }
+    .ob-legend { list-style: none; margin: 0; padding: 0; }
+    .ob-legend li { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .84rem; color: var(--bl-text-2); }
+    .ob-legend .sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .ob-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
+    .ob-legend.inline { display: flex; gap: 1.1rem; flex-wrap: wrap; }
+    .ob-legend.inline .line { width: 16px; height: 3px; border-radius: 2px; }
+    .ob-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--bl-divider); }
+    .ob-item:last-child { border-bottom: 0; }
+
     /* Forms */
     .ob-label { font-size: .76rem; font-weight: 700; color: var(--bl-text-2); margin-bottom: .25rem; }
     .ob-input { border: 1px solid var(--bl-border-strong); border-radius: 10px; font-size: .88rem; padding: .55rem .8rem; }

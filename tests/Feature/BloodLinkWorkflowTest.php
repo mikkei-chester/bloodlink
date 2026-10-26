@@ -1574,6 +1574,19 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('href="' . route('admin.notifications.index') . '" class="app-topbar-btn"', false);
     }
 
+    public function test_requests_by_status_reads_the_same_on_every_page_that_charts_it(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org);
+        $this->bloodRequest($org, ['status' => 'fulfilled', 'requester_id' => $request->requester_id]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $label = 'aria-label="Requests by status: 1 pending, 0 awaiting stock, 1 fulfilled, 0 expired"';
+
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()->assertSee($label, false);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee($label, false)->assertDontSee('statusChart');
+        $this->actingAs($request->requester)->get(route('ui.my-requests'))->assertOk()->assertSee($label, false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());

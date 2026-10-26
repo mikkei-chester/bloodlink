@@ -6,12 +6,7 @@
 --}}
 @php
     // Request status colours, shared by every chart in the app (validated palette).
-    $demandStatuses = [
-        'open' => ['Pending', '#B87A00'],
-        'awaiting_stock' => ['Awaiting stock', '#2C6BA6'],
-        'fulfilled' => ['Fulfilled', '#2F7B4C'],
-        'expired' => ['Expired', '#8A5FA8'],
-    ];
+    $demandStatuses = \App\Support\RequestStatuses::ALL;
     $demandSeries = collect($demandStatuses)->map(fn ($s, $key) => ['key' => $key, 'label' => $s[0], 'color' => $s[1]])->values();
     $periodNames = ['month' => ['Monthly', 'month', 'months'], 'quarter' => ['Quarterly', 'quarter', 'quarters'], 'year' => ['Yearly', 'year', 'years']];
 @endphp
