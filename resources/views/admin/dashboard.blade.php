@@ -152,7 +152,7 @@
                             <span class="ob-muted" style="white-space:nowrap;" title="{{ $log->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $log->created_at->diffForHumans(null, true, true) }}</span>
                         </div>
                     @empty
-                        <p class="ob-muted mb-0">No actions recorded yet.</p>
+                        @include('partials.empty-state', ['icon' => 'journal-text', 'title' => 'No actions recorded yet', 'text' => 'Approvals, rejections and other changes appear here.'])
                     @endforelse
                 </div>
             </div>
@@ -181,7 +181,7 @@
                     @if ($requestTotal > 0)
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     @else
-                        <p class="ob-muted mb-0">No blood requests have been posted yet.</p>
+                        @include('partials.empty-state', ['icon' => 'pie-chart', 'title' => 'No blood requests yet', 'text' => 'The split by status appears once members post requests.'])
                     @endif
                 </div>
             </div>
@@ -219,7 +219,7 @@
                     @endif
                 </div>
             @empty
-                <p class="ob-muted mb-0">No organization is low, critical or out of any blood type right now.</p>
+                @include('partials.empty-state', ['icon' => 'check-circle', 'title' => 'No stock alerts', 'text' => 'No organization is low, critical or out of any blood type right now.'])
             @endforelse
         </div>
 
@@ -267,7 +267,7 @@
                     @if ($orgTotal > 0)
                         <div class="mb-3">@include('partials.status-bar', ['segments' => $orgBar, 'what' => 'Organizations by verification'])</div>
                     @else
-                        <p class="ob-muted">No organizations have registered yet.</p>
+                        @include('partials.empty-state', ['icon' => 'building', 'title' => 'No organizations yet', 'text' => 'New registrations appear in the review queue.'])
                     @endif
                     <div class="da-sub">Verified in the last 7 days</div>
                     <div style="font-size:1.35rem; font-weight:700; line-height:1.1;">{{ number_format($stats['verifiedThisWeek']) }}</div>
