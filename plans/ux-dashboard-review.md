@@ -79,6 +79,6 @@ Each step: change, run `composer test` and `npm run build`, check the page at ph
 ## Progress
 
 - [x] Phase 1 (2026-10-27, branch `feat/dashboard-ux-phase1`): O2, O3, O7, A1, A2, A3, X8 (dashboards only), X2, M2. Tests added for O2 and the dashboard shortcuts.
-- [ ] Phase 2
+- [x] Phase 2 (2026-10-27, branch `feat/dashboard-ux-phase2`): X1 + X3, X5, X6 + A6, X4, X7, X9. X4 adds an arrow to tiles that open something instead of linking every tile, since some (admin open requests, units in stock) have no page to open.
 - [ ] Phase 3
 - [ ] Phase 4

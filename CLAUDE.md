@@ -52,7 +52,7 @@ Controllers are grouped by who uses them (moved on 2026-10-24; route names and a
 
 There are no policies. The `admin` middleware guards the whole `/admin` group, and new admin actions still add the `abort_unless` role check themselves, and organization actions that take a route-bound model must check ownership (`abort_unless($model->organization_id === $org->id, 403)`).
 
-Public pages use `<x-layouts.site>`; auth pages use the Breeze `<x-guest-layout>`. Each sidebar layout loads Vite assets and exposes `@stack('scripts')`. `OrgSidebarComposer` (registered in `AppServiceProvider`) injects pending-request and low-stock badge counts into the org sidebar.
+Public pages use `<x-layouts.site>`; auth pages use the Breeze `<x-guest-layout>`. Each sidebar layout loads Vite assets and exposes `@stack('scripts')`. The sidebar (`#appSidebar`) is a Bootstrap responsive offcanvas (`.offcanvas-md`): a normal sidebar from 768px up, a drawer below that, opened from `partials.app-topbar`, which also holds the bell linking to the portal's notifications page (members: Activity Log). Keep new sidebar items inside the `aside`, and do not hide the sidebar with CSS on small screens. `MemberSidebarComposer` gives the member layout its unread count, and `App\Support\MemberNotificationLink` decides which page a member's notification opens. Empty panels use `partials.empty-state`. `OrgSidebarComposer` (registered in `AppServiceProvider`) injects pending-request and low-stock badge counts into the org sidebar.
 
 ### Organization module
 
