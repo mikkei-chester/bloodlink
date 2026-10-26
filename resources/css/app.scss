@@ -59,6 +59,23 @@ $success: #3FA34D;
     color: var(--bl-crimson);
 }
 
+// The account menu opener at the foot of every sidebar is a real button so the keyboard can reach it.
+.sidebar-footer button.profile-row {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.sidebar-footer button.profile-row:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+
 // ===== Appearance settings (App\Support\Appearance, saved per account) =====
 
 // Sidebar colour: crimson matches the landing page navbar.

@@ -19,6 +19,10 @@
     a.ad-name:hover { color: var(--bl-crimson); }
     .ad-doc { font-size: .8rem; font-weight: 600; color: var(--bl-crimson); text-decoration: none; white-space: nowrap; }
     .ad-doc:hover { text-decoration: underline; }
+
+    /* A row opened from a dashboard link (#org-12, #donor-7) is scrolled into view and tinted. */
+    tr[id] { scroll-margin-top: 5rem; }
+    tr:target td { background: var(--bl-crimson-tint); }
 </style>
 
 @include('organization.partials.ui')

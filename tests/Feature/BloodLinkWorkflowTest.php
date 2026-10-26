@@ -1510,6 +1510,38 @@ class BloodLinkWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_the_organization_dashboard_does_not_count_cancelled_drives_as_upcoming(): void
+    {
+        $org = $this->organization();
+        $this->drive($org);
+        $this->drive($org, ['title' => 'Called-off Drive', 'status' => 'cancelled']);
+
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats['upcomingDrives'] === 1)
+            ->assertDontSee('Called-off Drive');
+    }
+
+    public function test_dashboard_shortcuts_lead_to_the_items_that_need_action(): void
+    {
+        $org = $this->organization();
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee(e(route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset'])), false);
+
+        $pendingOrg = $this->organization('pending');
+        $card = $this->donor('A+')->donorProfile;
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('href="#reviewQueue"', false)
+            ->assertSee(e(route('admin.organizations.index', ['status' => 'pending'])) . '#org-' . $pendingOrg->id, false)
+            ->assertSee(e(route('admin.donors.index', ['status' => 'pending'])) . '#donor-' . $card->id, false);
+
+        $this->actingAs($admin)->get(route('admin.organizations.index', ['status' => 'pending']))
+            ->assertSee('id="org-' . $pendingOrg->id . '"', false);
+        $this->actingAs($admin)->get(route('admin.donors.index', ['status' => 'pending']))
+            ->assertSee('id="donor-' . $card->id . '"', false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());

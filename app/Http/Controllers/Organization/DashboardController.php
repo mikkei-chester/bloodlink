@@ -43,8 +43,10 @@ class DashboardController extends OrganizationController
                 ->where('status', 'open')
                 ->where('priority_confirmed', false)->count(),
             'totalStock' => $stock->sum('units_available'),
+            // Same drives as the list below, so cancelled ones are not counted.
             'upcomingDrives' => DonationDrive::where('organization_id', $org->id)
-                ->where('date', '>=', now()->localDate()->toDateString())->count(),
+                ->whereIn('status', ['upcoming', 'ongoing'])
+                ->whereDate('date', '>=', now()->localDate()->toDateString())->count(),
             'donationsThisWeek' => DriveDonation::whereHas('drive', fn ($q) => $q->where('organization_id', $org->id))
                 ->where('created_at', '>=', now()->subWeek())->sum('units_donated'),
         ];

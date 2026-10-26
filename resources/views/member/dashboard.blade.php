@@ -38,6 +38,8 @@
         .you-pin-marker { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
         .md-drive { display: flex; gap: .7rem; padding: .6rem .5rem; border-radius: 10px; cursor: pointer; }
         .md-drive:hover { background: #F7F4F1; }
+        .md-drive-focus { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+        .md-drive-focus:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; border-radius: 4px; }
         .leaflet-popup-content .popup-title { font-weight: 700; font-size: .85rem; }
         .leaflet-popup-content .popup-meta { color: var(--bl-muted); font-size: .76rem; }
         .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: #7A231D; color: #fff; border-radius: 6px; padding: .25rem .6rem; font-size: .74rem; font-weight: 600; text-decoration: none; }
@@ -68,7 +70,7 @@
                         <a href="{{ route('ui.activity-log') }}" class="md-bell-item">
                             <div style="font-weight:700; font-size:.84rem;">{{ $notification->data['title'] ?? 'Notification' }}</div>
                             <div class="ob-muted">{{ $notification->data['subtitle'] ?? '' }}</div>
-                            <div class="ob-muted" style="font-size:.72rem;">{{ $notification->created_at->diffForHumans() }}</div>
+                            <div class="ob-muted" style="font-size:.72rem;" title="{{ $notification->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $notification->created_at->diffForHumans() }}</div>
                         </a>
                     @empty
                         <div class="ob-muted px-2 py-2">No notifications yet.</div>
@@ -198,13 +200,13 @@
                             </div>
                             <div class="col-md-5">
                                 @foreach ($nearbyDrives as $i => $drive)
-                                    <div class="md-drive" onclick="focusDrive({{ $i }})" title="Show on the map">
+                                    <div class="md-drive" data-drive="{{ $i }}">
                                         <span class="mb-icon"><i class="bi bi-calendar-heart"></i></span>
                                         <div style="min-width:0;">
-                                            <div class="mb-row-title">{{ $drive['name'] }}</div>
+                                            <button type="button" class="md-drive-focus mb-row-title" title="Show on the map">{{ $drive['name'] }}</button>
                                             <div class="ob-muted">{{ $drive['org'] }}</div>
                                             <div class="ob-muted"><i class="bi bi-calendar3"></i> {{ $drive['date'] }} &middot; {{ $drive['time'] }}</div>
-                                            <a href="{{ $drive['url'] }}" class="ob-link" onclick="event.stopPropagation();">Details and sign-up</a>
+                                            <a href="{{ $drive['url'] }}" class="ob-link">Details and sign-up</a>
                                         </div>
                                     </div>
                                 @endforeach
@@ -234,7 +236,7 @@
                             <div class="flex-grow-1" style="min-width:0;">
                                 <div class="d-flex justify-content-between gap-2">
                                     <span style="font-weight:700; font-size:.86rem;">{{ $activity['label'] }}</span>
-                                    <span class="ob-muted" style="white-space:nowrap;">{{ $activity['at']->diffForHumans(null, true, true) }}</span>
+                                    <span class="ob-muted" style="white-space:nowrap;" title="{{ $activity['at']->toDisplay()->format('M j, Y g:i A') }}">{{ $activity['at']->diffForHumans(null, true, true) }}</span>
                                 </div>
                                 <div class="ob-muted text-truncate">{{ $activity['desc'] }}</div>
                             </div>
@@ -289,12 +291,16 @@
 
         window.addEventListener('load', () => map.invalidateSize());
 
-        // Clicking a drive in the list pans to it and opens its popup.
-        window.focusDrive = function (i) {
-            const marker = driveMarkers[i];
-            map.flyTo(marker.getLatLng(), 15, { duration: 0.6 });
-            marker.openPopup();
-        };
+        // Clicking a drive in the list (or its name button, by keyboard) pans to it and opens its popup.
+        // The "Details and sign-up" link is left to do its own job.
+        document.querySelectorAll('.md-drive').forEach((row) => {
+            row.addEventListener('click', (e) => {
+                if (e.target.closest('a')) return;
+                const marker = driveMarkers[Number(row.dataset.drive)];
+                map.flyTo(marker.getLatLng(), 15, { duration: 0.6 });
+                marker.openPopup();
+            });
+        });
 
         // Pin "You" only when the browser shares a real location.
         if (navigator.geolocation) {
