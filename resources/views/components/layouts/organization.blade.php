@@ -46,20 +46,7 @@
         .sidebar-footer-menu a:hover { background: var(--sidebar-hover); color: #fff; }
         .sidebar-footer-menu a:hover .menu-icon { background: var(--bs-primary); color: #fff; }
         .sidebar-logout { padding: .6rem .5rem .5rem; flex-shrink: 0; }
-        .page-header { background: var(--bs-primary); color: #fff; padding: 1.75rem 2rem; display: flex; align-items: center; justify-content: space-between; }
-        .page-header h1 { font-size: 1.6rem; font-weight: 600; margin: 0; }
-        .page-header p, .page-header .eyebrow { margin: .2rem 0 0; color: rgba(255,255,255,.8); font-size: .9rem; }
         .page-content { padding: 2rem; flex: 1; }
-        .stat-card { background: #fff; border: 1px solid #EEE1DF; border-radius: 10px; padding: 1.25rem; text-align: center; }
-        .stat-card .stat-number { font-size: 2rem; font-weight: 700; line-height: 1; }
-        .stat-card .stat-label { color: #7A716F; font-size: .85rem; margin-top: .4rem; }
-        .list-item { background: #fff; border: 1px solid #EEE1DF; border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: .9rem; }
-        .badge-status { font-size: .72rem; font-weight: 600; padding: .3rem .65rem; border-radius: 999px; display: inline-block; }
-        .badge-urgent { background: #FBE1E0; color: #A6322F; }
-        .badge-success { background: #E4F3E7; color: #2E7D42; }
-        .badge-pending { background: #FCF3D9; color: #A98218; }
-        .badge-medium { background: #FCF3D9; color: #A98218; }
-        .section-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 1rem; }
     </style>
 </head>
 <body>
