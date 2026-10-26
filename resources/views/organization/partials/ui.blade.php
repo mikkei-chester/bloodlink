@@ -23,6 +23,10 @@
     /* KPI tiles */
     .ob-kpi { position: relative; display: flex; align-items: flex-start; gap: .85rem; width: 100%; height: 100%; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: 1rem 1.1rem; color: inherit; text-decoration: none; text-align: left; transition: box-shadow .15s ease, border-color .15s ease; }
     a.ob-kpi:hover, button.ob-kpi:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
+    /* A tile that opens a page shows an arrow, so it reads differently from a tile that only informs (signifier). */
+    a.ob-kpi, button.ob-kpi { padding-right: 2rem; }
+    a.ob-kpi::after, button.ob-kpi::after { content: "\F285"; font-family: "bootstrap-icons"; position: absolute; top: 1rem; right: .9rem; font-size: .8rem; line-height: 1; color: var(--bl-muted); transition: color .15s ease, transform .15s ease; }
+    a.ob-kpi:hover::after, a.ob-kpi:focus-visible::after, button.ob-kpi:hover::after, button.ob-kpi:focus-visible::after { color: var(--bl-crimson); transform: translateX(2px); }
     .ob-kpi-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
     .ob-kpi-label { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
     .ob-kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }

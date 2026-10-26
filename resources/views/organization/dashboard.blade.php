@@ -80,14 +80,14 @@
                 </a>
             </div>
             <div class="col-sm-6 col-xl-3">
-                <div class="ob-kpi">
+                <a href="{{ route('organization.drives.reports') }}" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-heart-pulse-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Collected this week</div>
                         <div class="ob-kpi-value">{{ number_format($stats['donationsThisWeek']) }}</div>
                         <div class="ob-kpi-caption">Units from drive donations, last 7 days</div>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
 
