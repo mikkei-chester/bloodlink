@@ -26,6 +26,12 @@
         .md-bell-item { display: block; padding: .5rem .6rem; border-radius: 8px; text-decoration: none; color: inherit; }
         .md-bell-item:hover { background: var(--bl-hover); }
 
+        /* Where the member's open request stands; the left edge takes the status colour */
+        .md-request { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; background: #fff; border: 1px solid var(--bl-border); border-left: 4px solid var(--bl-border-strong); border-radius: 14px; padding: .85rem 1.1rem; margin-bottom: 1rem; color: inherit; text-decoration: none; }
+        .md-request:hover { box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
+        .md-request-body { flex: 1; min-width: 0; }
+        .md-request-title { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-weight: 700; margin: .1rem 0 .15rem; }
+
         /* Meter under the donor status */
         .md-meter { height: 5px; border-radius: 4px; background: var(--bl-crimson-tint); overflow: hidden; margin-top: .45rem; }
         .md-meter span { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--bl-crimson-accent); }
@@ -35,6 +41,10 @@
         #drivesMap { height: 100%; width: 100%; }
         .md-map-legend { position: absolute; bottom: 10px; left: 10px; z-index: 500; background: #fff; border-radius: 8px; padding: .35rem .6rem; font-size: .72rem; display: flex; gap: .8rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
         .md-map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
+        .md-locate { position: absolute; top: 10px; right: 10px; z-index: 500; display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; border: 0; border-radius: 8px; background: #fff; color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .35rem .7rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
+        .md-locate:hover { color: var(--bl-text); }
+        .md-locate:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
+        .md-locate[disabled] { cursor: default; opacity: .85; }
         .you-pin-marker { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
         .md-drive { display: flex; gap: .7rem; padding: .6rem .5rem; border-radius: 10px; cursor: pointer; }
         .md-drive:hover { background: var(--bl-hover); }
@@ -94,9 +104,36 @@
             </div>
         @endif
 
-        <!-- What matters today: four tiles -->
+        @if ($activeRequest)
+            {{-- A requester's first question is where their request stands (visibility of status). --}}
+            @php
+                $moreOpen = $requestsInProgress->count() - 1;
+                $stripColor = \App\Support\RequestStatuses::ALL[$activeRequest->status][1];
+            @endphp
+            <a href="{{ route('ui.my-requests') }}" class="md-request" id="activeRequest" style="border-left-color: {{ $stripColor }};">
+                <span class="md-request-body">
+                    <span class="ob-eyebrow d-block">Your request</span>
+                    <span class="md-request-title">
+                        <span class="ob-bt">{{ $activeRequest->blood_type_needed }}</span>
+                        {{ $activeRequest->units_needed }} bag{{ $activeRequest->units_needed === 1 ? '' : 's' }} at {{ $activeRequest->organization->org_name ?? 'the blood bank' }}
+                    </span>
+                    @if ($activeStep)
+                        <span class="ob-muted d-block"><strong>{{ $activeStep['label'] }}</strong>{{ $activeStep['date'] ? ' since ' . $activeStep['date'] : '' }}. {{ $activeStep['detail'] }}</span>
+                    @endif
+                </span>
+                <span class="ob-link">{{ $moreOpen > 0 ? 'See all ' . ($moreOpen + 1) . ' open requests' : 'See progress' }}</span>
+            </a>
+        @endif
+
+        @php
+            // Without a donor card there are no donations or level to show yet (Hick's Law: fewer, relevant tiles).
+            $tileCol = $donorProfile ? 'col-sm-6 col-xl-3' : 'col-sm-6';
+        @endphp
+
+        <!-- What matters today -->
         <div class="row g-3 mb-3">
-            <div class="col-sm-6 col-xl-3">
+            @if ($donorProfile)
+            <div class="{{ $tileCol }}">
                 <a href="{{ route('ui.donation-history') }}" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-fill"></i></span>
                     <div>
@@ -112,8 +149,9 @@
                     </div>
                 </a>
             </div>
+            @endif
 
-            <div class="col-sm-6 col-xl-3">
+            <div class="{{ $tileCol }}">
                 @if (! $donorProfile)
                     <a href="{{ route('donors.create') }}" class="ob-kpi">
                         <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-person-plus-fill"></i></span>
@@ -143,7 +181,8 @@
                 @endif
             </div>
 
-            <div class="col-sm-6 col-xl-3">
+            @if ($donorProfile)
+            <div class="{{ $tileCol }}">
                 <div class="ob-kpi" title="New Donor: 0 to 5 donations. Active Donor: 6 to 10. Gold Donor: 11 to 20. Elite Donor: 21 or more.">
                     <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-award-fill"></i></span>
                     <div class="flex-grow-1" style="min-width:0;">
@@ -160,8 +199,9 @@
                     </div>
                 </div>
             </div>
+            @endif
 
-            <div class="col-sm-6 col-xl-3">
+            <div class="{{ $tileCol }}">
                 <a href="{{ route('ui.my-requests') }}" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-clipboard2-pulse-fill"></i></span>
                     <div>
@@ -193,6 +233,8 @@
                             <div class="col-md-7">
                                 <div class="md-map">
                                     <div id="drivesMap"></div>
+                                    {{-- Location is asked for only when the member wants it; it stays in the browser. --}}
+                                    <button type="button" class="md-locate" id="mdLocate"><i class="bi bi-crosshair" aria-hidden="true"></i> <span>Show me on the map</span></button>
                                     <div class="md-map-legend">
                                         <span id="mdYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>You</span>
                                         <span><span class="sw" style="background:#A6322F;"></span>Donation drive</span>
@@ -299,18 +341,31 @@
             });
         });
 
-        // Pin "You" only when the browser shares a real location.
-        if (navigator.geolocation) {
+        // Pin "You" only when the member asks: no permission prompt on page load (user control).
+        const locate = document.getElementById('mdLocate');
+        const locateText = locate.querySelector('span');
+        if (!navigator.geolocation) {
+            locate.hidden = true;
+        }
+        locate.addEventListener('click', () => {
+            locate.disabled = true;
+            locateText.textContent = 'Finding you…';
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
+                    const here = [pos.coords.latitude, pos.coords.longitude];
                     const youIcon = L.divIcon({ className: 'you-pin-marker', iconSize: [16, 16] });
-                    L.marker([pos.coords.latitude, pos.coords.longitude], { icon: youIcon }).addTo(map);
+                    L.marker(here, { icon: youIcon }).addTo(map);
+                    map.fitBounds(L.latLngBounds(drives.map((d) => [d.lat, d.lng]).concat([here])).pad(0.2), { maxZoom: 14 });
                     document.getElementById('mdYouLegend').hidden = false;
+                    locateText.textContent = 'Showing you';
                 },
-                () => {},
-                { timeout: 4000 }
+                () => {
+                    locate.disabled = false;
+                    locateText.textContent = 'Location not available. Try again';
+                },
+                { timeout: 8000 }
             );
-        }
+        });
     </script>
     @endif
     @endpush

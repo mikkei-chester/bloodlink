@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\DonationDrive;
+use App\Support\RequestProgress;
 use App\Support\UserActivityFeed;
 use App\Support\UserDonationHistory;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,15 @@ class DashboardController extends Controller
             'fulfilled' => (int) ($requestCounts['fulfilled'] ?? 0),
             'expired' => (int) ($requestCounts['expired'] ?? 0),
         ];
+
+        // The newest request still in progress and the step it is on, for the strip above the tiles.
+        $requestsInProgress = $user->bloodRequests()->with('organization')
+            ->whereIn('status', ['open', 'awaiting_stock'])->latest()->get();
+        $activeRequest = $requestsInProgress->first();
+        $activeStep = $activeRequest
+            ? collect(RequestProgress::steps($activeRequest, RequestProgress::eventsFor($user)[$activeRequest->id] ?? []))
+                ->firstWhere('state', 'current')
+            : null;
 
         // Calculate lives saved (1 donation ≈ 3 lives)
         $livesSaved = $stats['total_donations'] * 3;
@@ -125,7 +135,10 @@ class DashboardController extends Controller
             'lastDonationDate',
             'nextTier',
             'nextEligible',
-            'donorProfile'
+            'donorProfile',
+            'requestsInProgress',
+            'activeRequest',
+            'activeStep'
         ));
     }
 }
