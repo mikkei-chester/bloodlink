@@ -76,6 +76,99 @@ $success: #3FA34D;
     border-radius: 6px;
 }
 
+// ===== Phones: top bar and the sidebar as a drawer =====
+// Every signed-in layout marks its sidebar `.offcanvas-md`: from 768px up it is the normal sidebar,
+// below that Bootstrap turns it into a drawer (backdrop, focus trap, Escape, scroll lock) opened
+// from the top bar in partials/app-topbar.
+
+.app-shell .sidebar.offcanvas-md { --bs-offcanvas-width: min(280px, 85vw); }
+
+@media (min-width: 768px) {
+    // Bootstrap clears a responsive offcanvas's background at this size; keep the sidebar colour.
+    .app-shell .sidebar.offcanvas-md { background-color: var(--sb-bg) !important; }
+}
+
+@media (max-width: 767.98px) {
+    .app-shell .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        width: var(--bs-offcanvas-width);
+        height: 100dvh; // not hidden behind the phone browser's bars
+    }
+    .app-main .page-content { padding: 1rem; }
+
+    // Close button in the drawer's top corner, padded out to a 44px target.
+    .sidebar-close {
+        position: absolute;
+        top: .85rem;
+        right: .5rem;
+        z-index: 2;
+        padding: 14px;
+        opacity: .85;
+    }
+}
+
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .35rem .5rem;
+    background: var(--sb-bg);
+    color: #fff;
+}
+.app-topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-right: auto;
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: .03em;
+    text-decoration: none;
+}
+.app-topbar-brand:hover { color: #fff; }
+
+// 44px targets for thumbs (Fitts's Law, WCAG target size).
+.app-topbar-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #fff;
+    font-size: 1.35rem;
+    text-decoration: none;
+    touch-action: manipulation;
+}
+.app-topbar-btn:hover,
+.app-topbar-btn:active { background: var(--sb-hover); color: #fff; }
+.app-topbar-btn:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.app-topbar-badge {
+    position: absolute;
+    top: 4px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--sb-badge-bg);
+    color: var(--sb-badge-text);
+    font-size: .68rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 // ===== Appearance settings (App\Support\Appearance, saved per account) =====
 
 // Sidebar colour: crimson matches the landing page navbar.
