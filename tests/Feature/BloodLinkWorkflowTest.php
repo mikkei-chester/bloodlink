@@ -1616,6 +1616,31 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get(route('organization.stock.index', ['panel' => 'expiring']))->assertOk()->assertSee('openExpiringPanel();', false);
     }
 
+    public function test_the_member_dashboard_shows_where_an_open_request_stands_and_only_relevant_tiles(): void
+    {
+        $org = $this->organization();
+        $request = $this->bloodRequest($org, ['blood_type_needed' => 'B+', 'units_needed' => 2]);
+        $requester = $request->requester;
+
+        // No donor card: the request strip, Become a donor and open requests, but no donation tiles.
+        $this->actingAs($requester)->get(route('dashboard'))->assertOk()
+            ->assertSee('id="activeRequest"', false)
+            ->assertSee('2 bags at Test Blood Bank')
+            ->assertSee('Priority confirmed')
+            ->assertSee('Become a donor')
+            ->assertDontSee('Donor level');
+
+        // Once it is fulfilled there is nothing in progress, so no strip.
+        $request->update(['status' => 'fulfilled', 'priority_confirmed' => true, 'confirmed_urgency' => 'low']);
+        $this->actingAs($requester)->get(route('dashboard'))->assertDontSee('id="activeRequest"', false);
+
+        // A donor sees the donation tiles.
+        $this->actingAs($this->donor())->get(route('dashboard'))->assertOk()
+            ->assertSee('Donor level')
+            ->assertSee('You can donate')
+            ->assertDontSee('id="activeRequest"', false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());
