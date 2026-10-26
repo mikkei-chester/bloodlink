@@ -25,7 +25,7 @@
     <style>
         /* Stock by blood type: one hue, length carries the amount */
         .od-bar-row { display: flex; align-items: center; gap: .7rem; padding: .32rem 0; }
-        .od-bar-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .od-bar-track { flex: 1; height: 10px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
         .od-bar-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .od-bar-num { width: 28px; text-align: right; font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; }
         .od-bar-flag { width: 92px; text-align: right; }
@@ -40,17 +40,17 @@
         .od-legend .num { margin-left: auto; font-weight: 700; color: var(--bl-text); font-variant-numeric: tabular-nums; }
 
         /* Ranked lists */
-        .od-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid #F5F2EF; }
+        .od-item { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--bl-divider); }
         .od-item:last-child { border-bottom: 0; }
-        .od-date { flex-shrink: 0; width: 44px; text-align: center; background: #F7F4F1; border-radius: 9px; padding: .3rem 0; line-height: 1.1; }
-        .od-date .m { display: block; font-size: .62rem; font-weight: 800; text-transform: uppercase; color: #A6322F; }
+        .od-date { flex-shrink: 0; width: 44px; text-align: center; background: var(--bl-hover); border-radius: 9px; padding: .3rem 0; line-height: 1.1; }
+        .od-date .m { display: block; font-size: .62rem; font-weight: 800; text-transform: uppercase; color: var(--bl-crimson-accent); }
         .od-date .d { display: block; font-size: 1.05rem; font-weight: 800; }
         .od-item-title { font-weight: 700; font-size: .88rem; color: inherit; text-decoration: none; }
-        a.od-item-title:hover { color: #7A231D; }
+        a.od-item-title:hover { color: var(--bl-crimson); }
 
         /* The whole request row opens the request (the name link is stretched over it). */
         .od-row { position: relative; }
-        .od-row:hover td { background: #FAF8F6; }
+        .od-row:hover td { background: var(--bl-inset); }
         .od-row .stretched-link:focus-visible { outline: none; }
         .od-row:focus-within { outline: 2px solid var(--bl-crimson); outline-offset: -2px; }
         .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
@@ -85,7 +85,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('organization.stock.index') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-fill"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>

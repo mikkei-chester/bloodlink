@@ -42,14 +42,14 @@
         .fdc-state.approved { background: #DFF3E6; color: #2F7B4C; }
         .fdc-state.rejected { background: #FBE3E1; color: #A6322F; }
         .fdc-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .2rem .65rem; border-radius: 999px; background: rgba(255,255,255,.6); margin-bottom: .3rem; }
-        .fdc-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; font-size: .9rem; }
+        .fdc-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--bl-divider); font-size: .9rem; }
         .fdc-row:last-child { border-bottom: 0; }
         .fdc-row .k { color: var(--bl-muted); }
         .fdc-row .v { font-weight: 600; color: var(--bl-text); text-align: right; }
         .fdc-btn { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
         .fdc-btn:hover { background: #611B16; color: #fff; }
         .fdc-btn-outline { background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdc-btn-outline:hover { background: #F7F4F1; color: var(--bl-text-2); }
+        .fdc-btn-outline:hover { background: var(--bl-hover); color: var(--bl-text-2); }
     </style>
 
     <div class="fdc-wrap">

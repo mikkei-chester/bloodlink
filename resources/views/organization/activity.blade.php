@@ -9,7 +9,7 @@
                 str_contains($a, 'drive') || str_contains($a, 'donation') => ['bi-megaphone-fill', '#DCE9F7', '#2C6BA6'],
                 str_contains($a, 'stock') || str_contains($a, 'unit') || str_contains($a, 'dispatch') => ['bi-droplet-fill', '#FBE3E1', '#A6322F'],
                 str_contains($a, 'request') || str_contains($a, 'priority') || str_contains($a, 'response') => ['bi-clipboard2-pulse-fill', '#FCF3D9', '#8C5D00'],
-                default => ['bi-gear-fill', '#F1EDE9', '#4A4744'],
+                default => ['bi-gear-fill', 'var(--bl-neutral)', '#4A4744'],
             };
         };
 
@@ -21,7 +21,7 @@
     <style>
         .al-day { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); margin: 1rem 0 .4rem; }
         .al-day:first-child { margin-top: 0; }
-        .al-item { display: flex; align-items: flex-start; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid #F5F2EF; }
+        .al-item { display: flex; align-items: flex-start; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid var(--bl-divider); }
         .al-item:last-child { border-bottom: 0; }
         .al-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
         .al-action { font-weight: 700; font-size: .9rem; }

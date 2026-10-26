@@ -3,7 +3,7 @@
     .av-form { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
     .av-preview { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; }
     .av-btn { border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text-2); border-radius: 10px; padding: .4rem .8rem; font-size: .82rem; font-weight: 600; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; margin: 0; }
-    .av-btn:hover { background: #F7F4F1; color: var(--bl-text); }
+    .av-btn:hover { background: var(--bl-hover); color: var(--bl-text); }
     .av-hint { color: var(--bl-muted); font-size: .76rem; margin: .3rem 0 0; }
 </style>
 

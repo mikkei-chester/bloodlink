@@ -18,7 +18,7 @@
         /* Stock by blood type: one hue, length carries the amount */
         .bs-row { display: flex; align-items: center; gap: .7rem; padding: .38rem 0; }
         .bs-name { width: 92px; flex-shrink: 0; font-size: .82rem; color: var(--bl-text-2); }
-        .bs-track { flex: 1; height: 10px; background: #F4EFEB; border-radius: 4px; overflow: hidden; }
+        .bs-track { flex: 1; height: 10px; background: var(--bl-track); border-radius: 4px; overflow: hidden; }
         .bs-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .bs-num { width: 30px; text-align: right; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
         .bs-flag { width: 92px; text-align: right; }
@@ -29,13 +29,13 @@
         @media (max-width: 575.98px) { .bs-name { display: none; } }
 
         /* Latest movements */
-        .bs-mv { display: flex; align-items: center; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid #F5F2EF; }
+        .bs-mv { display: flex; align-items: center; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--bl-divider); }
         .bs-mv:last-child { border-bottom: 0; }
         .bs-mv-change { font-weight: 700; font-size: .86rem; width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 
         /* Pop-up forms */
         .bs-modal .modal-content { border: 0; border-radius: 16px; }
-        .bs-modal .modal-header { border-bottom: 1px solid #F1EDE9; padding: 1rem 1.25rem; }
+        .bs-modal .modal-header { border-bottom: 1px solid var(--bl-neutral); padding: 1rem 1.25rem; }
         .bs-modal .modal-title { font-weight: 800; font-size: 1.05rem; }
         .bs-modal .modal-body { padding: 1.1rem 1.25rem 1.25rem; }
         .bs-quick { display: flex; gap: .4rem; flex-wrap: wrap; }
@@ -47,10 +47,10 @@
         .bs-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
         .bs-drawer { position: fixed; top: 0; right: 0; height: 100%; width: min(440px, 100%); background: #fff; z-index: 1050; box-shadow: -12px 0 40px rgba(28,28,30,.18); transform: translateX(100%); transition: transform .25s ease; display: flex; flex-direction: column; }
         .bs-drawer.open { transform: translateX(0); }
-        .bs-drawer-head { padding: 1.1rem 1.25rem; border-bottom: 1px solid #F1EDE9; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .bs-drawer-head { padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--bl-neutral); display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
         .bs-drawer-head h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 .2rem; }
         .bs-drawer-body { padding: 1rem 1.15rem 1.5rem; overflow-y: auto; flex: 1; }
-        .bs-expire { border: 1px solid #F1EDE9; border-radius: 12px; padding: .8rem .9rem; margin-bottom: .6rem; background: #FAF8F6; }
+        .bs-expire { border: 1px solid var(--bl-neutral); border-radius: 12px; padding: .8rem .9rem; margin-bottom: .6rem; background: var(--bl-inset); }
         .bs-expire-meta { display: flex; align-items: center; gap: .6rem; margin-bottom: .6rem; }
     </style>
 
@@ -112,7 +112,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#F1EDE9; color:var(--bl-text-2);"><i class="bi bi-trash3"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="bi bi-trash3"></i></span>
                     <div>
                         <div class="ob-kpi-label">Wastage</div>
                         <div class="ob-kpi-value">{{ $stats['wastage']['percent'] !== null ? $stats['wastage']['percent'] . '%' : '—' }}</div>

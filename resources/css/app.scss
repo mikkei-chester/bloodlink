@@ -28,6 +28,13 @@ $success: #3FA34D;
     --bl-border: #EFEAE6;
     --bl-border-strong: #E4E1DC;
 
+    // Quiet surfaces inside cards. High contrast (below) deepens them so they stay visible.
+    --bl-divider: #F5F2EF;       // hairline between list and table rows
+    --bl-neutral: #F1EDE9;       // table header rule, grey badges and counts, pop-up rules
+    --bl-hover: #F7F4F1;         // row and button hover, date chips
+    --bl-track: #F4EFEB;         // empty part of a bar, neutral icon chips
+    --bl-inset: #FAF8F6;         // inset blocks inside a card
+
     // Sidebars (member, organization and admin portals). Default: dark crimson, the colour of the main
     // buttons, with light text; the active item is a cream pill. Each person can pick another set
     // under Account Settings > Appearance (html[data-sidebar], below).
@@ -207,6 +214,11 @@ html[data-contrast="high"] {
     --bl-faint: #5F5A55;
     --bl-border: #8F8782;        // 3.5:1 against white, enough to see a card's edge
     --bl-border-strong: #6F6863;
+    --bl-divider: #B8B0AA;
+    --bl-neutral: #E2DBD5;
+    --bl-hover: #EDE7E2;
+    --bl-track: #DCD4CE;
+    --bl-inset: #F3EFEB;
     --sb-text: #FFFFFF;
     --sb-muted: #FFFFFF;
     --sb-faint: #FFFFFF;

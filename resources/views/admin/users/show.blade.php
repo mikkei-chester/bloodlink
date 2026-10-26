@@ -26,7 +26,7 @@
         .us-fact .n { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .us-fact .l { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
 
-        .us-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid #F5F2EF; font-size: .88rem; }
+        .us-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--bl-divider); font-size: .88rem; }
         .us-row:last-child { border-bottom: 0; }
         .us-row .k { color: var(--bl-muted); }
         .us-row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
