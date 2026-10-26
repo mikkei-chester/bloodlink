@@ -591,7 +591,7 @@
                 if (e.key === 'Escape' && expiringDrawer.classList.contains('open')) closeExpiringPanel();
             });
 
-            @if (session('open_expiring_panel'))
+            @if (session('open_expiring_panel') || request('panel') === 'expiring')
                 openExpiringPanel();
             @endif
 

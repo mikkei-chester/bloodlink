@@ -30,6 +30,11 @@
         .od-row .stretched-link:focus-visible { outline: none; }
         .od-row:focus-within { outline: 2px solid var(--bl-crimson); outline-offset: -2px; }
         .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
+
+        /* Attention panel (#attentionPanel) */
+        .od-todo-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .95rem; }
+        .od-todo-title { font-weight: 700; font-size: .88rem; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+        #attentionPanel .ob-item { flex-wrap: wrap; }
     </style>
 
     <div class="ob">
@@ -46,6 +51,82 @@
         </div>
 
         @include('organization.partials.ui')
+
+        @php
+            $morePriority = $stats['pendingRequests'] - $attention['priority']->count();
+            $hasAttention = $stats['pendingRequests'] > 0 || $attention['fillable']->isNotEmpty()
+                || $attention['alerts']->isNotEmpty() || $attention['expiring'] > 0;
+            $bags = fn (int $n) => $n . ' bag' . ($n === 1 ? '' : 's');
+        @endphp
+
+        @if ($hasAttention)
+            <!-- What staff can act on now, first on the page (serial position). It lists; it never ranks or holds a request. -->
+            <div class="ob-panel mb-3" id="attentionPanel">
+                <div class="ob-panel-head">
+                    <p class="ob-panel-title"><i class="bi bi-flag-fill"></i> Needs your attention</p>
+                </div>
+
+                @foreach ($attention['priority'] as $req)
+                    <div class="ob-item">
+                        <span class="od-todo-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                        <div class="me-auto" style="min-width:0;">
+                            <div class="od-todo-title">Set the priority: <span class="ob-bt">{{ $req->blood_type_needed }}</span> {{ $bags($req->units_needed) }} for {{ $req->requester->name ?? 'a deleted account' }}</div>
+                            <div class="ob-muted">
+                                Sent <span title="{{ $req->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $req->created_at->diffForHumans() }}</span>
+                                @if ($req->expires_at) &middot; needed by {{ $req->expires_at->format('M j') }} @endif
+                                &middot; suggested {{ ucfirst($req->suggestedPriority()) }}
+                            </div>
+                        </div>
+                        <a href="{{ route('organization.requests.show', $req) }}" class="ob-btn ob-btn-sm ob-btn-primary">Review</a>
+                    </div>
+                @endforeach
+                @if ($morePriority > 0)
+                    <div class="ob-item"><a href="{{ route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset']) }}" class="ob-link">{{ $morePriority }} more waiting for a priority</a></div>
+                @endif
+
+                @foreach ($attention['fillable'] as $req)
+                    <div class="ob-item">
+                        <span class="od-todo-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                        <div class="me-auto" style="min-width:0;">
+                            <div class="od-todo-title">Enough <span class="ob-bt">{{ $req->blood_type_needed }}</span> in stock to release {{ $bags($req->units_needed) }}</div>
+                            <div class="ob-muted">This request is waiting for stock. Release it from the request page.</div>
+                        </div>
+                        <a href="{{ route('organization.requests.show', $req) }}" class="ob-btn ob-btn-sm">Review</a>
+                    </div>
+                @endforeach
+
+                @foreach ($attention['alerts'] as $alert)
+                    @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
+                    <div class="ob-item">
+                        <span class="od-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-half" aria-hidden="true"></i></span>
+                        <div class="me-auto" style="min-width:0;">
+                            <div class="od-todo-title"><span class="ob-bt">{{ $alert->blood_type }}</span> <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span> {{ $bags($alert->units_on_hand) }} on hand</div>
+                            <div class="ob-muted">Since <span title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $alert->created_at->diffForHumans() }}</span></div>
+                        </div>
+                        @if ($call = $recentCalls[$alert->blood_type] ?? null)
+                            <span class="ob-muted" title="{{ $call->recipients }} donor(s) told">Donors called {{ $call->created_at->diffForHumans() }}</span>
+                        @else
+                            <form method="POST" action="{{ route('organization.stock.call-donors') }}" data-confirm="Tell matching {{ $alert->blood_type }} donors in {{ $org->city ?: 'your city' }} that you need them?">
+                                @csrf
+                                <input type="hidden" name="blood_type" value="{{ $alert->blood_type }}">
+                                <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-megaphone" aria-hidden="true"></i> Call donors</button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+
+                @if ($attention['expiring'] > 0)
+                    <div class="ob-item">
+                        <span class="od-todo-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                        <div class="me-auto" style="min-width:0;">
+                            <div class="od-todo-title">{{ $bags($attention['expiring']) }} expire within {{ config('blood.expiring_soon_days') }} days</div>
+                            <div class="ob-muted">{{ $attention['expired'] > 0 ? $bags($attention['expired']) . ' already expired and should be discarded.' : 'Use them first or move them to a facility that needs them.' }}</div>
+                        </div>
+                        <a href="{{ route('organization.stock.index', ['panel' => 'expiring']) }}" class="ob-btn ob-btn-sm">Check bags</a>
+                    </div>
+                @endif
+            </div>
+        @endif
 
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
@@ -80,12 +161,12 @@
                 </a>
             </div>
             <div class="col-sm-6 col-xl-3">
-                <a href="{{ route('organization.drives.reports') }}" class="ob-kpi">
+                <a href="{{ route('organization.stock.movements') }}" class="ob-kpi">
                     <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-heart-pulse-fill"></i></span>
                     <div>
-                        <div class="ob-kpi-label">Collected this week</div>
-                        <div class="ob-kpi-value">{{ number_format($stats['donationsThisWeek']) }}</div>
-                        <div class="ob-kpi-caption">Units from drive donations, last 7 days</div>
+                        <div class="ob-kpi-label">Received, last 7 days</div>
+                        <div class="ob-kpi-value">{{ number_format($stats['receivedThisWeek']) }}</div>
+                        <div class="ob-kpi-caption">Bags from drives, walk-ins, donors and transfers</div>
                     </div>
                 </a>
             </div>
@@ -236,5 +317,16 @@
         </div>
 
     </div>
+
+    @push('scripts')
+    <script>
+        // "Call donors" sends real notifications, so it asks once before it goes.
+        document.querySelectorAll('#attentionPanel form[data-confirm]').forEach((form) => {
+            form.addEventListener('submit', (e) => {
+                if (!confirm(form.dataset.confirm)) e.preventDefault();
+            });
+        });
+    </script>
+    @endpush
 
 </x-layouts.organization>
