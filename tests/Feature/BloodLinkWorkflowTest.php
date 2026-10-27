@@ -1644,6 +1644,27 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertDontSee('id="activeRequest"', false);
     }
 
+    public function test_stock_movements_read_in_plain_words_and_an_empty_trend_shows_no_chart(): void
+    {
+        $org = $this->organization();
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => 2, 'reference' => 'Walk-in: Juan']);
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISCARD', 'change' => -1, 'reference' => 'spoiled']);
+
+        $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee('Received')->assertSee('Discarded')
+            ->assertSee('Walk-in: Juan')
+            ->assertSee('+2')->assertSee('−1');
+        $this->actingAs($org->user)->get(route('organization.stock.movements'))->assertOk()
+            ->assertSee('<td>Received</td>', false)
+            ->assertSee('<option value="DISCARD" >Discarded</option>', false);
+
+        // No requests or donations in six months: an empty state instead of two flat lines.
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Nothing in the last six months')
+            ->assertDontSee('id="trendChart"', false);
+    }
+
     public function test_any_member_can_sign_up_for_a_drive_and_cancel_without_a_donor_card(): void
     {
         $drive = $this->drive($this->organization());

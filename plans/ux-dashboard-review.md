@@ -81,4 +81,4 @@ Each step: change, run `composer test` and `npm run build`, check the page at ph
 - [x] Phase 1 (2026-10-27, branch `feat/dashboard-ux-phase1`): O2, O3, O7, A1, A2, A3, X8 (dashboards only), X2, M2. Tests added for O2 and the dashboard shortcuts.
 - [x] Phase 2 (2026-10-27, branch `feat/dashboard-ux-phase2`): X1 + X3, X5, X6 + A6, X4, X7, X9. X4 adds an arrow to tiles that open something instead of linking every tile, since some (admin open requests, units in stock) have no page to open.
 - [x] Phase 3 (2026-10-27, branch `feat/dashboard-ux-phase3`): O1 (attention panel, plus held requests that now have enough stock), M1, M3, M4, O4, A4, A5, O5. O5 moved the forecast panel to the end of both dashboards instead of to Reports, which is only about drives; nothing is hidden or removed.
-- [ ] Phase 4
+- [x] Phase 4 (2026-10-28, branch `feat/dashboard-ux-phase4`): O6 (also on the movement history page and its filter, through `StockMovement::LABELS`), M5, A7. The review is complete.

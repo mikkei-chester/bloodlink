@@ -29,7 +29,9 @@
         .od-row:hover td { background: var(--bl-inset); }
         .od-row .stretched-link:focus-visible { outline: none; }
         .od-row:focus-within { outline: 2px solid var(--bl-crimson); outline-offset: -2px; }
-        .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; }
+        .od-change { font-weight: 700; font-size: .84rem; font-variant-numeric: tabular-nums; width: 34px; text-align: right; flex-shrink: 0; }
+        .od-change.in { color: #2E7D42; }
+        .od-change.out { color: var(--bl-crimson); }
 
         /* Attention panel (#attentionPanel) */
         .od-todo-icon { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .95rem; }
@@ -300,10 +302,13 @@
                         <div class="ob-item">
                             <span class="ob-bt">{{ $mv->blood_type }}</span>
                             <div style="min-width:0;" class="me-auto">
-                                <div style="font-size:.86rem; font-weight:600;">{{ ucfirst(strtolower($mv->type)) }}</div>
-                                <div class="ob-muted" title="{{ $mv->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $mv->created_at->diffForHumans() }}</div>
+                                <div style="font-size:.86rem; font-weight:600;">{{ $mv->label }}</div>
+                                <div class="ob-muted text-truncate">
+                                    {{ $mv->context ? $mv->context . ' · ' : '' }}<span title="{{ $mv->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $mv->created_at->diffForHumans() }}</span>
+                                </div>
                             </div>
-                            <span class="od-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>
+                            {{-- The sign carries the meaning; the colour only backs it up. --}}
+                            <span class="od-change {{ $mv->change > 0 ? 'in' : ($mv->change < 0 ? 'out' : '') }}">{{ $mv->change > 0 ? '+' . $mv->change : ($mv->change < 0 ? '−' . abs($mv->change) : '0') }}</span>
                         </div>
                     @empty
                         @include('partials.empty-state', ['icon' => 'arrow-left-right', 'title' => 'No stock movements yet', 'text' => 'Bags received, issued and discarded appear here.', 'action' => ['url' => route('organization.stock.index'), 'label' => 'Record intake']])

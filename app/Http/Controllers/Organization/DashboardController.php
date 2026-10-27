@@ -38,7 +38,7 @@ class DashboardController extends OrganizationController
             ->withCount(['driveDonations', 'activeSignups'])
             ->orderBy('date')->limit(4)->get();
 
-        $movements = StockMovement::where('organization_id', $org->id)->latest()->limit(5)->get();
+        $movements = StockMovement::with('drive')->where('organization_id', $org->id)->latest()->limit(5)->get();
 
         // "Needs your attention": what staff can act on now. It only lists; it never ranks or holds a request.
         $today = now()->localDate();

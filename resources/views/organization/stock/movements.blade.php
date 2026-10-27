@@ -16,7 +16,7 @@
                 <select name="type" class="ob-input form-select" style="width:auto;" aria-label="Movement type">
                     <option value="">All types</option>
                     @foreach ($types as $option)
-                        <option value="{{ $option }}" @selected($type === $option)>{{ ucfirst(strtolower($option)) }}</option>
+                        <option value="{{ $option }}" @selected($type === $option)>{{ \App\Models\StockMovement::LABELS[$option] ?? ucfirst(strtolower($option)) }}</option>
                     @endforeach
                 </select>
                 <select name="blood_type" class="ob-input form-select" style="width:auto;" aria-label="Blood type">
@@ -51,7 +51,7 @@
                         @forelse ($movements as $mv)
                             <tr>
                                 <td><span class="ob-bt">{{ $mv->blood_type }}</span></td>
-                                <td>{{ ucfirst(strtolower($mv->type)) }}</td>
+                                <td>{{ $mv->label }}</td>
                                 <td style="font-weight:700; font-variant-numeric: tabular-nums;">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</td>
                                 <td class="ob-muted">{{ $mv->reference ?? '—' }}</td>
                                 <td>{{ $mv->actor?->name ?? 'System' }}</td>
