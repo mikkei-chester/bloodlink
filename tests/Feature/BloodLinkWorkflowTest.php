@@ -820,6 +820,114 @@ class BloodLinkWorkflowTest extends TestCase
         $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
     }
 
+    public function test_staff_correct_a_count_by_taking_specific_bags_out_with_a_reason(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 4);
+        $bags = BloodUnit::where('organization_id', $org->id)->orderBy('id')->get();
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()->assertSee('Correct a count');
+        $this->actingAs($org->user)->get(route('organization.stock.count', ['blood_type' => 'O+']))
+            ->assertOk()
+            ->assertSee($bags[0]->unit_number);
+
+        $this->actingAs($org->user)->post(route('organization.stock.count.correct'), [
+            'blood_type' => 'O+',
+            'unit_ids' => [$bags[1]->id, $bags[2]->id],
+            'reason' => 'damaged',
+        ])->assertRedirect(route('organization.stock.count', ['blood_type' => 'O+']));
+
+        // Bags, counter and movement move together; the removed bags are not counted as expired or wastage.
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertSame(['removed', 'removed'], BloodUnit::whereIn('id', [$bags[1]->id, $bags[2]->id])->pluck('status')->all());
+        $movement = StockMovement::where('organization_id', $org->id)->where('type', 'ADJUST')->sole();
+        $this->assertSame(-2, (int) $movement->change);
+        $this->assertSame($org->user->id, $movement->user_id);
+        $this->assertStringContainsString('Damaged or leaking', $movement->reference);
+        $this->assertStringContainsString($bags[1]->unit_number, $movement->reference);
+        $this->assertSame('Corrected', $movement->label);
+        $this->assertTrue(AuditLog::where('action', 'Stock Corrected')->where('admin_id', $org->user->id)->exists());
+
+        // A bag already taken out cannot be taken out again, and nothing changes.
+        $this->actingAs($org->user)->post(route('organization.stock.count.correct'), [
+            'blood_type' => 'O+',
+            'unit_ids' => [$bags[0]->id, $bags[1]->id],
+            'reason' => 'missing',
+        ])->assertSessionHas('error');
+        $this->assertSame(2, $this->counter($org, 'O+'));
+
+        // Other needs a note.
+        $this->actingAs($org->user)->post(route('organization.stock.count.correct'), [
+            'blood_type' => 'O+',
+            'unit_ids' => [$bags[0]->id],
+            'reason' => 'other',
+        ])->assertSessionHasErrors('note');
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+    }
+
+    public function test_a_count_correction_cannot_touch_another_organizations_bags(): void
+    {
+        $org = $this->organization();
+        $other = $this->organization();
+        $this->stock($other, 'O+', 2);
+        $theirs = BloodUnit::where('organization_id', $other->id)->first();
+
+        $this->actingAs($org->user)->post(route('organization.stock.count.correct'), [
+            'blood_type' => 'O+',
+            'unit_ids' => [$theirs->id],
+            'reason' => 'missing',
+        ])->assertSessionHas('error');
+
+        $this->assertSame('available', $theirs->fresh()->status);
+        $this->assertSame(2, $this->counter($other, 'O+'));
+        $this->assertFalse(StockMovement::where('type', 'ADJUST')->exists());
+
+        $this->actingAs($org->user)->get(route('organization.stock.count', ['blood_type' => 'O+']))
+            ->assertOk()
+            ->assertDontSee($theirs->unit_number);
+    }
+
+    public function test_staff_fix_a_counter_that_drifted_from_the_bags(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 3);
+        DB::table('blood_stock')->where('organization_id', $org->id)->where('blood_type', 'O+')->update(['units_available' => 5]);
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertSee('does not match the bags on record');
+        $this->actingAs($org->user)->get(route('organization.stock.count', ['blood_type' => 'O+']))->assertSee('Counter says 5, 3 bags on record');
+
+        $this->actingAs($org->user)->post(route('organization.stock.count.counter'), ['blood_type' => 'O+'])
+            ->assertSessionHas('success');
+
+        $this->assertSame(3, $this->counter($org, 'O+'));
+        $movement = StockMovement::where('organization_id', $org->id)->where('type', 'ADJUST')->sole();
+        $this->assertSame(-2, (int) $movement->change);
+        $this->assertSame($org->user->id, $movement->user_id);
+        $this->assertTrue(AuditLog::where('action', 'Stock Counter Corrected')->where('admin_id', $org->user->id)->exists());
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertDontSee('does not match the bags on record');
+
+        // Already right: nothing is written.
+        $this->actingAs($org->user)->post(route('organization.stock.count.counter'), ['blood_type' => 'O+']);
+        $this->assertSame(1, StockMovement::where('organization_id', $org->id)->where('type', 'ADJUST')->count());
+    }
+
+    public function test_a_count_correction_that_leaves_a_type_low_opens_a_stock_alert(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 12);
+        $ids = BloodUnit::where('organization_id', $org->id)->orderBy('id')->limit(10)->pluck('id')->all();
+
+        $this->actingAs($org->user)->post(route('organization.stock.count.correct'), [
+            'blood_type' => 'O+',
+            'unit_ids' => $ids,
+            'reason' => 'missing',
+        ]);
+
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertTrue(StockAlert::open()->where('organization_id', $org->id)->where('blood_type', 'O+')->exists());
+    }
+
     public function test_members_without_a_city_are_asked_to_add_one(): void
     {
         $donor = $this->donor('O+', 'approved');

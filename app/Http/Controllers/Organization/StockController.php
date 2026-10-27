@@ -14,6 +14,7 @@ use App\Support\DemandForecast;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * The unit ledger from the stock page: stock levels, movement history, intake, dispatch and per-unit actions. Units, counter and movement are always written together in one transaction.
@@ -72,6 +73,7 @@ class StockController extends OrganizationController
                 ->where('created_at', '>=', now()->subHours((int) config('blood.donor_alerts.call_cooldown_hours')))
                 ->latest()->get()->unique('blood_type')->keyBy('blood_type'),
             'bloodTypes' => $this->bloodTypes,
+            'mismatches' => self::counterMismatches($org),
         ]);
     }
 
@@ -395,5 +397,192 @@ class StockController extends OrganizationController
         return back()
             ->with('success', "{$label} 1 bag of {$unit->blood_type} ({$unit->unit_number}).")
             ->with('open_expiring_panel', true);
+    }
+
+    /**
+     * Why a bag found missing or unusable in a physical count is taken out of stock.
+     */
+    public const CORRECTION_REASONS = [
+        'missing' => 'Missing',
+        'damaged' => 'Damaged or leaking',
+        'mislabelled' => 'Mislabelled',
+        'other' => 'Other',
+    ];
+
+    /**
+     * The count page: one blood type's bags on hand, to compare with the shelf and take out the ones
+     * that are not there. Bags found that the system does not know about go through Record intake.
+     */
+    public function count(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $bloodType = in_array($request->input('blood_type'), $this->bloodTypes, true) ? $request->input('blood_type') : $this->bloodTypes[0];
+
+        $bags = BloodUnit::with('donor')
+            ->where('organization_id', $org->id)
+            ->where('blood_type', $bloodType)
+            ->where('status', 'available')
+            ->orderBy('expires_at')
+            ->orderBy('unit_number')
+            ->get();
+
+        return view('organization.stock.count', [
+            'org' => $org,
+            'bloodType' => $bloodType,
+            'bags' => $bags,
+            'mismatches' => self::counterMismatches($org),
+            'bagsByType' => BloodUnit::where('organization_id', $org->id)->where('status', 'available')
+                ->selectRaw('blood_type, count(*) as total')->groupBy('blood_type')->pluck('total', 'blood_type'),
+            'reasons' => self::CORRECTION_REASONS,
+            'bloodTypes' => $this->bloodTypes,
+        ]);
+    }
+
+    public function correctCount(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $data = $request->validate([
+            'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+            'unit_ids' => 'required|array|min:1|max:200',
+            'unit_ids.*' => 'integer|distinct',
+            'reason' => 'required|in:'.implode(',', array_keys(self::CORRECTION_REASONS)),
+            'note' => 'nullable|required_if:reason,other|string|max:150',
+        ], [
+            'unit_ids.required' => 'Tick the bags that are not on the shelf or cannot be used.',
+            'note.required_if' => 'Say what happened when the reason is Other.',
+        ]);
+
+        $ids = array_map('intval', $data['unit_ids']);
+        $note = trim((string) ($data['note'] ?? ''));
+        $reason = self::CORRECTION_REASONS[$data['reason']].($note !== '' ? ": {$note}" : '');
+
+        try {
+            $numbers = DB::transaction(function () use ($org, $data, $ids, $reason) {
+                $batch = BloodUnit::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->where('status', 'available')
+                    ->whereIn('id', $ids)
+                    ->orderBy('unit_number')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($batch->count() !== count($ids)) {
+                    throw new \RuntimeException('Some of those bags are no longer in your '.$data['blood_type'].' stock. Nothing was changed; check the list again.');
+                }
+
+                $stock = BloodStock::where('organization_id', $org->id)
+                    ->where('blood_type', $data['blood_type'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock || $stock->units_available < $batch->count()) {
+                    throw new \RuntimeException("The {$data['blood_type']} counter is lower than the bags listed. Fix the counter first, then correct the count.");
+                }
+
+                BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'removed']);
+                $stock->decrement('units_available', $batch->count());
+
+                $numbers = $batch->pluck('unit_number')->all();
+                $shown = count($numbers) > 3
+                    ? implode(', ', array_slice($numbers, 0, 3)).' and '.(count($numbers) - 3).' more'
+                    : implode(', ', $numbers);
+
+                StockMovement::create([
+                    'organization_id' => $org->id,
+                    'blood_type' => $data['blood_type'],
+                    'type' => 'ADJUST',
+                    'change' => -$batch->count(),
+                    'user_id' => auth()->id(),
+                    'reference' => Str::limit("Count corrected ({$reason}) · {$shown}", 255, ''),
+                ]);
+
+                AuditLog::record('Stock Corrected', "Took {$batch->count()} {$data['blood_type']} bag(s) out of stock after a count ({$reason}): ".implode(', ', $numbers).'.');
+
+                return $numbers;
+            });
+        } catch (\RuntimeException $e) {
+            return redirect()->route('organization.stock.count', ['blood_type' => $data['blood_type']])
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
+
+        $n = count($numbers);
+
+        return redirect()->route('organization.stock.count', ['blood_type' => $data['blood_type']])
+            ->with('success', "Took {$n} {$data['blood_type']} bag".($n === 1 ? '' : 's').' out of stock ('.self::CORRECTION_REASONS[$data['reason']].').');
+    }
+
+    /**
+     * Sets one type's counter to the bags actually available, as bloodlink:reconcile-stock --fix
+     * does, but for this organization only and in the staff member's name.
+     */
+    public function fixCounter(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $data = $request->validate([
+            'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
+        ]);
+        $type = $data['blood_type'];
+
+        $result = DB::transaction(function () use ($org, $type) {
+            $stock = BloodStock::where('organization_id', $org->id)->where('blood_type', $type)->lockForUpdate()->first()
+                ?? BloodStock::create(['organization_id' => $org->id, 'blood_type' => $type, 'units_available' => 0]);
+
+            $available = BloodUnit::where('organization_id', $org->id)
+                ->where('blood_type', $type)
+                ->where('status', 'available')
+                ->lockForUpdate()
+                ->count();
+            $counter = (int) $stock->units_available;
+
+            if ($counter === $available) {
+                return null;
+            }
+
+            $stock->update(['units_available' => $available]);
+
+            StockMovement::create([
+                'organization_id' => $org->id,
+                'blood_type' => $type,
+                'type' => 'ADJUST',
+                'change' => $available - $counter,
+                'user_id' => auth()->id(),
+                'reference' => "Counter corrected: was {$counter}, bags available {$available}",
+            ]);
+
+            AuditLog::record('Stock Counter Corrected', "{$type} counter corrected from {$counter} to {$available} to match the bags available.");
+
+            return [$counter, $available];
+        });
+
+        $back = redirect()->route('organization.stock.count', ['blood_type' => $type]);
+
+        return $result === null
+            ? $back->with('success', "The {$type} counter already matches the bags available.")
+            : $back->with('success', "The {$type} counter now says {$result[1]} (it said {$result[0]}).");
+    }
+
+    /**
+     * Blood types whose counter does not equal the available bags: [type => [counter, bags]].
+     */
+    public static function counterMismatches($org): array
+    {
+        $bags = BloodUnit::where('organization_id', $org->id)->where('status', 'available')
+            ->selectRaw('blood_type, count(*) as total')->groupBy('blood_type')->pluck('total', 'blood_type');
+        $counters = BloodStock::where('organization_id', $org->id)->pluck('units_available', 'blood_type');
+
+        $mismatches = [];
+        foreach ($counters->keys()->merge($bags->keys())->unique()->sort() as $type) {
+            $counter = (int) ($counters[$type] ?? 0);
+            $available = (int) ($bags[$type] ?? 0);
+            if ($counter !== $available) {
+                $mismatches[$type] = [$counter, $available];
+            }
+        }
+
+        return $mismatches;
     }
 }

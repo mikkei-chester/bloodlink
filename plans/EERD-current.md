@@ -332,7 +332,7 @@ erDiagram
         bigint dispatched_request_id FK "nullable"
         date expires_at
         timestamp expiry_alerted_at "nullable; when staff were told it expires soon"
-        enum status "available, used, expired"
+        enum status "available, used, expired, removed"
     }
     donor_calls {
         bigint id PK
@@ -441,6 +441,7 @@ Rules enforced by the application, not by the database:
 - A unit's `drive_donation_id` and `donation_id` are never both set: a unit comes from one source.
 - `drive_signups` resolves the many-to-many between MEMBER and DONATION_DRIVES. It stores only `signed_up` or `cancelled`. Attended and no-show are derived, not stored: a member attended if `drive_donations` has a row for the same drive and donor, and is a no-show if there is none once the drive is completed. Any member may sign up; a donor card is not required. The application enforces `max_signups` and closes sign-up when the drive starts.
 - `blood_stock.units_available` equals the number of `blood_units` with status `available` for that organization and blood type. Every stock change writes the units, the total and a `stock_movements` row in one transaction.
+- A unit's status `removed` (added by `2026_10_28_000001_add_removed_status_to_blood_units`) means staff took it out of stock in a count correction (missing, damaged, mislabelled), with an `ADJUST` movement giving the reason. Unlike `expired`, it is not counted as wastage.
 - A request is dispatched only after its priority is confirmed, and only from unexpired units, oldest expiry first.
 
 ## 5. Normalization

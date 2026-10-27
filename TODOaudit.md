@@ -55,7 +55,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [ ] ⚠️ `Reference Request ID` in dispatch is raw number entry, no searchable picker
 - [x] ✅ **DONE (checked 2026-10-23)**: there is no "Priority Dispatch" control on expiring units any more; expiring bags are listed in the Expiring Soon drawer and can be discarded
 - [x] ✅ **DONE (checked 2026-10-23)**: the `updateStock` route no longer exists; stock only changes through intake, dispatch, discard and donations
-- [ ] ⚠️ **PARTLY DONE (checked 2026-10-23)**: dispatch and discard require a reason (hospital order, expired/discarded, transfer) and are audited. There is still no way to correct a miscount (the `ADJUST` movement type has no screen)
+- [x] ✅ **DONE 2026-10-28**: dispatch and discard require a reason (hospital order, expired/discarded, transfer) and are audited. Miscounts are corrected on `organization.stock.count`: staff tick bags that are missing, damaged or mislabelled (status `removed`, `ADJUST` movement with the reason), and a counter that drifted from the bags can be fixed there for one type
 - [ ] ❌ No searchable endpoint for eligible requests/drives (only donor search exists)
 - [x] ✅ **DONE 2026-10-23**: `php artisan bloodlink:reconcile-stock` compares every counter with the available bags (report-only; `--fix` corrects with an `ADJUST` movement and a System audit entry)
 - [x] ✅ **DONE (checked 2026-10-23)**: `bloodlink:expire-units` runs daily and takes expired bags out of stock

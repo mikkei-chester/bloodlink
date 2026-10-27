@@ -143,13 +143,22 @@
             </div>
         @endif
 
+        @if ($mismatches !== [])
+            <div class="ob-alert ob-alert-warning mb-3" role="alert" id="counterMismatch"><i class="bi bi-exclamation-triangle-fill"></i>
+                <span>
+                    The count for {{ collect(array_keys($mismatches))->join(', ', ' and ') }} does not match the bags on record.
+                    <a href="{{ route('organization.stock.count', ['blood_type' => array_key_first($mismatches)]) }}" class="ob-link">Check and fix it</a>
+                </span>
+            </div>
+        @endif
+
         <div class="row g-3">
             <!-- Current stock -->
             <div class="col-lg-7">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Current stock</p>
-                        <span class="ob-muted">Units available now</span>
+                        <a href="{{ route('organization.stock.count') }}" class="ob-link" id="correctCountLink">Correct a count</a>
                     </div>
                     @foreach ($bloodTypes as $type)
                         @php $st = $stockStatus[$type]; @endphp
@@ -219,7 +228,7 @@
                         <div class="bs-mv">
                             <span class="ob-bt">{{ $mv->blood_type }}</span>
                             <div class="me-auto" style="min-width:0;">
-                                <div style="font-size:.86rem; font-weight:600;">{{ ucfirst(strtolower($mv->type)) }}</div>
+                                <div style="font-size:.86rem; font-weight:600;">{{ $mv->label }}</div>
                                 <div class="ob-muted text-truncate">{{ $mv->actor?->name ?? 'System' }} &middot; {{ $mv->created_at->diffForHumans() }}</div>
                             </div>
                             <span class="bs-mv-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>
