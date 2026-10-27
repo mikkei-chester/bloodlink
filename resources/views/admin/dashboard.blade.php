@@ -5,6 +5,8 @@
 
         $statusBar = \App\Support\RequestStatuses::segments($charts['requestsByStatus']);
         $requestTotal = collect($statusBar)->sum(fn ($s) => $s[1]);
+        // With nothing in six months the chart would only draw two flat lines at zero.
+        $trendEmpty = collect($charts['requestTrend'])->sum() + collect($charts['donationTrend'])->sum() === 0;
 
         $orgBar = [
             ['Approved', $charts['orgsByStatus']['approved'], '#2F7B4C'],
@@ -173,12 +175,18 @@
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <p class="ob-panel-title"><i class="bi bi-graph-up"></i> Requests and donations, last 6 months</p>
-                        <ul class="ob-legend inline" aria-hidden="true">
-                            <li><span class="line" style="background:#A6322F;"></span> Requests posted</li>
-                            <li><span class="line" style="background:#2C6BA6;"></span> Donations recorded</li>
-                        </ul>
+                        @unless ($trendEmpty)
+                            <ul class="ob-legend inline" aria-hidden="true">
+                                <li><span class="line" style="background:#A6322F;"></span> Requests posted</li>
+                                <li><span class="line" style="background:#2C6BA6;"></span> Donations recorded</li>
+                            </ul>
+                        @endunless
                     </div>
-                    <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Requests posted and donations recorded per month over the last six months"></canvas></div>
+                    @if ($trendEmpty)
+                        @include('partials.empty-state', ['icon' => 'graph-up', 'title' => 'Nothing in the last six months', 'text' => 'Requests posted and donations recorded will be charted here month by month.'])
+                    @else
+                        <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Requests posted and donations recorded per month over the last six months"></canvas></div>
+                    @endif
                 </div>
             </div>
             <div class="col-xl-4">
@@ -322,7 +330,10 @@
                 pointBackgroundColor: color, pointBorderColor: '#fff', pointBorderWidth: 2,
             });
 
-            new Chart(document.getElementById('trendChart'), {
+            const trendCanvas = document.getElementById('trendChart');
+            if (!trendCanvas) return;
+
+            new Chart(trendCanvas, {
                 type: 'line',
                 data: {
                     labels: @json($charts['trendLabels']),

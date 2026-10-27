@@ -64,7 +64,7 @@
                 <h1>Welcome back, {{ strtok(auth()->user()->name, ' ') }}</h1>
             </div>
 
-            <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn"><i class="bi bi-calendar-heart"></i> Find a drive</a>
+            {{-- One header action; drives are one tap away in the sidebar and the drives panel below (Hick's Law). --}}
             <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet"></i> Request blood</a>
 
             {{-- Phones use the bell in the top bar instead. --}}
