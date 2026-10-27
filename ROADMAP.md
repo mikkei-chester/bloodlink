@@ -1,15 +1,15 @@
 # ROADMAP: forecasting, low-stock automation, ML service
 
-Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22).
+Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22); merged into `main` on 2026-10-27 with the refactor and dashboard UX branches, and pushed.
 
-## Resume here (paused 2026-10-22)
+## Resume here (updated 2026-10-27)
 
-**State:** all three phases are built, tested by the owner, and in an open pull request to `main` from this branch (with the staff Notifications page). All 135 tests pass: the long-failing upload test was Windows Defender quarantining its web-shell sample (fixed 2026-10-23 with a harmless sample).
+**State:** all three phases are built, the owner's manual test passed (2026-10-23, see the log below), and the work is merged into `main` (with the staff Notifications page). All 148 tests pass. What is left is step 3, asking officials; steps 1, 2 and 4 are done or skipped.
 
 **Next steps, in order:**
 
 1. **Redis: skipped for now (decided 2026-10-23).** Alerts run on the database queue and cache, the default that the tests cover. Memurai would not install: MSI 1603, "SFXCA: Failed to create temp directory. Error code 5". This happened 4 times, from this session and from the owner's own window, with `TEMP` on `D:\Temp` and again on `C:`, so the temp folder was not the cause; Controlled folder access is off. The real cause is unknown. If Redis is wanted later (for example, the adviser asks to see it): try a portable Redis for Windows build (no installer) or WSL with official Redis, then add `REDIS_CLIENT=predis`, `STOCK_ALERTS_QUEUE=failover` and `STOCK_ALERTS_LOCK_STORES=redis,database` to `.env` and run `php artisan config:clear`.
-2. **Manual test**, with `composer dev` running and alert emails read from `storage/logs/laravel.log`:
+2. **Manual test** (passed 2026-10-23, apart from Redis), with `composer dev` running and alert emails read from `storage/logs/laravel.log`:
    - **Stock alerts:** record 6 O+, then dispatch down to 4 (Low, email), 3 (no new email), 1 (Critical, "getting worse"), and 0 (Out of stock, admin email and admin dashboard). Intake about 30 bags closes it. After any dispatch, the status follows days of supply, not bag count.
    - **Admin "to spare":** with a second verified organization that has O+ and a map location, `/admin` lists it under the alert.
    - **Stockout estimate:** "O+ may run out around ..." shows on the stock page while O+ is low or critical.
@@ -21,7 +21,7 @@ Branch: `feat/forecasting-automation` (from `feat/deploy-hardening`, 2026-10-22)
    - restock lead time;
    - any DOH or PRC policy document;
    - monthly bags issued per blood type for 2-3 years, totals only, for the `ml/` experiment.
-4. **Push and open the pull request** to `main` once testing passes.
+4. ~~**Push and open the pull request** to `main` once testing passes.~~ Done 2026-10-27: merged into `main` locally by fast-forward and pushed.
 
 **Not done, by choice:**
 - The ML model is not wired into the app; it only ties the 3-month average (`ml/RESULTS.md`).

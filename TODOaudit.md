@@ -112,7 +112,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 
 ## Public Donation Drive Discovery and Donor Sign-up Module
 
-> ⚠️ This is the donor-facing side (`DonationDriveController`, likely `/ui/findDonationDrive` + `ui.donationDriveDetails`) — **I never saw this controller's actual contents in our sessions**, only its route registration, so I genuinely can't confirm current state on any of these. Treat all as unverified.
+> This is the donor-facing side: `Member\DonationDriveController` (`/drives`, `ui.donationDriveDetails`) and `Member\DriveSignupController`. Both have been read and changed since this note was first written (sign-ups 2026-10-14, drive details 2026-10-23, folder move 2026-10-24), so the items below are checked against the code.
 
 - [x] ✅ **BUILT 2026-10-14**: the drive details CTA is a working "Sign up" / "Cancel sign-up" button
 - [x] ✅ **FIXED**: share button now uses the Web Share API with clipboard-copy fallback
