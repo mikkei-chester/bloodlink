@@ -863,6 +863,41 @@ class BloodLinkWorkflowTest extends TestCase
         $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
     }
 
+    public function test_the_daily_jobs_run_hourly_and_composer_dev_starts_the_scheduler(): void
+    {
+        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->mapWithKeys(fn ($event) => [trim(\Illuminate\Support\Str::after($event->command, 'artisan'), " '\"") => $event]);
+
+        foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25] as $command => $minute) {
+            $this->assertArrayHasKey($command, $events->all());
+            $this->assertSame("{$minute} * * * *", $events[$command]->expression);
+            $this->assertSame(config('app.display_timezone'), $events[$command]->timezone);
+            $this->assertTrue($events[$command]->withoutOverlapping);
+        }
+
+        $devCommands = collect(\Illuminate\Foundation\DevCommands::commands())->pluck('command', 'name');
+        $this->assertSame('php artisan schedule:work', $devCommands['scheduler'] ?? null);
+    }
+
+    public function test_the_hourly_jobs_change_nothing_when_run_again(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $this->stock($org, 'O+', 2);
+        BloodUnit::where('organization_id', $org->id)->limit(1)->update(['expires_at' => now()->localDate()->subDay()->toDateString()]);
+        $request = $this->bloodRequest($org, ['expires_at' => now()->localDate()->subDays(2)]);
+
+        foreach (range(1, 2) as $run) {
+            $this->artisan('bloodlink:expire-units')->assertSuccessful();
+            $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+        }
+
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertSame(1, StockMovement::where('organization_id', $org->id)->where('type', 'DISCARD')->count());
+        $this->assertSame('expired', $request->fresh()->status);
+        Notification::assertSentToTimes($request->requester, BloodRequestStatusUpdated::class, 1);
+    }
+
     public function test_staff_correct_a_count_by_taking_specific_bags_out_with_a_reason(): void
     {
         $org = $this->organization();

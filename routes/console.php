@@ -320,8 +320,12 @@ Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv :
     return 0;
 })->purpose('Export bags requested per blood type per month (totals only) for the ml/ forecasting experiment');
 
-Schedule::command('bloodlink:update-drives')->dailyAt('00:05')->timezone(config('app.display_timezone'));
-Schedule::command('bloodlink:expire-units')->dailyAt('00:10')->timezone(config('app.display_timezone'));
-Schedule::command('bloodlink:expire-requests')->dailyAt('00:15')->timezone(config('app.display_timezone'));
-Schedule::command('bloodlink:check-stock')->dailyAt('00:20')->timezone(config('app.display_timezone'));
-Schedule::command('bloodlink:expiring-alerts')->dailyAt('00:25')->timezone(config('app.display_timezone'));
+// Hourly, not once at midnight: a computer that is off or asleep at 00:05 (a development laptop, a
+// small clinic's PC) would otherwise skip the day. Every job only acts on what is still due (drives by
+// date, bags and requests past their dates, alerts that changed, reminders and expiry notices marked as
+// sent), so running again within the day changes nothing. Still five minutes apart, in Manila time.
+Schedule::command('bloodlink:update-drives')->hourlyAt(5)->timezone(config('app.display_timezone'))->withoutOverlapping();
+Schedule::command('bloodlink:expire-units')->hourlyAt(10)->timezone(config('app.display_timezone'))->withoutOverlapping();
+Schedule::command('bloodlink:expire-requests')->hourlyAt(15)->timezone(config('app.display_timezone'))->withoutOverlapping();
+Schedule::command('bloodlink:check-stock')->hourlyAt(20)->timezone(config('app.display_timezone'))->withoutOverlapping();
+Schedule::command('bloodlink:expiring-alerts')->hourlyAt(25)->timezone(config('app.display_timezone'))->withoutOverlapping();

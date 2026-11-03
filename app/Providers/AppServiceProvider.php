@@ -45,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
             return static::parse($this->copy()->setTimezone(config('app.display_timezone'))->toDateString());
         });
 
+        // `artisan dev` (composer dev) starts the server, a queue worker and Vite but not the scheduler,
+        // so without this BloodLink's jobs in routes/console.php never ran during development.
+        if ($this->app->runningInConsole()) {
+            DevCommands::artisan('schedule:work', 'scheduler');
+        }
+
         // When the stock-alert pipeline queues on Redis (failover), `artisan dev` also runs a Redis worker.
         // Its own worker keeps reading the default database queue, where jobs land when Redis is down.
         if ($this->app->runningInConsole() && config('blood.stock_alerts.queue_connection') === 'failover') {
