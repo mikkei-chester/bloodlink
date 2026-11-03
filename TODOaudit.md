@@ -52,7 +52,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED 2026-10-23**: `Record Intake` sources are now walk-in donor, registered BloodLink member (required, must be a member) and transfer; drive donations are pointed to the drive's page
 - [x] ✅ **FIXED 2026-10-23**: the intake form's walk-in donor name is validated and kept in the stock movement's reference
 - [ ] ⚠️ `Transfer Reference ID` is a free numeric field, not linked to a real partner-org transfer record
-- [ ] ⚠️ `Reference Request ID` in dispatch is raw number entry, no searchable picker
+- [x] ✅ **DONE 2026-11-03**: the typed request number is gone from Log dispatch (`request_id` is refused). A picker (`organization.requests.search`, this organization's requests, no requester name) finds the request and opens its page, where Dispatch issues it; stock-page dispatch is only for orders outside BloodLink, discards and transfers
 - [x] ✅ **DONE (checked 2026-10-23)**: there is no "Priority Dispatch" control on expiring units any more; expiring bags are listed in the Expiring Soon drawer and can be discarded
 - [x] ✅ **DONE (checked 2026-10-23)**: the `updateStock` route no longer exists; stock only changes through intake, dispatch, discard and donations
 - [x] ✅ **DONE 2026-10-28**: dispatch and discard require a reason (hospital order, expired/discarded, transfer) and are audited. Miscounts are corrected on `organization.stock.count`: staff tick bags that are missing, damaged or mislabelled (status `removed`, `ADJUST` movement with the reason), and a counter that drifted from the bags can be fixed there for one type

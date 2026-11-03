@@ -218,6 +218,8 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // --------------------
 
         Route::get('/requests',[OrgRequestController::class, 'bloodRequests'])->name('requests.index');
+        // Before {bloodRequest}, so "search" is not read as a request number.
+        Route::get('/requests/search', [OrgRequestController::class, 'search'])->middleware('throttle:60,1')->name('requests.search');
         Route::get('/requests/{bloodRequest}', [OrgRequestController::class, 'showRequest'])->name('requests.show');
         Route::get('/requests/{bloodRequest}/document', [OrgRequestController::class, 'viewRequestDocument'])->name('requests.document');
         Route::post('/requests/{bloodRequest}/priority',[OrgRequestController::class, 'confirmPriority'])->name('requests.priority');

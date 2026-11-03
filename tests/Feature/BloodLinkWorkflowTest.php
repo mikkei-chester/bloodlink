@@ -912,6 +912,63 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, StockMovement::where('organization_id', $org->id)->where('type', 'ADJUST')->count());
     }
 
+    public function test_stock_page_dispatch_is_for_orders_outside_bloodlink_and_refuses_a_request_number(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 3);
+        $request = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'critical']);
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))
+            ->assertOk()
+            ->assertSee('Is this for a BloodLink request?')
+            ->assertDontSee('name="request_id"', false);
+
+        $this->actingAs($org->user)->post(route('organization.stock.dispatch'), [
+            'blood_type' => 'O+', 'units' => 1, 'reason' => 'hospital_order',
+        ])->assertSessionHas('success');
+
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $movement = StockMovement::where('organization_id', $org->id)->where('type', 'DISPATCH')->sole();
+        $this->assertNull($movement->blood_request_id);
+        $this->assertSame(0, BloodUnit::whereNotNull('dispatched_request_id')->count());
+
+        // A request number sent anyway is refused: half a dispatch would leave the request open.
+        $this->actingAs($org->user)->post(route('organization.stock.dispatch'), [
+            'blood_type' => 'O+', 'units' => 2, 'reason' => 'hospital_order', 'request_id' => $request->id,
+        ])->assertSessionHasErrors('request_id');
+
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertSame('open', $request->fresh()->status);
+        $this->assertSame(0, BloodUnit::where('dispatched_request_id', $request->id)->count());
+    }
+
+    public function test_request_search_finds_only_this_organizations_requests_and_never_names_the_requester(): void
+    {
+        $org = $this->organization();
+        $other = $this->organization();
+        $open = $this->bloodRequest($org);
+        $fulfilled = $this->bloodRequest($org, ['status' => 'fulfilled', 'blood_type_needed' => 'A+']);
+        $theirs = $this->bloodRequest($other);
+        $search = fn (string $q) => $this->actingAs($org->user)->getJson(route('organization.requests.search', ['q' => $q]))->assertOk();
+
+        // By number, with or without "#".
+        $this->assertSame([$open->id], $search('#'.$open->id)->json('*.id'));
+        $this->assertSame([$open->id], $search((string) $open->id)->json('*.id'));
+
+        // By hospital: open requests first, closed ones marked; another organization's never appear.
+        $byHospital = $search('Rivera');
+        $this->assertSame([$open->id, $fulfilled->id], $byHospital->json('*.id'));
+        $this->assertSame([false, true], $byHospital->json('*.closed'));
+        $this->assertSame([], $search('#'.$theirs->id)->json());
+
+        // By blood type.
+        $this->assertSame([$fulfilled->id], $search('a+')->json('*.id'));
+
+        $this->assertStringNotContainsString($open->requester->name, $byHospital->getContent());
+        $this->assertSame(route('organization.requests.show', $open), $byHospital->json('0.url'));
+    }
+
     public function test_a_count_correction_that_leaves_a_type_low_opens_a_stock_alert(): void
     {
         $org = $this->organization();
