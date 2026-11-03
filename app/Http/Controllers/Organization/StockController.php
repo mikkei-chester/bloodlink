@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonorCall;
+use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -132,19 +133,23 @@ class StockController extends OrganizationController
 
         // Sources: walk_in is a donor without a BloodLink account (name typed by staff), drive is a
         // registered member found by search (the stored value keeps its old name; donations at one of
-        // the organization's drives are logged from the drive's page), transfer is bags from another facility.
+        // the organization's drives are logged from the drive's page), transfer is bags from another
+        // facility, named by staff (picked from BloodLink's verified facilities or typed).
         $today = now()->localDate();
         $data = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units' => 'required|integer|min:1|max:100',
             'source' => 'nullable|string|in:drive,walk_in,transfer',
-            'reference_id' => 'nullable|required_if:source,drive|integer',
+            'reference_id' => 'nullable|required_if:source,drive|prohibited_unless:source,drive|integer',
+            'transfer_from' => 'nullable|required_if:source,transfer|string|max:120',
             'walk_in_name' => 'nullable|string|max:255',
             'collected_on' => 'nullable|date|before_or_equal:'.$today->toDateString().'|after:'.$today->copy()->subYear()->toDateString(),
             'expires_at' => 'nullable|date|before:'.$today->copy()->addYear()->toDateString(),
             'volume_ml' => 'nullable|integer|min:'.config('blood.bag_volume_min_ml').'|max:'.config('blood.bag_volume_max_ml'),
         ], [
             'reference_id.required_if' => 'Choose the registered member who gave the blood, or pick "Walk-in donor" instead.',
+            'reference_id.prohibited_unless' => 'A transfer is recorded by the facility\'s name, not a number.',
+            'transfer_from.required_if' => 'Say which facility the bags came from.',
         ]);
 
         $source = $data['source'] ?? 'walk_in';
@@ -160,7 +165,7 @@ class StockController extends OrganizationController
         }
 
         // A registered donor must be a member; admin and organization accounts are never credited.
-        // A transfer's reference is another facility's number, never a donor.
+        // A transfer names the facility it came from, never a donor.
         $donorId = null;
         $reference = null;
         if ($source === 'drive') {
@@ -169,8 +174,8 @@ class StockController extends OrganizationController
             }
             $donorId = (int) $data['reference_id'];
             $reference = 'registered donor';
-        } elseif ($source === 'transfer' && ! empty($data['reference_id'])) {
-            $reference = 'transfer #'.$data['reference_id'];
+        } elseif ($source === 'transfer') {
+            $reference = 'Transfer from '.self::facilityName($data['transfer_from']);
         } elseif ($source === 'walk_in' && filled($data['walk_in_name'] ?? null)) {
             $reference = 'walk-in: '.trim($data['walk_in_name']);
         }
@@ -195,7 +200,8 @@ class StockController extends OrganizationController
             );
             $stock->increment('units_available', $data['units']);
 
-            $via = ['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source];
+            $via = ['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source]
+                .($source === 'transfer' ? ' from '.self::facilityName($data['transfer_from']) : '');
             AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} from {$via} (".self::bagRange($numbers).').');
 
             StockMovement::create([
@@ -211,6 +217,41 @@ class StockController extends OrganizationController
         });
 
         return back()->with('success', "Added {$units} bag(s) of {$data['blood_type']} to stock: ".self::bagRange($numbers).'.');
+    }
+
+    /**
+     * The transfer facility picker on Record intake and Log dispatch: verified facilities other than
+     * this one, by name or city. Staff may also type a facility that is not on BloodLink.
+     */
+    public function searchFacilities(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $q = trim((string) $request->input('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $facilities = Organization::where('verification_status', 'approved')
+            ->whereKeyNot($org->id)
+            ->where(fn ($query) => $query->where('org_name', 'like', '%'.$q.'%')->orWhere('city', 'like', '%'.$q.'%'))
+            ->orderBy('org_name')
+            ->limit(10)
+            ->get(['id', 'org_name', 'city']);
+
+        return response()->json($facilities->map(fn (Organization $f) => [
+            'name' => $f->org_name,
+            'city' => $f->city,
+            'label' => self::facilityName($f->org_name.($f->city ? ", {$f->city}" : '')),
+        ])->values());
+    }
+
+    /**
+     * A facility name as staff typed or picked it, with spaces tidied, for a movement's reference.
+     */
+    private static function facilityName(string $name): string
+    {
+        return Str::limit(trim(preg_replace('/\s+/', ' ', $name)), 120, '');
     }
 
     /**
@@ -233,8 +274,10 @@ class StockController extends OrganizationController
             // priority, issues the whole request, closes it and tells the requester. Doing it here
             // left the request open, so the same request could take bags twice.
             'request_id' => 'prohibited',
+            'transfer_to' => 'nullable|required_if:reason,transfer|string|max:120',
         ], [
             'request_id.prohibited' => 'Bags for a BloodLink request are issued from that request\'s page.',
+            'transfer_to.required_if' => 'Say which facility the bags are going to.',
         ]);
 
         $units = (int) $data['units'];
@@ -247,7 +290,9 @@ class StockController extends OrganizationController
             'transfer' => 'Transfer',
         ];
         $reasonLabel = $reasonLabels[$data['reason']];
-        $reference = $reasonLabel;
+        $reference = $data['reason'] === 'transfer'
+            ? 'Transfer to '.self::facilityName($data['transfer_to'])
+            : $reasonLabel;
 
         try {
             DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {

@@ -589,10 +589,53 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame($member->id, BloodUnit::latest('id')->value('donor_id'));
         $this->assertSame('registered donor', $movement());
 
-        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'transfer', 'reference_id' => 77])->assertSessionHasNoErrors();
-        $this->assertSame('transfer #77', $movement());
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'transfer', 'transfer_from' => ' Davao  Regional Blood Center '])->assertSessionHasNoErrors();
+        $this->assertSame('Transfer from Davao Regional Blood Center', $movement());
         $this->assertNull(BloodUnit::latest('id')->value('donor_id'));
-        $this->assertTrue(AuditLog::where('description', 'like', 'Added 1 bag(s) of O+ from a transfer%')->exists());
+        $this->assertTrue(AuditLog::where('description', 'like', 'Added 1 bag(s) of O+ from a transfer from Davao Regional Blood Center%')->exists());
+    }
+
+    public function test_a_transfer_names_the_facility_and_no_longer_takes_a_number(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'O+', 2);
+        $before = BloodUnit::count();
+
+        // Intake: the facility is required, and the old numeric reference is refused.
+        $this->actingAs($org->user)->post(route('organization.stock.intake'), ['blood_type' => 'O+', 'units' => 1, 'source' => 'transfer'])
+            ->assertSessionHasErrors('transfer_from');
+        $this->actingAs($org->user)->post(route('organization.stock.intake'), ['blood_type' => 'O+', 'units' => 1, 'source' => 'transfer', 'transfer_from' => 'X', 'reference_id' => 77])
+            ->assertSessionHasErrors('reference_id');
+        $this->assertSame($before, BloodUnit::count());
+
+        // Dispatch: a transfer says where the bags went; other reasons do not ask.
+        $this->actingAs($org->user)->post(route('organization.stock.dispatch'), ['blood_type' => 'O+', 'units' => 1, 'reason' => 'transfer'])
+            ->assertSessionHasErrors('transfer_to');
+        $this->assertSame(2, $this->counter($org, 'O+'));
+
+        $this->actingAs($org->user)->post(route('organization.stock.dispatch'), ['blood_type' => 'O+', 'units' => 1, 'reason' => 'transfer', 'transfer_to' => 'Panabo Polymedic Hospital'])
+            ->assertSessionHas('success');
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertSame('Transfer to Panabo Polymedic Hospital', StockMovement::where('organization_id', $org->id)->where('type', 'DISPATCH')->value('reference'));
+        $this->assertTrue(AuditLog::where('description', 'like', '%Transfer to Panabo Polymedic Hospital%')->exists());
+    }
+
+    public function test_facility_search_offers_only_other_verified_facilities(): void
+    {
+        $org = $this->organization();
+        $org->update(['org_name' => 'Panabo Blood Bank']);
+        $verified = $this->organization();
+        $verified->update(['org_name' => 'Panabo Regional Hospital']);
+        $pending = $this->organization('pending');
+        $pending->update(['org_name' => 'Panabo Pending Clinic']);
+
+        $names = $this->actingAs($org->user)->getJson(route('organization.facilities.search', ['q' => 'Panabo']))
+            ->assertOk()
+            ->json('*.name');
+
+        $this->assertSame(['Panabo Regional Hospital'], $names);
+        $this->assertSame('Panabo Regional Hospital, Panabo City', $this->actingAs($org->user)->getJson(route('organization.facilities.search', ['q' => 'Regional']))->json('0.label'));
+        $this->assertSame([], $this->actingAs($org->user)->getJson(route('organization.facilities.search', ['q' => 'P']))->json());
     }
 
     public function test_staff_see_stock_alerts_on_a_notifications_page_with_an_unread_badge(): void

@@ -331,9 +331,12 @@
                                 @error('reference_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>
 
-                            <div class="mb-3" data-source-fields="transfer">
-                                <label class="ob-label">Transfer reference number (optional)</label>
-                                <input type="number" name="reference_id" value="{{ old('source') === 'transfer' ? old('reference_id') : '' }}" class="ob-input form-control">
+                            <div class="mb-3 position-relative" data-source-fields="transfer">
+                                <label class="ob-label" for="transferFromInput">Facility the bags came from</label>
+                                <input type="text" name="transfer_from" id="transferFromInput" data-facility-picker="transferFromResults" value="{{ old('transfer_from') }}" maxlength="120" class="ob-input form-control" placeholder="Search BloodLink facilities, or type a name" autocomplete="off">
+                                <div id="transferFromResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
+                                <div class="ob-hint">Not on BloodLink? Type its name.</div>
+                                @error('transfer_from')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>
 
                             @php
@@ -413,11 +416,18 @@
                             </div>
                             <div class="mb-3">
                                 <label class="ob-label">Reason</label>
-                                <select name="reason" class="ob-input form-select" required>
+                                <select name="reason" id="dispatchReason" class="ob-input form-select" required>
                                     <option value="hospital_order" @selected(old('reason') === 'hospital_order')>Hospital order (not a BloodLink request)</option>
                                     <option value="expired_discarded" @selected(old('reason') === 'expired_discarded')>Expired / discarded</option>
                                     <option value="transfer" @selected(old('reason') === 'transfer')>Transfer</option>
                                 </select>
+                            </div>
+                            <div class="mb-3 position-relative" id="transferToField">
+                                <label class="ob-label" for="transferToInput">Facility the bags are going to</label>
+                                <input type="text" name="transfer_to" id="transferToInput" data-facility-picker="transferToResults" value="{{ old('transfer_to') }}" maxlength="120" class="ob-input form-control" placeholder="Search BloodLink facilities, or type a name" autocomplete="off">
+                                <div id="transferToResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
+                                <div class="ob-hint">Not on BloodLink? Type its name.</div>
+                                @error('transfer_to')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>
                             <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-send-check"></i> Log dispatch</button>
                         </form>
@@ -575,6 +585,53 @@
                     donorResults.style.display = 'none';
                 }
             });
+
+            // Transfers: suggest verified BloodLink facilities; any typed name is kept as it is.
+            document.querySelectorAll('[data-facility-picker]').forEach((input) => {
+                const list = document.getElementById(input.dataset.facilityPicker);
+                let debounce;
+                input.addEventListener('input', () => {
+                    clearTimeout(debounce);
+                    const q = input.value.trim();
+                    if (q.length < 2) {
+                        list.style.display = 'none';
+                        return;
+                    }
+                    debounce = setTimeout(() => {
+                        fetch(`{{ route('organization.facilities.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
+                            .then((res) => res.json())
+                            .then((records) => {
+                                list.replaceChildren();
+                                records.forEach((f) => {
+                                    const item = document.createElement('button');
+                                    item.type = 'button';
+                                    item.className = 'list-group-item list-group-item-action';
+                                    item.textContent = f.label;
+                                    item.addEventListener('click', () => {
+                                        input.value = f.label;
+                                        list.style.display = 'none';
+                                    });
+                                    list.append(item);
+                                });
+                                list.style.display = records.length ? 'block' : 'none';
+                            });
+                    }, 300);
+                });
+                document.addEventListener('click', (e) => {
+                    if (!list.contains(e.target) && e.target !== input) list.style.display = 'none';
+                });
+            });
+
+            // Log dispatch: the destination is asked for only when the reason is a transfer.
+            const dispatchReason = document.getElementById('dispatchReason');
+            const transferToField = document.getElementById('transferToField');
+            function syncTransferTo() {
+                const show = dispatchReason.value === 'transfer';
+                transferToField.classList.toggle('d-none', !show);
+                document.getElementById('transferToInput').disabled = !show;
+            }
+            dispatchReason.addEventListener('change', syncTransferTo);
+            syncTransferTo();
 
             // Log dispatch: find a BloodLink request and open its page, where its bags are issued.
             const requestInput = document.getElementById('requestSearchInput');
