@@ -82,7 +82,7 @@ class BloodRequestController extends OrganizationController
     {
         $org = auth()->user()->organization;
 
-        $q = trim((string) $request->get('q', ''));
+        $q = trim((string) $request->input('q', ''));
         if ($q === '') {
             return response()->json([]);
         }

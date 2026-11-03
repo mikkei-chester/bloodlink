@@ -241,6 +241,7 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         Route::post('/stock/call-donors', [DonorCallController::class, 'store'])->middleware('throttle:10,1')->name('stock.call-donors');
         Route::post('/stock/dispatch',[OrgStockController::class, 'recordDispatch'])->name('stock.dispatch');
         Route::post('/stock/units/{unit}/action',[OrgStockController::class, 'recordUnitAction'])->name('stock.unit-action');
+        Route::get('/stock/facilities', [OrgStockController::class, 'searchFacilities'])->middleware('throttle:60,1')->name('facilities.search');
         Route::get('/stock/count', [OrgStockController::class, 'count'])->name('stock.count');
         Route::post('/stock/count', [OrgStockController::class, 'correctCount'])->middleware('throttle:30,1')->name('stock.count.correct');
         Route::post('/stock/count/counter', [OrgStockController::class, 'fixCounter'])->middleware('throttle:10,1')->name('stock.count.counter');
