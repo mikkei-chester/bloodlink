@@ -100,11 +100,11 @@ Units past their expiry date are taken out of stock by:
 
     php artisan bloodlink:expire-units
 
-It is scheduled to run daily. For the schedule to fire on its own, keep `php artisan schedule:work` running (or have the system run `php artisan schedule:run` every minute); otherwise run the command by hand.
+It runs every hour with BloodLink's other scheduled jobs (each only does what is still due, so repeats are harmless). `composer dev` starts the scheduler for you; on a server, have the system run `php artisan schedule:run` every minute. You can also run the command by hand.
 
 ### Stock alerts and Redis
 
-After any stock change, BloodLink checks that blood type in the background and opens an alert on the stock page (and, when a type runs out, on the admin dashboard) if it is low, critical or out of stock. Staff are emailed; donors are only told when staff press "Call donors". `php artisan bloodlink:check-stock` re-checks every type daily, for types that drift low without a stock change.
+After any stock change, BloodLink checks that blood type in the background and opens an alert on the stock page (and, when a type runs out, on the admin dashboard) if it is low, critical or out of stock. Staff are emailed; donors are only told when staff press "Call donors". `php artisan bloodlink:check-stock` re-checks every type hourly, for types that drift low without a stock change.
 
 The checks run on the queue, so keep a worker running (`composer dev` starts one). Without Redis they use the database queue. To put them on Redis:
 
