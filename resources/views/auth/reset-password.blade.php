@@ -27,6 +27,9 @@
         .fdd-auth-btn-secondary:hover { background: #F7F4F1; color: var(--bl-text-2); }
         .fdd-auth-field .toggle-pass { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #B8B3AC; font-size: .95rem; padding: 0; cursor: pointer; }
         .fdd-auth-field .toggle-pass:hover { color: #7A231D; }
+        .fdd-auth-rules { list-style: none; padding: 0; margin: .5rem 0 0; font-size: .78rem; color: #6B6660; }
+        .fdd-auth-rules li { display: flex; align-items: center; gap: .4rem; }
+        .fdd-auth-rules li.ok { color: #2F7B4C; }
     </style>
 
     <div class="fdd-auth">
@@ -62,11 +65,17 @@
                     <label for="password">New password</label>
                     <div class="input-wrap">
                         <i class="bi bi-lock"></i>
-                        <input id="password" type="password" name="password" placeholder="At least 8 characters"
-                               required autocomplete="new-password"
+                        <input id="password" type="password" name="password" placeholder="Create a new password"
+                               required autocomplete="new-password" aria-describedby="pwRules"
                                class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
                         <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
                     </div>
+                    {{-- The same rule as register (Password::defaults() in AppServiceProvider). --}}
+                    <ul class="fdd-auth-rules" id="pwRules">
+                        <li data-rule="length"><i class="bi bi-circle"></i> At least 8 characters</li>
+                        <li data-rule="case"><i class="bi bi-circle"></i> An upper case and a lower case letter</li>
+                        <li data-rule="number"><i class="bi bi-circle"></i> A number</li>
+                    </ul>
                     @error('password')
                         <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
                     @enderror
@@ -95,6 +104,7 @@
         </div>
     </div>
 
+    @push('scripts')
     <script>
         document.querySelectorAll('[data-toggle]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -105,5 +115,21 @@
                 icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
             });
         });
+
+        // Tick each rule as the new password meets it.
+        const password = document.getElementById('password');
+        const rules = {
+            length: (v) => v.length >= 8,
+            case: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v),
+            number: (v) => /\d/.test(v),
+        };
+        password.addEventListener('input', () => {
+            document.querySelectorAll('#pwRules [data-rule]').forEach((li) => {
+                const ok = rules[li.dataset.rule](password.value);
+                li.classList.toggle('ok', ok);
+                li.querySelector('i').className = ok ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+            });
+        });
     </script>
+    @endpush
 </x-guest-layout>

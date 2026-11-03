@@ -122,6 +122,36 @@ The checks run on the queue, so keep a worker running (`composer dev` starts one
 
 If Redis stops, new checks fall back to the database queue and lock after a short timeout (`REDIS_TIMEOUT`, 0.5 s). Only this pipeline uses Redis: sessions, rate limits and the cache stay on the database, so a Redis outage never slows down or breaks the rest of the site.
 
+### Email (password reset and notifications)
+
+Out of the box `MAIL_MAILER=log`: no email leaves your computer. Every email, including the password reset link, is written to `storage/logs/laravel.log` instead, so look there to open a reset link while developing.
+
+To send real email, pick one and put its lines in your own `.env` (never commit them):
+
+- **Mailtrap** (safe for testing: every email lands in a Mailtrap inbox, nobody else receives it). From your Mailtrap inbox's SMTP settings:
+  ```
+  MAIL_MAILER=smtp
+  MAIL_HOST=sandbox.smtp.mailtrap.io
+  MAIL_PORT=2525
+  MAIL_USERNAME=your-mailtrap-username
+  MAIL_PASSWORD=your-mailtrap-password
+  MAIL_FROM_ADDRESS="noreply@bloodlink.test"
+  MAIL_FROM_NAME="BloodLink"
+  ```
+- **Gmail** (real delivery, for a demo). Turn on 2-Step Verification on the Google account, create an App Password, then:
+  ```
+  MAIL_MAILER=smtp
+  MAIL_HOST=smtp.gmail.com
+  MAIL_PORT=587
+  MAIL_SCHEME=null
+  MAIL_USERNAME=your.address@gmail.com
+  MAIL_PASSWORD=the-16-letter-app-password
+  MAIL_FROM_ADDRESS="your.address@gmail.com"
+  MAIL_FROM_NAME="BloodLink"
+  ```
+
+Run `php artisan config:clear` after changing `.env`. The reset email is sent straight away; every other email goes through the queue, which `composer dev` runs. Links in emails use `APP_URL`, so set it to the address people will open (for a demo on other devices, your computer's network address, not `localhost`).
+
 ### Running the tests
 
 Tests run against a separate MySQL database so they never touch your data.

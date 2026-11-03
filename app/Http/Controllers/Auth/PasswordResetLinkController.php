@@ -30,12 +30,13 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        // A mail server failure is logged, not shown: only registered addresses are sent anything,
+        // so an error page would tell a stranger which emails have an account.
+        try {
+            Password::sendResetLink($request->only('email'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         // The same answer whether or not the address has an account (or was asked too recently),
         // so this form cannot be used to find out which emails are registered.

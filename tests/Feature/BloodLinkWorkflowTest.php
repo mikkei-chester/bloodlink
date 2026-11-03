@@ -2219,8 +2219,67 @@ class BloodLinkWorkflowTest extends TestCase
         $unknown->assertSessionHas('status', 'If an account exists for that email address, a password reset link has been sent to it.');
 
         // Only the real account is actually sent a link.
-        \Illuminate\Support\Facades\Notification::assertSentTo($user, \Illuminate\Auth\Notifications\ResetPassword::class);
+        \Illuminate\Support\Facades\Notification::assertSentTo($user, \App\Notifications\ResetPasswordNotification::class);
         \Illuminate\Support\Facades\Notification::assertCount(1);
+    }
+
+    public function test_the_reset_email_is_in_bloodlinks_words(): void
+    {
+        $user = User::factory()->create(['name' => 'Ana Cruz']);
+        $mail = (new \App\Notifications\ResetPasswordNotification('token123'))->toMail($user);
+
+        $this->assertSame('Reset your BloodLink password', $mail->subject);
+        $this->assertSame('Hello Ana Cruz,', $mail->greeting);
+        $this->assertStringContainsString('token123', $mail->actionUrl);
+        $this->assertStringContainsString('60 minutes', implode(' ', $mail->outroLines));
+    }
+
+    public function test_a_mail_failure_on_forgot_password_gives_the_same_answer(): void
+    {
+        $user = User::factory()->create();
+        \Illuminate\Support\Facades\Password::shouldReceive('sendResetLink')->once()->andThrow(new \RuntimeException('SMTP down'));
+
+        $this->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'If an account exists for that email address, a password reset link has been sent to it.');
+    }
+
+    public function test_forgot_and_reset_password_are_rate_limited(): void
+    {
+        foreach (range(1, 6) as $i) {
+            $this->post('/forgot-password', ['email' => "nobody{$i}@example.test"])->assertRedirect();
+        }
+        $this->post('/forgot-password', ['email' => 'nobody7@example.test'])->assertStatus(429);
+
+        foreach (range(1, 6) as $i) {
+            $this->post('/reset-password', ['token' => 'x', 'email' => 'a@example.test', 'password' => 'Password123', 'password_confirmation' => 'Password123']);
+        }
+        $this->post('/reset-password', ['token' => 'x', 'email' => 'a@example.test', 'password' => 'Password123', 'password_confirmation' => 'Password123'])->assertStatus(429);
+    }
+
+    public function test_a_password_reset_ends_every_session_and_is_audited(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        foreach ([[$user, 'theirs-1'], [$user, 'theirs-2'], [$other, 'someone-else']] as [$owner, $id]) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => now()->timestamp]);
+        }
+        $token = \Illuminate\Support\Facades\Password::createToken($user);
+
+        // The rule is enforced and named.
+        $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->assertSame(2, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'Password123', 'password_confirmation' => 'Password123'])
+            ->assertRedirect(route('login'));
+
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $other->id)->count());
+        $this->assertTrue(AuditLog::where('action', 'Password Reset')->where('admin_id', $user->id)->where('by_system', false)->exists());
+
+        // The login page shows the confirmation styled.
+        $this->get(route('login'))->assertSee('alert alert-success', false);
     }
 
     // ---- Organization application ----
