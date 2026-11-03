@@ -56,7 +56,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **DONE (checked 2026-10-23)**: there is no "Priority Dispatch" control on expiring units any more; expiring bags are listed in the Expiring Soon drawer and can be discarded
 - [x] ✅ **DONE (checked 2026-10-23)**: the `updateStock` route no longer exists; stock only changes through intake, dispatch, discard and donations
 - [x] ✅ **DONE 2026-10-28**: dispatch and discard require a reason (hospital order, expired/discarded, transfer) and are audited. Miscounts are corrected on `organization.stock.count`: staff tick bags that are missing, damaged or mislabelled (status `removed`, `ADJUST` movement with the reason), and a counter that drifted from the bags can be fixed there for one type
-- [ ] ❌ No searchable endpoint for eligible requests/drives (only donor search exists)
+- [x] ✅ **DONE 2026-11-03**: `organization.requests.search` (this organization's requests by number, hospital or blood type, no requester name) and `organization.facilities.search` (verified facilities for transfers). No drive search, by choice: drive donations are logged from the drive's page
 - [x] ✅ **DONE 2026-10-23**: `php artisan bloodlink:reconcile-stock` compares every counter with the available bags (report-only; `--fix` corrects with an `ADJUST` movement and a System audit entry)
 - [x] ✅ **DONE (checked 2026-10-23)**: `bloodlink:expire-units` runs daily and takes expired bags out of stock
 - [x] ✅ **DONE (checked 2026-10-23)**: `blood_units` has `drive_donation_id`, `donation_id` and `dispatched_request_id`; a walk-in name and a transfer reference are kept on the intake movement
@@ -135,7 +135,7 @@ Legend: ✅ confirmed done in our sessions &nbsp;|&nbsp; ⚠️ unknown/unverifi
 - [x] ✅ **FIXED**: `searchDonors()` now filters by `role='donor'` so search only returns actual donors, not all users
 - [x] ✅ **FIXED**: search results enriched with `blood_type` and `verification_status` from `donorProfile` relationship; display format includes blood type and checkmark for verified donors
 - [x] ⚪ **Not a bug — a deliberate decision we made together**: we explicitly chose **not** to restrict search to already-verified donors, because logging a donation is the mechanism that *creates* verification — restricting the search first would make that impossible for first-time donors. If this item gets "fixed" later, that reasoning needs to be preserved, not reversed.
-- [ ] ❌ No separate requester-lookup endpoint for dispatch references
+- [x] ✅ **DONE 2026-11-03, differently**: dispatch references are looked up by request (`organization.requests.search`), not by requester, and the search never returns the requester's name
 
 ---
 

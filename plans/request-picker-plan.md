@@ -1,6 +1,6 @@
 # Plan: pick requests and facilities instead of typing numbers
 
-Written 2026-10-28. **Phases 1 and 2 done 2026-11-03** (branch `feat/request-picker`, on top of `feat/stock-count-correction`); phase 3 not started. Phase 2 note: the facility name is required for a transfer in both directions (it was optional before), since a transfer nobody can trace is the problem being fixed. Covers `TODOaudit.md` lines 55 and 59 and `TODO.md` lines 76 and 82.
+Written 2026-10-28. **All three phases done 2026-11-03** (branch `feat/request-picker`, on top of `feat/stock-count-correction`). `/privacy` needed no change: the request search shows only requests the organization can already open, and facility names and cities are already public in the nearby-facilities lists. Phase 2 note: the facility name is required for a transfer in both directions (it was optional before), since a transfer nobody can trace is the problem being fixed. Covers `TODOaudit.md` lines 55 and 59 and `TODO.md` lines 76 and 82.
 
 ## What is wrong today
 

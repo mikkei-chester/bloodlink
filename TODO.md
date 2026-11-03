@@ -72,14 +72,14 @@ Scope scanned:
 ### Static or unwired UI elements
 - `Record Intake` source `Donation drive / registered donor` uses a donor/user search, but the label suggests drive linkage. There is no drive picker, and selected `reference_id` is treated as a user ID if it exists.
 - `Walk-in Donor Name` field exists in the intake form, but the controller does not validate or store `walk_in_name` for blood units or movements.
-- `Transfer Reference ID` is just a numeric free reference and is not linked to a partner organization/transfer record.
-- `Reference Request ID` in dispatch is a raw number field; there is no searchable request picker.
+- Done 2026-11-03: transfers name the facility (`transfer_from` on intake, `transfer_to` on dispatch), suggested from verified facilities by `organization.facilities.search` or typed. No partner transfer record, by choice.
+- Done 2026-11-03: the typed request number is gone from Log dispatch; a request picker (`organization.requests.search`) opens the request's page, where it is dispatched.
 - `Priority Dispatch` on expiring units marks a unit used, but does not link the dispatch to a request, hospital, or recipient.
 - `updateStock` route/action still exists although the UI says stock is not manually adjusted.
 
 ### Missing controllers/routes
-- Add a dedicated stock adjustment workflow if manual corrections are allowed, with reason and audit log.
-- Add searchable endpoints for eligible blood requests and donation drives, not only donors.
+- Done 2026-10-28: count corrections on `organization.stock.count`, with a reason and an audit entry.
+- Done 2026-11-03 for requests (`organization.requests.search`) and facilities (`organization.facilities.search`). A drive search is not built: drive donations are logged from the drive's own page.
 - Add route/controller action to reconcile stock counts from `blood_units` and `stock_movements`.
 - Add scheduled command/controller logic to expire units automatically when `expires_at` passes.
 
