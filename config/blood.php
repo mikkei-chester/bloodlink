@@ -68,13 +68,23 @@ return [
 
     // Stock status by days of supply: units on hand divided by average daily use, where daily use is the
     // units dispatched over the last `usage_window_days` (or since the organization joined, if sooner).
-    // Bands follow Canadian Blood Services' days-of-supply approach; the cutoffs are unconfirmed and the
-    // oversupply line is a judgment call, not a published figure.
+    // Sources (checked 2026-11-03; foreign, so still to be confirmed for the Philippines):
+    // - Canadian Blood Services, "Legend - Daily Red Cell and Platelet Inventory Status Report", red cell
+    //   levels per the National Plan for the Management of Shortages of Labile Blood Components:
+    //   GREEN more than 3 days, AMBER 2-3 days, RED under 2 days.
+    //   https://sang.ca/sites/default/files/Report-Legend.pdf
+    // - America's Blood Centers: 3 or more days meets normal demand, 2 days is low, 1 day or less critical.
+    // - Ontario Regional Blood Coordinating Network, "Determining your inventory": a hospital's optimal red
+    //   cell inventory is 6-9 days on hand (10-12 for remote sites), from average daily use over 90 days.
+    //   https://transfusionontario.org/en/step-1-determining-your-inventory-for-blood-components-2/
+    // So: critical is RED, low is AMBER (3.0 days still counts as low), and oversupply starts above the top
+    // of Ontario's optimal range. The 30-day window is kept, not Ontario's 90: BloodLink organizations have
+    // little history yet, and a short window reacts sooner when use rises.
     'stock' => [
         'usage_window_days' => 30,
-        'critical_days' => 2,      // under this many days of supply is critical
-        'low_days' => 4,           // under this is low
-        'oversupply_days' => 7,    // over this is oversupply
+        'critical_days' => 2,      // under this many days of supply is critical (CBS RED)
+        'low_days' => 3,           // this many days or fewer is low (CBS AMBER: 2-3 days)
+        'oversupply_days' => 9,    // over this is oversupply (above Ontario's 6-9 day optimum)
         'min_units' => 2,          // fewer units than this is always critical
         'low_units' => 5,          // with no dispatch history yet, fewer than this is low
         'min_surplus_units' => 10, // never call fewer units than this oversupply

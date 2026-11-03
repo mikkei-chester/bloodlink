@@ -1577,11 +1577,15 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(['low', null], StockStatus::status(4, 0));
         $this->assertSame(['normal', null], StockStatus::status(5, 0));
 
-        // With history, by days of supply at 2 units a day.
+        // With history, by days of supply at 2 units a day (Canadian Blood Services: RED under 2 days,
+        // AMBER 2-3 days; Ontario: 6-9 days is the optimum, so above 9 is oversupply).
         $this->assertSame(['critical', 1.5], StockStatus::status(3, 2.0));
+        $this->assertSame(['low', 2.0], StockStatus::status(4, 2.0));
         $this->assertSame(['low', 3.0], StockStatus::status(6, 2.0));
+        $this->assertSame(['normal', 3.5], StockStatus::status(7, 2.0));
         $this->assertSame(['normal', 4.0], StockStatus::status(8, 2.0));
         $this->assertSame(['normal', 7.0], StockStatus::status(14, 2.0));
+        $this->assertSame(['normal', 9.0], StockStatus::status(18, 2.0));
         $this->assertSame(['oversupply', 10.0], StockStatus::status(20, 2.0));
 
         // Fewer than 2 units is critical however slow the use; a small pile is never oversupply.

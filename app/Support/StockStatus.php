@@ -49,7 +49,8 @@ class StockStatus
         $days = $onHand / $dailyUse;
         $status = match (true) {
             $onHand < $c['min_units'], $days < $c['critical_days'] => 'critical',
-            $days < $c['low_days'] => 'low',
+            // Inclusive: Canadian Blood Services counts 2-3 days as AMBER, so exactly 3 days is still low.
+            $days <= $c['low_days'] => 'low',
             $days <= $c['oversupply_days'] => 'normal',
             default => $onHand >= $c['min_surplus_units'] ? 'oversupply' : 'normal',
         };
