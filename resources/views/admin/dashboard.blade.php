@@ -174,18 +174,23 @@
             <div class="col-xl-8">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-graph-up"></i> Requests and donations, last 6 months</p>
+                        <p class="ob-panel-title"><i class="bi bi-graph-up"></i> Bags requested and collected, last 6 months</p>
                         @unless ($trendEmpty)
                             <ul class="ob-legend inline" aria-hidden="true">
-                                <li><span class="line" style="background:#A6322F;"></span> Requests posted</li>
-                                <li><span class="line" style="background:#2C6BA6;"></span> Donations recorded</li>
+                                <li><span class="line" style="background:#A6322F;"></span> Bags requested</li>
+                                <li><span class="line" style="background:#2C6BA6;"></span> Bags collected</li>
                             </ul>
                         @endunless
                     </div>
+                    @if ($charts['forecastDemo'] > 0)
+                        <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>Includes {{ $charts['forecastDemo'] }} demo request{{ $charts['forecastDemo'] === 1 ? '' : 's' }} made up for testing. Not real demand.</span></div>
+                    @endif
                     @if ($trendEmpty)
-                        @include('partials.empty-state', ['icon' => 'graph-up', 'title' => 'Nothing in the last six months', 'text' => 'Requests posted and donations recorded will be charted here month by month.'])
+                        @include('partials.empty-state', ['icon' => 'graph-up', 'title' => 'Nothing in the last six months', 'text' => 'Bags requested and bags collected will be charted here month by month.'])
                     @else
-                        <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Requests posted and donations recorded per month over the last six months"></canvas></div>
+                        <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Bags requested and bags collected per month over the last six months"></canvas></div>
+                        <p class="ob-hint mb-0">Collected counts every bag taken in: drives, walk-ins, members and donations for a request. Transfers between facilities are left out.</p>
                     @endif
                 </div>
             </div>
@@ -195,7 +200,7 @@
                         <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
                         <a href="{{ route('admin.exports.requests') }}" class="ob-link"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
                     </div>
-                    <div class="ob-muted mb-2">{{ number_format($requestTotal) }} posted</div>
+                    <div class="ob-muted mb-2">{{ number_format($requestTotal) }} posted{{ $charts['forecastDemo'] > 0 ? ', ' . number_format($charts['forecastDemo']) . ' of them demo requests (not real demand)' : '' }}</div>
                     @if ($requestTotal > 0)
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     @else
@@ -338,8 +343,8 @@
                 data: {
                     labels: @json($charts['trendLabels']),
                     datasets: [
-                        line('Requests posted', @json($charts['requestTrend']), '#A6322F'),
-                        line('Donations recorded', @json($charts['donationTrend']), '#2C6BA6'),
+                        line('Bags requested', @json($charts['requestTrend']), '#A6322F'),
+                        line('Bags collected', @json($charts['donationTrend']), '#2C6BA6'),
                     ],
                 },
                 options: {

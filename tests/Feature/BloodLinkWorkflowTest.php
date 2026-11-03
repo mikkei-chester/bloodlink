@@ -863,6 +863,73 @@ class BloodLinkWorkflowTest extends TestCase
         $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
     }
 
+    public function test_the_admin_trend_counts_bags_in_manila_months_and_leaves_out_transfers(): void
+    {
+        // Monday 16 November 2026, 09:00 in Manila: the six months shown are June to November.
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $org = $this->organization();
+        $at = fn (string $manila) => CarbonImmutable::parse($manila, 'Asia/Manila')->utc();
+
+        // 1 June 02:00 in Manila is still 31 May in UTC; it belongs to June, the oldest month shown.
+        $request = $this->bloodRequest($org, ['units_needed' => 3]);
+        $request->forceFill(['created_at' => $at('2026-06-01 02:00')])->save();
+        $this->bloodRequest($org, ['units_needed' => 5])->forceFill(['created_at' => $at('2026-05-31 23:00')])->save();
+
+        $movement = fn (int $change, ?string $reference, string $when) => StockMovement::create([
+            'organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => $change, 'reference' => $reference,
+        ])->forceFill(['created_at' => $at($when)])->save();
+        $movement(2, 'walk-in: Maria Santos', '2026-06-01 01:00');
+        $movement(1, 'registered donor', '2026-06-15 10:00');
+        $movement(4, 'Transfer from Davao Regional Blood Center', '2026-06-02 10:00');
+        $movement(6, 'transfer #77', '2026-06-03 10:00');
+
+        $charts = $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin')
+            ->assertOk()
+            ->assertSee('Bags requested and collected')
+            ->viewData('charts');
+
+        $this->assertSame('Jun 2026', $charts['trendLabels'][0]);
+        $this->assertSame(3, $charts['requestTrend'][0]);       // bags, not 1 request; May's 5 is not shown
+        $this->assertSame(3, $charts['donationTrend'][0]);      // 2 walk-in + 1 member; transfers left out
+    }
+
+    public function test_the_admin_dashboard_leaves_out_rejected_donor_cards_and_unapproved_stock_and_marks_demo_requests(): void
+    {
+        $approved = $this->organization();
+        $rejected = $this->organization('rejected');
+        $this->stock($approved, 'O+', 3);
+        $this->stock($rejected, 'O+', 5);
+        $this->donor('O+', 'approved');
+        $this->donor('O+', 'rejected');
+        $this->bloodRequest($approved, ['notes' => '[Demo history] made up']);
+
+        $response = $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin')->assertOk();
+        $charts = $response->viewData('charts');
+        $stats = $response->viewData('stats');
+
+        $this->assertSame(1, $charts['donorsByType']['O+']);
+        $this->assertSame(1, $stats['donorCards']);
+        $this->assertSame(3, $charts['stockByType']['O+']);
+        $this->assertSame(3, $stats['unitsInStock']);
+        $this->assertSame(1, $stats['orgsWithStock']);
+        $response->assertSee('1 of them demo requests (not real demand)')->assertSee('Includes 1 demo request made up for testing');
+    }
+
+    public function test_received_this_week_starts_on_monday_in_manila(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $org = $this->organization();
+        $intake = fn (int $change, string $manila) => StockMovement::create([
+            'organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => $change, 'reference' => 'walk in',
+        ])->forceFill(['created_at' => CarbonImmutable::parse($manila, 'Asia/Manila')->utc()])->save();
+
+        $intake(3, '2026-11-16 02:00');   // Monday early morning in Manila: Sunday in UTC
+        $intake(5, '2026-11-15 23:00');   // Sunday night: last week
+
+        $stats = $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()->viewData('stats');
+        $this->assertSame(3, $stats['unitsThisWeek']);
+    }
+
     public function test_the_daily_jobs_run_hourly_and_composer_dev_starts_the_scheduler(): void
     {
         $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
@@ -1905,8 +1972,13 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('<td>Received</td>', false)
             ->assertSee('<option value="DISCARD" >Discarded</option>', false);
 
-        // No requests or donations in six months: an empty state instead of two flat lines.
+        // The bags received above count as collected (the trend used to leave out stock-page intake).
         $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('id="trendChart"', false);
+
+        // No requests or bags in six months: an empty state instead of two flat lines.
+        StockMovement::query()->delete();
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('Nothing in the last six months')
             ->assertDontSee('id="trendChart"', false);

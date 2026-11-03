@@ -50,7 +50,8 @@ class StockController extends OrganizationController
             'expiringSoon' => $expiringUnits->count(),
             'unitsThisWeek' => (int) StockMovement::where('organization_id', $org->id)
                 ->where('type', 'INTAKE')
-                ->where('created_at', '>=', now()->startOfWeek())
+                // Since Monday 00:00 Manila time (Monday in UTC starts at 08:00 here).
+                ->where('created_at', '>=', now()->toDisplay()->startOfWeek()->utc())
                 ->sum('change'),
             'wastage' => $this->wastage($org),
         ];

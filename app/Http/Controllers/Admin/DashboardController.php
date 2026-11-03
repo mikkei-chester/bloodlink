@@ -10,10 +10,9 @@ use App\Support\StockStatus;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
-use App\Models\Donation;
 use App\Models\DonorProfile;
-use App\Models\DriveDonation;
 use App\Models\Organization;
+use App\Models\StockMovement;
 use App\Models\User;
 
 class DashboardController extends Controller
@@ -24,8 +23,9 @@ class DashboardController extends Controller
 
         $bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-        // Donors by blood type
-        $donorsByType = DonorProfile::selectRaw('blood_type, count(*) as total')
+        // Donor cards by blood type. Rejected cards are not donors.
+        $donorsByType = DonorProfile::where('verification_status', '!=', 'rejected')
+            ->selectRaw('blood_type, count(*) as total')
             ->groupBy('blood_type')
             ->pluck('total', 'blood_type');
 
@@ -39,21 +39,30 @@ class DashboardController extends Controller
             ->groupBy('verification_status')
             ->pluck('total', 'verification_status');
 
-        // Aggregate blood stock across all orgs, by type
-        $stockByType = BloodStock::selectRaw('blood_type, sum(units_available) as total')
+        // Blood stock across approved organizations, by type (a suspended or rejected one's shelf is not
+        // part of the network).
+        $approved = fn ($q) => $q->where('verification_status', 'approved');
+        $stockByType = BloodStock::whereHas('organization', $approved)
+            ->selectRaw('blood_type, sum(units_available) as total')
             ->groupBy('blood_type')
             ->pluck('total', 'blood_type');
 
-        // Requests posted and donations recorded per month, last 6 months (months as users see them)
-        $since = now()->startOfMonth()->subMonths(5);
+        // Bags requested and bags collected per month, last 6 months. Both in bags, so the two lines
+        // compare; months as users see them, starting at midnight Manila time on the 1st, not UTC.
+        $since = now()->toDisplay()->startOfMonth()->subMonths(5)->utc();
         $months = collect(range(5, 0))->map(fn ($i) => now()->toDisplay()->startOfMonth()->subMonths($i)->format('Y-m'));
-        $byMonth = fn ($dates) => $dates->countBy(fn ($date) => $date->toDisplay()->format('Y-m'));
+        $byMonth = fn ($rows) => $rows->groupBy(fn ($row) => $row->created_at->toDisplay()->format('Y-m'))
+            ->map(fn ($group) => (int) $group->sum('bags'));
 
-        $requestTrend = $byMonth(BloodRequest::where('created_at', '>=', $since)->pluck('created_at'));
-        $donationTrend = $byMonth(
-            DriveDonation::where('attended', true)->where('created_at', '>=', $since)->pluck('created_at')
-                ->concat(Donation::where('created_at', '>=', $since)->pluck('created_at'))
-        );
+        $requestTrend = $byMonth(BloodRequest::where('created_at', '>=', $since)
+            ->get(['created_at', 'units_needed as bags']));
+        // Every bag taken in, from drives, walk-ins, members and request donations (INTAKE movements),
+        // not only drive and request donations. Transfers are left out: moving a bag between two
+        // BloodLink facilities collects nothing new.
+        $donationTrend = $byMonth(StockMovement::where('type', 'INTAKE')
+            ->where('created_at', '>=', $since)
+            ->where(fn ($q) => $q->whereNull('reference')->orWhere('reference', 'not like', 'transfer%'))
+            ->get(['created_at', 'change as bags']));
 
         // Every account is exactly one of: admin, organization account, member.
         $totalUsers = User::count();
@@ -88,7 +97,7 @@ class DashboardController extends Controller
                 'donorCards'           => (int) $donorsByType->sum(),
                 'openRequests'         => (int) ($requestsByStatus['open'] ?? 0) + (int) ($requestsByStatus['awaiting_stock'] ?? 0),
                 'unitsInStock'         => (int) $stockByType->sum(),
-                'orgsWithStock'        => BloodStock::where('units_available', '>', 0)->distinct()->count('organization_id'),
+                'orgsWithStock'        => BloodStock::whereHas('organization', $approved)->where('units_available', '>', 0)->distinct()->count('organization_id'),
                 'verifiedThisWeek'     => Organization::where('verification_status', 'approved')
                                             ->where('verified_at', '>=', now()->subWeek())->count()
                                         + DonorProfile::where('verification_status', 'approved')

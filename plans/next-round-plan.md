@@ -1,6 +1,8 @@
 # Plan: password reset, dashboard numbers, things that break, new features
 
-Written 2026-11-03 from a read of the code. **Phase A done 2026-11-03** (branch `feat/password-reset`); B, C and D not started. One phase at a time, each with its own approval, tests and commit.
+Written 2026-11-03 from a read of the code. **Phase A done 2026-11-03** (branch `feat/password-reset`); **C1 done** (scheduler in `composer dev`, jobs hourly, on `feat/stock-cutoffs-sourced`); **B done** (`feat/dashboard-numbers`, plus B7 below); rest of C and D not started.
+
+B7, found while fixing B3: the admin trend drew a **count of requests** against a **count of bags** on one axis, so a 4-bag request showed as 1 next to 4 bags. Both lines are now bags ("Bags requested", "Bags collected"). One phase at a time, each with its own approval, tests and commit.
 
 ## Phase A: Forgot password
 
