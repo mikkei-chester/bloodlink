@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -47,6 +49,18 @@ class NewPasswordController extends Controller
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // Someone resetting because the account was taken over must not leave the other
+                // person signed in: end every session the account has.
+                DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+
+                // Signed out, so record() would call it System; the person is known from the link.
+                AuditLog::create([
+                    'admin_id' => $user->id,
+                    'by_system' => false,
+                    'action' => 'Password Reset',
+                    'description' => "{$user->email} reset their password with an emailed link. Every signed-in session was ended.",
+                ]);
 
                 event(new PasswordReset($user));
             }

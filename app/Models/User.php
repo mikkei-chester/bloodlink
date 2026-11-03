@@ -62,6 +62,14 @@ class User extends Authenticatable
     }
 
     /**
+     * The password reset email in BloodLink's words instead of Laravel's.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
+
+    /**
      * Address of the profile picture, or null when there is none. The version on the end
      * changes when the picture does, so a browser never shows a stale one.
      */
