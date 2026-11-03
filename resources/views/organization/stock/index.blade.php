@@ -414,17 +414,22 @@
                             <div class="mb-3">
                                 <label class="ob-label">Reason</label>
                                 <select name="reason" class="ob-input form-select" required>
-                                    <option value="hospital_order" @selected(old('reason') === 'hospital_order')>Hospital order</option>
+                                    <option value="hospital_order" @selected(old('reason') === 'hospital_order')>Hospital order (not a BloodLink request)</option>
                                     <option value="expired_discarded" @selected(old('reason') === 'expired_discarded')>Expired / discarded</option>
                                     <option value="transfer" @selected(old('reason') === 'transfer')>Transfer</option>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="ob-label">Blood request ID (optional)</label>
-                                <input type="number" name="request_id" value="{{ old('request_id') }}" class="ob-input form-control">
-                            </div>
                             <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-send-check"></i> Log dispatch</button>
                         </form>
+
+                        <hr class="my-3">
+                        <div class="position-relative" id="requestPicker">
+                            <label class="ob-label" for="requestSearchInput">Is this for a BloodLink request?</label>
+                            <input type="text" id="requestSearchInput" class="ob-input form-control" placeholder="Request number, hospital or blood type" autocomplete="off" aria-describedby="requestPickerHint">
+                            <div id="requestResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
+                            <div class="ob-hint" id="requestPickerHint">Its bags are issued from the request's page, so the priority is checked, the request closes and the requester is told.</div>
+                            <div id="requestSelected" class="bs-expire mt-2 mb-0" style="display:none;"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -568,6 +573,80 @@
             document.addEventListener('click', (e) => {
                 if (!donorResults.contains(e.target) && e.target !== donorSearchInput) {
                     donorResults.style.display = 'none';
+                }
+            });
+
+            // Log dispatch: find a BloodLink request and open its page, where its bags are issued.
+            const requestInput = document.getElementById('requestSearchInput');
+            const requestResults = document.getElementById('requestResults');
+            const requestSelected = document.getElementById('requestSelected');
+            let requestDebounce;
+
+            function el(tag, className, text) {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text !== undefined) node.textContent = text;
+                return node;
+            }
+
+            function bags(n) { return n + (n === 1 ? ' bag' : ' bags'); }
+
+            function showRequest(r) {
+                requestSelected.replaceChildren();
+                const head = el('div', 'bs-expire-meta');
+                head.append(el('span', 'ob-bt', r.blood_type));
+                const text = el('div', 'me-auto');
+                text.append(el('div', 'fw-bold', `#${r.id} · ${bags(r.units)} · ${r.hospital}`));
+                text.append(el('div', 'ob-muted', r.status_label + (r.need_by ? ` · needed by ${r.need_by}` : '')));
+                head.append(text);
+                requestSelected.append(head);
+
+                if (r.closed) {
+                    requestSelected.append(el('div', 'ob-muted', `This request is ${r.status_label.toLowerCase()}; no more bags go to it.`));
+                } else if (!r.priority_confirmed) {
+                    requestSelected.append(el('div', 'ob-muted mb-2', 'Confirm its priority on the request page first, then dispatch.'));
+                }
+                const link = el('a', 'ob-btn ob-btn-sm' + (r.closed ? '' : ' ob-btn-primary'), r.closed ? `View request #${r.id}` : `Open request #${r.id} to dispatch`);
+                link.href = r.url;
+                requestSelected.append(link);
+                requestSelected.style.display = 'block';
+            }
+
+            requestInput.addEventListener('input', function () {
+                clearTimeout(requestDebounce);
+                requestSelected.style.display = 'none';
+                const q = requestInput.value.trim();
+                if (q === '') {
+                    requestResults.style.display = 'none';
+                    return;
+                }
+
+                requestDebounce = setTimeout(() => {
+                    fetch(`{{ route('organization.requests.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
+                        .then((res) => res.json())
+                        .then((records) => {
+                            requestResults.replaceChildren();
+                            if (records.length === 0) {
+                                requestResults.append(el('div', 'list-group-item ob-muted', 'No request matches.'));
+                            }
+                            records.forEach((r) => {
+                                const item = el('button', 'list-group-item list-group-item-action', `#${r.id} · ${r.blood_type} · ${bags(r.units)} · ${r.hospital} · ${r.status_label}`);
+                                item.type = 'button';
+                                item.addEventListener('click', () => {
+                                    requestInput.value = `#${r.id}`;
+                                    requestResults.style.display = 'none';
+                                    showRequest(r);
+                                });
+                                requestResults.append(item);
+                            });
+                            requestResults.style.display = 'block';
+                        });
+                }, 300);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!requestResults.contains(e.target) && e.target !== requestInput) {
+                    requestResults.style.display = 'none';
                 }
             });
 

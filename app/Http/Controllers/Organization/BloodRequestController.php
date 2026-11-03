@@ -74,6 +74,53 @@ class BloodRequestController extends OrganizationController
         ]);
     }
 
+    /**
+     * The request picker on the stock page's Log dispatch: this organization's requests by number,
+     * hospital or blood type, open ones first. Never the requester's name, so it is safe at a counter.
+     */
+    public function search(Request $request)
+    {
+        $org = auth()->user()->organization;
+
+        $q = trim((string) $request->get('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        $number = ltrim($q, '#');
+        $type = strtoupper($q);
+
+        $results = BloodRequest::where('organization_id', $org->id)
+            ->where(function ($query) use ($q, $number, $type) {
+                if (ctype_digit($number)) {
+                    $query->orWhere('id', (int) $number);
+                }
+                if (in_array($type, $this->bloodTypes, true)) {
+                    $query->orWhere('blood_type_needed', $type);
+                }
+                $query->orWhere('hospital_location', 'like', '%'.$q.'%');
+            })
+            ->orderByRaw("FIELD(status, 'open', 'awaiting_stock', 'fulfilled', 'expired')")
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        $labels = ['open' => 'Open', 'awaiting_stock' => 'Waiting for stock', 'fulfilled' => 'Fulfilled', 'expired' => 'Expired'];
+
+        return response()->json($results->map(fn (BloodRequest $r) => [
+            'id' => $r->id,
+            'blood_type' => $r->blood_type_needed,
+            'units' => (int) $r->units_needed,
+            'hospital' => $r->hospital_location,
+            'status' => $r->status,
+            'status_label' => $labels[$r->status] ?? ucfirst($r->status),
+            'closed' => in_array($r->status, ['fulfilled', 'expired'], true),
+            'priority_confirmed' => (bool) $r->priority_confirmed,
+            'need_by' => $r->expires_at?->toDisplay()->format('M j, Y'),
+            'url' => route('organization.requests.show', $r),
+        ])->values());
+    }
+
     public function showRequest(BloodRequest $bloodRequest)
     {
         $org = auth()->user()->organization;

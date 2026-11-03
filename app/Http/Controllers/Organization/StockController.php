@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Organization;
 
 use App\Models\AuditLog;
-use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonorCall;
@@ -230,7 +229,12 @@ class StockController extends OrganizationController
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units' => 'required|integer|min:1|max:100',
             'reason' => 'required|in:hospital_order,expired_discarded,transfer',
-            'request_id' => 'nullable|integer',
+            // Bags for a BloodLink request are issued from the request's page, which checks the
+            // priority, issues the whole request, closes it and tells the requester. Doing it here
+            // left the request open, so the same request could take bags twice.
+            'request_id' => 'prohibited',
+        ], [
+            'request_id.prohibited' => 'Bags for a BloodLink request are issued from that request\'s page.',
         ]);
 
         $units = (int) $data['units'];
@@ -243,27 +247,10 @@ class StockController extends OrganizationController
             'transfer' => 'Transfer',
         ];
         $reasonLabel = $reasonLabels[$data['reason']];
-
         $reference = $reasonLabel;
-        $linkedRequestId = null;
-        if (! empty($data['request_id'])) {
-            $bloodRequest = BloodRequest::where('organization_id', $org->id)
-                ->whereKey($data['request_id'])
-                ->first();
-
-            if (! $bloodRequest) {
-                return back()
-                    ->withInput()
-                    ->with('error', "Blood request #{$data['request_id']} was not found for your organization.")
-                    ->with('stock_tab', 'dispatch');
-            }
-
-            $reference = "{$reasonLabel} · req:#{$bloodRequest->id}";
-            $linkedRequestId = $bloodRequest->id;
-        }
 
         try {
-            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference, $linkedRequestId) {
+            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
                 // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
                 // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
@@ -282,10 +269,7 @@ class StockController extends OrganizationController
                     );
                 }
 
-                BloodUnit::whereIn('id', $batch->pluck('id'))->update([
-                    'status' => $unitStatus,
-                    'dispatched_request_id' => $unitStatus === 'used' ? $linkedRequestId : null,
-                ]);
+                BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => $unitStatus]);
 
                 $stock = BloodStock::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
@@ -306,7 +290,6 @@ class StockController extends OrganizationController
                     'type' => $movementType,
                     'change' => -$units,
                     'user_id' => auth()->id(),
-                    'blood_request_id' => $linkedRequestId,
                     'reference' => $reference,
                 ]);
 
