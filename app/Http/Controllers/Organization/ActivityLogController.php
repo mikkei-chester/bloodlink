@@ -15,7 +15,9 @@ class ActivityLogController extends OrganizationController
         $org = auth()->user()->organization;
         $search = trim((string) $request->input('q', ''));
 
-        $logs = AuditLog::where('admin_id', auth()->id())
+        // Everything done for this organization, by the owner and every staff member (removed ones too).
+        $logs = AuditLog::with('admin')
+            ->whereIn('admin_id', $org->teamUserIds())
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('action', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")))

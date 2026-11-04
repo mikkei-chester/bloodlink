@@ -85,9 +85,38 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /**
+     * An organization account is the account that registered an organization or one of its staff,
+     * including removed staff: they never turn into a member account (the account-type rule).
+     */
     public function isOrganizationAccount(): bool
     {
-        return $this->organization()->exists();
+        return $this->organization()->exists() || $this->staffMembership()->exists();
+    }
+
+    /** Staff whose organization removed them: they cannot sign in any more. */
+    public function isRemovedStaff(): bool
+    {
+        return ! $this->organization()->exists()
+            && $this->staffMembership()->whereNotNull('removed_at')->exists();
+    }
+
+    /** owner, manager, staff, or null for an account that does not work for an organization. */
+    public function organizationRole(): ?string
+    {
+        if ($this->getRelationValue('organization')) {
+            return 'owner';
+        }
+
+        $membership = $this->getRelationValue('staffMembership');
+
+        return $membership?->isActive() ? $membership->role : null;
+    }
+
+    /** The owner and managers add, change and remove staff and edit the organization's settings. */
+    public function canManageOrganization(): bool
+    {
+        return in_array($this->organizationRole(), ['owner', 'manager'], true);
     }
 
     public function isMember(): bool
@@ -128,11 +157,34 @@ class User extends Authenticatable
     }
 
     /**
-     * A user has one organization record (only relevant if they registered an org).
+     * The organization this user registered (they are its owner). For the organization a user works for,
+     * owner or staff, read $user->organization, which the accessor below fills in.
      */
     public function organization(): HasOne
     {
         return $this->hasOne(Organization::class);
+    }
+
+    /** This user's place on an organization's staff, if they are staff rather than the owner. */
+    public function staffMembership(): HasOne
+    {
+        return $this->hasOne(OrganizationStaff::class);
+    }
+
+    /**
+     * $user->organization: the organization this user works for, as its owner or as active staff. Every
+     * organization page reads it, so staff see and act for their organization exactly as the owner does.
+     * Removed staff get null and are let in nowhere.
+     */
+    public function getOrganizationAttribute(): ?Organization
+    {
+        if ($owned = $this->getRelationValue('organization')) {
+            return $owned;
+        }
+
+        $membership = $this->getRelationValue('staffMembership');
+
+        return $membership?->isActive() ? $membership->organization : null;
     }
 
     /**

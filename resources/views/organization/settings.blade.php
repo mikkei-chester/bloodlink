@@ -21,14 +21,22 @@
                     <span class="ob-badge {{ $statusBadge[1] }} ms-1"><i class="bi {{ $statusBadge[2] }}"></i> {{ $statusBadge[0] }}</span>
                 </p>
             </div>
+            <a href="{{ route('organization.staff.index') }}" class="ob-btn"><i class="bi bi-people"></i> Staff</a>
             <a href="{{ route('profile.edit') }}" class="ob-btn"><i class="bi bi-person-gear"></i> Account settings</a>
         </div>
 
         @include('organization.partials.ui')
 
+        @php $canEdit = auth()->user()->canManageOrganization(); @endphp
+        @unless ($canEdit)
+            <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-lock-fill"></i>
+                <span>Only the owner and managers can change these details. Ask one of them if something is out of date.</span></div>
+        @endunless
+
         <form method="POST" action="{{ route('organization.settings.update') }}">
             @csrf
             @method('PATCH')
+            <fieldset @disabled(! $canEdit) class="border-0 p-0 m-0">
 
             <div class="row g-3 mb-3">
                 <!-- Organization -->
@@ -113,6 +121,7 @@
             <div class="d-flex justify-content-end">
                 <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
             </div>
+            </fieldset>
         </form>
 
     </div>

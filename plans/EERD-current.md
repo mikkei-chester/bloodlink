@@ -158,6 +158,9 @@ Crow's foot notation. `PK` primary key, `FK` foreign key, `UK` unique.
 erDiagram
     users ||--o| donor_profiles : "is a donor"
     users ||--o| organizations : "manages"
+    organizations ||--o{ organization_staff : "employs"
+    users ||--o| organization_staff : "works as"
+    users |o--o{ organization_staff : "added"
     users |o--o{ donor_profiles : "verifies"
     users |o--o{ organizations : "verifies"
     users |o--o{ blood_requests : "posts"
@@ -305,6 +308,14 @@ erDiagram
         enum status "signed_up, cancelled"
         timestamp reminded_at "nullable"
     }
+    organization_staff {
+        bigint id PK
+        bigint organization_id FK
+        bigint user_id FK "unique: staff of one organization"
+        enum role "manager, staff"
+        bigint added_by FK "nullable"
+        timestamp removed_at "nullable; removed staff cannot sign in"
+    }
     drive_donations {
         bigint id PK
         bigint drive_id FK
@@ -403,6 +414,9 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | donation_drives | drive_donations (`drive_id`) | 1 : many | cascade | Donations logged at a drive. |
 | users | drive_donations (`donor_id`) | 0..1 : many | set null | The registered donor; null for a walk-in. |
 | donation_drives | drive_signups (`drive_id`) | 1 : many | cascade | Members who signed up for a drive. |
+| organizations | organization_staff (`organization_id`) | 1 : many | cascade | Staff accounts of an organization (2026_11_04_000002). The owner is `organizations.user_id`, not a row here. |
+| users | organization_staff (`user_id`, unique) | 1 : 0..1 | cascade | The account that works as staff. Removing staff sets `removed_at` instead, so the audit log keeps their name. |
+| users | organization_staff (`added_by`) | 1 : many | set null | Who added them. |
 | users | drive_signups (`user_id`) | 1 : many | cascade | The member who signed up. A sign-up is a plan, not history, so it goes with the account; the donation itself is kept in `drive_donations`. |
 | organizations | blood_stock (`organization_id`) | 1 : many | cascade | One total per blood type. |
 | organizations | blood_units (`organization_id`) | 1 : many | cascade | Each unit of blood held. |
@@ -438,7 +452,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 
 Rules enforced by the application, not by the database:
 
-- An account is exactly one of admin, organization account or member, and only a member can hold a donor card or post a blood request (section 1.4).
+- An account is exactly one of admin, organization account or member, and only a member can hold a donor card or post a blood request (section 1.4). Since 2026-11-04 an organization account is either the owner (`organizations.user_id`) or a row in `organization_staff`, removed staff included; the application never lets one account be both owner and staff, and a staff account is created by the organization, never from a member account.
 - A unit's `drive_donation_id` and `donation_id` are never both set: a unit comes from one source.
 - `drive_signups` resolves the many-to-many between MEMBER and DONATION_DRIVES. It stores only `signed_up` or `cancelled`. Attended and no-show are derived, not stored: a member attended if `drive_donations` has a row for the same drive and donor, and is a no-show if there is none once the drive is completed. Any member may sign up; a donor card is not required. The application enforces `max_signups` and closes sign-up when the drive starts.
 - `blood_stock.units_available` equals the number of `blood_units` with status `available` for that organization and blood type. Every stock change writes the units, the total and a `stock_movements` row in one transaction.
