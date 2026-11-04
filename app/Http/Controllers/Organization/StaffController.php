@@ -93,8 +93,10 @@ class StaffController extends OrganizationController
 
         DB::transaction(function () use ($staff) {
             $staff->update(['removed_at' => now()]);
-            // Signed out everywhere straight away, not at their next sign-in.
+            // Signed out everywhere straight away, not at their next sign-in: their sessions end, and a new
+            // remember token makes any "Remember me" cookie they hold worthless.
             DB::table(config('session.table', 'sessions'))->where('user_id', $staff->user_id)->delete();
+            $staff->user->forceFill(['remember_token' => Str::random(60)])->save();
             AuditLog::record('Staff Removed', "Removed {$staff->user->name} ({$staff->user->email}) from the staff. They can no longer sign in.");
         });
 

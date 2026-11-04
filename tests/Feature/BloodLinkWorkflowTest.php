@@ -1136,13 +1136,14 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($manny)->delete(route('organization.staff.destroy', $staff))->assertForbidden();
 
         // Removing signs them out everywhere and blocks sign-in; their past actions keep their name.
-        $manny->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('Password123')])->save();
+        $manny->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('Password123'), 'remember_token' => 'old-remember-token'])->save();
         AuditLog::create(['admin_id' => $manny->id, 'by_system' => false, 'action' => 'Stock Intake', 'description' => 'before removal']);
         DB::table('sessions')->insert(['id' => 'manny-phone', 'user_id' => $manny->id, 'ip_address' => '1.1.1.1', 'user_agent' => 't', 'payload' => '', 'last_activity' => now()->timestamp]);
         $this->actingAs($owner)->delete(route('organization.staff.destroy', $staff))->assertSessionHas('success');
 
         $this->assertNotNull($staff->fresh()->removed_at);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $manny->id)->count());
+        $this->assertNotSame('old-remember-token', $manny->fresh()->remember_token);
         $this->assertTrue($manny->fresh()->isRemovedStaff());
         $this->assertNull($manny->fresh()->organization);
         $this->assertSame('organization', $manny->fresh()->accountType());   // never becomes a member
