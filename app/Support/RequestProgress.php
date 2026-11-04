@@ -80,6 +80,21 @@ class RequestProgress
         return $steps;
     }
 
+    /**
+     * Where a request in progress stands, in a few words, for the dashboard strip. Three steps: sent,
+     * reviewed (priority set), released. "done" counts the finished ones.
+     *
+     * @return array{label: string, hint: string, done: int, of: int}
+     */
+    public static function summary(BloodRequest $request): array
+    {
+        return match (true) {
+            $request->status === 'awaiting_stock' => ['label' => 'Waiting for stock', 'hint' => 'Released as soon as enough bags arrive.', 'done' => 2, 'of' => 3],
+            (bool) $request->priority_confirmed => ['label' => 'Priority set', 'hint' => 'Being prepared for release. You will be told when it is ready.', 'done' => 2, 'of' => 3],
+            default => ['label' => 'Being reviewed', 'hint' => 'The blood bank is checking your document.', 'done' => 1, 'of' => 3],
+        };
+    }
+
     private static function eventOf(array $data): string
     {
         if (isset($data['event'])) {

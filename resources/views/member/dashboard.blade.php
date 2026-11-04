@@ -27,10 +27,21 @@
         .md-bell-item:hover { background: var(--bl-hover); }
 
         /* Where the member's open request stands; the left edge takes the status colour */
-        .md-request { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; background: #fff; border: 1px solid var(--bl-border); border-left: 4px solid var(--bl-border-strong); border-radius: 14px; padding: .85rem 1.1rem; margin-bottom: 1rem; color: inherit; text-decoration: none; }
-        .md-request:hover { box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
-        .md-request-body { flex: 1; min-width: 0; }
-        .md-request-title { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-weight: 700; margin: .1rem 0 .15rem; }
+        /* Request strip: one compact row */
+        .md-request { display: flex; align-items: center; gap: .75rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 12px; padding: .55rem .85rem; margin-bottom: 1rem; color: inherit; text-decoration: none; transition: border-color .15s ease, background .15s ease; }
+        .md-request:hover { border-color: var(--bl-border-strong); background: var(--bl-hover); color: inherit; }
+        .md-request:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
+        .md-request-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+        .md-request-what { font-weight: 700; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .md-request-hint { font-size: .8rem; color: var(--bl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .md-request-state { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; flex-shrink: 0; }
+        .md-request-status { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; font-weight: 700; color: var(--bl-text-2); background: var(--bl-neutral); border-radius: 999px; padding: .15rem .55rem; white-space: nowrap; }
+        .md-request-status .dot { width: .45rem; height: .45rem; border-radius: 50%; }
+        .md-steps { display: flex; gap: 3px; }
+        .md-steps span { width: 14px; height: 4px; border-radius: 2px; background: var(--bl-track); }
+        .md-request-more { font-size: .74rem; font-weight: 700; color: var(--bl-muted); flex-shrink: 0; }
+        .md-request-go { color: var(--bl-muted); flex-shrink: 0; }
+        @media (max-width: 575.98px) { .md-request-hint { display: none; } }
 
         /* Meter under the donor status */
         .md-meter { height: 5px; border-radius: 4px; background: var(--bl-crimson-tint); overflow: hidden; margin-top: .45rem; }
@@ -110,18 +121,30 @@
                 $moreOpen = $requestsInProgress->count() - 1;
                 $stripColor = \App\Support\RequestStatuses::ALL[$activeRequest->status][1];
             @endphp
-            <a href="{{ route('ui.my-requests') }}" class="md-request" id="activeRequest" style="border-left-color: {{ $stripColor }};">
-                <span class="md-request-body">
-                    <span class="ob-eyebrow d-block">Your request</span>
-                    <span class="md-request-title">
-                        <span class="ob-bt">{{ $activeRequest->blood_type_needed }}</span>
-                        {{ $activeRequest->units_needed }} bag{{ $activeRequest->units_needed === 1 ? '' : 's' }} at {{ $activeRequest->organization->org_name ?? 'the blood bank' }}
-                    </span>
-                    @if ($activeStep)
-                        <span class="ob-muted d-block"><strong>{{ $activeStep['label'] }}</strong>{{ $activeStep['date'] ? ' since ' . $activeStep['date'] : '' }}. {{ $activeStep['detail'] }}</span>
-                    @endif
+            @php
+                $bagText = $activeRequest->units_needed . ' bag' . ($activeRequest->units_needed === 1 ? '' : 's');
+                $place = $activeRequest->organization->org_name ?? 'the blood bank';
+            @endphp
+            {{-- One line: what, where, the state in two words, and how far along (step bar). --}}
+            <a href="{{ route('ui.my-requests') }}" class="md-request" id="activeRequest"
+               aria-label="Your request for {{ $bagText }} of {{ $activeRequest->blood_type_needed }} at {{ $place }}: {{ $activeStep['label'] }}, step {{ $activeStep['done'] }} of {{ $activeStep['of'] }}. {{ $moreOpen > 0 ? 'See all '.($moreOpen + 1).' open requests.' : 'See progress.' }}">
+                <span class="ob-bt">{{ $activeRequest->blood_type_needed }}</span>
+                <span class="md-request-main">
+                    <span class="md-request-what">{{ $bagText }} · {{ $place }}</span>
+                    <span class="md-request-hint">{{ $activeStep['hint'] }}</span>
                 </span>
-                <span class="ob-link">{{ $moreOpen > 0 ? 'See all ' . ($moreOpen + 1) . ' open requests' : 'See progress' }}</span>
+                <span class="md-request-state">
+                    <span class="md-request-status"><span class="dot" style="background: {{ $stripColor }};"></span>{{ $activeStep['label'] }}</span>
+                    <span class="md-steps" aria-hidden="true">
+                        @for ($i = 1; $i <= $activeStep['of']; $i++)
+                            <span style="{{ $i <= $activeStep['done'] ? 'background: ' . $stripColor . ';' : '' }}"></span>
+                        @endfor
+                    </span>
+                </span>
+                @if ($moreOpen > 0)
+                    <span class="md-request-more" aria-hidden="true">+{{ $moreOpen }}</span>
+                @endif
+                <i class="bi bi-chevron-right md-request-go" aria-hidden="true"></i>
             </a>
         @endif
 

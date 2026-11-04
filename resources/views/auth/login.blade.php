@@ -46,7 +46,6 @@
             </a>
 
             <div class="auth-brand__content">
-                <span class="auth-brand__eyebrow"><span class="auth-brand__live-dot"></span> The network is stronger together</span>
                 <h1 id="authBrandHeadline">Welcome back, hero.</h1>
                 <p id="authBrandSubtext">Sign in to track your donations, manage appointments, and see the difference you're making across your community.</p>
 
