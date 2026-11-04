@@ -54,6 +54,13 @@
 
         @include('admin.partials.ui')
 
+        {{-- Only when something has stopped: then it must not be missed (Von Restorff). --}}
+        @if ($healthStatus === 'bad')
+            <div class="ob-alert ob-alert-danger" role="alert" id="healthBanner"><i class="bi bi-exclamation-octagon-fill"></i>
+                <span>Background work has stopped: {{ collect($health)->where('status', 'bad')->pluck('label')->join(', ', ' and ') }}. <a href="#systemHealth" class="ob-link">See System health</a></span>
+            </div>
+        @endif
+
         <!-- KPI tiles -->
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
@@ -314,6 +321,31 @@
                     <div class="ob-muted">Organizations and donor cards approved</div>
                 </div>
             </div>
+        </div>
+
+        <!-- Whether the background work (scheduler, queue, email) is running: App\Support\SystemHealth -->
+        @php
+            $healthMeta = [
+                'ok' => ['bi-check-circle-fill', 'ob-badge-green', 'Running'],
+                'warn' => ['bi-exclamation-triangle-fill', 'ob-badge-amber', 'Check'],
+                'bad' => ['bi-x-octagon-fill', 'ob-badge-red', 'Stopped'],
+            ];
+        @endphp
+        <div class="ob-panel mb-3" id="systemHealth">
+            <div class="ob-panel-head">
+                <p class="ob-panel-title"><i class="bi bi-activity"></i> System health</p>
+                <span class="ob-badge {{ $healthMeta[$healthStatus][1] }}">{{ ['ok' => 'All running', 'warn' => 'Worth a look', 'bad' => 'Something has stopped'][$healthStatus] }}</span>
+            </div>
+            @foreach ($health as $check)
+                @php [$icon, $class, $word] = $healthMeta[$check['status']]; @endphp
+                <div class="ob-item" data-health="{{ $check['key'] }}">
+                    <span class="ob-badge {{ $class }}" style="min-width:5.5rem; justify-content:center;"><i class="bi {{ $icon }}" aria-hidden="true"></i> {{ $word }}</span>
+                    <div style="min-width:0;">
+                        <div class="fw-semibold">{{ $check['label'] }}</div>
+                        <div class="ob-muted">{{ $check['detail'] }}</div>
+                    </div>
+                </div>
+            @endforeach
         </div>
 
         <!-- Last: the forecast is advisory and read now and then (progressive disclosure). Demand over time and forecast, across every organization -->

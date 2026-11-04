@@ -7,6 +7,7 @@ use App\Models\StockAlert;
 use App\Support\DemandForecast;
 use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
+use App\Support\SystemHealth;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
@@ -83,7 +84,11 @@ class DashboardController extends Controller
             $alert->id => $alert->organization ? NearbyFacilities::nearest($alert->organization, $alert->blood_type, 2, onlyWithoutAlert: true) : [],
         ]);
 
+        $health = SystemHealth::checks();
+
         return view('admin.dashboard', [
+            'health' => $health,
+            'healthStatus' => SystemHealth::overall($health),
             'stockAlerts' => $stockAlerts,
             'stockAlertCount' => StockAlert::open()->count(),
             'stockAlertSpare' => $spare,

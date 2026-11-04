@@ -958,6 +958,47 @@ class BloodLinkWorkflowTest extends TestCase
         $this->get('/forgot-password')->assertSee('The link works for 60 minutes.');
     }
 
+    public function test_system_health_shows_when_background_work_has_stopped(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $statuses = fn () => collect(\App\Support\SystemHealth::checks())->pluck('status', 'key')->all();
+        config(['queue.default' => 'database']);   // the app's queue; tests otherwise run jobs straight away
+        \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::SCHEDULER_KEY);
+
+        // Never run yet: worth a look, not an emergency; no banner.
+        $this->assertSame('warn', $statuses()['scheduler']);
+        $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertSee('System health')
+            ->assertDontSee('id="healthBanner"', false);
+
+        // Each scheduled job stamps its run; a recent run is fine.
+        \App\Support\SystemHealth::markSchedulerRan();
+        $this->assertSame('ok', $statuses()['scheduler']);
+        $this->assertSame('ok', $statuses()['queue']);
+        $this->assertSame('ok', $statuses()['failed']);
+
+        // Three hours without a run, and a job waiting 20 minutes: both stopped, and the banner says so.
+        \Illuminate\Support\Facades\Cache::forever(\App\Support\SystemHealth::SCHEDULER_KEY, now()->subHours(3)->timestamp);
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes(20)->timestamp, 'created_at' => now()->subMinutes(20)->timestamp]);
+        DB::table('failed_jobs')->insert(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'SMTP refused', 'failed_at' => now()->subDay()]);
+
+        $this->assertSame(['scheduler' => 'bad', 'queue' => 'bad', 'failed' => 'warn'], array_intersect_key($statuses(), array_flip(['scheduler', 'queue', 'failed'])));
+        $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertSee('id="healthBanner"', false)
+            ->assertSee('Background work has stopped: Hourly jobs and Emails and stock alerts');
+
+        // A job that is only just in the queue is being sent, not stuck.
+        DB::table('jobs')->delete();
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->timestamp, 'created_at' => now()->timestamp]);
+        $this->assertSame('ok', $statuses()['queue']);
+
+        // Mail on the log driver is flagged; a real mailer is not.
+        config(['mail.default' => 'log']);
+        $this->assertSame('warn', $statuses()['mail']);
+        config(['mail.default' => 'smtp']);
+        $this->assertSame('ok', $statuses()['mail']);
+    }
+
     public function test_the_daily_jobs_run_hourly_and_composer_dev_starts_the_scheduler(): void
     {
         $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
@@ -968,6 +1009,11 @@ class BloodLinkWorkflowTest extends TestCase
             $this->assertSame("{$minute} * * * *", $events[$command]->expression);
             $this->assertSame(config('app.display_timezone'), $events[$command]->timezone);
             $this->assertTrue($events[$command]->withoutOverlapping);
+
+            // After each run it stamps the time for System health.
+            \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::SCHEDULER_KEY);
+            $events[$command]->callAfterCallbacks($this->app);
+            $this->assertNotNull(\Illuminate\Support\Facades\Cache::get(\App\Support\SystemHealth::SCHEDULER_KEY));
         }
 
         $devCommands = collect(\Illuminate\Foundation\DevCommands::commands())->pluck('command', 'name');
