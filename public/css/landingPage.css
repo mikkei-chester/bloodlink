@@ -2125,6 +2125,7 @@ body.nav-locked #backToTop { display: none; }
 .auth-brand__grid,
 .auth-brand__orb { display: none; }
 .auth-brand--redesign h1 { letter-spacing: -.03em; }
+.auth-brand__media picture { display: contents; }
 .auth-brand--redesign .auth-brand__content { transition: opacity 140ms ease, transform 140ms ease; }
 .auth-brand--redesign .auth-brand__content.is-swapping { opacity: 0; transform: translateY(4px); }
 
@@ -2134,6 +2135,8 @@ body.nav-locked #backToTop { display: none; }
 
 /* The card is a plain white sheet: one soft shadow, no border, no blur */
 .auth-form-panel .auth-card { position: relative; z-index: 1; animation: authCardEnter 280ms var(--auth-ease-out) both; }
+/* The login card is as tall as its content (an older one-screen rule forces 660px) */
+.auth-form-panel .auth-card.auth-login { min-height: 0 !important; }
 .auth-form-panel .auth-card::before {
   content: ""; position: absolute; z-index: -1; inset: -1.75rem -2rem;
   border-radius: 16px; background: #fff; pointer-events: none;
@@ -2194,6 +2197,9 @@ body.nav-locked #backToTop { display: none; }
 .auth-login .input-icon-group .form-control { padding-left: 2.75rem; }
 .auth-login .form-control::placeholder { color: #776d6a; }
 .auth-login .form-control:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 .22rem var(--auth-focus); outline: 0; }
+/* Saved logins: keep the field white instead of the browser's blue */
+.auth-login .form-control:-webkit-autofill { -webkit-text-fill-color: var(--auth-ink); box-shadow: 0 0 0 100px #fff inset; }
+.auth-login .form-control:-webkit-autofill:focus { box-shadow: 0 0 0 100px #fff inset, 0 0 0 .22rem var(--auth-focus); }
 .auth-login .input-icon-group > svg { color: #8f7d76; transition: color 150ms ease; }
 .auth-login .input-icon-group:focus-within > svg { color: var(--brand-primary); }
 @media (hover: hover) and (pointer: fine) {

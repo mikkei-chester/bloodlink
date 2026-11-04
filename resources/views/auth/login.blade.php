@@ -43,7 +43,10 @@
         <!-- LEFT BRAND PANEL (large screens only) -->
         <aside class="auth-brand auth-brand--redesign col-lg-5 d-none d-lg-flex" aria-labelledby="authBrandHeadline">
             <div class="auth-brand__media" aria-hidden="true">
-                <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async">
+                <picture>
+                    <source srcset="{{ asset('imgs/hero-img.webp') }}" type="image/webp">
+                    <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async" fetchpriority="high">
+                </picture>
             </div>
 
             <a href="{{ url('/') }}" class="auth-brand__logo text-white text-decoration-none">
