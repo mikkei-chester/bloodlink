@@ -44,7 +44,6 @@
             </a>
 
             <div class="auth-brand__content auth-brand__content--register">
-                <span class="auth-brand__eyebrow"><span class="auth-brand__live-dot"></span> Your next act of kindness starts here</span>
                 <h1 id="registerBrandHeadline">Give a little.<br>Change a life.</h1>
                 <p id="registerBrandSubtext">Create your BloodLink account and take the first step toward making urgent care possible for someone in your community.</p>
             </div>

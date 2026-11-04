@@ -22,6 +22,10 @@
         .bs-fill { height: 100%; min-width: 2px; background: #A6322F; border-radius: 0 4px 4px 0; }
         .bs-num { width: 30px; text-align: right; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
         .bs-flag { width: 92px; text-align: right; }
+        .bs-days { width: 42px; text-align: right; font-size: .76rem; color: var(--bl-muted); font-variant-numeric: tabular-nums; }
+        .bs-how { margin-top: .75rem; font-size: .8rem; color: var(--bl-muted); }
+        .bs-how summary { cursor: pointer; font-weight: 600; color: var(--bl-text-2); }
+        .bs-how[open] summary { margin-bottom: .4rem; }
         .bs-call { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--bl-border); }
         .bs-call-head { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .6rem; font-size: .86rem; }
         .bs-call-head > i { color: var(--bl-crimson-accent); font-size: 1.1rem; margin-top: .1rem; }
@@ -174,9 +178,42 @@
                                 @endif
                             </div>
                             <span class="bs-num">{{ $units[$type] }}</span>
+                            {{-- The number behind the status, so "Oversupply" or "Low" is never a mystery. --}}
+                            <span class="bs-days" title="{{ $st['days'] !== null ? 'Days of supply: '.$units[$type].' bags ÷ '.$st['daily_use'].' issued a day' : 'No bags issued in the last '.config('blood.stock.usage_window_days').' days, so the status uses bag counts' }}">
+                                {{ $st['days'] !== null ? ($st['days'] >= 100 ? '99+' : rtrim(rtrim(number_format($st['days'], 1), '0'), '.')).' d' : '—' }}
+                            </span>
                             <span class="bs-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
+
+                    {{-- Bags that would outlast their shelf life at the recent rate: some may expire unused. --}}
+                    @php
+                        $shelfLife = (int) config('blood.shelf_life_days');
+                        $outlast = $stockStatus->filter(fn ($s) => $s['days'] !== null && $s['days'] > $shelfLife);
+                    @endphp
+                    @if ($outlast->isNotEmpty())
+                        <div class="ob-alert ob-alert-warning mt-2 mb-0" role="note" id="outlastWarning"><i class="bi bi-hourglass-split"></i>
+                            <span>
+                                @foreach ($outlast as $type => $st)
+                                    <strong>{{ $type }}</strong> would last about {{ (int) round($st['days']) }} days at the recent rate,
+                                @endforeach
+                                longer than a bag keeps ({{ $shelfLife }} days). Some may expire unused; a facility that is short could take a transfer.
+                            </span>
+                        </div>
+                    @endif
+
+                    <details class="bs-how">
+                        <summary>How the status is worked out</summary>
+                        <p class="mb-1"><strong>Days of supply</strong> = bags on hand ÷ bags issued a day over the last {{ config('blood.stock.usage_window_days') }} days (the "d" column).</p>
+                        <p class="mb-1">
+                            Critical under {{ config('blood.stock.critical_days') }} days ·
+                            Low up to {{ config('blood.stock.low_days') }} days ·
+                            Normal up to {{ config('blood.stock.oversupply_days') }} days ·
+                            Oversupply above that.
+                            From Canadian Blood Services' shortage levels and Ontario's 6-9 day hospital optimum; not yet confirmed for the Philippines.
+                        </p>
+                        <p class="mb-0">A type with no bags issued in that time ("—") is judged by count: under {{ config('blood.stock.min_units') }} bags critical, under {{ config('blood.stock.low_units') }} low.</p>
+                    </details>
 
                     {{-- Only for types already flagged low or critical, where the date helps decide when to restock. --}}
                     @php $runningOut = $stockStatus->filter(fn ($s) => $s['runs_out'] && \App\Support\StockStatus::needsAttention($s['status']))->sortBy('days'); @endphp

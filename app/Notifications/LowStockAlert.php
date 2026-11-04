@@ -32,8 +32,9 @@ class LowStockAlert extends Notification implements ShouldQueue
 
         return [
             'title' => "{$this->alert->blood_type} blood is {$label} at {$this->organization->org_name}".($this->worse ? ' and getting worse.' : '.'),
-            'subtitle' => "{$bags} bag".($bags === 1 ? '' : 's')." on hand{$days}. "
-                .($this->forAdmin ? 'The organization decides whether to call donors.' : 'You can call matching donors from the stock page.'),
+            // Just the facts: the next step (call donors, see the alerts) is the row's link and the email's
+            // button, not a sentence repeated under every alert.
+            'subtitle' => "{$bags} bag".($bags === 1 ? '' : 's')." on hand{$days}.",
             'organization_id' => $this->organization->id,
             'stock_alert_id' => $this->alert->id,
             'icon' => 'drop',

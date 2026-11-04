@@ -46,10 +46,8 @@ class DashboardController extends Controller
         $requestsInProgress = $user->bloodRequests()->with('organization')
             ->whereIn('status', ['open', 'awaiting_stock'])->latest()->get();
         $activeRequest = $requestsInProgress->first();
-        $activeStep = $activeRequest
-            ? collect(RequestProgress::steps($activeRequest, RequestProgress::eventsFor($user)[$activeRequest->id] ?? []))
-                ->firstWhere('state', 'current')
-            : null;
+        // Where it stands in plain words (the step list's "current" step is a step name, not a state).
+        $activeStep = $activeRequest ? RequestProgress::summary($activeRequest) : null;
 
         // Calculate lives saved (1 donation ≈ 3 lives)
         $livesSaved = $stats['total_donations'] * 3;

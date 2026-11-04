@@ -657,7 +657,8 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('O+ blood is out of stock at Test Blood Bank')
             ->assertSee('O+ blood is low at Test Blood Bank')
             ->assertSee('<span class="nl-new">New</span>', false)
-            ->assertSee(route('organization.stock.index'), false);
+            ->assertSee('href="'.route('organization.stock.index').'" title="Open the stock page"', false)   // the row is the link
+            ->assertDontSee('>Open the stock page</a>', false);
 
         // Seen now: the badge is gone and the entries are no longer new.
         $this->actingAs($org->user)->get(route('organization.dashboard'))->assertDontSee($badge, false);
@@ -670,7 +671,8 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertSee('<span class="nav-badge" aria-label="1 unread">1</span>', false);
         $this->actingAs($admin)->get(route('admin.notifications.index'))->assertOk()
             ->assertSee('O+ blood is out of stock at Test Blood Bank')
-            ->assertSee('The organization decides whether to call donors.');
+            ->assertSee('0 bags on hand.')
+            ->assertDontSee('The organization decides whether to call donors.');   // not repeated on every row
 
         // Each portal's page is closed to the other account types.
         $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertForbidden();
@@ -1982,6 +1984,23 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('normal', StockStatus::status(9, 0.1)[0]);
     }
 
+    public function test_the_stock_page_shows_the_days_behind_each_status_and_warns_when_bags_would_outlast_their_shelf_life(): void
+    {
+        // 20 A+ bags, 10 issued in the last 30 days: about 60 days of supply, longer than a bag keeps (42).
+        $org = $this->organization();
+        $org->forceFill(['created_at' => now()->subDays(60)])->save();
+        $this->stock($org, 'A+', 20);
+        $this->stock($org, 'B+', 2);
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'A+', 'type' => 'DISPATCH', 'change' => -10]);
+
+        $this->actingAs($org->user)->get(route('organization.stock.index'))->assertOk()
+            ->assertSee('60 d')
+            ->assertSee('id="outlastWarning"', false)
+            ->assertSee('would last about 60 days at the recent rate')
+            ->assertSee('How the status is worked out')
+            ->assertSee('Low up to 3 days');
+    }
+
     public function test_stock_status_uses_the_organizations_recent_dispatches(): void
     {
         $org = $this->organization();
@@ -2229,10 +2248,17 @@ class BloodLinkWorkflowTest extends TestCase
         // No donor card: the request strip, Become a donor and open requests, but no donation tiles.
         $this->actingAs($requester)->get(route('dashboard'))->assertOk()
             ->assertSee('id="activeRequest"', false)
-            ->assertSee('2 bags at Test Blood Bank')
-            ->assertSee('Priority confirmed')
+            ->assertSee('2 bags · Test Blood Bank')
+            ->assertSee('Being reviewed')
+            ->assertDontSee('Priority confirmed')   // not confirmed yet, so never claimed
             ->assertSee('Become a donor')
             ->assertDontSee('Donor level');
+
+        // Once the priority is set, and then while waiting for stock, the strip says so.
+        $request->update(['priority_confirmed' => true, 'confirmed_urgency' => 'critical']);
+        $this->actingAs($requester)->get(route('dashboard'))->assertSee('Priority set')->assertSee('step 2 of 3');
+        $request->update(['status' => 'awaiting_stock']);
+        $this->actingAs($requester)->get(route('dashboard'))->assertSee('Waiting for stock');
 
         // Once it is fulfilled there is nothing in progress, so no strip.
         $request->update(['status' => 'fulfilled', 'priority_confirmed' => true, 'confirmed_urgency' => 'low']);

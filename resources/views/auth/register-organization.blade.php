@@ -215,7 +215,6 @@
             </a>
 
             <div class="auth-brand__content auth-brand__content--register">
-                <span class="auth-brand__eyebrow"><span class="auth-brand__live-dot"></span> Your next act of care starts here</span>
                 <h1 id="registerBrandHeadline">Give a little.<br>Connect more care.</h1>
                 <p id="registerBrandSubtext">Create your organization profile and help patients reach trusted blood resources faster.</p>
             </div>
