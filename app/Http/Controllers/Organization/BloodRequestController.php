@@ -83,15 +83,14 @@ class BloodRequestController extends OrganizationController
         $org = auth()->user()->organization;
 
         $q = trim((string) $request->input('q', ''));
-        if ($q === '') {
-            return response()->json([]);
-        }
-
         $number = ltrim($q, '#');
         $type = strtoupper($q);
 
+        // An empty search lists the requests still waiting for bags, so staff can pick one without
+        // knowing its number.
         $results = BloodRequest::where('organization_id', $org->id)
-            ->where(function ($query) use ($q, $number, $type) {
+            ->when($q === '', fn ($query) => $query->whereIn('status', ['open', 'awaiting_stock']))
+            ->when($q !== '', fn ($query) => $query->where(function ($query) use ($q, $number, $type) {
                 if (ctype_digit($number)) {
                     $query->orWhere('id', (int) $number);
                 }
@@ -99,7 +98,7 @@ class BloodRequestController extends OrganizationController
                     $query->orWhere('blood_type_needed', $type);
                 }
                 $query->orWhere('hospital_location', 'like', '%'.$q.'%');
-            })
+            }))
             ->orderByRaw("FIELD(status, 'open', 'awaiting_stock', 'fulfilled', 'expired')")
             ->latest()
             ->limit(10)

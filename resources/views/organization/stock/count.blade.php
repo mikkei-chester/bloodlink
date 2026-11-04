@@ -59,9 +59,16 @@
                     'text' => 'Found bags the system does not know about? Add them with Record intake.',
                 ])
             @else
-                <form method="POST" action="{{ route('organization.stock.count.correct') }}" id="countForm" data-confirm="Take the ticked {{ $bloodType }} bags out of stock?">
+                <form method="POST" action="{{ route('organization.stock.count.correct') }}" id="countForm" data-blood-type="{{ $bloodType }}">
                     @csrf
                     <input type="hidden" name="blood_type" value="{{ $bloodType }}">
+
+                    @if ($bags->count() > 8)
+                        <div class="mb-2" style="max-width: 320px;">
+                            <label class="ob-label" for="bagFilter">Find a bag number</label>
+                            <input type="search" id="bagFilter" class="ob-input form-control" placeholder="e.g. 000123" autocomplete="off" inputmode="search">
+                        </div>
+                    @endif
 
                     <div class="table-responsive">
                         <table class="ob-table">
@@ -76,7 +83,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($bags as $bag)
-                                    <tr>
+                                    <tr data-bag="{{ strtolower($bag->unit_number) }}">
                                         <td><input type="checkbox" class="form-check-input" name="unit_ids[]" value="{{ $bag->id }}" id="bag{{ $bag->id }}" @checked(in_array((string) $bag->id, old('unit_ids', []), true))></td>
                                         <td><label for="bag{{ $bag->id }}" style="font-weight:600;">{{ $bag->unit_number }}</label></td>
                                         <td class="{{ $bag->expires_at->lt(now()->localDate()) ? 'text-danger' : 'ob-muted' }}">{{ $bag->expires_at->format('M j, Y') }}</td>
@@ -105,7 +112,10 @@
                         </div>
                     </div>
                     <p class="ob-hint">Expired bags are better taken out with Discard on the stock page, so they count as wastage.</p>
-                    <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-dash-circle"></i> Take ticked bags out of stock</button>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <button type="submit" class="ob-btn ob-btn-primary" id="countSubmit" @disabled(old('unit_ids') === null)><i class="bi bi-dash-circle"></i> Take ticked bags out of stock</button>
+                        <span class="ob-muted" id="countTicked" role="status" aria-live="polite">Tick the bags that are not on the shelf.</span>
+                    </div>
                 </form>
             @endif
         </div>
@@ -115,17 +125,65 @@
     @push('scripts')
     <script>
         (function () {
+            // Counter fixes: confirm, then show the button as working so it is not pressed twice.
             document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 form.addEventListener('submit', (e) => {
-                    if (!confirm(form.dataset.confirm)) e.preventDefault();
+                    if (!confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+                    form.querySelector('button[type="submit"]').disabled = true;
                 });
             });
 
+            const form = document.getElementById('countForm');
+            if (!form) return;
+
+            const boxes = [...form.querySelectorAll('input[name="unit_ids[]"]')];
             const all = document.getElementById('countSelectAll');
-            if (all) {
-                const boxes = document.querySelectorAll('input[name="unit_ids[]"]');
-                all.addEventListener('change', () => boxes.forEach((b) => { b.checked = all.checked; }));
+            const submit = document.getElementById('countSubmit');
+            const ticked = document.getElementById('countTicked');
+            const reason = document.getElementById('countReason');
+            const note = document.getElementById('countNote');
+            const bagWord = (n) => n === 1 ? 'bag' : 'bags';
+
+            // The button only works once a bag is ticked, and says how many (error prevention, feedback).
+            function sync() {
+                const n = boxes.filter((b) => b.checked).length;
+                submit.disabled = n === 0;
+                submit.lastChild.textContent = n === 0 ? ' Take ticked bags out of stock' : ` Take ${n} ${bagWord(n)} out of stock`;
+                ticked.textContent = n === 0 ? 'Tick the bags that are not on the shelf.' : `${n} of ${boxes.length} ticked.`;
+                const visible = boxes.filter((b) => !b.closest('tr').hidden);
+                all.checked = visible.length > 0 && visible.every((b) => b.checked);
             }
+            boxes.forEach((b) => b.addEventListener('change', sync));
+
+            // "Tick all" ticks only the bags the filter shows.
+            all.addEventListener('change', () => {
+                boxes.filter((b) => !b.closest('tr').hidden).forEach((b) => { b.checked = all.checked; });
+                sync();
+            });
+
+            const filter = document.getElementById('bagFilter');
+            if (filter) {
+                filter.addEventListener('input', () => {
+                    const q = filter.value.trim().toLowerCase();
+                    boxes.forEach((b) => { const row = b.closest('tr'); row.hidden = q !== '' && !row.dataset.bag.includes(q); });
+                    sync();
+                });
+            }
+
+            // Other needs a note: say so before the form is sent.
+            function syncNote() { note.required = reason.value === 'other'; }
+            reason.addEventListener('change', syncNote);
+            syncNote();
+
+            // Name the count and the reason in the confirmation.
+            form.addEventListener('submit', (e) => {
+                const n = boxes.filter((b) => b.checked).length;
+                const why = reason.options[reason.selectedIndex].text;
+                if (!confirm(`Take ${n} ${form.dataset.bloodType} ${bagWord(n)} out of stock (${why})?`)) { e.preventDefault(); return; }
+                submit.disabled = true;
+            });
+
+            sync();
         })();
     </script>
     @endpush

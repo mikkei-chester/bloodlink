@@ -930,6 +930,34 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(3, $stats['unitsThisWeek']);
     }
 
+    public function test_ux_fixes_on_the_pickers_the_count_page_and_forgot_password(): void
+    {
+        $org = $this->organization();
+        $open = $this->bloodRequest($org);
+        $held = $this->bloodRequest($org, ['status' => 'awaiting_stock']);
+        $this->bloodRequest($org, ['status' => 'fulfilled']);
+
+        // An empty request search lists the requests still waiting for bags (recognition over recall).
+        $ids = $this->actingAs($org->user)->getJson(route('organization.requests.search', ['q' => '']))->assertOk()->json('*.id');
+        $this->assertEqualsCanonicalizing([$open->id, $held->id], $ids);
+
+        // Log dispatch asks about a BloodLink request before the form.
+        $page = $this->actingAs($org->user)->get(route('organization.stock.index'))->getContent();
+        $this->assertLessThan(strpos($page, 'Not a BloodLink request'), strpos($page, 'Is this for a BloodLink request?'));
+        $this->assertStringContainsString('<label class="ob-label" for="dispatchBloodType">', $page);
+
+        // The count page's button starts disabled, with a live count.
+        $this->stock($org, 'O+', 2);
+        $this->actingAs($org->user)->get(route('organization.stock.count', ['blood_type' => 'O+']))
+            ->assertSee('id="countSubmit" disabled', false)
+            ->assertSee('Tick the bags that are not on the shelf.');
+
+        // Forgot password says how long the link lasts.
+        auth()->logout();
+        $this->post('/forgot-password', ['email' => 'nobody@example.test']);
+        $this->get('/forgot-password')->assertSee('The link works for 60 minutes.');
+    }
+
     public function test_the_daily_jobs_run_hourly_and_composer_dev_starts_the_scheduler(): void
     {
         $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
