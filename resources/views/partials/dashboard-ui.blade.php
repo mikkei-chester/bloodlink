@@ -84,4 +84,88 @@
     @media (hover: none) {
         a.db-next:hover { box-shadow: none; }
     }
+
+    /* ---------- Attention list (things to act on) ---------- */
+    .db-attn .ob-panel-title .db-count {
+        display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .45rem;
+        font-size: .8125rem; font-weight: 800; color: #fff; background: var(--bl-crimson); border-radius: 999px; font-variant-numeric: tabular-nums;
+    }
+    /* Items arrive one after another, once, so the list reads top to bottom */
+    .db-attn .ob-item { padding: .7rem 0; animation: dbRise 240ms var(--db-ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+    .db-todo-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; font-size: 1.15rem; }
+    .db-todo-title { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; font-weight: 700; font-size: .95rem; }
+    .db-attn .ob-btn { min-height: 40px; }
+    /* A blood type that is out or critical: a slow ring, the one moving thing on the page */
+    .db-pulse { position: relative; display: inline-block; flex-shrink: 0; width: .55rem; height: .55rem; border-radius: 50%; background: var(--bl-crimson-accent); }
+    .db-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: dbPulse 1.8s var(--db-ease-out) infinite; }
+    @keyframes dbPulse { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }
+    /* Nothing to do: say so, calmly */
+    .db-clear { display: flex; align-items: center; gap: .85rem; margin-bottom: 1rem; padding: .9rem 1.25rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; }
+    .db-clear .ph-fill { font-size: 1.6rem; color: #2E7D42; animation: dbPop 320ms var(--db-ease-out) both; }
+    .db-clear strong { display: block; font-size: .95rem; }
+    @keyframes dbPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+
+    /* A button that sends something real shows it is working until the page answers */
+    .db-busy { pointer-events: none; opacity: .8; }
+    .db-busy .ph { display: none; }
+    .db-busy::before { content: ""; width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dbSpin 650ms linear infinite; }
+    @keyframes dbSpin { to { transform: rotate(360deg); } }
+
+    /* Bars by blood type grow in once, one after another */
+    .db-grow .ob-bar-fill { transform-origin: left center; animation: dbGrow 560ms var(--db-ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
+    @keyframes dbGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* ---------- Fold: a section that stays closed until opened ---------- */
+    .db-fold { margin-bottom: 1rem; }
+    .db-fold > summary {
+        display: flex; align-items: center; gap: .85rem; min-height: 60px; padding: .85rem 1.25rem;
+        list-style: none; cursor: pointer; user-select: none;
+        background: #fff; border: 1px solid var(--bl-border); border-radius: 14px;
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .db-fold > summary::-webkit-details-marker { display: none; }
+    .db-fold > summary:hover { background: var(--bl-hover); }
+    .db-fold > summary:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
+    .db-fold-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; font-size: 1.15rem; background: var(--bl-track); color: var(--bl-text-2); }
+    .db-fold-title { display: block; font-weight: 700; font-size: 1.05rem; }
+    .db-fold-hint { display: block; font-size: .875rem; color: var(--bl-muted); }
+    .db-fold-toggle { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; font-size: .875rem; font-weight: 700; color: var(--bl-crimson); white-space: nowrap; }
+    .db-fold-toggle .ph { transition: transform 220ms var(--db-ease-out); }
+    .db-fold[open] .db-fold-toggle .ph { transform: rotate(180deg); }
+    .db-fold .when-open { display: none; }
+    .db-fold[open] .when-open { display: inline; }
+    .db-fold[open] .when-closed { display: none; }
+    .db-fold-body { padding-top: .75rem; }
+    /* Slide open where the browser can animate to the content's height; elsewhere it simply opens */
+    @supports (interpolate-size: allow-keywords) {
+        .db-fold { interpolate-size: allow-keywords; }
+        .db-fold::details-content { height: 0; overflow: clip; transition: height 300ms var(--db-ease-out), content-visibility 300ms allow-discrete; }
+        .db-fold[open]::details-content { height: auto; }
+    }
 </style>
+
+@pushOnce('scripts')
+<script>
+    // A fold remembers whether it was left open (per browser; nothing is sent anywhere).
+    document.querySelectorAll('details.db-fold[data-remember]').forEach((fold) => {
+        const key = 'bl.fold.' + fold.dataset.remember;
+        try { if (localStorage.getItem(key) === 'open') fold.open = true; } catch (e) {}
+        fold.addEventListener('toggle', () => {
+            try { localStorage.setItem(key, fold.open ? 'open' : 'closed'); } catch (e) {}
+            // Charts drawn while the fold was closed had no size; fit them now.
+            if (fold.open && window.Chart) Object.values(Chart.instances).forEach((c) => c.resize());
+        });
+    });
+
+    // Buttons that send something real (data-busy) confirm first when asked, then show they are working.
+    document.querySelectorAll('form[data-busy]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (form.dataset.confirm && !confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+            const button = form.querySelector('[type="submit"]');
+            if (!button) return;
+            button.classList.add('db-busy');
+            button.lastChild.textContent = ' ' + (form.dataset.busy || 'Working…');
+        });
+    });
+</script>
+@endPushOnce
