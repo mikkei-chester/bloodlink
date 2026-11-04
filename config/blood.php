@@ -12,9 +12,12 @@ return [
     // against an official DOH or PRC document.
     'donation_interval_months' => 3,
 
-    // Days a bag of whole blood keeps when an organization does not enter an expiry date.
-    // 42 days is the figure for red cells in additive solution (CPDA-1 bags keep 35); unconfirmed for the Philippines.
-    'shelf_life_days' => 42,
+    // Days a bag of whole blood keeps when an organization does not enter an expiry date: 35 days at
+    // 1-6 °C in CPDA-1, the usual bag (CPD, CP2D and ACD bags keep 21). Sources: SPMC Davao blood service
+    // via SunStar Davao (35 days for whole blood), 21 CFR 610.53 (US FDA dating table), AABB via
+    // Scitepress 2019. 42 days applies only to red cells in additive solution, which BloodLink does not
+    // track. Still to confirm against a DOH NVBSP document; staff can always enter the label's date.
+    'shelf_life_days' => 35,
 
     // One unit is one bag of whole blood. Standard bags hold 450 mL (plus or minus 10%) and 500 mL bag
     // systems exist, so a bag's recorded volume must fall in this range. Study-guide figures, unconfirmed
