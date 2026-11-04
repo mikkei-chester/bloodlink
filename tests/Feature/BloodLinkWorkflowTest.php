@@ -958,6 +958,43 @@ class BloodLinkWorkflowTest extends TestCase
         $this->get('/forgot-password')->assertSee('The link works for 60 minutes.');
     }
 
+    public function test_donors_are_told_once_per_donation_when_they_can_donate_again(): void
+    {
+        Notification::fake();
+        $months = (int) config('blood.donation_interval_months');
+        $donorWith = function (array $profile) {
+            $user = User::factory()->create();
+            DonorProfile::create($profile + ['user_id' => $user->id, 'blood_type' => 'O+', 'verification_status' => 'approved', 'is_available' => true]);
+
+            return $user;
+        };
+
+        $ready = $donorWith(['last_donation_date' => now()->localDate()->subMonths($months)->toDateString()]);
+        $tooSoon = $donorWith(['last_donation_date' => now()->localDate()->subMonths($months)->addDay()->toDateString()]);
+        $neverGave = $donorWith(['last_donation_date' => null]);
+        $unavailable = $donorWith(['last_donation_date' => now()->localDate()->subYear()->toDateString(), 'is_available' => false]);
+        $rejected = $donorWith(['last_donation_date' => now()->localDate()->subYear()->toDateString(), 'verification_status' => 'rejected']);
+
+        $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful()->expectsOutputToContain('1 donor(s)');
+        $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful()->expectsOutputToContain('0 donor(s)');
+
+        Notification::assertSentToTimes($ready, \App\Notifications\DonorEligibleAgain::class, 1);
+        foreach ([$tooSoon, $neverGave, $unavailable, $rejected] as $user) {
+            Notification::assertNotSentTo($user, \App\Notifications\DonorEligibleAgain::class);
+        }
+
+        // After another donation, and once its waiting time is over, they are told again.
+        $ready->donorProfile->update(['last_donation_date' => now()->localDate()->toDateString()]);
+        $this->travel($months)->months();
+        $this->travel(1)->days();
+        $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful();
+        Notification::assertSentToTimes($ready, \App\Notifications\DonorEligibleAgain::class, 2);
+
+        // The bell entry opens the drives page.
+        $notification = new \Illuminate\Notifications\DatabaseNotification(['type' => \App\Notifications\DonorEligibleAgain::class, 'data' => []]);
+        $this->assertSame(route('ui.findDonationDrive'), \App\Support\MemberNotificationLink::for($notification));
+    }
+
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
