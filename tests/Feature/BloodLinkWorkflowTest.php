@@ -995,6 +995,29 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(route('ui.findDonationDrive'), \App\Support\MemberNotificationLink::for($notification));
     }
 
+    public function test_donors_can_pause_being_asked_and_a_donation_keeps_their_choice(): void
+    {
+        $donor = $this->donor('O+', 'approved');
+        $profile = $donor->donorProfile;
+
+        $this->actingAs($donor)->get(route('donors.show', $profile))->assertOk()->assertSee('Pause for now');
+        $this->actingAs($donor)->post(route('donors.availability', $profile), ['is_available' => 0])->assertRedirect(route('donors.show', $profile));
+        $this->assertFalse($profile->fresh()->is_available);
+        $this->actingAs($donor)->get(route('donors.show', $profile))->assertSee('I can donate again');
+        $this->assertTrue(AuditLog::where('action', 'Donor Availability Changed')->where('admin_id', $donor->id)->exists());
+
+        // Someone else's card cannot be switched.
+        $this->actingAs($this->donor('A+'))->post(route('donors.availability', $profile), ['is_available' => 1])->assertForbidden();
+        $this->assertFalse($profile->fresh()->is_available);
+
+        // Logging a donation at a drive keeps the donor's choice.
+        $org = $this->organization();
+        $drive = DonationDrive::create(['organization_id' => $org->id, 'title' => 'Drive', 'city' => 'Panabo City', 'date' => now()->localDate()->toDateString(), 'status' => 'ongoing']);
+        $this->actingAs($org->user)->post("/organization/drives/{$drive->id}/donations", ['blood_type' => 'O+', 'attended' => 1, 'donor_id' => $donor->id]);
+        $this->assertNotNull($profile->fresh()->last_donation_date);
+        $this->assertFalse($profile->fresh()->is_available);
+    }
+
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function () {
     // --------------------
 
     Route::get('/donors/{donor}', [DonorCardController::class, 'show'])->name('donors.show');
+        Route::post('/donors/{donor}/availability', [DonorCardController::class, 'availability'])->middleware('throttle:10,1')->name('donors.availability');
 });
 
 
