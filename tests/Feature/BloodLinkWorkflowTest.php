@@ -1055,6 +1055,31 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get(route('organization.requests.show', $request))->assertSee(route('organization.stock.trace', ['unit' => $issued->id]), false);
     }
 
+    public function test_donors_get_a_certificate_for_their_own_donations_only(): void
+    {
+        $org = $this->organization();
+        $donor = $this->donor('B+', 'approved');
+        $first = DonationDrive::create(['organization_id' => $org->id, 'title' => 'Barangay Drive', 'city' => 'Panabo City', 'date' => now()->localDate()->subMonths(6)->toDateString(), 'status' => 'completed']);
+        $second = DonationDrive::create(['organization_id' => $org->id, 'title' => 'School Drive', 'city' => 'Panabo City', 'date' => now()->localDate()->subMonth()->toDateString(), 'status' => 'completed']);
+        $older = DriveDonation::create(['drive_id' => $first->id, 'donor_id' => $donor->id, 'blood_type' => 'B+', 'units_donated' => 1, 'attended' => true]);
+        $newer = DriveDonation::create(['drive_id' => $second->id, 'donor_id' => $donor->id, 'blood_type' => 'B+', 'units_donated' => 1, 'attended' => true]);
+
+        $this->actingAs($donor)->get(route('ui.donation-history'))->assertOk()
+            ->assertSee(str_replace('/', '\/', route('ui.donation-certificate', ['kind' => 'drive', 'id' => $newer->id])), false);
+
+        $this->actingAs($donor)->get(route('ui.donation-certificate', ['kind' => 'drive', 'id' => $newer->id]))
+            ->assertOk()
+            ->assertSee($donor->name)
+            ->assertSee('School Drive')
+            ->assertSee('Your 2nd donation recorded on BloodLink')
+            ->assertSee('Test Blood Bank');
+
+        // Not theirs, or not a donation at all: not found.
+        $this->actingAs($this->donor('A+'))->get(route('ui.donation-certificate', ['kind' => 'drive', 'id' => $older->id]))->assertNotFound();
+        $this->actingAs($donor)->get(route('ui.donation-certificate', ['kind' => 'request', 'id' => $older->id]))->assertNotFound();
+        $this->actingAs($donor)->get('/donation-history/other/1/certificate')->assertNotFound();
+    }
+
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

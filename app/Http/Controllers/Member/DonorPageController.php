@@ -8,6 +8,28 @@ use App\Support\UserDonationHistory;
 class DonorPageController extends Controller
 {
     /**
+     * A printable thank-you certificate for one of the signed-in member's own donations, with its place
+     * among all their donations ("your 3rd donation"). Built from the same rows as the history page, so it
+     * can only show a donation that is theirs; anything else is a 404.
+     */
+    public function certificate(string $kind, int $id)
+    {
+        $user = auth()->user();
+        $history = UserDonationHistory::forUser($user)->sortBy('sort')->values();
+        $prefix = $kind === 'drive' ? 'DRV-' : 'REQ-';
+        $index = $history->search(fn ($row) => $row['id'] === $prefix.str_pad((string) $id, 4, '0', STR_PAD_LEFT));
+
+        abort_if($index === false, 404);
+
+        return view('member.donation-certificate', [
+            'user' => $user,
+            'donation' => $history[$index],
+            'number' => $index + 1,
+            'total' => $history->count(),
+        ]);
+    }
+
+    /**
      * The logged-in user's donation history.
      */
     public function history()
