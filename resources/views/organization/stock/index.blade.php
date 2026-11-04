@@ -396,26 +396,38 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="ob-muted">Units are taken from the batch that expires soonest.</p>
+                        {{-- Asked first: bags for a BloodLink request are issued from the request's page, so the
+                             form below is only for everything else (visual hierarchy, error prevention). --}}
+                        <div class="position-relative" id="requestPicker">
+                            <label class="ob-label" for="requestSearchInput">Is this for a BloodLink request?</label>
+                            <input type="text" id="requestSearchInput" class="ob-input form-control" placeholder="Request number, hospital or blood type" autocomplete="off" aria-describedby="requestPickerHint" aria-controls="requestResults">
+                            <div id="requestResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;" aria-label="Matching requests"></div>
+                            <div class="ob-hint" id="requestPickerHint">Then its bags are issued from the request's page, so the priority is checked, the request closes and the requester is told.</div>
+                            <div id="requestSelected" class="bs-expire mt-2 mb-0" style="display:none;"></div>
+                        </div>
+
+                        <hr class="my-3">
+                        <p class="ob-label mb-1">Not a BloodLink request</p>
+                        <p class="ob-muted">A hospital order, a discard or a transfer. Units are taken from the batch that expires soonest.</p>
                         <form method="POST" action="{{ route('organization.stock.dispatch') }}">
                             @csrf
                             <input type="hidden" name="_stock_tab" value="dispatch">
                             <div class="row g-3 mb-3">
                                 <div class="col-7">
-                                    <label class="ob-label">Blood type</label>
-                                    <select name="blood_type" class="ob-input form-select" required>
+                                    <label class="ob-label" for="dispatchBloodType">Blood type</label>
+                                    <select name="blood_type" id="dispatchBloodType" class="ob-input form-select" required>
                                         @foreach ($bloodTypes as $type)
                                             <option value="{{ $type }}" @selected(old('blood_type') === $type)>{{ $type }} ({{ $units[$type] }} available)</option>
                                         @endforeach
                                     </select>
                                 </div>
                                 <div class="col-5">
-                                    <label class="ob-label">Units</label>
-                                    <input type="number" name="units" min="1" value="{{ old('units', 1) }}" class="ob-input form-control" required>
+                                    <label class="ob-label" for="dispatchUnits">Units</label>
+                                    <input type="number" name="units" id="dispatchUnits" min="1" value="{{ old('units', 1) }}" class="ob-input form-control" required>
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <label class="ob-label">Reason</label>
+                                <label class="ob-label" for="dispatchReason">Reason</label>
                                 <select name="reason" id="dispatchReason" class="ob-input form-select" required>
                                     <option value="hospital_order" @selected(old('reason') === 'hospital_order')>Hospital order (not a BloodLink request)</option>
                                     <option value="expired_discarded" @selected(old('reason') === 'expired_discarded')>Expired / discarded</option>
@@ -431,15 +443,6 @@
                             </div>
                             <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-send-check"></i> Log dispatch</button>
                         </form>
-
-                        <hr class="my-3">
-                        <div class="position-relative" id="requestPicker">
-                            <label class="ob-label" for="requestSearchInput">Is this for a BloodLink request?</label>
-                            <input type="text" id="requestSearchInput" class="ob-input form-control" placeholder="Request number, hospital or blood type" autocomplete="off" aria-describedby="requestPickerHint">
-                            <div id="requestResults" class="list-group position-absolute w-100" style="z-index: 10; display:none;"></div>
-                            <div class="ob-hint" id="requestPickerHint">Its bags are issued from the request's page, so the priority is checked, the request closes and the requester is told.</div>
-                            <div id="requestSelected" class="bs-expire mt-2 mb-0" style="display:none;"></div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -599,7 +602,7 @@
                     }
                     debounce = setTimeout(() => {
                         fetch(`{{ route('organization.facilities.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
-                            .then((res) => res.json())
+                            .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                             .then((records) => {
                                 list.replaceChildren();
                                 records.forEach((f) => {
@@ -614,7 +617,9 @@
                                     list.append(item);
                                 });
                                 list.style.display = records.length ? 'block' : 'none';
-                            });
+                            })
+                            // No suggestions is fine here: the typed name is saved as it is.
+                            .catch(() => { list.style.display = 'none'; });
                     }, 300);
                 });
                 document.addEventListener('click', (e) => {
@@ -669,22 +674,16 @@
                 requestSelected.style.display = 'block';
             }
 
-            requestInput.addEventListener('input', function () {
+            // An empty box lists the open requests, so staff can pick one without knowing its number.
+            function searchRequests(q, delay) {
                 clearTimeout(requestDebounce);
-                requestSelected.style.display = 'none';
-                const q = requestInput.value.trim();
-                if (q === '') {
-                    requestResults.style.display = 'none';
-                    return;
-                }
-
                 requestDebounce = setTimeout(() => {
                     fetch(`{{ route('organization.requests.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
-                        .then((res) => res.json())
+                        .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                         .then((records) => {
                             requestResults.replaceChildren();
                             if (records.length === 0) {
-                                requestResults.append(el('div', 'list-group-item ob-muted', 'No request matches.'));
+                                requestResults.append(el('div', 'list-group-item ob-muted', q === '' ? 'No open requests right now.' : 'No request matches.'));
                             }
                             records.forEach((r) => {
                                 const item = el('button', 'list-group-item list-group-item-action', `#${r.id} · ${r.blood_type} · ${bags(r.units)} · ${r.hospital} · ${r.status_label}`);
@@ -697,8 +696,20 @@
                                 requestResults.append(item);
                             });
                             requestResults.style.display = 'block';
+                        })
+                        .catch(() => {
+                            requestResults.replaceChildren(el('div', 'list-group-item text-danger', 'Couldn\'t search right now. Try again.'));
+                            requestResults.style.display = 'block';
                         });
-                }, 300);
+                }, delay);
+            }
+
+            requestInput.addEventListener('focus', () => {
+                if (requestInput.value.trim() === '') searchRequests('', 0);
+            });
+            requestInput.addEventListener('input', () => {
+                requestSelected.style.display = 'none';
+                searchRequests(requestInput.value.trim(), 300);
             });
 
             document.addEventListener('click', (e) => {

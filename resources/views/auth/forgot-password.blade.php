@@ -22,6 +22,9 @@
         .fdd-forgot-btn:hover { background: #611B16; color: #fff; }
 
         .fdd-forgot-status { background: #DFF3E6; color: #2F7B4C; border-radius: 10px; padding: .75rem 1rem; font-size: .83rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .5rem; }
+        .fdd-forgot-status { align-items: flex-start; }
+        .fdd-forgot-status-more { display: block; font-weight: 500; margin-top: .25rem; }
+        .fdd-forgot-btn:disabled { opacity: .7; }
         .fdd-forgot-back { display: flex; align-items: center; justify-content: center; gap: .35rem; margin-top: 1.25rem; font-size: .85rem; font-weight: 600; color: #7A231D; text-decoration: none; }
         .fdd-forgot-back:hover { color: #611B16; text-decoration: underline; }
     </style>
@@ -38,12 +41,15 @@
 
             <!-- Session Status -->
             @if (session('status'))
-                <div class="fdd-forgot-status">
-                    <i class="bi bi-check-circle-fill"></i> {{ session('status') }}
+                <div class="fdd-forgot-status" role="status">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>{{ session('status') }}
+                        <span class="fdd-forgot-status-more">The link works for {{ (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire') }} minutes. Nothing after a few minutes? Check your spam folder, or send it again.</span>
+                    </span>
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('password.email') }}">
+            <form method="POST" action="{{ route('password.email') }}" id="forgotForm">
                 @csrf
 
                 <!-- Email Address -->
@@ -60,8 +66,8 @@
                     @enderror
                 </div>
 
-                <button type="submit" class="fdd-forgot-btn">
-                    <i class="bi bi-send"></i> Email Password Reset Link
+                <button type="submit" class="fdd-forgot-btn" id="forgotSubmit">
+                    <i class="bi bi-send"></i> <span>Email Password Reset Link</span>
                 </button>
             </form>
 
@@ -71,4 +77,15 @@
 
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        // Show that the request is on its way, and stop a second click sending a second email.
+        document.getElementById('forgotForm').addEventListener('submit', () => {
+            const button = document.getElementById('forgotSubmit');
+            button.disabled = true;
+            button.querySelector('span').textContent = 'Sending…';
+        });
+    </script>
+    @endpush
 </x-guest-layout>

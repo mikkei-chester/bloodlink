@@ -189,8 +189,13 @@
                     @if ($trendEmpty)
                         @include('partials.empty-state', ['icon' => 'graph-up', 'title' => 'Nothing in the last six months', 'text' => 'Bags requested and bags collected will be charted here month by month.'])
                     @else
-                        <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Bags requested and bags collected per month over the last six months"></canvas></div>
-                        <p class="ob-hint mb-0">Collected counts every bag taken in: drives, walk-ins, members and donations for a request. Transfers between facilities are left out.</p>
+                        <div class="da-chart"><canvas id="trendChart" role="img" aria-label="Bags requested and bags collected per month over the last six months" aria-describedby="trendSummary"></canvas></div>
+                        {{-- The same numbers as text, for screen readers and for reading at a glance. --}}
+                        <p class="ob-hint mb-0" id="trendSummary">
+                            Six months: <strong>{{ number_format(collect($charts['requestTrend'])->sum()) }}</strong> bags requested, <strong>{{ number_format(collect($charts['donationTrend'])->sum()) }}</strong> collected
+                            ({{ $charts['trendLabels']->last() }}: {{ number_format($charts['requestTrend']->last()) }} requested, {{ number_format($charts['donationTrend']->last()) }} collected so far).
+                            Collected counts every bag taken in: drives, walk-ins, members and donations for a request. Transfers between facilities are left out.
+                        </p>
                     @endif
                 </div>
             </div>
