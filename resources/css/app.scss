@@ -239,3 +239,8 @@ html[data-contrast="high"] {
 }
 html[data-motion="reduce"] { @include bl-still; }
 @media (prefers-reduced-motion: reduce) { html { @include bl-still; } }
+
+// Icons (Phosphor): sit on the text line the way the previous icon font did, so icon + word stay aligned.
+.ph, .ph-fill { vertical-align: -0.125em; }
+// The current page's sidebar icon is drawn filled, the rest as outlines (same glyph codes, other font).
+.sidebar-nav a.active .ph { font-family: "Phosphor-Fill" !important; }

@@ -25,7 +25,7 @@
     a.ob-kpi:hover, button.ob-kpi:hover { border-color: #E0D6D0; box-shadow: 0 6px 16px rgba(28,28,30,.06); color: inherit; }
     /* A tile that opens a page shows an arrow, so it reads differently from a tile that only informs (signifier). */
     a.ob-kpi, button.ob-kpi { padding-right: 2rem; }
-    a.ob-kpi::after, button.ob-kpi::after { content: "\F285"; font-family: "bootstrap-icons"; position: absolute; top: 1rem; right: .9rem; font-size: .8rem; line-height: 1; color: var(--bl-muted); transition: color .15s ease, transform .15s ease; }
+    a.ob-kpi::after, button.ob-kpi::after { content: "\e13a"; font-family: "Phosphor"; position: absolute; top: 1rem; right: .9rem; font-size: .8rem; line-height: 1; color: var(--bl-muted); transition: color .15s ease, transform .15s ease; }
     a.ob-kpi:hover::after, a.ob-kpi:focus-visible::after, button.ob-kpi:hover::after, button.ob-kpi:focus-visible::after { color: var(--bl-crimson); transform: translateX(2px); }
     .ob-kpi-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
     .ob-kpi-label { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--bl-muted); }
@@ -99,16 +99,16 @@
 </style>
 
 @if (session('success'))
-    <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>{{ session('success') }}</span></div>
+    <div class="ob-alert ob-alert-success"><i class="ph-fill ph-check-circle"></i> <span>{{ session('success') }}</span></div>
 @endif
 
 @if (session('error'))
-    <div class="ob-alert ob-alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> <span>{{ session('error') }}</span></div>
+    <div class="ob-alert ob-alert-danger"><i class="ph-fill ph-warning"></i> <span>{{ session('error') }}</span></div>
 @endif
 
 @if ($errors->any())
     <div class="ob-alert ob-alert-danger">
-        <i class="bi bi-exclamation-triangle-fill"></i>
+        <i class="ph-fill ph-warning"></i>
         <div>
             @foreach ($errors->all() as $error)
                 <div>{{ $error }}</div>

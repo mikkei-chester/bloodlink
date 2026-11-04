@@ -32,7 +32,7 @@
                 <h1>Donation history</h1>
                 <p class="ob-head-sub">Every donation a blood bank has recorded for you, at a drive or for a blood request.</p>
             </div>
-            <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary"><i class="bi bi-calendar-heart"></i> Find a drive</a>
+            <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary"><i class="ph ph-calendar-heart"></i> Find a drive</a>
         </div>
 
         @include('member.partials.ui')
@@ -41,7 +41,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Donations</div>
                         <div class="ob-kpi-value">{{ number_format($count) }}</div>
@@ -51,7 +51,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="ph ph-package"></i></span>
                     <div>
                         <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
@@ -61,7 +61,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-users"></i></span>
                     <div>
                         <div class="ob-kpi-label">People helped</div>
                         <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
@@ -71,7 +71,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-calendar-check"></i></span>
                     <div>
                         <div class="ob-kpi-label">You can donate again</div>
                         @if (! $nextEligible)
@@ -111,22 +111,22 @@
                                 <div class="me-auto" style="min-width:0;">
                                     <div class="mb-row-title">{{ $row['drive'] }}</div>
                                     <div class="mb-meta mt-1">
-                                        <span><i class="bi bi-building"></i> {{ $row['org'] }}</span>
-                                        <span><i class="bi bi-geo-alt"></i> {{ $row['city'] }}</span>
-                                        <span><i class="bi bi-hash"></i>{{ $row['id'] }}</span>
+                                        <span><i class="ph ph-buildings"></i> {{ $row['org'] }}</span>
+                                        <span><i class="ph ph-map-pin"></i> {{ $row['city'] }}</span>
+                                        <span><i class="ph ph-hash"></i>{{ $row['id'] }}</span>
                                     </div>
                                 </div>
                                 <div class="text-end" style="flex-shrink:0;">
                                     <div style="font-weight:700; font-size:.88rem;">{{ $row['date'] }}</div>
                                     <div class="ob-muted">{{ $row['units'] }} bag{{ $row['units'] === 1 ? '' : 's' }}</div>
                                 </div>
-                                <i class="bi bi-chevron-right ob-muted" aria-hidden="true"></i>
+                                <i class="ph ph-caret-right ob-muted" aria-hidden="true"></i>
                             </div>
                         @endforeach
 
                         @if ($count === 0)
                             <div class="mb-empty">
-                                <i class="bi bi-droplet"></i>
+                                <i class="ph ph-drop"></i>
                                 <div class="t">No donations recorded yet</div>
                                 <div class="mb-3">A donation appears here once the blood bank logs it, usually on the day.</div>
                                 <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-primary">Find a donation drive</a>
@@ -134,7 +134,7 @@
                         @endif
 
                         <div class="mb-empty" id="dhEmpty" style="display:none;">
-                            <i class="bi bi-search"></i>
+                            <i class="ph ph-magnifying-glass"></i>
                             <div class="t">No donations match</div>
                         </div>
                     </div>
@@ -145,7 +145,7 @@
             <div class="col-lg-4">
                 <div class="ob-panel mb-3">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Units by year</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-bar"></i> Units by year</p>
                     </div>
                     @forelse ($byYear as $year => $units)
                         <div class="dh-year-row" title="{{ $year }}: {{ $units }} bag{{ $units === 1 ? '' : 's' }}">
@@ -159,7 +159,7 @@
                 </div>
 
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-person-vcard"></i> Your donor card</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-identification-card"></i> Your donor card</p>
                     @if ($donorProfile)
                         <div class="mb-kv"><span class="k">Blood type</span><span class="v"><span class="ob-bt">{{ $donorProfile->blood_type }}</span></span></div>
                         <div class="mb-kv"><span class="k">Status</span><span class="v">{{ ['approved' => 'Verified', 'pending' => 'Waiting for review', 'rejected' => 'Not approved'][$donorProfile->verification_status] ?? 'Waiting for review' }}</span></div>
@@ -180,7 +180,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title" id="dhModalTitle"><i class="bi bi-droplet-fill"></i> Donation <span data-d="id"></span></h2>
+                    <h2 class="modal-title" id="dhModalTitle"><i class="ph ph-drop"></i> Donation <span data-d="id"></span></h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -199,7 +199,7 @@
                     <div class="mb-kv"><span class="k">Phone</span><span class="v" data-d="phone"></span></div>
                 </div>
                 <div class="modal-footer">
-                    <a href="#" class="ob-btn ob-btn-primary" id="dhCertificate" target="_blank" rel="noopener"><i class="bi bi-award"></i> Certificate</a>
+                    <a href="#" class="ob-btn ob-btn-primary" id="dhCertificate" target="_blank" rel="noopener"><i class="ph ph-medal"></i> Certificate</a>
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>

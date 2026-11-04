@@ -38,7 +38,7 @@
 
     <div class="ob" style="max-width: 72rem; margin: 0 auto;">
 
-        <a href="{{ route('admin.users.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to users</a>
+        <a href="{{ route('admin.users.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to users</a>
 
         @include('admin.partials.ui')
 
@@ -49,9 +49,9 @@
                 <h1>{{ $user->name }}</h1>
                 <div class="ob-muted" style="font-size:.88rem;">{{ $user->email }}</div>
                 <div class="mt-2 d-flex gap-2 flex-wrap">
-                    <span class="ob-badge {{ $typeBadge[1] }}"><i class="bi {{ $typeBadge[2] }}"></i> {{ $typeBadge[0] }}</span>
+                    <span class="ob-badge {{ $typeBadge[1] }}"><i class="{{ \App\Support\Icons::classes($typeBadge[2]) }}"></i> {{ $typeBadge[0] }}</span>
                     @if ($user->donorProfile)
-                        <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> Donor, {{ $user->donorProfile->blood_type }}</span>
+                        <span class="ob-badge ob-badge-red"><i class="ph ph-drop"></i> Donor, {{ $user->donorProfile->blood_type }}</span>
                     @endif
                     @if ($isSelf)
                         <span class="ob-badge ob-badge-amber">This is you</span>
@@ -69,7 +69,7 @@
             <!-- Account -->
             <div class="col-lg-7">
                 <div class="ob-panel mb-3">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Account</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-user-list"></i> Account</p>
                     <div class="us-row"><span class="k">Full name</span><span class="v">{{ $user->name }}</span></div>
                     <div class="us-row"><span class="k">Email</span><span class="v">{{ $user->email }}</span></div>
                     <div class="us-row"><span class="k">Phone</span><span class="v">{{ $user->phone ?: 'Not given' }}</span></div>
@@ -81,7 +81,7 @@
                     @php [$label, $class] = $verifyBadge[$user->donorProfile->verification_status] ?? ['Pending review', 'ob-badge-amber']; @endphp
                     <div class="ob-panel mb-3">
                         <div class="ob-panel-head mb-2">
-                            <p class="ob-panel-title"><i class="bi bi-droplet-half"></i> Donor card</p>
+                            <p class="ob-panel-title"><i class="ph ph-drop-half"></i> Donor card</p>
                             <span class="ob-badge {{ $class }}">{{ $label }}</span>
                         </div>
                         <div class="us-row"><span class="k">Blood type</span><span class="v"><span class="ob-bt">{{ $user->donorProfile->blood_type }}</span></span></div>
@@ -90,7 +90,7 @@
                             <span class="k">Card file</span>
                             <span class="v">
                                 @if ($user->donorProfile->id_document_path)
-                                    <a href="{{ route('admin.donors.document', $user->donorProfile) }}" target="_blank" rel="noopener" class="ad-doc"><i class="bi bi-file-earmark-text"></i> Open</a>
+                                    <a href="{{ route('admin.donors.document', $user->donorProfile) }}" target="_blank" rel="noopener" class="ad-doc"><i class="ph ph-file-text"></i> Open</a>
                                 @else
                                     None uploaded
                                 @endif
@@ -103,7 +103,7 @@
                     @php [$label, $class] = $verifyBadge[$user->organization->verification_status] ?? ['Pending review', 'ob-badge-amber']; @endphp
                     <div class="ob-panel">
                         <div class="ob-panel-head mb-2">
-                            <p class="ob-panel-title"><i class="bi bi-building"></i> Organization</p>
+                            <p class="ob-panel-title"><i class="ph ph-buildings"></i> Organization</p>
                             <span class="ob-badge {{ $class }}">{{ $label }}</span>
                         </div>
                         <div class="us-row"><span class="k">Name</span><span class="v">{{ $user->organization->org_name }}</span></div>
@@ -117,7 +117,7 @@
             <!-- Actions -->
             <div class="col-lg-5">
                 <div class="ob-panel mb-3">
-                    <p class="ob-panel-title mb-1"><i class="bi bi-person-gear"></i> Administrator access</p>
+                    <p class="ob-panel-title mb-1"><i class="ph ph-user-gear"></i> Administrator access</p>
                     @if ($type === 'admin')
                         <p class="ob-muted mb-3">This account is an administrator: it can verify organizations and donor cards and manage accounts.</p>
                         @unless ($isSelf)
@@ -125,7 +125,7 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="role" value="requester">
-                                <button type="submit" class="ob-btn"><i class="bi bi-shield-x"></i> Remove administrator access</button>
+                                <button type="submit" class="ob-btn"><i class="ph ph-shield-warning"></i> Remove administrator access</button>
                             </form>
                         @endunless
                     @elseif ($type === 'organization')
@@ -138,19 +138,19 @@
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="role" value="admin">
-                            <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-shield-check"></i> Make administrator</button>
+                            <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-shield-check"></i> Make administrator</button>
                         </form>
                     @endif
                 </div>
 
                 @unless ($isSelf)
                     <div class="us-danger">
-                        <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="bi bi-exclamation-triangle-fill"></i> Delete account</p>
+                        <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="ph-fill ph-warning"></i> Delete account</p>
                         <p class="ob-muted mb-3">Removes the account{{ $user->donorProfile ? ' and its donor card' : '' }}{{ $user->organization ? ' and its organization' : '' }} for good. Requests and donations are kept without the name.</p>
                         <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete {{ addslashes($user->name) }} permanently? This cannot be undone.');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="us-danger-btn"><i class="bi bi-trash3"></i> Delete this account</button>
+                            <button type="submit" class="us-danger-btn"><i class="ph ph-trash"></i> Delete this account</button>
                         </form>
                     </div>
                 @endunless

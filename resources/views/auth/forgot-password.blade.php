@@ -42,7 +42,7 @@
             <!-- Session Status -->
             @if (session('status'))
                 <div class="fdd-forgot-status" role="status">
-                    <i class="bi bi-check-circle-fill"></i>
+                    <i class="ph-fill ph-check-circle"></i>
                     <span>{{ session('status') }}
                         <span class="fdd-forgot-status-more">The link works for {{ (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire') }} minutes. Nothing after a few minutes? Check your spam folder, or send it again.</span>
                     </span>
@@ -56,23 +56,23 @@
                 <div class="fdd-forgot-field">
                     <label for="email">Email address</label>
                     <div class="input-wrap">
-                        <i class="bi bi-envelope"></i>
+                        <i class="ph ph-envelope-simple"></i>
                         <input id="email" type="email" name="email" value="{{ old('email') }}"
                                placeholder="you@example.com" required autofocus
                                class="{{ $errors->has('email') ? 'is-invalid' : '' }}">
                     </div>
                     @error('email')
-                        <p class="fdd-forgot-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
+                        <p class="fdd-forgot-error"><i class="ph ph-warning-circle"></i> {{ $message }}</p>
                     @enderror
                 </div>
 
                 <button type="submit" class="fdd-forgot-btn" id="forgotSubmit">
-                    <i class="bi bi-send"></i> <span>Email Password Reset Link</span>
+                    <i class="ph ph-paper-plane-tilt"></i> <span>Email Password Reset Link</span>
                 </button>
             </form>
 
             <a href="{{ route('login') }}" class="fdd-forgot-back">
-                <i class="bi bi-arrow-left"></i> Back to login
+                <i class="ph ph-arrow-left"></i> Back to login
             </a>
 
         </div>

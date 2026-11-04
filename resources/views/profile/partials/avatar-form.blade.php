@@ -15,7 +15,7 @@
             <form method="POST" action="{{ route('profile.avatar.update') }}" enctype="multipart/form-data" data-avatar-form>
                 @csrf
                 <label class="av-btn">
-                    <i class="bi bi-camera"></i> {{ $user->avatar_path ? 'Change picture' : 'Upload a picture' }}
+                    <i class="ph ph-camera"></i> {{ $user->avatar_path ? 'Change picture' : 'Upload a picture' }}
                     <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp" hidden required>
                 </label>
             </form>
@@ -24,7 +24,7 @@
                 <form method="POST" action="{{ route('profile.avatar.destroy') }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="av-btn"><i class="bi bi-trash3"></i> Remove</button>
+                    <button type="submit" class="av-btn"><i class="ph ph-trash"></i> Remove</button>
                 </form>
             @endif
         </div>

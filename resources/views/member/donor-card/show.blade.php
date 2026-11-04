@@ -57,14 +57,14 @@
     <div class="fdc-wrap">
 
         @if (session('success'))
-            <div class="alert alert-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+            <div class="alert alert-success"><i class="ph-fill ph-check-circle"></i> {{ session('success') }}</div>
         @endif
 
         <div class="fdc-card">
             <div class="fdc-top">
                 <div class="fdc-avatar">{{ strtoupper(substr($donor->user->name ?? 'D', 0, 1)) }}</div>
                 <div style="position:relative;z-index:1;">
-                    <div class="eyebrow"><i class="bi bi-credit-card-2-front-fill"></i> DONOR CARD</div>
+                    <div class="eyebrow"><i class="ph ph-identification-card"></i> DONOR CARD</div>
                     <h1>{{ $donor->user->name ?? 'Donor' }}</h1>
                 </div>
                 <div class="fdc-type">
@@ -75,7 +75,7 @@
 
             <div class="fdc-body">
                 <div class="fdc-state {{ $state['tone'] }}">
-                    <i class="bi {{ $state['icon'] }} ic"></i>
+                    <i class="{{ \App\Support\Icons::classes($state['icon']) }} ic"></i>
                     <div>
                         <span class="fdc-badge">{{ $state['badge'] }}</span>
                         <div class="t">{{ $state['title'] }}</div>
@@ -121,13 +121,13 @@
                 <div class="d-flex flex-wrap gap-2">
                     @if ($isOwner)
                         @if ($donor->verification_status === 'rejected')
-                            <a href="{{ route('donors.create') }}" class="fdc-btn"><i class="bi bi-arrow-repeat"></i> Submit a new donor card</a>
+                            <a href="{{ route('donors.create') }}" class="fdc-btn"><i class="ph ph-arrows-clockwise"></i> Submit a new donor card</a>
                         @elseif ($donor->verification_status === 'approved')
-                            <a href="{{ route('requests.index') }}" class="fdc-btn"><i class="bi bi-heart-pulse-fill"></i> Help a request</a>
+                            <a href="{{ route('requests.index') }}" class="fdc-btn"><i class="ph ph-heartbeat"></i> Help a request</a>
                         @endif
-                        <a href="{{ route('dashboard') }}" class="fdc-btn-outline"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+                        <a href="{{ route('dashboard') }}" class="fdc-btn-outline"><i class="ph ph-arrow-left"></i> Back to dashboard</a>
                     @else
-                        <a href="{{ route('admin.donors.index') }}" class="fdc-btn-outline"><i class="bi bi-arrow-left"></i> Back to donors</a>
+                        <a href="{{ route('admin.donors.index') }}" class="fdc-btn-outline"><i class="ph ph-arrow-left"></i> Back to donors</a>
                     @endif
                 </div>
             </div>

@@ -44,11 +44,11 @@
                 </p>
             </div>
             {{-- One primary action, the admin's main job; exports live with the data they export (Hick's Law, Von Restorff). --}}
-            <a href="{{ route('admin.organizations.index') }}" class="ob-btn"><i class="bi bi-building"></i> Organizations</a>
+            <a href="{{ route('admin.organizations.index') }}" class="ob-btn"><i class="ph ph-buildings"></i> Organizations</a>
             @if ($waiting > 0)
-                <a href="#reviewQueue" class="ob-btn ob-btn-primary"><i class="bi bi-inbox"></i> Review queue ({{ $waiting }})</a>
+                <a href="#reviewQueue" class="ob-btn ob-btn-primary"><i class="ph ph-tray"></i> Review queue ({{ $waiting }})</a>
             @else
-                <a href="{{ route('admin.donors.index') }}" class="ob-btn"><i class="bi bi-person-check"></i> Donor cards</a>
+                <a href="{{ route('admin.donors.index') }}" class="ob-btn"><i class="ph ph-user-check"></i> Donor cards</a>
             @endif
         </div>
 
@@ -56,7 +56,7 @@
 
         {{-- Only when something has stopped: then it must not be missed (Von Restorff). --}}
         @if ($healthStatus === 'bad')
-            <div class="ob-alert ob-alert-danger" role="alert" id="healthBanner"><i class="bi bi-exclamation-octagon-fill"></i>
+            <div class="ob-alert ob-alert-danger" role="alert" id="healthBanner"><i class="ph-fill ph-warning-octagon"></i>
                 <span>Background work has stopped: {{ collect($health)->where('status', 'bad')->pluck('label')->join(', ', ' and ') }}. <a href="#systemHealth" class="ob-link">See System health</a></span>
             </div>
         @endif
@@ -65,7 +65,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <a href="#reviewQueue" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-hourglass-medium"></i></span>
                     <div>
                         <div class="ob-kpi-label">Waiting for review</div>
                         <div class="ob-kpi-value">{{ number_format($waiting) }}</div>
@@ -75,7 +75,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('admin.users.index') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-users"></i></span>
                     <div>
                         <div class="ob-kpi-label">Accounts</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalUsers']) }}</div>
@@ -85,7 +85,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-clipboard-text"></i></span>
                     <div>
                         <div class="ob-kpi-label">Open requests</div>
                         <div class="ob-kpi-value">{{ number_format($stats['openRequests']) }}</div>
@@ -95,7 +95,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['unitsInStock']) }}</div>
@@ -110,7 +110,7 @@
             <div class="col-xl-7">
                 <div class="ob-panel h-100" id="reviewQueue">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-inbox"></i> Waiting for review</p>
+                        <p class="ob-panel-title"><i class="ph ph-tray"></i> Waiting for review</p>
                         <span class="ob-muted">{{ $waiting }} in the queue</span>
                     </div>
                     @if ($waiting === 0)
@@ -158,7 +158,7 @@
             <div class="col-xl-5">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-journal-text"></i> Latest actions</p>
+                        <p class="ob-panel-title"><i class="ph ph-notebook"></i> Latest actions</p>
                         <a href="{{ route('admin.audit.index') }}" class="ob-link">Audit log</a>
                     </div>
                     @forelse ($recentActions as $log)
@@ -181,7 +181,7 @@
             <div class="col-xl-8">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-graph-up"></i> Bags requested and collected, last 6 months</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-line"></i> Bags requested and collected, last 6 months</p>
                         @unless ($trendEmpty)
                             <ul class="ob-legend inline" aria-hidden="true">
                                 <li><span class="line" style="background:#A6322F;"></span> Bags requested</li>
@@ -190,7 +190,7 @@
                         @endunless
                     </div>
                     @if ($charts['forecastDemo'] > 0)
-                        <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+                        <div class="ob-alert ob-alert-warning" role="note"><i class="ph-fill ph-warning"></i>
                             <span>Includes {{ $charts['forecastDemo'] }} demo request{{ $charts['forecastDemo'] === 1 ? '' : 's' }} made up for testing. Not real demand.</span></div>
                     @endif
                     @if ($trendEmpty)
@@ -209,8 +209,8 @@
             <div class="col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
-                        <a href="{{ route('admin.exports.requests') }}" class="ob-link"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
+                        <p class="ob-panel-title"><i class="ph ph-chart-pie-slice"></i> Requests by status</p>
+                        <a href="{{ route('admin.exports.requests') }}" class="ob-link"><i class="ph ph-file-csv" aria-hidden="true"></i> Export CSV</a>
                     </div>
                     <div class="ob-muted mb-2">{{ number_format($requestTotal) }} posted{{ $charts['forecastDemo'] > 0 ? ', ' . number_format($charts['forecastDemo']) . ' of them demo requests (not real demand)' : '' }}</div>
                     @if ($requestTotal > 0)
@@ -226,7 +226,7 @@
         <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
         <div class="ob-panel mb-3" id="stockAlertsPanel">
             <div class="ob-panel-head">
-                <p class="ob-panel-title"><i class="bi bi-bell-fill"></i> Open stock alerts</p>
+                <p class="ob-panel-title"><i class="ph ph-bell"></i> Open stock alerts</p>
                 <span class="ob-muted">{{ $stockAlertCount }} open{{ $stockAlertCount > $stockAlerts->count() ? ', worst ' . $stockAlerts->count() . ' shown' : '' }}</span>
             </div>
             @forelse ($stockAlerts as $alert)
@@ -255,7 +255,7 @@
                                         <span>{{ $f['city'] }}</span>
                                     @endif
                                     @if ($f['phone'])
-                                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $f['phone']) }}" class="ob-link"><i class="bi bi-telephone" aria-hidden="true"></i> {{ $f['phone'] }}</a>
+                                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $f['phone']) }}" class="ob-link"><i class="ph ph-phone" aria-hidden="true"></i> {{ $f['phone'] }}</a>
                                     @endif
                                 </li>
                             @endforeach
@@ -275,7 +275,7 @@
             <div class="col-md-6 col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-person-heart"></i> Donor cards by blood type</p>
+                        <p class="ob-panel-title"><i class="ph ph-hand-heart"></i> Donor cards by blood type</p>
                         <span class="ob-muted">{{ number_format($stats['donorCards']) }} cards</span>
                     </div>
                     @foreach ($charts['bloodTypes'] as $type)
@@ -291,7 +291,7 @@
             <div class="col-md-6 col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-droplet-half"></i> Units in stock by blood type</p>
+                        <p class="ob-panel-title"><i class="ph ph-drop-half"></i> Units in stock by blood type</p>
                         <span class="ob-muted">{{ number_format($stats['unitsInStock']) }} units</span>
                     </div>
                     @foreach ($charts['bloodTypes'] as $type)
@@ -308,7 +308,7 @@
             <div class="col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-building-check"></i> Organizations</p>
+                        <p class="ob-panel-title"><i class="ph ph-building-office"></i> Organizations</p>
                         <a href="{{ route('admin.organizations.index') }}" class="ob-link">View all {{ $orgTotal }}</a>
                     </div>
                     @if ($orgTotal > 0)
@@ -333,13 +333,13 @@
         @endphp
         <div class="ob-panel mb-3" id="systemHealth">
             <div class="ob-panel-head">
-                <p class="ob-panel-title"><i class="bi bi-activity"></i> System health</p>
+                <p class="ob-panel-title"><i class="ph ph-pulse"></i> System health</p>
                 <span class="ob-badge {{ $healthMeta[$healthStatus][1] }}">{{ ['ok' => 'All running', 'warn' => 'Worth a look', 'bad' => 'Something has stopped'][$healthStatus] }}</span>
             </div>
             @foreach ($health as $check)
                 @php [$icon, $class, $word] = $healthMeta[$check['status']]; @endphp
                 <div class="ob-item" data-health="{{ $check['key'] }}">
-                    <span class="ob-badge {{ $class }}" style="min-width:5.5rem; justify-content:center;"><i class="bi {{ $icon }}" aria-hidden="true"></i> {{ $word }}</span>
+                    <span class="ob-badge {{ $class }}" style="min-width:5.5rem; justify-content:center;"><i class="{{ \App\Support\Icons::classes($icon) }}" aria-hidden="true"></i> {{ $word }}</span>
                     <div style="min-width:0;">
                         <div class="fw-semibold">{{ $check['label'] }}</div>
                         <div class="ob-muted">{{ $check['detail'] }}</div>

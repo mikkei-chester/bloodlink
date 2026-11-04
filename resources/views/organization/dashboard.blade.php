@@ -48,8 +48,8 @@
                 <h1>{{ $org->org_name }}</h1>
                 <p class="ob-head-sub">Signed in as {{ auth()->user()->name }}</p>
             </div>
-            <a href="{{ route('organization.requests.index') }}" class="ob-btn"><i class="bi bi-clipboard2-pulse"></i> Blood requests</a>
-            <a href="{{ route('organization.stock.index') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet-half"></i> Manage stock</a>
+            <a href="{{ route('organization.requests.index') }}" class="ob-btn"><i class="ph ph-clipboard-text"></i> Blood requests</a>
+            <a href="{{ route('organization.stock.index') }}" class="ob-btn ob-btn-primary"><i class="ph ph-drop-half"></i> Manage stock</a>
         </div>
 
         @include('organization.partials.ui')
@@ -65,12 +65,12 @@
             <!-- What staff can act on now, first on the page (serial position). It lists; it never ranks or holds a request. -->
             <div class="ob-panel mb-3" id="attentionPanel">
                 <div class="ob-panel-head">
-                    <p class="ob-panel-title"><i class="bi bi-flag-fill"></i> Needs your attention</p>
+                    <p class="ob-panel-title"><i class="ph ph-flag"></i> Needs your attention</p>
                 </div>
 
                 @foreach ($attention['priority'] as $req)
                     <div class="ob-item">
-                        <span class="od-todo-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                        <span class="od-todo-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-hourglass-medium" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="od-todo-title">Set the priority: <span class="ob-bt">{{ $req->blood_type_needed }}</span> {{ $bags($req->units_needed) }} for {{ $req->requester->name ?? 'a deleted account' }}</div>
                             <div class="ob-muted">
@@ -88,7 +88,7 @@
 
                 @foreach ($attention['fillable'] as $req)
                     <div class="ob-item">
-                        <span class="od-todo-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                        <span class="od-todo-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-package" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="od-todo-title">Enough <span class="ob-bt">{{ $req->blood_type_needed }}</span> in stock to release {{ $bags($req->units_needed) }}</div>
                             <div class="ob-muted">This request is waiting for stock. Release it from the request page.</div>
@@ -100,7 +100,7 @@
                 @foreach ($attention['alerts'] as $alert)
                     @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
                     <div class="ob-item">
-                        <span class="od-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-half" aria-hidden="true"></i></span>
+                        <span class="od-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-drop-half" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="od-todo-title"><span class="ob-bt">{{ $alert->blood_type }}</span> <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span> {{ $bags($alert->units_on_hand) }} on hand</div>
                             <div class="ob-muted">Since <span title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $alert->created_at->diffForHumans() }}</span></div>
@@ -111,7 +111,7 @@
                             <form method="POST" action="{{ route('organization.stock.call-donors') }}" data-confirm="Tell matching {{ $alert->blood_type }} donors in {{ $org->city ?: 'your city' }} that you need them?">
                                 @csrf
                                 <input type="hidden" name="blood_type" value="{{ $alert->blood_type }}">
-                                <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-megaphone" aria-hidden="true"></i> Call donors</button>
+                                <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-megaphone" aria-hidden="true"></i> Call donors</button>
                             </form>
                         @endif
                     </div>
@@ -119,7 +119,7 @@
 
                 @if ($attention['expiring'] > 0)
                     <div class="ob-item">
-                        <span class="od-todo-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                        <span class="od-todo-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="od-todo-title">{{ $bags($attention['expiring']) }} expire within {{ config('blood.expiring_soon_days') }} days</div>
                             <div class="ob-muted">{{ $attention['expired'] > 0 ? $bags($attention['expired']) . ' already expired and should be discarded.' : 'Use them first or move them to a facility that needs them.' }}</div>
@@ -134,7 +134,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset']) }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-hourglass-medium"></i></span>
                     <div>
                         <div class="ob-kpi-label">Awaiting priority</div>
                         <div class="ob-kpi-value">{{ number_format($stats['pendingRequests']) }}</div>
@@ -144,7 +144,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('organization.stock.index') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>
@@ -154,7 +154,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('organization.drives.index') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-megaphone-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-megaphone"></i></span>
                     <div>
                         <div class="ob-kpi-label">Upcoming drives</div>
                         <div class="ob-kpi-value">{{ number_format($stats['upcomingDrives']) }}</div>
@@ -164,7 +164,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('organization.stock.movements') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-heart-pulse-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-heartbeat"></i></span>
                     <div>
                         <div class="ob-kpi-label">Received, last 7 days</div>
                         <div class="ob-kpi-value">{{ number_format($stats['receivedThisWeek']) }}</div>
@@ -179,7 +179,7 @@
             <div class="col-xl-7">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-clipboard2-pulse"></i> Latest blood requests</p>
+                        <p class="ob-panel-title"><i class="ph ph-clipboard-text"></i> Latest blood requests</p>
                         <a href="{{ route('organization.requests.index') }}" class="ob-link">View all {{ $requestTotal }}</a>
                     </div>
                     <div class="table-responsive">
@@ -229,7 +229,7 @@
             <div class="col-xl-5">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Stock by blood type</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-bar"></i> Stock by blood type</p>
                         <a href="{{ route('organization.stock.index') }}" class="ob-link">Manage</a>
                     </div>
                     @foreach ($bloodTypes as $type)
@@ -256,7 +256,7 @@
             <div class="col-md-6 col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-megaphone"></i> Upcoming drives</p>
+                        <p class="ob-panel-title"><i class="ph ph-megaphone"></i> Upcoming drives</p>
                         <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
                     </div>
                     @forelse ($drives as $drive)
@@ -280,7 +280,7 @@
             <div class="col-md-6 col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> Requests by status</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-pie-slice"></i> Requests by status</p>
                         <span class="ob-muted">{{ number_format($requestTotal) }} received</span>
                     </div>
                     @if ($requestTotal > 0)
@@ -295,7 +295,7 @@
             <div class="col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-arrow-left-right"></i> Latest stock movements</p>
+                        <p class="ob-panel-title"><i class="ph ph-arrows-left-right"></i> Latest stock movements</p>
                         <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all</a>
                     </div>
                     @forelse ($movements as $mv)

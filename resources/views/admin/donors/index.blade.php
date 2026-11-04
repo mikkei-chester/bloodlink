@@ -47,7 +47,7 @@
                         <option value="{{ $type }}" @selected(request('blood_type') === $type)>{{ $type }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-funnel"></i> Filter</button>
                 @if ($isFiltered)
                     <a href="{{ route('admin.donors.index') }}" class="ob-btn">Clear</a>
                 @endif
@@ -84,7 +84,7 @@
                                 <td title="{{ $donor->created_at->diffForHumans() }}">{{ $donor->created_at->toDisplay()->format('M j, Y') }}</td>
                                 <td>
                                     @if ($donor->id_document_path)
-                                        <a href="{{ route('admin.donors.document', $donor) }}" target="_blank" rel="noopener" class="ad-doc"><i class="bi bi-file-earmark-text"></i> Open</a>
+                                        <a href="{{ route('admin.donors.document', $donor) }}" target="_blank" rel="noopener" class="ad-doc"><i class="ph ph-file-text"></i> Open</a>
                                     @else
                                         <span class="ob-muted">None uploaded</span>
                                     @endif
@@ -94,18 +94,18 @@
                                         <div class="d-flex gap-2 justify-content-end">
                                             <form method="POST" action="{{ route('admin.donors.approve', $donor) }}">
                                                 @csrf
-                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="bi bi-check-lg"></i> Verify</button>
+                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Verify</button>
                                             </form>
                                             <button type="button" class="ob-btn ob-btn-sm js-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
                                                     data-action="{{ route('admin.donors.reject', $donor) }}" data-name="{{ $donor->user->name ?? 'this donor' }}">Reject</button>
                                         </div>
                                     @elseif ($donor->verification_status === 'approved')
-                                        <span class="ob-badge ob-badge-green"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                        <span class="ob-badge ob-badge-green"><i class="ph-fill ph-check-circle"></i> Verified</span>
                                         @if ($donor->verifier)
                                             <div class="ob-muted mt-1">by {{ $donor->verifier->name }}</div>
                                         @endif
                                     @else
-                                        <span class="ob-badge ob-badge-red"><i class="bi bi-x-circle-fill"></i> Rejected</span>
+                                        <span class="ob-badge ob-badge-red"><i class="ph-fill ph-x-circle"></i> Rejected</span>
                                         @if ($donor->rejection_note)
                                             <div class="ob-muted mt-1" style="max-width: 16rem; margin-left: auto;">{{ $donor->rejection_note }}</div>
                                         @endif

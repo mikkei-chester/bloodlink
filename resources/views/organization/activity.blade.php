@@ -40,7 +40,7 @@
 
             <form method="GET" action="{{ route('organization.audit.index') }}" class="d-flex gap-2">
                 <input type="search" name="q" value="{{ $search }}" class="ob-input form-control" style="width: 16rem;" placeholder="Search actions..." aria-label="Search the activity log">
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-search"></i> Search</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-magnifying-glass"></i> Search</button>
                 @if ($search !== '')
                     <a href="{{ route('organization.audit.index') }}" class="ob-btn">Clear</a>
                 @endif
@@ -57,11 +57,11 @@
                 @foreach ($entries as $log)
                     @php [$icon, $bg, $fg] = $kind($log->action); @endphp
                     <div class="al-item">
-                        <span class="al-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="bi {{ $icon }}"></i></span>
+                        <span class="al-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="{{ \App\Support\Icons::classes($icon) }}"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="al-action">{{ $log->action }}</div>
                             <div class="al-desc">{{ $log->description }}</div>
-                            <div class="al-desc"><i class="bi bi-person" aria-hidden="true"></i> {{ $log->actorName() }}</div>
+                            <div class="al-desc"><i class="ph ph-user" aria-hidden="true"></i> {{ $log->actorName() }}</div>
                         </div>
                         <span class="al-time" title="{{ $log->created_at->diffForHumans() }}">{{ $log->created_at->toDisplay()->format('g:i A') }}</span>
                     </div>

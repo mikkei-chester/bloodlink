@@ -2,7 +2,7 @@
 
     <div class="ob">
 
-        <a href="{{ route('organization.stock.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to blood stock</a>
+        <a href="{{ route('organization.stock.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to blood stock</a>
 
         <div class="ob-head">
             <div class="me-auto">
@@ -17,7 +17,7 @@
         @if ($mismatches !== [])
             <div class="ob-panel mb-3" id="counterPanel">
                 <div class="ob-panel-head">
-                    <p class="ob-panel-title"><i class="bi bi-exclamation-triangle-fill"></i> Counter out of step</p>
+                    <p class="ob-panel-title"><i class="ph-fill ph-warning"></i> Counter out of step</p>
                 </div>
                 <p class="ob-muted">The stock counter should always equal the bags on record. These do not, so the stock page shows the wrong number. Fixing sets the counter to the bags on record.</p>
                 <div class="d-flex flex-column gap-2">
@@ -48,7 +48,7 @@
 
         <div class="ob-panel">
             <div class="ob-panel-head">
-                <p class="ob-panel-title"><i class="bi bi-clipboard-check"></i> {{ $bloodType }} bags on record</p>
+                <p class="ob-panel-title"><i class="ph ph-clipboard-text"></i> {{ $bloodType }} bags on record</p>
                 <span class="ob-muted">{{ $bags->count() }} bag{{ $bags->count() === 1 ? '' : 's' }}, nearest expiry first</span>
             </div>
 
@@ -113,7 +113,7 @@
                     </div>
                     <p class="ob-hint">Expired bags are better taken out with Discard on the stock page, so they count as wastage.</p>
                     <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <button type="submit" class="ob-btn ob-btn-primary" id="countSubmit" @disabled(old('unit_ids') === null)><i class="bi bi-dash-circle"></i> Take ticked bags out of stock</button>
+                        <button type="submit" class="ob-btn ob-btn-primary" id="countSubmit" @disabled(old('unit_ids') === null)><i class="ph ph-minus-circle"></i> Take ticked bags out of stock</button>
                         <span class="ob-muted" id="countTicked" role="status" aria-live="polite">Tick the bags that are not on the shelf.</span>
                     </div>
                 </form>

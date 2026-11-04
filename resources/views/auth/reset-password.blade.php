@@ -35,7 +35,7 @@
     <div class="fdd-auth">
         <div class="fdd-auth-card">
 
-            <div class="fdd-auth-logo"><i class="bi bi-shield-lock-fill"></i></div>
+            <div class="fdd-auth-logo"><i class="ph ph-lock-key"></i></div>
             <p class="fdd-auth-eyebrow">Blood Donation</p>
             <h1>Reset your password</h1>
             <p class="fdd-auth-desc">Choose a new password for your account to get back to saving lives.</p>
@@ -50,13 +50,13 @@
                 <div class="fdd-auth-field">
                     <label for="email">Email address</label>
                     <div class="input-wrap">
-                        <i class="bi bi-envelope"></i>
+                        <i class="ph ph-envelope-simple"></i>
                         <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}"
                                placeholder="you@example.com" required autofocus autocomplete="username"
                                class="{{ $errors->has('email') ? 'is-invalid' : '' }}">
                     </div>
                     @error('email')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
+                        <p class="fdd-auth-error"><i class="ph ph-warning-circle"></i> {{ $message }}</p>
                     @enderror
                 </div>
 
@@ -64,20 +64,20 @@
                 <div class="fdd-auth-field">
                     <label for="password">New password</label>
                     <div class="input-wrap">
-                        <i class="bi bi-lock"></i>
+                        <i class="ph ph-lock"></i>
                         <input id="password" type="password" name="password" placeholder="Create a new password"
                                required autocomplete="new-password" aria-describedby="pwRules"
                                class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
-                        <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="ph ph-eye"></i></button>
                     </div>
                     {{-- The same rule as register (Password::defaults() in AppServiceProvider). --}}
                     <ul class="fdd-auth-rules" id="pwRules">
-                        <li data-rule="length"><i class="bi bi-circle"></i> At least 8 characters</li>
-                        <li data-rule="case"><i class="bi bi-circle"></i> An upper case and a lower case letter</li>
-                        <li data-rule="number"><i class="bi bi-circle"></i> A number</li>
+                        <li data-rule="length"><i class="ph ph-circle"></i> At least 8 characters</li>
+                        <li data-rule="case"><i class="ph ph-circle"></i> An upper case and a lower case letter</li>
+                        <li data-rule="number"><i class="ph ph-circle"></i> A number</li>
                     </ul>
                     @error('password')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
+                        <p class="fdd-auth-error"><i class="ph ph-warning-circle"></i> {{ $message }}</p>
                     @enderror
                 </div>
 
@@ -85,19 +85,19 @@
                 <div class="fdd-auth-field">
                     <label for="password_confirmation">Confirm new password</label>
                     <div class="input-wrap">
-                        <i class="bi bi-lock-fill"></i>
+                        <i class="ph ph-lock"></i>
                         <input id="password_confirmation" type="password" name="password_confirmation"
                                placeholder="Repeat your new password" required autocomplete="new-password"
                                class="{{ $errors->has('password_confirmation') ? 'is-invalid' : '' }}">
-                        <button type="button" class="toggle-pass" data-toggle="password_confirmation" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        <button type="button" class="toggle-pass" data-toggle="password_confirmation" aria-label="Show password"><i class="ph ph-eye"></i></button>
                     </div>
                     @error('password_confirmation')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
+                        <p class="fdd-auth-error"><i class="ph ph-warning-circle"></i> {{ $message }}</p>
                     @enderror
                 </div>
 
                 <button type="submit" class="fdd-auth-btn">
-                    <i class="bi bi-check-lg"></i> Reset Password
+                    <i class="ph ph-check"></i> Reset Password
                 </button>
             </form>
 
@@ -112,7 +112,7 @@
                 const icon = btn.querySelector('i');
                 const show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
-                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                icon.className = show ? 'ph ph-eye-slash' : 'ph ph-eye';
             });
         });
 
@@ -127,7 +127,7 @@
             document.querySelectorAll('#pwRules [data-rule]').forEach((li) => {
                 const ok = rules[li.dataset.rule](password.value);
                 li.classList.toggle('ok', ok);
-                li.querySelector('i').className = ok ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+                li.querySelector('i').className = ok ? 'ph-fill ph-check-circle' : 'ph ph-circle';
             });
         });
     </script>

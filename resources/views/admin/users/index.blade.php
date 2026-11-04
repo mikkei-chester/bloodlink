@@ -26,7 +26,7 @@
                     <option value="organization" @selected(request('type') === 'organization')>Organization accounts</option>
                     <option value="admin" @selected(request('type') === 'admin')>Administrators</option>
                 </select>
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-funnel"></i> Filter</button>
                 @if ($isFiltered)
                     <a href="{{ route('admin.users.index') }}" class="ob-btn">Clear</a>
                 @endif
@@ -56,12 +56,12 @@
                                 </td>
                                 <td>
                                     @if ($user->role === 'admin')
-                                        <span class="ob-badge ob-badge-red"><i class="bi bi-shield-fill"></i> Administrator</span>
+                                        <span class="ob-badge ob-badge-red"><i class="ph ph-shield"></i> Administrator</span>
                                     @elseif ($user->organization)
-                                        <span class="ob-badge ob-badge-blue"><i class="bi bi-building"></i> Organization</span>
+                                        <span class="ob-badge ob-badge-blue"><i class="ph ph-buildings"></i> Organization</span>
                                         <div class="ob-muted mt-1">{{ $user->organization->org_name }}</div>
                                     @else
-                                        <span class="ob-badge ob-badge-grey"><i class="bi bi-person"></i> Member</span>
+                                        <span class="ob-badge ob-badge-grey"><i class="ph ph-user"></i> Member</span>
                                         @if ($user->donorProfile)
                                             <div class="ob-muted mt-1">Donor card, {{ $user->donorProfile->blood_type }}</div>
                                         @endif

@@ -36,7 +36,7 @@
         <div class="mb-tabs mb-3" id="uaTabs">
             <button type="button" class="mb-tab active" data-type="all">All <span class="cnt">{{ count($activities) }}</span></button>
             @foreach (['request' => 'bi-clipboard2-pulse', 'donation' => 'bi-droplet-fill', 'account' => 'bi-person'] as $type => $icon)
-                <button type="button" class="mb-tab" data-type="{{ $type }}"><i class="bi {{ $icon }}"></i> {{ $typeLabels[$type] }} <span class="cnt">{{ $counts[$type] ?? 0 }}</span></button>
+                <button type="button" class="mb-tab" data-type="{{ $type }}"><i class="{{ \App\Support\Icons::classes($icon) }}"></i> {{ $typeLabels[$type] }} <span class="cnt">{{ $counts[$type] ?? 0 }}</span></button>
             @endforeach
         </div>
 
@@ -49,7 +49,7 @@
                     @foreach ($entries as $a)
                         @php [$bg, $fg] = $colors[$a['color']] ?? $colors['muted']; @endphp
                         <div class="mb-row" data-type="{{ $a['type'] }}">
-                            <span class="mb-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="bi bi-{{ $a['icon'] }}"></i></span>
+                            <span class="mb-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="{{ \App\Support\Icons::classes($a['icon']) }}"></i></span>
                             <div class="me-auto" style="min-width:0;">
                                 <div style="font-weight:700; font-size:.9rem;">{{ $a['label'] }}</div>
                                 <div class="ob-muted" style="font-size:.84rem;">{{ $a['desc'] }}</div>
@@ -59,11 +59,11 @@
                     @endforeach
                 </div>
             @empty
-                <div class="mb-empty"><i class="bi bi-inbox"></i><div class="t">No activity yet</div></div>
+                <div class="mb-empty"><i class="ph ph-tray"></i><div class="t">No activity yet</div></div>
             @endforelse
 
             <div class="mb-empty" id="uaEmpty" style="display:none;">
-                <i class="bi bi-funnel"></i>
+                <i class="ph ph-funnel"></i>
                 <div class="t">Nothing in this category yet</div>
             </div>
         </div>

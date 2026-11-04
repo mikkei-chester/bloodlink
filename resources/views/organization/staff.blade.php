@@ -8,7 +8,7 @@
                 <h1>Staff</h1>
                 <p class="ob-head-sub">Each person signs in with their own email and password, so the activity log shows who did what. Nobody shares a password.</p>
             </div>
-            <a href="{{ route('organization.audit.index') }}" class="ob-btn"><i class="bi bi-journal-text"></i> Activity log</a>
+            <a href="{{ route('organization.audit.index') }}" class="ob-btn"><i class="ph ph-notebook"></i> Activity log</a>
         </div>
 
         @include('organization.partials.ui')
@@ -17,7 +17,7 @@
             <div class="{{ $canManage ? 'col-lg-7' : 'col-12' }}">
                 <div class="ob-panel">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-people-fill"></i> People</p>
+                        <p class="ob-panel-title"><i class="ph ph-users"></i> People</p>
                         <span class="ob-muted">{{ 1 + $staff->whereNull('removed_at')->count() }} with access</span>
                     </div>
 
@@ -92,7 +92,7 @@
             @if ($canManage)
                 <div class="col-lg-5">
                     <div class="ob-panel">
-                        <div class="ob-panel-head"><p class="ob-panel-title"><i class="bi bi-person-plus"></i> Add someone</p></div>
+                        <div class="ob-panel-head"><p class="ob-panel-title"><i class="ph ph-user-plus"></i> Add someone</p></div>
                         <form method="POST" action="{{ route('organization.staff.store') }}">
                             @csrf
                             <div class="mb-3">
@@ -114,7 +114,7 @@
                                 </select>
                                 <div class="ob-hint">Staff handle requests, stock and drives. Managers can also add and remove staff and edit the organization's details.</div>
                             </div>
-                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-send"></i> Add and email a link</button>
+                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="ph ph-paper-plane-tilt"></i> Add and email a link</button>
                             <p class="ob-hint mb-0 mt-2">They get an email with a link to choose their own password.</p>
                         </form>
                     </div>

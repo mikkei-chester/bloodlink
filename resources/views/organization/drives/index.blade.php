@@ -30,8 +30,8 @@
                 <h1>Donation drives</h1>
                 <p class="ob-head-sub">{{ $drives->count() }} drive{{ $drives->count() === 1 ? '' : 's' }} posted. Announce an event, then record donations as they come in.</p>
             </div>
-            <a href="{{ route('organization.drives.reports') }}" class="ob-btn"><i class="bi bi-clipboard-data"></i> Reports</a>
-            <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-primary"><i class="bi bi-plus-lg"></i> New drive</a>
+            <a href="{{ route('organization.drives.reports') }}" class="ob-btn"><i class="ph ph-clipboard-text"></i> Reports</a>
+            <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-primary"><i class="ph ph-plus"></i> New drive</a>
         </div>
 
         @include('organization.partials.ui')
@@ -45,7 +45,7 @@
                 </div>
                 <div class="me-auto" style="min-width:0;">
                     <div class="dd-title">{{ $drive->title }} <span class="ob-badge {{ $statusClass }} ms-1">{{ $statusLabel }}</span></div>
-                    <div class="ob-muted"><i class="bi bi-geo-alt"></i> {{ $drive->city }} &middot; {{ $drive->date->format('Y') }} &middot; {{ $drive->timeRange() }}</div>
+                    <div class="ob-muted"><i class="ph ph-map-pin"></i> {{ $drive->city }} &middot; {{ $drive->date->format('Y') }} &middot; {{ $drive->timeRange() }}</div>
                 </div>
                 <div class="dd-counts">
                     <div><div class="n">{{ $drive->active_signups_count }}</div><div class="l">Signed up</div></div>
@@ -56,7 +56,7 @@
         @empty
             <div class="ob-panel text-center py-5">
                 <p class="ob-muted mb-3">No drives posted yet.</p>
-                <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-primary"><i class="bi bi-plus-lg"></i> Post your first drive</a>
+                <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-primary"><i class="ph ph-plus"></i> Post your first drive</a>
             </div>
         @endforelse
 

@@ -94,24 +94,24 @@
                             <div class="me-auto" style="min-width:0;">
                                 <a href="{{ route('ui.donationDriveDetails', $drive['id']) }}" class="fd-title">{{ $drive['name'] }}</a>
                                 @if ($drive['is_today'])
-                                    <span class="ob-badge ob-badge-green ms-1"><i class="bi bi-broadcast"></i> Today</span>
+                                    <span class="ob-badge ob-badge-green ms-1"><i class="ph ph-broadcast"></i> Today</span>
                                 @elseif ($drive['featured'])
                                     <span class="ob-badge ob-badge-amber ms-1">Soonest</span>
                                 @endif
                                 <div class="mb-meta mt-1">
-                                    <span><i class="bi bi-building"></i> {{ $drive['org'] }}</span>
-                                    <span><i class="bi bi-geo-alt"></i> {{ $drive['city'] }}</span>
-                                    <span><i class="bi bi-clock"></i> {{ $drive['weekday'] }}, {{ $drive['time'] }}</span>
+                                    <span><i class="ph ph-buildings"></i> {{ $drive['org'] }}</span>
+                                    <span><i class="ph ph-map-pin"></i> {{ $drive['city'] }}</span>
+                                    <span><i class="ph ph-clock"></i> {{ $drive['weekday'] }}, {{ $drive['time'] }}</span>
                                 </div>
                                 <div class="mb-meta mt-1">
-                                    <span><i class="bi bi-people"></i>
+                                    <span><i class="ph ph-users"></i>
                                         {{ $drive['signup_count'] }}{{ $drive['max_signups'] ? ' of ' . $drive['max_signups'] . ' places taken' : ' signed up' }}
                                     </span>
                                 </div>
                             </div>
                             <div class="fd-side">
                                 @if ($drive['signed_up'])
-                                    <div class="ob-badge ob-badge-green mb-2"><i class="bi bi-check-circle-fill"></i> You're signed up</div>
+                                    <div class="ob-badge ob-badge-green mb-2"><i class="ph-fill ph-check-circle"></i> You're signed up</div>
                                 @elseif ($drive['is_full'])
                                     <div class="ob-badge ob-badge-grey mb-2">No places left</div>
                                 @elseif (! $drive['signups_open'])
@@ -129,14 +129,14 @@
 
                 @if (count($drives) === 0)
                     <div class="ob-panel mb-empty">
-                        <i class="bi bi-calendar-x"></i>
+                        <i class="ph ph-calendar-x"></i>
                         <div class="t">No drives are scheduled right now</div>
                         <div>Blood banks post new drives here. In the meantime you can <a href="{{ route('requests.index') }}" class="ob-link">help an open request</a>.</div>
                     </div>
                 @endif
 
                 <div class="ob-panel mb-empty" id="fdEmpty" style="display:none;">
-                    <i class="bi bi-search"></i>
+                    <i class="ph ph-magnifying-glass"></i>
                     <div class="t">No drives match</div>
                     <div>Try a different city or a wider date range.</div>
                 </div>
@@ -145,25 +145,25 @@
             <!-- Before you go -->
             <div class="col-lg-4">
                 <div class="ob-panel mb-3">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-lightbulb"></i> Before you donate</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-lightbulb"></i> Before you donate</p>
                     <div class="fd-tabs" role="tablist">
                         <button type="button" class="active" data-fd-tab="tips" role="tab">Tips</button>
                         <button type="button" data-fd-tab="elig" role="tab">Am I eligible?</button>
                     </div>
                     <ul class="fd-list" data-fd-pane="tips">
                         @foreach ($tips as $tip)
-                            <li><i class="bi {{ $tip['icon'] }}"></i> <span>{{ $tip['text'] }}</span></li>
+                            <li><i class="{{ \App\Support\Icons::classes($tip['icon']) }}"></i> <span>{{ $tip['text'] }}</span></li>
                         @endforeach
                     </ul>
                     <ul class="fd-list ok" data-fd-pane="elig" style="display:none;">
                         @foreach ($eligibility as $item)
-                            <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
+                            <li><i class="ph-fill ph-check-circle"></i> <span>{{ $item }}</span></li>
                         @endforeach
                     </ul>
                 </div>
 
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-heart-fill"></i> What one donation does</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-heart"></i> What one donation does</p>
                     <div class="d-flex gap-2">
                         <div class="fd-fact"><div class="n">3</div><div class="l">people helped, at most</div></div>
                         <div class="fd-fact"><div class="n">10–15</div><div class="l">minutes for the draw</div></div>

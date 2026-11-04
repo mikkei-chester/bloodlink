@@ -78,12 +78,12 @@
             </div>
 
             {{-- One header action; drives are one tap away in the sidebar and the drives panel below (Hick's Law). --}}
-            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet" aria-hidden="true"></i> Request blood</a>
+            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="ph ph-drop" aria-hidden="true"></i> Request blood</a>
 
             {{-- Phones use the bell in the top bar instead. --}}
             <div class="dropdown d-none d-md-block">
                 <button class="md-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{{ $unreadCount > 0 ? ', ' . $unreadCount . ' unread' : '' }}">
-                    <i class="bi bi-bell" aria-hidden="true"></i>
+                    <i class="ph ph-bell" aria-hidden="true"></i>
                     @if ($unreadCount > 0)
                         <span class="md-bell-badge">{{ $unreadCount }}</span>
                     @endif
@@ -110,7 +110,7 @@
         @if (blank(auth()->user()->city))
             {{-- Accounts made before city was required have none, and donor alerts match by city. --}}
             <div class="ob-alert ob-alert-warning" id="cityMissing" role="note">
-                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                <i class="ph ph-map-pin" aria-hidden="true"></i>
                 <span>
                     Add your city so blood banks and drives near you can be shown{{ $donorProfile ? ', and so you get told when your blood type is needed nearby' : '' }}.
                     <a href="{{ route('ui.profile') }}" style="color:inherit; text-decoration:underline;">Add it on My Profile</a>
@@ -145,11 +145,11 @@
                         @endif
                     </span>
                 </span>
-                <span class="ob-btn" aria-hidden="true">See progress <i class="bi bi-chevron-right"></i></span>
+                <span class="ob-btn" aria-hidden="true">See progress <i class="ph ph-caret-right"></i></span>
             </a>
         @elseif ($next === 'become')
             <div class="db-next">
-                <span class="db-next-icon is-ready" aria-hidden="true"><i class="bi bi-person-plus-fill"></i></span>
+                <span class="db-next-icon is-ready" aria-hidden="true"><i class="ph ph-user-plus"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">Become a donor</h2>
                     <p class="db-next-text">Fill in your donor card once. Blood banks near you can then ask for your help when your type is needed.</p>
@@ -160,7 +160,7 @@
             </div>
         @elseif ($next === 'rejected')
             <div class="db-next">
-                <span class="db-next-icon is-wait" aria-hidden="true"><i class="bi bi-person-exclamation"></i></span>
+                <span class="db-next-icon is-wait" aria-hidden="true"><i class="ph ph-user-focus"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">Your donor card was not approved</h2>
                     <p class="db-next-text">See the reviewer's note on your card to find out why.</p>
@@ -171,7 +171,7 @@
             </div>
         @elseif ($next === 'donate')
             <div class="db-next">
-                <span class="db-next-icon is-ready" aria-hidden="true"><i class="bi bi-calendar-check-fill"></i></span>
+                <span class="db-next-icon is-ready" aria-hidden="true"><i class="ph ph-calendar-check"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">You can donate now</h2>
                     <p class="db-next-text">
@@ -193,7 +193,7 @@
             </div>
         @else
             <div class="db-next">
-                <span class="db-next-icon is-wait" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+                <span class="db-next-icon is-wait" aria-hidden="true"><i class="ph ph-hourglass-medium"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">You can donate again on {{ $nextEligible['date'] }}</h2>
                     <p class="db-next-text">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}. Your body needs {{ config('blood.donation_interval_months') }} months between donations; your last one was on {{ $lastDonationDate }}.</p>
@@ -282,7 +282,7 @@
             <div class="col-xl-8">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Upcoming donation drives</h2>
+                        <h2 class="ob-panel-title"><i class="ph ph-map-pin" aria-hidden="true"></i> Upcoming donation drives</h2>
                         <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">See all drives</a>
                     </div>
 
@@ -292,7 +292,7 @@
                                 <div class="md-map is-loading" id="mdMap">
                                     <div id="drivesMap"></div>
                                     {{-- Location is asked for only when the member wants it; it stays in the browser. --}}
-                                    <button type="button" class="md-locate" id="mdLocate"><i class="bi bi-crosshair" aria-hidden="true"></i> <span>Show me on the map</span></button>
+                                    <button type="button" class="md-locate" id="mdLocate"><i class="ph ph-crosshair" aria-hidden="true"></i> <span>Show me on the map</span></button>
                                     <div class="md-map-legend">
                                         <span id="mdYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>You</span>
                                         <span><span class="sw" style="background:#A6322F;"></span>Donation drive</span>
@@ -302,11 +302,11 @@
                             <div class="col-md-5">
                                 @foreach ($nearbyDrives as $i => $drive)
                                     <div class="md-drive" data-drive="{{ $i }}">
-                                        <span class="mb-icon"><i class="bi bi-calendar-heart" aria-hidden="true"></i></span>
+                                        <span class="mb-icon"><i class="ph ph-calendar-heart" aria-hidden="true"></i></span>
                                         <div style="min-width:0;">
                                             <button type="button" class="md-drive-focus mb-row-title" title="Show on the map">{{ $drive['name'] }}</button>
                                             <div class="ob-muted">{{ $drive['org'] }}</div>
-                                            <div class="ob-muted"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ $drive['date'] }} &middot; {{ $drive['time'] }}</div>
+                                            <div class="ob-muted"><i class="ph ph-calendar-blank" aria-hidden="true"></i> {{ $drive['date'] }} &middot; {{ $drive['time'] }}</div>
                                             <a href="{{ $drive['url'] }}" class="ob-link">Details and sign-up</a>
                                         </div>
                                     </div>
@@ -323,13 +323,13 @@
             <div class="col-xl-4">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="bi bi-clock-history" aria-hidden="true"></i> Recent activity</h2>
+                        <h2 class="ob-panel-title"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> Recent activity</h2>
                         <a href="{{ route('ui.activity-log') }}" class="ob-link">View all</a>
                     </div>
                     @forelse ($recentActivity as $activity)
                         @php [$iconBg, $iconColor] = $activityColors[$activity['color']] ?? $activityColors['muted']; @endphp
                         <div class="mb-row">
-                            <span class="mb-icon" style="background:{{ $iconBg }}; color:{{ $iconColor }};"><i class="bi bi-{{ $activity['icon'] }}" aria-hidden="true"></i></span>
+                            <span class="mb-icon" style="background:{{ $iconBg }}; color:{{ $iconColor }};"><i class="{{ \App\Support\Icons::classes($activity['icon']) }}" aria-hidden="true"></i></span>
                             <div class="flex-grow-1" style="min-width:0;">
                                 <div class="d-flex justify-content-between gap-2">
                                     <span class="md-act-title">{{ $activity['label'] }}</span>

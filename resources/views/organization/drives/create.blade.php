@@ -23,7 +23,7 @@
 
     <div class="ob">
 
-        <a href="{{ route('organization.drives.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to donation drives</a>
+        <a href="{{ route('organization.drives.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to donation drives</a>
 
         <div class="ob-head">
             <div class="me-auto">
@@ -41,7 +41,7 @@
                 <!-- Details -->
                 <div class="col-lg-5">
                     <div class="ob-panel">
-                        <p class="ob-panel-title mb-3"><i class="bi bi-calendar-plus"></i> Drive details</p>
+                        <p class="ob-panel-title mb-3"><i class="ph ph-calendar-plus"></i> Drive details</p>
 
                         <div class="mb-3">
                             <label class="ob-label" for="driveTitle">Title</label>
@@ -85,7 +85,7 @@
                         <input type="hidden" name="longitude" id="driveLongitude" value="{{ old('longitude') }}">
 
                         <div class="d-flex gap-2">
-                            <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-send"></i> Post drive</button>
+                            <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-paper-plane-tilt"></i> Post drive</button>
                             <a href="{{ route('organization.drives.index') }}" class="ob-btn">Cancel</a>
                         </div>
                     </div>
@@ -95,7 +95,7 @@
                 <div class="col-lg-7">
                     <div class="ob-panel dc-map-panel">
                         <div class="ob-panel-head mb-2">
-                            <p class="ob-panel-title"><i class="bi bi-geo-alt"></i> Venue</p>
+                            <p class="ob-panel-title"><i class="ph ph-map-pin"></i> Venue</p>
                             <span class="ob-muted">Click the map to drop the pin, then drag it to adjust</span>
                         </div>
 
@@ -104,14 +104,14 @@
                                 <input type="search" id="driveSearch" class="ob-input form-control" placeholder="Search a place or address, then press Enter" autocomplete="off" aria-label="Search a place or address">
                                 <div class="dc-search-results" id="driveSearchResults"></div>
                             </div>
-                            <button type="button" class="ob-btn" id="driveLocateBtn"><i class="bi bi-crosshair"></i> My location</button>
-                            <button type="button" class="ob-btn" id="driveOrgBtn"><i class="bi bi-building"></i> Our address</button>
+                            <button type="button" class="ob-btn" id="driveLocateBtn"><i class="ph ph-crosshair"></i> My location</button>
+                            <button type="button" class="ob-btn" id="driveOrgBtn"><i class="ph ph-buildings"></i> Our address</button>
                         </div>
 
                         <div id="driveLocationMap"></div>
 
                         <div class="dc-pin-status">
-                            <i class="bi bi-pin-map-fill"></i>
+                            <i class="ph ph-map-trifold"></i>
                             <span id="drivePinText">No pin set. The drive will use your organization's registered location.</span>
                             <button type="button" class="ob-btn ob-btn-sm ms-auto" id="driveClearBtn" style="display:none;">Remove pin</button>
                         </div>

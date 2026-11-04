@@ -19,7 +19,7 @@
 
     <div class="ob">
 
-        <a href="{{ route('organization.stock.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to blood stock</a>
+        <a href="{{ route('organization.stock.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to blood stock</a>
 
         <div class="ob-head">
             <div class="me-auto">
@@ -34,7 +34,7 @@
         <div class="row g-3 mb-3">
             <div class="col-lg-6">
                 <div class="ob-panel h-100">
-                    <div class="ob-panel-head"><p class="ob-panel-title"><i class="bi bi-upc-scan"></i> Find a bag</p></div>
+                    <div class="ob-panel-head"><p class="ob-panel-title"><i class="ph ph-barcode"></i> Find a bag</p></div>
                     <form method="GET" action="{{ route('organization.stock.trace') }}" class="d-flex gap-2">
                         <label class="visually-hidden" for="bagInput">Unit number</label>
                         <input type="search" name="bag" id="bagInput" value="{{ $q }}" class="ob-input form-control" placeholder="Unit number, or its last digits" autocomplete="off" @if ($q === '' && ! $donor) autofocus @endif>
@@ -45,7 +45,7 @@
             </div>
             <div class="col-lg-6">
                 <div class="ob-panel h-100">
-                    <div class="ob-panel-head"><p class="ob-panel-title"><i class="bi bi-arrow-counterclockwise"></i> Look back from a donor</p></div>
+                    <div class="ob-panel-head"><p class="ob-panel-title"><i class="ph ph-arrow-counter-clockwise"></i> Look back from a donor</p></div>
                     <form method="GET" action="{{ route('organization.stock.trace') }}" id="donorForm" class="position-relative">
                         <label class="visually-hidden" for="donorSearch">Donor</label>
                         <input type="text" id="donorSearch" class="ob-input form-control" placeholder="Search by name, or the exact email the donor gives you" autocomplete="off" value="{{ $donor?->name }}">
@@ -84,7 +84,7 @@
                 <ol class="tr-steps">
                     @foreach ($history as $step)
                         <li class="tr-step">
-                            <span class="tr-dot"><i class="bi bi-{{ $step['icon'] }}" aria-hidden="true"></i></span>
+                            <span class="tr-dot"><i class="{{ \App\Support\Icons::classes($step['icon']) }}" aria-hidden="true"></i></span>
                             <div>
                                 <div class="t">
                                     @if ($step['link'])<a href="{{ $step['link'] }}" class="ob-link">{{ $step['title'] }}</a>@else{{ $step['title'] }}@endif
@@ -96,7 +96,7 @@
                     @endforeach
                 </ol>
                 @if ($bag->donor)
-                    <a href="{{ route('organization.stock.trace', ['donor' => $bag->donor_id]) }}" class="ob-btn ob-btn-sm mt-2"><i class="bi bi-arrow-counterclockwise"></i> Every bag from {{ $bag->donor->name }}</a>
+                    <a href="{{ route('organization.stock.trace', ['donor' => $bag->donor_id]) }}" class="ob-btn ob-btn-sm mt-2"><i class="ph ph-arrow-counter-clockwise"></i> Every bag from {{ $bag->donor->name }}</a>
                 @endif
             </div>
         @endif
@@ -104,7 +104,7 @@
         @if ($donor)
             <div class="ob-panel mb-3" id="lookBack">
                 <div class="ob-panel-head">
-                    <p class="ob-panel-title"><i class="bi bi-person"></i> {{ $donor->name }}</p>
+                    <p class="ob-panel-title"><i class="ph ph-user"></i> {{ $donor->name }}</p>
                     <span class="ob-muted">{{ $donorBags->count() }} bag{{ $donorBags->count() === 1 ? '' : 's' }} given to you</span>
                 </div>
                 @if ($donorBags->isEmpty())
@@ -112,7 +112,7 @@
                 @else
                     @php $inStock = $donorBags->where('status', 'available'); @endphp
                     @if ($inStock->isNotEmpty())
-                        <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+                        <div class="ob-alert ob-alert-warning" role="note"><i class="ph-fill ph-warning"></i>
                             <span>{{ $inStock->count() }} of these {{ $inStock->count() === 1 ? 'is' : 'are' }} still in stock. If they must not be used, take them out with
                                 <a href="{{ route('organization.stock.count', ['blood_type' => $inStock->first()->blood_type]) }}" class="ob-link">Correct a count</a> (reason: Other).</span>
                         </div>

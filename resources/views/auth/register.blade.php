@@ -180,7 +180,7 @@
                                 <option value="O-">O-</option>
                             </select>
                             <div class="form-text small mt-2">
-                                <i class="bi bi-info-circle"></i> This is self-reported and won't be treated as verified until you submit a donor card or ID for review.
+                                <i class="ph ph-info"></i> This is self-reported and won't be treated as verified until you submit a donor card or ID for review.
                             </div>
                         </div>
 

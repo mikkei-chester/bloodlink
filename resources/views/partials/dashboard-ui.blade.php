@@ -71,7 +71,7 @@
     .db-stat-label { font-size: .8125rem; font-weight: 600; color: var(--bl-muted); }
     .db-stat-value { display: flex; align-items: center; gap: .35rem; margin-top: .1rem; font-size: 1.45rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .db-stat-value.is-word { font-size: 1.15rem; line-height: 1.45; }
-    a.db-stat .db-stat-value::after { content: "\F285"; font-family: "bootstrap-icons"; font-size: .75rem; color: var(--bl-faint); transition: transform 150ms ease, color 150ms ease; }
+    a.db-stat .db-stat-value::after { content: "\e13a"; font-family: "Phosphor"; font-size: .75rem; color: var(--bl-faint); transition: transform 150ms ease, color 150ms ease; }
     a.db-stat:hover .db-stat-value::after { color: var(--bl-crimson); transform: translateX(2px); }
     .db-stat-caption { margin-top: .15rem; font-size: .8125rem; color: var(--bl-muted); }
     .db-meter { height: 5px; margin-top: .45rem; overflow: hidden; border-radius: 4px; background: var(--bl-crimson-tint); }

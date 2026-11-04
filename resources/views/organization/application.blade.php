@@ -80,24 +80,24 @@
             <span class="oa-muted">Signed in as {{ auth()->user()->name }}</span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="oa-btn"><i class="bi bi-box-arrow-right"></i> Log out</button>
+                <button type="submit" class="oa-btn"><i class="ph ph-sign-out"></i> Log out</button>
             </form>
         @else
-            <a href="{{ route('admin.organizations.index') }}" class="oa-btn"><i class="bi bi-chevron-left"></i> Back to organizations</a>
+            <a href="{{ route('admin.organizations.index') }}" class="oa-btn"><i class="ph ph-caret-left"></i> Back to organizations</a>
         @endif
     </header>
 
     <main class="oa-wrap">
 
         @if (session('success'))
-            <div class="oa-alert ok"><i class="bi bi-check-circle-fill"></i> <span>{{ session('success') }}</span></div>
+            <div class="oa-alert ok"><i class="ph-fill ph-check-circle"></i> <span>{{ session('success') }}</span></div>
         @endif
         @if (session('error'))
-            <div class="oa-alert bad"><i class="bi bi-exclamation-triangle-fill"></i> <span>{{ session('error') }}</span></div>
+            <div class="oa-alert bad"><i class="ph-fill ph-warning"></i> <span>{{ session('error') }}</span></div>
         @endif
         @if ($errors->any())
             <div class="oa-alert bad">
-                <i class="bi bi-exclamation-triangle-fill"></i>
+                <i class="ph-fill ph-warning"></i>
                 <div>@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
             </div>
         @endif
@@ -109,7 +109,7 @@
                 <p class="oa-lead mb-0">{{ $headline[1] }}</p>
             </div>
             <span class="oa-badge {{ $status }}">
-                <i class="bi {{ ['pending' => 'bi-hourglass-split', 'approved' => 'bi-patch-check-fill', 'rejected' => 'bi-x-circle-fill'][$status] }}"></i>
+                <i class="{{ \App\Support\Icons::classes(['pending' => 'bi-hourglass-split', 'approved' => 'bi-patch-check-fill', 'rejected' => 'bi-x-circle-fill'][$status]) }}"></i>
                 {{ ['pending' => 'Pending review', 'approved' => 'Verified', 'rejected' => 'Not approved'][$status] }}
             </span>
         </div>
@@ -119,13 +119,13 @@
 
                 <!-- Where the application stands -->
                 <div class="oa-panel">
-                    <p class="oa-title"><i class="bi bi-signpost-split"></i> Where your application stands</p>
+                    <p class="oa-title"><i class="ph ph-signpost"></i> Where your application stands</p>
                     <ol class="oa-steps">
                         @foreach ($steps as $n => [$name, $detail, $state])
                             <li class="{{ $state }}">
                                 <span class="oa-dot">
-                                    @if ($state === 'done') <i class="bi bi-check-lg"></i>
-                                    @elseif ($state === 'failed') <i class="bi bi-x-lg"></i>
+                                    @if ($state === 'done') <i class="ph ph-check"></i>
+                                    @elseif ($state === 'failed') <i class="ph ph-x"></i>
                                     @else {{ $n + 1 }}
                                     @endif
                                 </span>
@@ -138,9 +138,9 @@
                     </ol>
 
                     @if ($status === 'approved' && $isOwner)
-                        <a href="{{ route('organization.dashboard') }}" class="oa-btn oa-btn-primary mt-3"><i class="bi bi-grid-1x2"></i> Go to your dashboard</a>
+                        <a href="{{ route('organization.dashboard') }}" class="oa-btn oa-btn-primary mt-3"><i class="ph ph-squares-four"></i> Go to your dashboard</a>
                     @elseif ($status === 'pending' && $isOwner)
-                        <a href="{{ route('organizations.show', $organization) }}" class="oa-btn mt-3"><i class="bi bi-arrow-clockwise"></i> Check again</a>
+                        <a href="{{ route('organizations.show', $organization) }}" class="oa-btn mt-3"><i class="ph ph-arrow-clockwise"></i> Check again</a>
                         <p class="oa-muted mt-2 mb-0">BloodLink does not send email yet. Sign in on the Organization tab at any time to see the result here.</p>
                     @endif
                 </div>
@@ -150,7 +150,7 @@
                 @if ($status === 'rejected')
                     <!-- Why, and how to try again -->
                     <div class="oa-panel">
-                        <p class="oa-title"><i class="bi bi-arrow-repeat"></i> Fix it and resubmit</p>
+                        <p class="oa-title"><i class="ph ph-arrows-clockwise"></i> Fix it and resubmit</p>
 
                         <div class="oa-reason">
                             <div class="oa-eyebrow mb-1">Reason given by the administrator</div>
@@ -163,28 +163,28 @@
                                 <label class="form-label small fw-semibold" for="oaDocument">New verification document</label>
                                 <input type="file" class="form-control" id="oaDocument" name="verification_document" accept=".pdf,.jpg,.jpeg,.png" required>
                                 <div class="oa-muted mt-1 mb-3">A license, permit or accreditation that shows the organization's name. PDF, JPG or PNG, up to 5 MB.</div>
-                                <button type="submit" class="oa-btn oa-btn-primary"><i class="bi bi-send"></i> Send for review again</button>
+                                <button type="submit" class="oa-btn oa-btn-primary"><i class="ph ph-paper-plane-tilt"></i> Send for review again</button>
                             </form>
                         @endif
                     </div>
                 @elseif ($status === 'pending')
                     <!-- What happens next -->
                     <div class="oa-panel">
-                        <p class="oa-title"><i class="bi bi-info-circle"></i> While you wait</p>
+                        <p class="oa-title"><i class="ph ph-info"></i> While you wait</p>
                         <ul class="oa-list">
-                            <li><i class="bi bi-shield-check"></i> <span>An administrator opens your document and checks it against the details you gave.</span></li>
-                            <li><i class="bi bi-lock"></i> <span>The portal stays closed until then, so that only verified organizations handle blood requests and stock.</span></li>
-                            <li><i class="bi bi-unlock"></i> <span>Once approved you can receive blood requests, keep your stock, and post donation drives.</span></li>
-                            <li><i class="bi bi-arrow-repeat"></i> <span>If it is not approved you will see the reason here and can send a new document.</span></li>
+                            <li><i class="ph ph-shield-check"></i> <span>An administrator opens your document and checks it against the details you gave.</span></li>
+                            <li><i class="ph ph-lock"></i> <span>The portal stays closed until then, so that only verified organizations handle blood requests and stock.</span></li>
+                            <li><i class="ph ph-lock-open"></i> <span>Once approved you can receive blood requests, keep your stock, and post donation drives.</span></li>
+                            <li><i class="ph ph-arrows-clockwise"></i> <span>If it is not approved you will see the reason here and can send a new document.</span></li>
                         </ul>
                     </div>
                 @else
                     <div class="oa-panel">
-                        <p class="oa-title"><i class="bi bi-rocket-takeoff"></i> What you can do now</p>
+                        <p class="oa-title"><i class="ph ph-rocket-launch"></i> What you can do now</p>
                         <ul class="oa-list">
-                            <li><i class="bi bi-clipboard2-pulse"></i> <span>Review blood requests sent to you, confirm their priority and dispatch units.</span></li>
-                            <li><i class="bi bi-droplet-half"></i> <span>Record blood coming in and going out; the stock count keeps itself.</span></li>
-                            <li><i class="bi bi-megaphone"></i> <span>Post donation drives and log the donations on the day.</span></li>
+                            <li><i class="ph ph-clipboard-text"></i> <span>Review blood requests sent to you, confirm their priority and dispatch units.</span></li>
+                            <li><i class="ph ph-drop-half"></i> <span>Record blood coming in and going out; the stock count keeps itself.</span></li>
+                            <li><i class="ph ph-megaphone"></i> <span>Post donation drives and log the donations on the day.</span></li>
                         </ul>
                     </div>
                 @endif
@@ -193,7 +193,7 @@
             <!-- What was submitted -->
             <div class="col-lg-4">
                 <div class="oa-panel">
-                    <p class="oa-title"><i class="bi bi-building"></i> What you submitted</p>
+                    <p class="oa-title"><i class="ph ph-buildings"></i> What you submitted</p>
                     <div class="oa-kv"><span class="k">Organization</span><span class="v">{{ $organization->org_name }}</span></div>
                     <div class="oa-kv"><span class="k">Type</span><span class="v">{{ $typeLabels[$organization->org_type] ?? ucfirst($organization->org_type) }}</span></div>
                     <div class="oa-kv"><span class="k">City</span><span class="v">{{ $organization->city ?: 'Not given' }}</span></div>

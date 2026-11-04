@@ -19,7 +19,7 @@
                     @endif
                 </p>
             </div>
-            <a href="{{ route('admin.exports.organizations') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+            <a href="{{ route('admin.exports.organizations') }}" class="ob-btn"><i class="ph ph-file-csv"></i> Export CSV</a>
         </div>
 
         @include('admin.partials.ui')
@@ -28,7 +28,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-hourglass-medium"></i></span>
                     <div>
                         <div class="ob-kpi-label">Pending</div>
                         <div class="ob-kpi-value">{{ number_format($stats['pending']) }}</div>
@@ -38,7 +38,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-patch-check-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph-fill ph-seal-check"></i></span>
                     <div>
                         <div class="ob-kpi-label">Approved</div>
                         <div class="ob-kpi-value">{{ number_format($stats['approved']) }}</div>
@@ -48,7 +48,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-x-octagon-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph-fill ph-x-circle"></i></span>
                     <div>
                         <div class="ob-kpi-label">Rejected</div>
                         <div class="ob-kpi-value">{{ number_format($stats['rejected']) }}</div>
@@ -58,7 +58,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-clipboard2-pulse-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-clipboard-text"></i></span>
                     <div>
                         <div class="ob-kpi-label">Requests awaiting priority</div>
                         <div class="ob-kpi-value">{{ number_format($stats['awaiting_priority']) }}</div>
@@ -113,7 +113,7 @@
                                 <td title="{{ $org->created_at->diffForHumans() }}">{{ $org->created_at->toDisplay()->format('M j, Y') }}</td>
                                 <td>
                                     @if ($org->document_path)
-                                        <a href="{{ route('admin.organizations.document', $org) }}" target="_blank" rel="noopener" class="ad-doc"><i class="bi bi-file-earmark-text"></i> Open</a>
+                                        <a href="{{ route('admin.organizations.document', $org) }}" target="_blank" rel="noopener" class="ad-doc"><i class="ph ph-file-text"></i> Open</a>
                                     @else
                                         <span class="ob-muted">None</span>
                                     @endif
@@ -123,15 +123,15 @@
                                         <div class="d-flex gap-2 justify-content-end">
                                             <form method="POST" action="{{ route('admin.organizations.approve', $org) }}">
                                                 @csrf
-                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="bi bi-check-lg"></i> Approve</button>
+                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Approve</button>
                                             </form>
                                             <button type="button" class="ob-btn ob-btn-sm js-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
                                                     data-action="{{ route('admin.organizations.reject', $org) }}" data-name="{{ $org->org_name }}">Reject</button>
                                         </div>
                                     @elseif ($org->verification_status === 'approved')
-                                        <span class="ob-badge ob-badge-green"><i class="bi bi-check-circle-fill"></i> Approved</span>
+                                        <span class="ob-badge ob-badge-green"><i class="ph-fill ph-check-circle"></i> Approved</span>
                                     @else
-                                        <span class="ob-badge ob-badge-red"><i class="bi bi-x-circle-fill"></i> Rejected</span>
+                                        <span class="ob-badge ob-badge-red"><i class="ph-fill ph-x-circle"></i> Rejected</span>
                                         @if ($org->rejection_note)
                                             <div class="ob-muted mt-1" style="max-width: 16rem; margin-left: auto;">{{ $org->rejection_note }}</div>
                                         @endif
