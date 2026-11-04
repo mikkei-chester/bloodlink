@@ -137,7 +137,6 @@
                         @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
                         <div class="da-alert">
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                @if (in_array($alert->status, ['out_of_stock', 'critical'], true))<span class="db-pulse" aria-hidden="true"></span>@endif
                                 <span class="ob-bt">{{ $alert->blood_type }}</span>
                                 <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
                                 <span class="da-alert-org">{{ $alert->organization->org_name ?? 'Deleted organization' }}</span>
