@@ -113,7 +113,7 @@ class RequestResponseController extends Controller
                 'verified_at'         => now(),
                 'verified_by'         => auth()->id(),
                 'last_donation_date'  => now()->localDate()->toDateString(),
-                'is_available'        => true,
+                // is_available stays as the donor set it on their card.
             ]);
 
             $donorName = $response->donor->name ?? 'a donor';

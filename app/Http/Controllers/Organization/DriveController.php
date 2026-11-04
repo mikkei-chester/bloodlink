@@ -274,7 +274,8 @@ class DriveController extends OrganizationController
                         'verified_at' => now(),
                         'verified_by' => auth()->id(),
                         'last_donation_date' => $drive->date,
-                        'is_available' => true,
+                        // is_available is left alone: a new card defaults to available, and a donor who
+                        // turned it off on their card keeps that choice.
                     ])->save();
 
                     // Tell the donor their donation is on record.

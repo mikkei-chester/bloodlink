@@ -24,6 +24,24 @@ class DonorCardController extends Controller
         ]);
     }
 
+    /**
+     * The donor's own switch for "available to donate": while off, BloodLink does not tell them about
+     * blood needed nearby (DonorAlerts) or that they can donate again (eligibility reminders).
+     */
+    public function availability(Request $request, DonorProfile $donor)
+    {
+        abort_unless($donor->user_id === auth()->id(), 403);
+
+        $available = $request->validate(['is_available' => 'required|boolean'])['is_available'];
+        $donor->update(['is_available' => (bool) $available]);
+
+        AuditLog::record('Donor Availability Changed', auth()->user()->name.' marked themselves '.($available ? 'available' : 'not available').' to donate.');
+
+        return redirect()->route('donors.show', $donor)->with('success', $available
+            ? 'You are available to donate. BloodLink will tell you when your type is needed nearby and when you can give again.'
+            : 'You are marked as not available. BloodLink will not ask you to donate until you turn this back on.');
+    }
+
     public function store(Request $request)
     {
         // One donor profile per user (donor_profiles.user_id is unique). A pending or approved

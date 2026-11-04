@@ -50,6 +50,8 @@
         .fdc-btn:hover { background: #611B16; color: #fff; }
         .fdc-btn-outline { background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
         .fdc-btn-outline:hover { background: var(--bl-hover); color: var(--bl-text-2); }
+        .fdc-avail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bl-border); border-radius: 14px; padding: .9rem 1rem; background: var(--bl-inset); }
+        .fdc-avail-s { font-size: .84rem; color: var(--bl-muted); margin-top: .15rem; max-width: 32rem; }
     </style>
 
     <div class="fdc-wrap">
@@ -92,6 +94,25 @@
                         <div class="fdc-row"><span class="k">{{ $donor->verification_status === 'rejected' ? 'Reviewed' : 'Verified' }}</span><span class="v">{{ $donor->verified_at->toDisplay()->format('M j, Y') }}</span></div>
                     @endif
                 </div>
+
+                @if ($isOwner && $donor->verification_status !== 'rejected')
+                    {{-- The donor's own control over being asked to donate (user control and freedom). --}}
+                    <form method="POST" action="{{ route('donors.availability', $donor) }}" class="fdc-avail mb-3" id="availabilityForm">
+                        @csrf
+                        <input type="hidden" name="is_available" value="{{ $donor->is_available ? 0 : 1 }}">
+                        <div>
+                            <div class="fw-bold">{{ $donor->is_available ? 'Available to donate' : 'Not available to donate' }}</div>
+                            <div class="fdc-avail-s">
+                                {{ $donor->is_available
+                                    ? 'BloodLink tells you when a blood bank in your city needs your type, and when you can give again after a donation.'
+                                    : 'BloodLink will not ask you to donate. Turn this back on whenever you are ready.' }}
+                            </div>
+                        </div>
+                        <button type="submit" class="{{ $donor->is_available ? 'fdc-btn-outline' : 'fdc-btn' }}">
+                            {{ $donor->is_available ? 'Pause for now' : 'I can donate again' }}
+                        </button>
+                    </form>
+                @endif
 
                 @if ($isOwner)
                     <div class="mb-3">@include('partials.checkin-qr', ['user' => auth()->user()])</div>
