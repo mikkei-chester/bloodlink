@@ -23,6 +23,7 @@ class MemberNotificationLink
             in_array($notification->type, [DonorsNeeded::class, DonorResponseUpdated::class], true) && isset($data['request_id']) => route('requests.index'),
             isset($data['drive_id']) => route('ui.donationDriveDetails', $data['drive_id']),
             $notification->type === DonorVerificationUpdated::class => route('ui.profile'),
+            $notification->type === \App\Notifications\DonorEligibleAgain::class => route('ui.findDonationDrive'),
             default => route('ui.activity-log'),
         };
     }

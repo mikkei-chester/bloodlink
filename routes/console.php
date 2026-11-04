@@ -320,12 +320,39 @@ Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv :
     return 0;
 })->purpose('Export bags requested per blood type per month (totals only) for the ml/ forecasting experiment');
 
+Artisan::command('bloodlink:eligibility-reminders', function () {
+    // Donors whose waiting time after their last donation is over, told once per donation: a reminder
+    // sent before the last donation belongs to an earlier one. Only available donors with a card that is
+    // not rejected, and only members (the account rule), the same people DonorAlerts may call.
+    $months = (int) config('blood.donation_interval_months');
+    $eligibleFrom = now()->localDate()->subMonths($months)->toDateString();
+
+    $profiles = \App\Models\DonorProfile::with('user')
+        ->where('verification_status', '!=', 'rejected')
+        ->where('is_available', true)
+        ->whereNotNull('last_donation_date')
+        ->whereDate('last_donation_date', '<=', $eligibleFrom)
+        // By date: a reminder on the day of a later donation still belongs to the earlier one.
+        ->where(fn ($q) => $q->whereNull('eligibility_reminded_at')->orWhereRaw('DATE(eligibility_reminded_at) <= last_donation_date'))
+        ->get()
+        ->filter(fn ($profile) => $profile->user?->isMember());
+
+    foreach ($profiles as $profile) {
+        $profile->user->notify(new \App\Notifications\DonorEligibleAgain($profile));
+        $profile->update(['eligibility_reminded_at' => now()]);
+    }
+
+    $this->info($profiles->count().' donor(s) told they can donate again.');
+
+    return 0;
+})->purpose('Tell donors, once per donation, that their waiting time is over and they can donate again');
+
 // Hourly, not once at midnight: a computer that is off or asleep at 00:05 (a development laptop, a
 // small clinic's PC) would otherwise skip the day. Every job only acts on what is still due (drives by
 // date, bags and requests past their dates, alerts that changed, reminders and expiry notices marked as
 // sent), so running again within the day changes nothing. Still five minutes apart, in Manila time.
 // Each run stamps the time for the admin dashboard's System health card (App\Support\SystemHealth).
-foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25] as $command => $minute) {
+foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25, 'bloodlink:eligibility-reminders' => 30] as $command => $minute) {
     Schedule::command($command)->hourlyAt($minute)->timezone(config('app.display_timezone'))->withoutOverlapping()
         ->after(fn () => \App\Support\SystemHealth::markSchedulerRan());
 }

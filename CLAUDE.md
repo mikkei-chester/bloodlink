@@ -31,6 +31,7 @@ php artisan route:list         # check route names before using one
 - `php artisan bloodlink:expire-requests` closes open and awaiting-stock requests the day after their need-by date (`expires_at`) and tells the requester. Also scheduled.
 - `php artisan bloodlink:check-stock` re-checks every stock level and opens or closes stock alerts (types can drift low as daily use rises, with no stock change). Also scheduled (hourly, see above).
 - `php artisan bloodlink:expiring-alerts` tells each organization once (`UnitsExpiringSoon`) about bags in stock that expire within `blood.expiring_soon_days`, marking them `blood_units.expiry_alerted_at`. Also scheduled.
+- `php artisan bloodlink:eligibility-reminders` tells each available donor (card not rejected, member account) once per donation that the `blood.donation_interval_months` wait is over (`DonorEligibleAgain`, opens the drives page), marking `donor_profiles.eligibility_reminded_at`; a reminder dated on or before `last_donation_date` belongs to an earlier donation. Also scheduled (minute 30).
 - `php artisan bloodlink:reconcile-stock` checks that every `blood_stock` counter equals the available `blood_units` and flags expired bags still counted. Report-only; `--fix` sets the counter to the bags with an `ADJUST` movement and a System audit entry. Not scheduled; never run `--fix` on the user's database without asking.
 - Never run `migrate:fresh` or delete data without asking. Never edit a migration that has already run; add a new one.
 

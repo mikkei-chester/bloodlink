@@ -213,6 +213,7 @@ erDiagram
         bigint verified_by FK "nullable"
         text rejection_note "nullable"
         date last_donation_date "nullable"
+        timestamp eligibility_reminded_at "nullable; last 'you can donate again' notice (2026_11_04_000001)"
         boolean is_available
     }
     organizations {
