@@ -3237,3 +3237,117 @@ html { scroll-behavior: smooth; }
 .auth-brand__live-dot,
 .auth-brand--register .wz-side-item.is-active .wz-side-num,
 .about-original__story-content .faq-category-label::before { animation: none !important; }
+
+/* ======================================================================
+   MEMBER SIGN-UP (auth/register, .member-register): scrolls normally and
+   shares the login fields (.auth-login). The organization sign-up keeps
+   its own one-screen layout until its turn.
+   ====================================================================== */
+html:has(.member-register),
+html:has(.member-register) body { height: auto !important; overflow: visible !important; }
+.auth-shell.member-register { height: auto !important; min-height: 100dvh; overflow: visible !important; }
+@media (min-width: 992px) {
+  .member-register > .auth-brand { position: sticky; top: 0; align-self: flex-start; height: 100dvh !important; }
+  .member-register > .auth-form-panel { height: auto !important; min-height: 100dvh; overflow: visible !important; align-items: flex-start !important; padding-block: 3rem !important; }
+  .member-register .auth-register-card { margin-block: 0 auto; }
+}
+
+/* Stepper: readable, still; no hover nudges */
+.member-register .wz-side-item:hover { transform: none; }
+.member-register .wz-side-title { font-size: .95rem; }
+.member-register .wz-side-sub { font-size: .8125rem; color: rgba(255, 255, 255, .72); }
+.member-register .wz-side-item.is-active .wz-side-num { box-shadow: none; }
+
+.member-register .reg-step-count { margin: 0 0 .35rem; font-size: .875rem; font-weight: 700; color: var(--brand-primary-dark); }
+.member-register #wzStepTitle:focus { outline: none; }
+.member-register .wz-progress { height: 6px; margin-bottom: 1.5rem; background: #f1e6e2; box-shadow: none; }
+.member-register .wz-progress > div { background: var(--brand-primary); box-shadow: none; transition: width 320ms var(--auth-ease-out); }
+.member-register .wz-step { animation: regStepIn 220ms var(--auth-ease-out) both; }
+@keyframes regStepIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.member-register .wz-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; }
+.member-register .wz-nav .auth-submit { width: auto; padding-inline: 1.4rem; }
+
+.auth-login .auth-back {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 3rem; padding-inline: 1.1rem;
+  font-weight: 700; color: var(--auth-ink-2); background: #fff; border: 1px solid var(--auth-line); border-radius: 10px;
+  transition: transform 120ms var(--auth-ease-out), border-color 150ms ease, color 150ms ease;
+}
+.auth-login .auth-back:hover { border-color: var(--auth-line-strong); color: var(--auth-ink); }
+.auth-login .auth-back:active { transform: scale(.97); }
+.auth-login .auth-back:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+
+.member-register .reg-req { color: var(--auth-danger); }
+.member-register .reg-optional { font-weight: 500; color: var(--auth-ink-2); }
+.member-register .reg-hint { margin-top: .4rem; font-size: .875rem; color: var(--auth-ink-2); }
+.member-register .text-danger { font-size: .875rem; }
+.member-register .reg-alert { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: 1.25rem; padding: .75rem .9rem; font-size: .9rem; font-weight: 600; color: var(--auth-danger); background: #fdecea; border-radius: 10px; }
+.member-register .reg-alert .ph-fill, .member-register .reg-alert .ph { font-size: 1.15rem; flex-shrink: 0; margin-top: .05rem; }
+.member-register .reg-alert--soft { color: #7a4a00; background: #fff4de; font-weight: 500; }
+.member-register .auth-note .ph { color: var(--brand-primary); font-size: 1.1rem; flex-shrink: 0; }
+
+/* Document drop area */
+.member-register .reg-file { padding: 1.25rem 1rem; border-radius: 12px; transition: border-color 150ms ease, background-color 150ms ease; }
+.member-register .reg-file-icon { display: block; margin-bottom: .35rem; font-size: 1.6rem; color: var(--brand-primary); }
+.member-register .reg-file .rf-file-name { font-size: .95rem; }
+.member-register .reg-file .rf-file-hint { font-size: .8125rem; color: var(--auth-ink-2); }
+.member-register .reg-file.has-file { border-style: solid; border-color: #9ccaa8; background: #f2faf4; }
+.member-register .reg-file.has-file .reg-file-icon { color: #2f7a42; }
+.member-register .reg-file.has-file .reg-file-icon::before { content: "\e184"; }
+.member-register .reg-file.is-invalid { border-color: var(--auth-danger); background: #fff5f4; }
+.member-register .reg-remove { margin-top: .5rem; font-size: .875rem; }
+
+/* Blood type: nine buttons instead of a dropdown */
+.member-register fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.member-register legend.form-label { float: none; width: auto; margin-bottom: .5rem; font-size: .9375rem; }
+.reg-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.reg-type { position: relative; margin: 0; }
+.reg-type input { position: absolute; opacity: 0; pointer-events: none; }
+.reg-type span {
+  display: flex; align-items: center; justify-content: center; min-height: 48px;
+  font-size: 1rem; font-weight: 700; color: var(--auth-ink); cursor: pointer;
+  background: #fff; border: 1px solid var(--auth-line); border-radius: 10px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms var(--auth-ease-out);
+}
+.reg-type--wide { grid-column: 1 / -1; }
+.reg-type--wide span { font-weight: 600; font-size: .95rem; }
+.reg-type input:checked + span { color: #fff; background: var(--brand-primary); border-color: var(--brand-primary); }
+.reg-type input:focus-visible + span { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.reg-type span:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .reg-type input:not(:checked) + span:hover { border-color: var(--auth-line-strong); background: #fdf8f6; }
+}
+.reg-types.is-invalid .reg-type input:not(:checked) + span { border-color: var(--auth-danger); }
+
+/* Password: three rules, one bar that fills as they are met */
+.reg-meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: .65rem; }
+.reg-meter span { height: 6px; border-radius: 3px; background: #efe5e1; transition: background-color 200ms ease; }
+.reg-meter[data-score="1"] span:nth-child(-n+1),
+.reg-meter[data-score="2"] span:nth-child(-n+2) { background: #c98a2e; }
+.reg-meter[data-score="3"] span { background: #2f7a42; }
+.reg-rules { list-style: none; margin: .6rem 0 0; padding: 0; font-size: .9rem; color: var(--auth-ink-2); }
+.reg-rules li { display: flex; align-items: center; gap: .45rem; padding: .12rem 0; transition: color 150ms ease; }
+.reg-rules i { font-size: 1.05rem; color: #a8998f; }
+.reg-rules li.is-met { color: #1f6b35; }
+.reg-rules li.is-met i { color: #2f7a42; animation: regTick 260ms var(--auth-ease-out); }
+@keyframes regTick { from { opacity: .4; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.reg-match { min-height: 1.3em; margin: .45rem 0 0; font-size: .875rem; font-weight: 600; }
+.reg-match.is-ok { color: #1f6b35; }
+.reg-match.is-ok::before { content: "\e184"; margin-right: .3rem; font-family: "Phosphor-Fill"; vertical-align: -.125em; }
+.reg-match.is-bad { color: #8a4b00; }
+
+/* Review */
+.member-register .reg-review-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--auth-ink); }
+.member-register .wz-review-card:hover { transform: none; box-shadow: none; border-color: #eee0de; }
+.member-register .wz-review-row { font-size: .9375rem; }
+.member-register .wz-review-row .k { color: var(--auth-ink-2); }
+.member-register .wz-edit { font-size: .875rem; }
+.member-register .reg-skip { font-size: .9rem; }
+
+@media (max-width: 575.98px) {
+  .member-register .wz-nav .auth-submit { flex: 1 1 100%; order: -1; }
+  .member-register .reg-skip { order: 1; width: 100%; text-align: center; margin-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-register .wz-step, .reg-rules li.is-met i { animation: none; }
+  .member-register .wz-progress > div { transition: none; }
+}
