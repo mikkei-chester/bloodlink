@@ -158,7 +158,10 @@
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Current stock</p>
-                        <a href="{{ route('organization.stock.count') }}" class="ob-link" id="correctCountLink">Correct a count</a>
+                        <span class="d-flex gap-3">
+                            <a href="{{ route('organization.stock.trace') }}" class="ob-link" id="traceLink">Trace a bag</a>
+                            <a href="{{ route('organization.stock.count') }}" class="ob-link" id="correctCountLink">Correct a count</a>
+                        </span>
                     </div>
                     @foreach ($bloodTypes as $type)
                         @php $st = $stockStatus[$type]; @endphp

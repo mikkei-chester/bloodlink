@@ -1018,6 +1018,43 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertFalse($profile->fresh()->is_available);
     }
 
+    public function test_staff_trace_a_bag_and_look_back_from_a_donor(): void
+    {
+        $org = $this->organization();
+        $other = $this->organization();
+        $donor = $this->donor('O+', 'approved');
+
+        // Two bags from the donor: one issued to a request, one still in stock.
+        $request = $this->bloodRequest($org, ['units_needed' => 1, 'hospital_location' => 'Davao Doctors Hospital', 'status' => 'fulfilled', 'dispatched_at' => now()]);
+        $issued = BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'source' => 'drive', 'donor_id' => $donor->id, 'expires_at' => now()->addDays(30)->toDateString(), 'status' => 'used', 'dispatched_request_id' => $request->id]);
+        $inStock = BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'source' => 'drive', 'donor_id' => $donor->id, 'expires_at' => now()->addDays(30)->toDateString(), 'status' => 'available']);
+        $theirs = BloodUnit::create(['organization_id' => $other->id, 'blood_type' => 'O+', 'source' => 'drive', 'donor_id' => $donor->id, 'expires_at' => now()->addDays(30)->toDateString(), 'status' => 'available']);
+
+        // Forwards: one match opens the bag's history.
+        $this->actingAs($org->user)->get(route('organization.stock.trace', ['bag' => $issued->unit_number]))
+            ->assertOk()
+            ->assertSee('id="bagHistory"', false)
+            ->assertSee('Given by a registered member')
+            ->assertSee('Issued to request #'.$request->id)
+            ->assertSee('Davao Doctors Hospital');
+
+        // Another organization's bag cannot be found or opened.
+        $this->actingAs($org->user)->get(route('organization.stock.trace', ['bag' => $theirs->unit_number]))->assertSee('No bag of yours matches');
+        $this->actingAs($org->user)->get(route('organization.stock.trace', ['unit' => $theirs->id]))->assertDontSee('id="bagHistory"', false);
+
+        // Backwards: every bag of theirs at this organization, and a warning for the one still in stock.
+        $this->actingAs($org->user)->get(route('organization.stock.trace', ['donor' => $donor->id]))
+            ->assertOk()
+            ->assertSee('2 bags given to you')
+            ->assertSee($issued->unit_number)->assertSee($inStock->unit_number)->assertDontSee($theirs->unit_number)
+            ->assertSee('1 of these is still in stock');
+        $this->assertTrue(AuditLog::where('action', 'Donor Look-back')->where('admin_id', $org->user_id)->exists());
+
+        // Only members can be looked back; the request page links each issued bag here.
+        $this->actingAs($org->user)->get(route('organization.stock.trace', ['donor' => $other->user_id]))->assertNotFound();
+        $this->actingAs($org->user)->get(route('organization.requests.show', $request))->assertSee(route('organization.stock.trace', ['unit' => $issued->id]), false);
+    }
+
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
