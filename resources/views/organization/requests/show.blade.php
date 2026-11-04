@@ -63,7 +63,8 @@
         /* Section */
         .fdo-section { margin-top: 1.5rem; }
         .fdo-section-title { font-size: 1rem; font-weight: 800; color: var(--bl-text); margin-bottom: 1rem; }
-        .fdo-bag { display: inline-block; background: var(--bl-neutral); color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
+        .fdo-bag { display: inline-block; background: var(--bl-neutral); color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; text-decoration: none; }
+        a.fdo-bag:hover { background: var(--bl-hover); color: var(--bl-text); text-decoration: underline; }
         .fdo-text { font-size: .88rem; color: var(--bl-text-2); line-height: 1.6; }
         .fdo-stock-compare { background: #F9F7F5; border: 1px solid var(--bl-border); border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
         .fdo-stock-item { display: flex; flex-direction: column; }
@@ -214,7 +215,7 @@
                 <h3 class="fdo-section-title">Bags Issued ({{ $issuedBags->count() }})</h3>
                 <div class="d-flex flex-wrap gap-2">
                     @foreach($issuedBags as $bag)
-                        <span class="fdo-bag" title="{{ $bag->volume_ml }} mL, {{ str_replace('_', ' ', $bag->source) }}">{{ $bag->unit_number }} &middot; {{ $bag->blood_type }}</span>
+                        <a href="{{ route('organization.stock.trace', ['unit' => $bag->id]) }}" class="fdo-bag" title="Trace this bag: {{ $bag->volume_ml }} mL, {{ str_replace('_', ' ', $bag->source) }}">{{ $bag->unit_number }} &middot; {{ $bag->blood_type }}</a>
                     @endforeach
                 </div>
             </div>
