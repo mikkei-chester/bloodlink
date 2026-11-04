@@ -20,6 +20,8 @@ class SettingsController extends OrganizationController
     public function settingsUpdate(Request $request)
     {
         $org = auth()->user()->organization;
+        // The organization's public details are the owner's and managers' to change.
+        abort_unless(auth()->user()->canManageOrganization(), 403);
 
         $data = $request->validate([
             'org_name' => 'required|string|max:255',

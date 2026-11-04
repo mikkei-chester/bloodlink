@@ -23,6 +23,7 @@ use App\Http\Controllers\Organization\DriveController as OrgDriveController;
 use App\Http\Controllers\Organization\DonorSearchController as OrgDonorSearchController;
 use App\Http\Controllers\Organization\ActivityLogController as OrgActivityLogController;
 use App\Http\Controllers\Organization\SettingsController as OrgSettingsController;
+use App\Http\Controllers\Organization\StaffController as OrgStaffController;
 use App\Http\Controllers\Organization\CheckInController;
 use App\Http\Controllers\Organization\ExportController as OrgExportController;
 use App\Http\Controllers\Admin\ExportController as AdminExportController;
@@ -292,6 +293,12 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
 
         Route::get('/settings', [OrgSettingsController::class, 'settingsEdit'])->name('settings.edit');
         Route::patch('/settings', [OrgSettingsController::class, 'settingsUpdate'])->name('settings.update');
+        Route::get('/staff', [OrgStaffController::class, 'index'])->name('staff.index');
+        Route::post('/staff', [OrgStaffController::class, 'store'])->middleware('throttle:10,1')->name('staff.store');
+        Route::patch('/staff/{staff}', [OrgStaffController::class, 'update'])->middleware('throttle:20,1')->name('staff.update');
+        Route::delete('/staff/{staff}', [OrgStaffController::class, 'destroy'])->middleware('throttle:20,1')->name('staff.destroy');
+        Route::post('/staff/{staff}/restore', [OrgStaffController::class, 'restore'])->middleware('throttle:20,1')->name('staff.restore');
+        Route::post('/staff/{staff}/resend', [OrgStaffController::class, 'resend'])->middleware('throttle:6,1')->name('staff.resend');
 
     });
 

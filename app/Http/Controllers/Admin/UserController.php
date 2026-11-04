@@ -24,9 +24,10 @@ class UserController extends Controller
             // a donor is a member with a donor card, and an organization account is neither.
             ->when($request->type, fn ($q, $v) => match ($v) {
                 'admin' => $q->where('role', 'admin'),
-                'organization' => $q->where('role', '!=', 'admin')->whereHas('organization'),
-                'member' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization'),
-                'donor' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization')->whereHas('donorProfile'),
+                // Organization staff count as organization accounts, like the account that registered it.
+                'organization' => $q->where('role', '!=', 'admin')->where(fn ($w) => $w->whereHas('organization')->orWhereHas('staffMembership')),
+                'member' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization')->whereDoesntHave('staffMembership'),
+                'donor' => $q->where('role', '!=', 'admin')->whereDoesntHave('organization')->whereDoesntHave('staffMembership')->whereHas('donorProfile'),
                 default => $q,
             })
             ->latest()

@@ -1080,6 +1080,96 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($donor)->get('/donation-history/other/1/certificate')->assertNotFound();
     }
 
+    public function test_an_owner_adds_staff_who_sign_in_as_themselves(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $owner = $org->user;
+
+        $this->actingAs($owner)->post(route('organization.staff.store'), ['name' => 'Rosa Reyes', 'email' => 'Rosa@Clinic.test', 'role' => 'staff'])
+            ->assertRedirect(route('organization.staff.index'))->assertSessionHas('success');
+
+        $rosa = User::where('email', 'rosa@clinic.test')->firstOrFail();
+        Notification::assertSentTo($rosa, \App\Notifications\StaffInvitation::class);
+        $this->assertSame('organization', $rosa->accountType());
+        $this->assertSame($org->id, $rosa->organization->id);
+        $this->assertSame('staff', $rosa->organizationRole());
+        $this->assertFalse($rosa->canManageOrganization());
+
+        // Staff work the organization's pages, not the member side; and their actions carry their name.
+        $this->actingAs($rosa)->get(route('organization.stock.index'))->assertOk()->assertSee($org->org_name);
+        $this->actingAs($rosa)->get('/dashboard')->assertRedirect();
+        $this->actingAs($rosa)->post(route('organization.stock.intake'), ['blood_type' => 'O+', 'units' => 1, 'source' => 'walk_in']);
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertTrue(AuditLog::where('action', 'Stock Intake')->where('admin_id', $rosa->id)->exists());
+        $this->actingAs($owner)->get(route('organization.audit.index'))->assertSee('Rosa Reyes')->assertSee('Stock Intake');
+
+        // Only the owner and managers manage staff and settings.
+        $this->actingAs($rosa)->post(route('organization.staff.store'), ['name' => 'X', 'email' => 'x@clinic.test', 'role' => 'staff'])->assertForbidden();
+        $this->actingAs($rosa)->patch(route('organization.settings.update'), ['org_name' => 'Renamed'])->assertForbidden();
+        $this->actingAs($rosa)->get(route('organization.settings.edit'))->assertOk()->assertSee('Only the owner and managers can change these details.');
+
+        // An email that already has an account is refused (account types never mix).
+        $member = User::factory()->create();
+        $this->actingAs($owner)->post(route('organization.staff.store'), ['name' => 'M', 'email' => $member->email, 'role' => 'staff'])->assertSessionHasErrors('email');
+    }
+
+    public function test_staff_get_stock_alerts_and_removed_staff_are_signed_out_and_blocked(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $owner = $org->user;
+        $this->actingAs($owner)->post(route('organization.staff.store'), ['name' => 'Manny Cruz', 'email' => 'manny@clinic.test', 'role' => 'manager']);
+        $manny = User::where('email', 'manny@clinic.test')->firstOrFail();
+        $staff = $manny->staffMembership;
+        $this->assertTrue($manny->canManageOrganization());
+
+        // The organization's messages reach everyone who works there.
+        $this->stock($org, 'O+', 1);
+        \App\Support\StockAlerts::check($org, 'O+');
+        Notification::assertSentTo($owner, LowStockAlert::class);
+        Notification::assertSentTo($manny, LowStockAlert::class);
+
+        // Another organization cannot touch this staff row; nobody changes their own access.
+        $other = $this->organization();
+        $this->actingAs($other->user)->delete(route('organization.staff.destroy', $staff))->assertForbidden();
+        $this->actingAs($manny)->delete(route('organization.staff.destroy', $staff))->assertForbidden();
+
+        // Removing signs them out everywhere and blocks sign-in; their past actions keep their name.
+        $manny->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('Password123')])->save();
+        AuditLog::create(['admin_id' => $manny->id, 'by_system' => false, 'action' => 'Stock Intake', 'description' => 'before removal']);
+        DB::table('sessions')->insert(['id' => 'manny-phone', 'user_id' => $manny->id, 'ip_address' => '1.1.1.1', 'user_agent' => 't', 'payload' => '', 'last_activity' => now()->timestamp]);
+        $this->actingAs($owner)->delete(route('organization.staff.destroy', $staff))->assertSessionHas('success');
+
+        $this->assertNotNull($staff->fresh()->removed_at);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $manny->id)->count());
+        $this->assertTrue($manny->fresh()->isRemovedStaff());
+        $this->assertNull($manny->fresh()->organization);
+        $this->assertSame('organization', $manny->fresh()->accountType());   // never becomes a member
+        $this->actingAs($manny->fresh())->get(route('organization.stock.index'))->assertForbidden();
+
+        auth()->logout();
+        $this->post('/login', ['email' => 'manny@clinic.test', 'password' => 'Password123', 'portal' => 'organization'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($owner)->get(route('organization.audit.index'))->assertSee('Manny Cruz')->assertSee('before removal');
+
+        // Restoring gives access back.
+        $this->actingAs($owner)->post(route('organization.staff.restore', $staff))->assertSessionHas('success');
+        $this->assertSame($org->id, $manny->fresh()->organization->id);
+    }
+
+    public function test_the_invitation_email_links_to_choosing_a_password(): void
+    {
+        $org = $this->organization();
+        $user = User::factory()->create(['name' => 'Rosa Reyes']);
+        $mail = (new \App\Notifications\StaffInvitation($org, $org->user, 'tok123'))->toMail($user);
+
+        $this->assertStringContainsString('Test Blood Bank', $mail->subject);
+        $this->assertStringContainsString('tok123', $mail->actionUrl);
+        $this->assertSame(['mail'], (new \App\Notifications\StaffInvitation($org, $org->user, 'tok123'))->via($user));
+    }
+
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

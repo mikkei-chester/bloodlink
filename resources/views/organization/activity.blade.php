@@ -35,7 +35,7 @@
             <div class="me-auto">
                 <div class="ob-eyebrow">{{ $org->org_name }}</div>
                 <h1>Activity log</h1>
-                <p class="ob-head-sub">{{ number_format($logs->total()) }} action{{ $logs->total() === 1 ? '' : 's' }}{{ $search !== '' ? ' match your search' : ' recorded on this account' }}.</p>
+                <p class="ob-head-sub">{{ number_format($logs->total()) }} action{{ $logs->total() === 1 ? '' : 's' }}{{ $search !== '' ? ' match your search' : ' recorded for '.$org->org_name.', by everyone who works here' }}.</p>
             </div>
 
             <form method="GET" action="{{ route('organization.audit.index') }}" class="d-flex gap-2">
@@ -61,6 +61,7 @@
                         <div class="me-auto" style="min-width:0;">
                             <div class="al-action">{{ $log->action }}</div>
                             <div class="al-desc">{{ $log->description }}</div>
+                            <div class="al-desc"><i class="bi bi-person" aria-hidden="true"></i> {{ $log->actorName() }}</div>
                         </div>
                         <span class="al-time" title="{{ $log->created_at->diffForHumans() }}">{{ $log->created_at->toDisplay()->format('g:i A') }}</span>
                     </div>

@@ -84,6 +84,36 @@ class Organization extends Model
     /**
      * Only orgs that have completed admin verification.
      */
+    /** Everyone added to this organization's staff, including removed people (see removed_at). */
+    public function staff(): HasMany
+    {
+        return $this->hasMany(OrganizationStaff::class);
+    }
+
+    /**
+     * The people who work here now: the owner and active staff. Messages for "the organization's staff"
+     * (stock alerts, expiring bags) go to all of them.
+     *
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public function teamUsers(): \Illuminate\Support\Collection
+    {
+        $staff = User::whereIn('id', $this->staff()->whereNull('removed_at')->pluck('user_id'))->get();
+
+        return collect([$this->user])->filter()->concat($staff)->unique('id')->values();
+    }
+
+    /**
+     * Every account that has ever acted for this organization, removed staff included, so the activity
+     * log keeps their past actions.
+     *
+     * @return array<int, int>
+     */
+    public function teamUserIds(): array
+    {
+        return collect([$this->user_id])->concat($this->staff()->pluck('user_id'))->filter()->unique()->values()->all();
+    }
+
     public function scopeVerified($query)
     {
         return $query->where('verification_status', 'approved');

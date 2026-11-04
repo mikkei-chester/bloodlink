@@ -114,6 +114,7 @@
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="bi bi-building"></i></span> Organization Settings</a>
+                    <a href="{{ route('organization.staff.index') }}"><span class="menu-icon"><i class="bi bi-people"></i></span> Staff</a>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
                 </div>
             </div>

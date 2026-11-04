@@ -45,6 +45,7 @@
             <tr><td>Use your check-in code</td><td>A random code, made the first time your donor card or a drive you signed up for is shown. Its QR code lets blood bank staff find your account at a drive. The code says nothing about you by itself, and only blood bank staff can open the page it leads to.</td></tr>
             <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
             <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>
+            <tr><td>Be added to an organization's staff</td><td>Your name and work email, entered by the organization's owner or a manager, your role there, who added you, and, if you are removed, when. Your actions for the organization are recorded under your name and shown in its activity log; after removal they stay there, but you can no longer sign in.</td></tr>
             <tr><td>Post a donation drive</td><td>The drive's title, date, place and street address, and optionally a contact person's name and number. These are shown to members so they can find the drive and ask about it, so enter a work number and only with that person's agreement.</td></tr>
             <tr><td>Use the site while signed in</td><td>A record of key actions (for example "request posted" or "donor card approved") and the notifications sent to you.</td></tr>
           </tbody>

@@ -30,6 +30,18 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         $user = $request->user();
 
+        // Staff whose organization removed them keep their account (so the audit log keeps their name)
+        // but can no longer sign in anywhere.
+        if ($user->isRemovedStaff()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'This staff account was removed by its organization. Ask a manager there if you still need access.',
+            ]);
+        }
+
         if ($request->portal === 'organization') {
             $organization = $user->organization;
 

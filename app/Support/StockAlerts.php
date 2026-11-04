@@ -135,8 +135,9 @@ class StockAlerts
     {
         $label = StockStatus::META[$alert->status][0];
 
-        if ($org->user) {
-            $org->user->notify(new LowStockAlert($alert, $org, $worse, forAdmin: false));
+        // Everyone who works there now: the owner and active staff.
+        if (($team = $org->teamUsers())->isNotEmpty()) {
+            Notification::send($team, new LowStockAlert($alert, $org, $worse, forAdmin: false));
         }
 
         $admins = in_array($alert->status, (array) config('blood.stock_alerts.notify_admins'), true)

@@ -68,7 +68,8 @@ class DashboardController extends Controller
         // Every account is exactly one of: admin, organization account, member.
         $totalUsers = User::count();
         $admins = User::where('role', 'admin')->count();
-        $orgAccounts = User::where('role', '!=', 'admin')->whereHas('organization')->count();
+        $orgAccounts = User::where('role', '!=', 'admin')
+            ->where(fn ($q) => $q->whereHas('organization')->orWhereHas('staffMembership'))->count();
 
         $pendingOrganizations = Organization::where('verification_status', 'pending')->count();
         $pendingDonors = DonorProfile::where('verification_status', 'pending')->count();

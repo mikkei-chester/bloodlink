@@ -246,7 +246,7 @@ Artisan::command('bloodlink:expiring-alerts', function () {
         $byType = $bags->countBy('blood_type')->sortKeys()->all();
         $soonest = $bags->min('expires_at')->format('M j, Y');
 
-        $org->user?->notify(new UnitsExpiringSoon($org, $byType, $soonest));
+        \Illuminate\Support\Facades\Notification::send($org->teamUsers(), new UnitsExpiringSoon($org, $byType, $soonest));
         BloodUnit::whereIn('id', $bags->pluck('id'))->update(['expiry_alerted_at' => now()]);
         AuditLog::system('Expiry Alert', "{$bags->count()} bag(s) at {$org->org_name} expire by ".Carbon::parse($until)->format('M j, Y').'; staff were told.');
         $told++;
