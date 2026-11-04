@@ -25,7 +25,7 @@
                 <h1>Donation drive reports</h1>
                 <p class="ob-head-sub">Every drive you have posted and what it collected{{ $isFiltered ? ', for the filters below' : '' }}.</p>
             </div>
-            <button type="button" class="ob-btn" disabled title="Coming soon" style="opacity:.55; cursor:not-allowed;"><i class="bi bi-download"></i> Export (coming soon)</button>
+            <button type="button" class="ob-btn" disabled title="Coming soon" style="opacity:.55; cursor:not-allowed;"><i class="ph ph-download-simple"></i> Export (coming soon)</button>
         </div>
 
         @include('organization.partials.ui')
@@ -34,7 +34,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-calendar-heart"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph ph-calendar-heart"></i></span>
                     <div>
                         <div class="ob-kpi-label">Drives</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalDrives']) }}</div>
@@ -44,7 +44,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units collected</div>
                         <div class="ob-kpi-value">{{ number_format($stats['unitsCollected']) }}</div>
@@ -54,7 +54,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-users"></i></span>
                     <div>
                         <div class="ob-kpi-label">Donors attended</div>
                         <div class="ob-kpi-value">{{ number_format($stats['donorsReached']) }}</div>
@@ -64,7 +64,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-graph-up-arrow"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-chart-line-up"></i></span>
                     <div>
                         <div class="ob-kpi-label">Average per drive</div>
                         <div class="ob-kpi-value">{{ number_format($stats['avgUnitsPerDrive']) }}</div>
@@ -99,7 +99,7 @@
                     <label class="ob-label" for="drTo">To</label>
                     <input type="date" id="drTo" name="to" class="ob-input form-control" value="{{ request('to') }}">
                 </div>
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-funnel"></i> Filter</button>
                 @if ($isFiltered)
                     <a href="{{ route('organization.drives.reports') }}" class="ob-btn">Clear</a>
                 @endif
@@ -124,7 +124,7 @@
                             <tr>
                                 <td>
                                     <div style="font-weight:700;">{{ $drive->title }}</div>
-                                    <div class="ob-muted"><i class="bi bi-geo-alt"></i> {{ $drive->city }}</div>
+                                    <div class="ob-muted"><i class="ph ph-map-pin"></i> {{ $drive->city }}</div>
                                 </td>
                                 <td>{{ $drive->date->format('M j, Y') }}</td>
                                 <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>

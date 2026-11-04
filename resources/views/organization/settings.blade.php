@@ -18,18 +18,18 @@
                 <h1>{{ $org->org_name }}</h1>
                 <p class="ob-head-sub">
                     {{ collect([$typeLabels[$org->org_type] ?? 'Organization', $org->city])->filter()->join(' · ') }}
-                    <span class="ob-badge {{ $statusBadge[1] }} ms-1"><i class="bi {{ $statusBadge[2] }}"></i> {{ $statusBadge[0] }}</span>
+                    <span class="ob-badge {{ $statusBadge[1] }} ms-1"><i class="{{ \App\Support\Icons::classes($statusBadge[2]) }}"></i> {{ $statusBadge[0] }}</span>
                 </p>
             </div>
-            <a href="{{ route('organization.staff.index') }}" class="ob-btn"><i class="bi bi-people"></i> Staff</a>
-            <a href="{{ route('profile.edit') }}" class="ob-btn"><i class="bi bi-person-gear"></i> Account settings</a>
+            <a href="{{ route('organization.staff.index') }}" class="ob-btn"><i class="ph ph-users"></i> Staff</a>
+            <a href="{{ route('profile.edit') }}" class="ob-btn"><i class="ph ph-user-gear"></i> Account settings</a>
         </div>
 
         @include('organization.partials.ui')
 
         @php $canEdit = auth()->user()->canManageOrganization(); @endphp
         @unless ($canEdit)
-            <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-lock-fill"></i>
+            <div class="ob-alert ob-alert-warning" role="note"><i class="ph ph-lock"></i>
                 <span>Only the owner and managers can change these details. Ask one of them if something is out of date.</span></div>
         @endunless
 
@@ -42,7 +42,7 @@
                 <!-- Organization -->
                 <div class="col-lg-6">
                     <div class="ob-panel h-100">
-                        <p class="ob-panel-title mb-1"><i class="bi bi-building"></i> Organization</p>
+                        <p class="ob-panel-title mb-1"><i class="ph ph-buildings"></i> Organization</p>
                         <p class="ob-muted mb-3">The name and description donors and requesters see.</p>
 
                         <div class="mb-3">
@@ -69,7 +69,7 @@
                 <!-- Representative -->
                 <div class="col-lg-6">
                     <div class="ob-panel {{ $org->has_blood_storage ? 'mb-3' : '' }}">
-                        <p class="ob-panel-title mb-1"><i class="bi bi-person-badge"></i> Representative</p>
+                        <p class="ob-panel-title mb-1"><i class="ph ph-identification-badge"></i> Representative</p>
                         <p class="ob-muted mb-3">The person who answers for this organization.</p>
 
                         <div class="row g-3">
@@ -86,7 +86,7 @@
 
                     @if ($org->has_blood_storage)
                         <div class="ob-panel">
-                            <p class="ob-panel-title mb-1"><i class="bi bi-thermometer-snow"></i> Storage facility</p>
+                            <p class="ob-panel-title mb-1"><i class="ph ph-thermometer-cold"></i> Storage facility</p>
                             <p class="ob-muted mb-3">Where blood is kept. The address is shown on drive pages.</p>
 
                             <div class="row g-3 mb-3">
@@ -119,7 +119,7 @@
             </div>
 
             <div class="d-flex justify-content-end">
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-check"></i> Save changes</button>
             </div>
             </fieldset>
         </form>

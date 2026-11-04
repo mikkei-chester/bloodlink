@@ -24,7 +24,7 @@
     @forelse ($items as $item)
         @php $tag = $item['url'] ? 'a' : 'div'; @endphp
         <{{ $tag }} class="nl-item" @if ($item['url']) href="{{ $item['url'] }}" title="{{ $item['action'] }}" @endif>
-            <span class="nl-icon" aria-hidden="true"><i class="bi bi-bell-fill"></i></span>
+            <span class="nl-icon" aria-hidden="true"><i class="ph ph-bell"></i></span>
             <div class="me-auto" style="min-width:0;">
                 <div class="nl-title">{{ $item['title'] }}@if ($item['unread'])<span class="nl-new">New</span>@endif</div>
                 @php $sub = trim(str_replace($repeated, '', ' '.$item['subtitle'])); @endphp
@@ -35,7 +35,7 @@
             </div>
             <span class="nl-side">
                 <span title="{{ $item['at']->toDisplay()->format('M j, Y g:i A') }}">{{ $item['at']->diffForHumans() }}</span>
-                @if ($item['url'])<i class="bi bi-chevron-right" aria-hidden="true"></i>@endif
+                @if ($item['url'])<i class="ph ph-caret-right" aria-hidden="true"></i>@endif
             </span>
         </{{ $tag }}>
     @empty

@@ -80,19 +80,19 @@
     </style>
 
     <a href="{{ route('organization.requests.index') }}" class="fdo-back">
-        <i class="bi bi-arrow-left"></i> Back to Requests List
+        <i class="ph ph-arrow-left"></i> Back to Requests List
     </a>
 
     @if (session('success'))
         <div class="fdo-alert fdo-alert-success">
-            <i class="bi bi-check-circle-fill"></i>
+            <i class="ph-fill ph-check-circle"></i>
             {{ session('success') }}
         </div>
     @endif
 
     @if (session('error'))
         <div class="fdo-alert fdo-alert-danger">
-            <i class="bi bi-exclamation-triangle-fill"></i>
+            <i class="ph-fill ph-warning"></i>
             {{ session('error') }}
         </div>
     @endif
@@ -101,7 +101,7 @@
         <div class="fdo-panel-header">
             <h2 class="fdo-panel-title">Request #{{ $bloodRequest->id }}</h2>
             <span class="{{ $badge['class'] }}">
-                <i class="bi {{ $badge['icon'] }}"></i>
+                <i class="{{ \App\Support\Icons::classes($badge['icon']) }}"></i>
                 {{ $badge['label'] }}
             </span>
         </div>
@@ -123,7 +123,7 @@
                     <span class="fdo-urgency-dot" style="background: {{ $urgencyColors[$effectiveUrgency] ?? '#B8B3AC' }};"></span>
                     @if($effectiveUrgency)
                         {{ ucfirst($effectiveUrgency) }}
-                        <i class="bi bi-check-circle-fill" style="color: #2F7B4C; font-size: .82rem;" title="Priority set by your staff"></i>
+                        <i class="ph-fill ph-check-circle" style="color: #2F7B4C; font-size: .82rem;" title="Priority set by your staff"></i>
                     @else
                         Not set <span style="font-weight:400; color:var(--bl-muted);">(suggested {{ ucfirst($suggestedPriority) }})</span>
                     @endif
@@ -173,7 +173,7 @@
                         <span class="fdo-stock-label">Requested</span>
                         <span class="fdo-stock-value">{{ $bloodRequest->units_needed }}</span>
                     </div>
-                    <span class="fdo-stock-arrow"><i class="bi bi-arrow-right"></i></span>
+                    <span class="fdo-stock-arrow"><i class="ph ph-arrow-right"></i></span>
                     <div class="fdo-stock-item">
                         <span class="fdo-stock-label">Available in Stock</span>
                         <span class="fdo-stock-value" style="color: {{ ($currentStock->units_available ?? 0) >= $bloodRequest->units_needed ? '#2F7B4C' : '#A6322F' }};">
@@ -183,7 +183,7 @@
                 </div>
                 @if(($currentStock->units_available ?? 0) < $bloodRequest->units_needed)
                     <div class="fdo-alert fdo-alert-warning" style="margin-top: 1rem; margin-bottom: 0;">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <i class="ph-fill ph-warning"></i>
                         Insufficient stock to fulfill this request. Need {{ $bloodRequest->units_needed - ($currentStock->units_available ?? 0) }} more units.
                     </div>
                 @endif
@@ -203,7 +203,7 @@
                             </div>
                         </div>
                         @if($f['phone'])
-                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="fdo-btn-secondary"><i class="bi bi-telephone"></i> {{ $f['phone'] }}</a>
+                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="fdo-btn-secondary"><i class="ph ph-phone"></i> {{ $f['phone'] }}</a>
                         @endif
                     </div>
                 @endforeach
@@ -225,7 +225,7 @@
             <div class="fdo-section">
                 <h3 class="fdo-section-title">Supporting Document</h3>
                 <a href="{{ route('organization.requests.document', $bloodRequest) }}" class="fdo-btn-secondary" target="_blank">
-                    <i class="bi bi-file-earmark-pdf"></i> View Document
+                    <i class="ph ph-file-pdf"></i> View Document
                 </a>
             </div>
         @endif
@@ -240,7 +240,7 @@
                         @endforeach
                     </select>
                     <button type="submit" class="fdo-btn-primary">
-                        <i class="bi bi-check-circle"></i> Set Priority
+                        <i class="ph ph-check-circle"></i> Set Priority
                     </button>
                 </form>
             @endif
@@ -249,7 +249,7 @@
                 <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
                     @csrf
                     <button type="submit" class="fdo-btn-primary">
-                        <i class="bi bi-box-arrow-up"></i> Dispatch Units
+                        <i class="ph ph-tray-arrow-up"></i> Dispatch Units
                     </button>
                 </form>
             @endif
@@ -258,7 +258,7 @@
                 <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
                     @csrf
                     <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
-                        <i class="bi bi-arrow-clockwise"></i> Retry Dispatch
+                        <i class="ph ph-arrow-clockwise"></i> Retry Dispatch
                     </button>
                 </form>
             @endif
@@ -267,7 +267,7 @@
                 <form method="POST" action="{{ route('organization.requests.expire', $bloodRequest) }}">
                     @csrf
                     <button type="submit" class="fdo-btn-outline">
-                        <i class="bi bi-x-circle"></i> Mark as Expired
+                        <i class="ph ph-x-circle"></i> Mark as Expired
                     </button>
                 </form>
             @endif
@@ -317,14 +317,14 @@
                             <td>
                                 {{ $response->donor->name ?? 'Deleted account' }}
                                 @if ($profile?->verification_status === 'approved')
-                                    <i class="bi bi-patch-check-fill text-success" title="Verified donor"></i>
+                                    <i class="ph-fill ph-seal-check text-success" title="Verified donor"></i>
                                 @endif
                                 <div class="small text-secondary">{{ $response->donor->city ?? '' }}</div>
                             </td>
                             <td>{{ $profile->blood_type ?? 'Unknown' }}</td>
                             <td>
                                 @if ($hasDonated)
-                                    <span class="fdo-badge-fulfilled"><i class="bi bi-droplet-fill"></i> Donated</span>
+                                    <span class="fdo-badge-fulfilled"><i class="ph ph-drop"></i> Donated</span>
                                 @else
                                     <span class="{{ $badge['class'] }}">{{ $badge['label'] }}</span>
                                 @endif
@@ -343,7 +343,7 @@
                                             @endforeach
                                         </select>
                                         <span class="small text-secondary">1 bag</span>
-                                        <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="bi bi-droplet-half"></i> Record donation</button>
+                                        <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="ph ph-drop-half"></i> Record donation</button>
                                     </form>
                                     <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}" class="mt-2">
                                         @csrf
@@ -356,14 +356,14 @@
                                             <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="confirmed">
-                                                <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="bi bi-check-lg"></i> Confirm</button>
+                                                <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="ph ph-check"></i> Confirm</button>
                                             </form>
                                         @endif
                                         @if ($response->status !== 'declined')
                                             <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="declined">
-                                                <button type="submit" class="fdo-btn-outline" style="padding:.4rem .8rem;"><i class="bi bi-x-lg"></i> Decline</button>
+                                                <button type="submit" class="fdo-btn-outline" style="padding:.4rem .8rem;"><i class="ph ph-x"></i> Decline</button>
                                             </form>
                                         @endif
                                     </div>

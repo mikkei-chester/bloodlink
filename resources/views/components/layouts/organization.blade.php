@@ -7,7 +7,9 @@
     <title>{{ $title ?? 'BLOODLINK Organization' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+    <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl" crossorigin="anonymous">
 
     <style>
         :root { --sidebar-bg: var(--sb-bg); --sidebar-hover: var(--sb-hover); }
@@ -65,37 +67,37 @@
 
             <nav class="sidebar-nav">
                 <a href="{{ route('organization.dashboard') }}" class="{{ request()->routeIs('organization.dashboard') ? 'active' : '' }}">
-                    <span><i class="bi bi-grid-1x2"></i> Dashboard</span>
+                    <span><i class="ph ph-squares-four"></i> Dashboard</span>
                 </a>
                 <a href="{{ route('organization.requests.index') }}" class="{{ request()->routeIs('organization.requests.*') ? 'active' : '' }}">
-                    <span><i class="bi bi-clipboard2-pulse"></i> Blood Requests</span>
+                    <span><i class="ph ph-clipboard-text"></i> Blood Requests</span>
                     @if(($pendingRequestCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingRequestCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.notifications.index') }}" class="{{ request()->routeIs('organization.notifications.*') ? 'active' : '' }}">
-                    <span><i class="bi bi-bell"></i> Notifications</span>
+                    <span><i class="ph ph-bell"></i> Notifications</span>
                     @if(($unreadNotificationCount ?? 0) > 0)
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.stock.index') }}" class="{{ request()->routeIs('organization.stock.*') ? 'active' : '' }}">
-                    <span><i class="bi bi-droplet-half"></i> Blood Stock</span>
+                    <span><i class="ph ph-drop-half"></i> Blood Stock</span>
                     @if(($lowStockCount ?? 0) > 0)
                         <span class="nav-badge">{{ $lowStockCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.create', 'organization.drives.show') ? 'active' : '' }}">
-                    <span><i class="bi bi-megaphone"></i> Donation Drives</span>
+                    <span><i class="ph ph-megaphone"></i> Donation Drives</span>
                 </a>
                 <a href="{{ route('organization.checkin') }}" class="{{ request()->routeIs('organization.checkin') ? 'active' : '' }}">
-                    <span><i class="bi bi-qr-code-scan"></i> Drive Check-in</span>
+                    <span><i class="ph ph-scan"></i> Drive Check-in</span>
                 </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
-                    <span><i class="bi bi-clipboard-data"></i> Reports</span>
+                    <span><i class="ph ph-clipboard-text"></i> Reports</span>
                 </a>
                 <a href="{{ route('organization.audit.index') }}" class="{{ request()->routeIs('organization.audit.*') ? 'active' : '' }}">
-                    <span><i class="bi bi-journal-text"></i> Activity Log</span>
+                    <span><i class="ph ph-notebook"></i> Activity Log</span>
                 </a>
 
             </nav>
@@ -108,14 +110,14 @@
                         <span class="user-name d-block" title="{{ $sidebarOrg->org_name ?? '' }}">{{ $sidebarOrg->org_name ?? 'Organization' }}</span>
                         <span class="user-role d-block">{{ auth()->user()->name }}</span>
                     </span>
-                    <i class="bi bi-chevron-up chevron" aria-hidden="true"></i>
+                    <i class="ph ph-caret-up chevron" aria-hidden="true"></i>
                 </button>
 
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
-                    <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="bi bi-building"></i></span> Organization Settings</a>
-                    <a href="{{ route('organization.staff.index') }}"><span class="menu-icon"><i class="bi bi-people"></i></span> Staff</a>
-                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
+                    <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="ph ph-buildings"></i></span> Organization Settings</a>
+                    <a href="{{ route('organization.staff.index') }}"><span class="menu-icon"><i class="ph ph-users"></i></span> Staff</a>
+                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                 </div>
             </div>
 
@@ -123,7 +125,7 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-sm w-100">
-                        <i class="bi bi-box-arrow-right"></i> Log out
+                        <i class="ph ph-sign-out"></i> Log out
                     </button>
                 </form>
             </div>

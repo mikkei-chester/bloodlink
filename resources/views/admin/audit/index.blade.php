@@ -54,7 +54,7 @@
                         <option value="{{ $action }}" @selected(request('action') === $action)>{{ $action }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-funnel"></i> Filter</button>
                 @if ($isFiltered)
                     <a href="{{ route('admin.audit.index') }}" class="ob-btn">Clear</a>
                 @endif
@@ -67,7 +67,7 @@
                 @foreach ($entries as $log)
                     @php [$icon, $bg, $fg] = $kind($log->action); @endphp
                     <div class="au-item">
-                        <span class="au-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="bi {{ $icon }}"></i></span>
+                        <span class="au-icon" style="background: {{ $bg }}; color: {{ $fg }};"><i class="{{ \App\Support\Icons::classes($icon) }}"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="au-action">{{ $log->action }}</div>
                             <div class="au-desc">{{ $log->description }}</div>

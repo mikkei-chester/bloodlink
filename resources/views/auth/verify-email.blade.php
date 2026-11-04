@@ -32,14 +32,14 @@
     <div class="fdd-auth">
         <div class="fdd-auth-card">
 
-            <div class="fdd-auth-logo"><i class="bi bi-envelope-check-fill"></i></div>
+            <div class="fdd-auth-logo"><i class="ph ph-envelope-open"></i></div>
             <p class="fdd-auth-eyebrow">Almost there</p>
             <h1>Verify your email</h1>
             <p class="fdd-auth-desc">Thanks for signing up! Please verify your email address by clicking the link we just emailed to you. If you didn't receive the email, we will gladly send you another.</p>
 
             @if (session('status') == 'verification-link-sent')
                 <div class="fdd-auth-status">
-                    <i class="bi bi-check-circle-fill"></i> A new verification link has been sent to the email address you provided during registration.
+                    <i class="ph-fill ph-check-circle"></i> A new verification link has been sent to the email address you provided during registration.
                 </div>
             @endif
 
@@ -47,14 +47,14 @@
                 <form method="POST" action="{{ route('verification.send') }}">
                     @csrf
                     <button type="submit" class="fdd-auth-btn">
-                        <i class="bi bi-send"></i> Resend Verification Email
+                        <i class="ph ph-paper-plane-tilt"></i> Resend Verification Email
                     </button>
                 </form>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="fdd-auth-btn-secondary">
-                        <i class="bi bi-box-arrow-right"></i> Log Out
+                        <i class="ph ph-sign-out"></i> Log Out
                     </button>
                 </form>
             </div>

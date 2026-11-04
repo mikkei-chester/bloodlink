@@ -57,8 +57,8 @@
                     @endif
                 </p>
             </div>
-            <a href="{{ route('organization.exports.requests') }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
-            <a href="{{ route('organization.stock.index') }}" class="ob-btn"><i class="bi bi-droplet-half"></i> Check stock</a>
+            <a href="{{ route('organization.exports.requests') }}" class="ob-btn"><i class="ph ph-file-csv"></i> Export CSV</a>
+            <a href="{{ route('organization.stock.index') }}" class="ob-btn"><i class="ph ph-drop-half"></i> Check stock</a>
         </div>
 
         @include('organization.partials.ui')
@@ -92,7 +92,7 @@
                         <option value="{{ $type }}" @selected($filterType === $type)>{{ $type }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-funnel"></i> Filter</button>
                 @if ($isFiltered)
                     <a href="{{ route('organization.requests.index') }}" class="ob-btn">Clear</a>
                 @endif
@@ -171,7 +171,7 @@
                                                     <option value="{{ $u }}" @selected($suggested === $u)>{{ ucfirst($u) }}</option>
                                                 @endforeach
                                             </select>
-                                            <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="bi bi-check-lg"></i> Confirm</button>
+                                            <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Confirm</button>
                                         </form>
                                     {{-- Step 2: dispatch (only after priority is confirmed) --}}
                                     @elseif ($isActive)
@@ -183,7 +183,7 @@
                                             <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}">
                                                 @csrf
                                                 <button type="submit" class="ob-btn ob-btn-sm {{ $enough ? 'ob-btn-primary' : '' }}" title="Release units, soonest expiry first">
-                                                    <i class="bi bi-{{ $req->status === 'awaiting_stock' ? 'arrow-repeat' : 'box-arrow-up' }}"></i>
+                                                    <i class="{{ \App\Support\Icons::classes($req->status === 'awaiting_stock' ? 'arrow-repeat' : 'box-arrow-up') }}"></i>
                                                     {{ $req->status === 'awaiting_stock' ? 'Retry dispatch' : 'Dispatch' }}
                                                 </button>
                                             </form>

@@ -80,14 +80,14 @@
                 <h1>Request blood</h1>
                 <p class="ob-head-sub">Pick a verified blood bank or hospital, then file your request with it. You will need the doctor's request or another proof document.</p>
             </div>
-            <a href="{{ route('ui.my-requests') }}" class="ob-btn"><i class="bi bi-card-checklist"></i> My requests</a>
+            <a href="{{ route('ui.my-requests') }}" class="ob-btn"><i class="ph ph-list-checks"></i> My requests</a>
         </div>
 
         @include('member.partials.ui')
 
         <div class="mb-toolbar mb-3">
             <input type="search" id="rbSearch" class="ob-input form-control search" placeholder="Search by facility name or city..." aria-label="Search facilities">
-            <button type="button" class="ob-btn" id="rbLocate"><i class="bi bi-crosshair"></i> <span>Use my location</span></button>
+            <button type="button" class="ob-btn" id="rbLocate"><i class="ph ph-crosshair"></i> <span>Use my location</span></button>
             <span class="ob-muted" id="rbCount">{{ count($facilities) }} verified facilit{{ count($facilities) === 1 ? 'y' : 'ies' }}</span>
         </div>
         <p class="rb-loc-status mb-2" id="rbLocStatus">Share your location to see how far each facility is and list the nearest first. It stays in your browser and is not saved.</p>
@@ -99,22 +99,22 @@
                         @php $showAddress = $f['address'] && strtolower($f['address']) !== strtolower($f['name']); @endphp
                         <div class="rb-card" data-index="{{ $i }}" data-name="{{ strtolower($f['name']) }}" data-city="{{ strtolower($f['city']) }}">
                             <div class="d-flex align-items-start gap-2">
-                                <span class="mb-icon"><i class="bi bi-hospital"></i></span>
+                                <span class="mb-icon"><i class="ph ph-hospital"></i></span>
                                 <div class="me-auto" style="min-width:0;">
                                     <div class="rb-name">{{ $f['name'] }}</div>
                                     <div class="mb-meta">
                                         @if ($showAddress)
-                                            <span><i class="bi bi-pin-map"></i> {{ $f['address'] }}</span>
+                                            <span><i class="ph ph-map-trifold"></i> {{ $f['address'] }}</span>
                                         @endif
                                         @if ($f['city'] !== 'Unknown')
-                                            <span><i class="bi bi-geo-alt"></i> {{ $f['city'] }}</span>
+                                            <span><i class="ph ph-map-pin"></i> {{ $f['city'] }}</span>
                                         @endif
                                         @if ($f['phone'])
-                                            <span><i class="bi bi-telephone"></i> {{ $f['phone'] }}</span>
+                                            <span><i class="ph ph-phone"></i> {{ $f['phone'] }}</span>
                                         @endif
                                     </div>
                                 </div>
-                                <span class="ob-badge ob-badge-green"><i class="bi bi-patch-check-fill"></i> Verified</span>
+                                <span class="ob-badge ob-badge-green"><i class="ph-fill ph-seal-check"></i> Verified</span>
                             </div>
 
                             <div class="rb-stock">
@@ -124,28 +124,28 @@
                                         <span class="ob-bt">{{ $type }}</span>
                                     @endforeach
                                 @else
-                                    <span><i class="bi bi-info-circle"></i> No stock listed right now. You can still file a request.</span>
+                                    <span><i class="ph ph-info"></i> No stock listed right now. You can still file a request.</span>
                                 @endif
                             </div>
 
                             <div class="rb-foot">
-                                <span class="ob-muted" data-hint><i class="bi bi-cursor"></i> Click the card to zoom to it on the map</span>
+                                <span class="ob-muted" data-hint><i class="ph ph-cursor"></i> Click the card to zoom to it on the map</span>
                                 <span class="rb-dist" data-dist title="Straight-line distance from your location" hidden></span>
-                                <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="bi bi-send"></i> File a request</button>
+                                <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
                             </div>
                         </div>
                     @endforeach
 
                     @if (count($facilities) === 0)
                         <div class="ob-panel mb-empty">
-                            <i class="bi bi-hospital"></i>
+                            <i class="ph ph-hospital"></i>
                             <div class="t">No verified facilities yet</div>
                             <div>Blood banks appear here once an administrator has verified them.</div>
                         </div>
                     @endif
 
                     <div class="ob-panel mb-empty" id="rbEmpty" style="display:none;">
-                        <i class="bi bi-search"></i>
+                        <i class="ph ph-magnifying-glass"></i>
                         <div class="t">No facilities match</div>
                         <div>Try a shorter name or another city.</div>
                     </div>
@@ -166,7 +166,7 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h2 class="modal-title" id="rbModalTitle"><i class="bi bi-droplet-fill"></i> <span data-step-title>File a blood request</span></h2>
+                    <h2 class="modal-title" id="rbModalTitle"><i class="ph ph-drop"></i> <span data-step-title>File a blood request</span></h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
@@ -174,7 +174,7 @@
 
                     @if ($errors->any())
                         <div class="ob-alert ob-alert-danger" data-step="form">
-                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <i class="ph-fill ph-warning"></i>
                             <div>
                                 <div>Your request was not sent. Please fix the following, then attach the document again:</div>
                                 @foreach ($errors->all() as $error)
@@ -187,7 +187,7 @@
                     <!-- Step 1: form -->
                     <div data-step="form">
                         <div class="mb-block d-flex align-items-center gap-3 mb-3">
-                            <span class="mb-icon"><i class="bi bi-hospital"></i></span>
+                            <span class="mb-icon"><i class="ph ph-hospital"></i></span>
                             <div style="min-width:0;">
                                 <div class="mb-block-title mb-0">Requesting from</div>
                                 <div style="font-weight:700;" data-fac="name"></div>
@@ -216,9 +216,9 @@
                                 <div class="col-6">
                                     <label class="ob-label" for="rbUnits">Units (bags) <span class="rb-req">*</span></label>
                                     <div class="rb-stepper">
-                                        <button type="button" id="rbUnitsMinus" aria-label="Decrease units"><i class="bi bi-dash-lg"></i></button>
+                                        <button type="button" id="rbUnitsMinus" aria-label="Decrease units"><i class="ph ph-minus"></i></button>
                                         <input type="number" class="ob-input form-control" id="rbUnits" name="units_needed" value="1" min="1" max="100" required>
-                                        <button type="button" id="rbUnitsPlus" aria-label="Increase units"><i class="bi bi-plus-lg"></i></button>
+                                        <button type="button" id="rbUnitsPlus" aria-label="Increase units"><i class="ph ph-plus"></i></button>
                                     </div>
                                 </div>
                                 <div class="col-6">
@@ -249,7 +249,7 @@
                             <div>
                                 <span class="ob-label d-block">Doctor's request or other proof <span class="rb-req">*</span></span>
                                 <div class="rb-drop" id="rbDrop">
-                                    <i class="bi bi-cloud-arrow-up"></i>
+                                    <i class="ph ph-cloud-arrow-up"></i>
                                     <label for="rbFile" class="pick">Choose a file</label> or drag it here
                                     <div class="ob-hint">PDF, JPG or PNG, up to 5 MB. Only the blood bank sees it.</div>
                                     <input type="file" id="rbFile" name="document" accept=".pdf,.jpg,.jpeg,.png" required>
@@ -277,11 +277,11 @@
 
                 <div class="modal-footer" data-step="form">
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="ob-btn ob-btn-primary" id="rbReview">Review request <i class="bi bi-arrow-right"></i></button>
+                    <button type="button" class="ob-btn ob-btn-primary" id="rbReview">Review request <i class="ph ph-arrow-right"></i></button>
                 </div>
                 <div class="modal-footer" data-step="review" style="display:none;">
-                    <button type="button" class="ob-btn" id="rbBack"><i class="bi bi-arrow-left"></i> Back</button>
-                    <button type="submit" form="rbForm" class="ob-btn ob-btn-primary" id="rbSubmit"><i class="bi bi-send"></i> Send request</button>
+                    <button type="button" class="ob-btn" id="rbBack"><i class="ph ph-arrow-left"></i> Back</button>
+                    <button type="submit" form="rbForm" class="ob-btn ob-btn-primary" id="rbSubmit"><i class="ph ph-paper-plane-tilt"></i> Send request</button>
                 </div>
 
             </div>
@@ -328,7 +328,7 @@
                     <div class="name">${esc(f.name)}</div>
                     <div class="meta">${esc(where(f))}</div>
                     <div class="meta" data-dist hidden></div>
-                    <button type="button" class="rb-popup-btn"><i class="bi bi-send"></i> File a request</button>
+                    <button type="button" class="rb-popup-btn"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
                 `;
                 bubble.querySelector('.rb-popup-btn').addEventListener('click', () => {
                     map.closePopup();
@@ -363,7 +363,7 @@
                 onAdd() {
                     const btn = L.DomUtil.create('button', 'rb-map-btn');
                     btn.type = 'button';
-                    btn.innerHTML = '<i class="bi bi-arrows-fullscreen"></i> Show all facilities';
+                    btn.innerHTML = '<i class="ph ph-arrows-out"></i> Show all facilities';
                     btn.title = 'Zoom out to see every facility on the map';
                     L.DomEvent.disableClickPropagation(btn);
                     L.DomEvent.on(btn, 'click', showAllPins);
@@ -419,7 +419,7 @@
 
                     const card = cards.find((c) => parseInt(c.dataset.index, 10) === i);
                     const dist = card.querySelector('[data-dist]');
-                    dist.innerHTML = '<i class="bi bi-geo-alt-fill"></i> ';
+                    dist.innerHTML = '<i class="ph ph-map-pin"></i> ';
                     dist.append(text);
                     dist.hidden = false;
                     card.querySelector('[data-hint]').hidden = true;

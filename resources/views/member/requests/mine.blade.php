@@ -45,7 +45,7 @@
                     @endif
                 </p>
             </div>
-            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-plus-lg"></i> New request</a>
+            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="ph ph-plus"></i> New request</a>
         </div>
 
         @include('member.partials.ui')
@@ -70,15 +70,15 @@
                             <div class="me-auto" style="min-width:0;">
                                 <div class="mb-row-title">{{ $req['units'] }} bag{{ $req['units'] === 1 ? '' : 's' }} for {{ $req['hospital'] }}</div>
                                 <div class="mb-meta mt-1">
-                                    <span><i class="bi bi-building"></i> {{ $req['org'] }}</span>
-                                    <span><i class="bi bi-hash"></i>Request {{ $req['id'] }}, filed {{ $req['filed'] }}</span>
+                                    <span><i class="ph ph-buildings"></i> {{ $req['org'] }}</span>
+                                    <span><i class="ph ph-hash"></i>Request {{ $req['id'] }}, filed {{ $req['filed'] }}</span>
                                     @if ($req['offers'] > 0)
-                                        <span style="color:#1F5C36; font-weight:600;"><i class="bi bi-heart-fill" style="color:#2E7D42;"></i> {{ $req['offers'] }} donor{{ $req['offers'] === 1 ? '' : 's' }} offered to help</span>
+                                        <span style="color:#1F5C36; font-weight:600;"><i class="ph ph-heart" style="color:#2E7D42;"></i> {{ $req['offers'] }} donor{{ $req['offers'] === 1 ? '' : 's' }} offered to help</span>
                                     @endif
                                 </div>
                             </div>
                             <div class="mr-side">
-                                <span class="ob-badge {{ $meta['class'] }}"><i class="bi {{ $meta['icon'] }}"></i> {{ $req['status'] === 'Awaiting Stock' ? 'Awaiting stock' : $req['status'] }}</span>
+                                <span class="ob-badge {{ $meta['class'] }}"><i class="{{ \App\Support\Icons::classes($meta['icon']) }}"></i> {{ $req['status'] === 'Awaiting Stock' ? 'Awaiting stock' : $req['status'] }}</span>
                                 <div class="ob-muted mt-1">
                                     @if ($req['daysLeft'] !== null)
                                         <span class="{{ $req['daysLeft'] <= 3 ? 'mr-urgent' : '' }}">
@@ -89,22 +89,22 @@
                                     @endif
                                 </div>
                             </div>
-                            <i class="bi bi-chevron-right ob-muted" aria-hidden="true"></i>
+                            <i class="ph ph-caret-right ob-muted" aria-hidden="true"></i>
                         </div>
                     @endforeach
                 </div>
 
                 @if ($total === 0)
                     <div class="ob-panel mb-empty">
-                        <i class="bi bi-clipboard2-plus"></i>
+                        <i class="ph ph-file-plus"></i>
                         <div class="t">No requests yet</div>
                         <div class="mb-3">When you or someone you care for needs blood, file a request with a verified blood bank.</div>
-                        <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="bi bi-droplet"></i> Request blood</a>
+                        <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="ph ph-drop"></i> Request blood</a>
                     </div>
                 @endif
 
                 <div class="ob-panel mb-empty" id="mrEmpty" style="display:none;">
-                    <i class="bi bi-funnel"></i>
+                    <i class="ph ph-funnel"></i>
                     <div class="t">No requests with this status</div>
                 </div>
             </div>
@@ -113,7 +113,7 @@
                 @if ($total > 0)
                     <div class="ob-panel mb-3">
                         <div class="ob-panel-head">
-                            <p class="ob-panel-title"><i class="bi bi-pie-chart"></i> By status</p>
+                            <p class="ob-panel-title"><i class="ph ph-chart-pie-slice"></i> By status</p>
                             <span class="ob-muted">{{ $total }} posted</span>
                         </div>
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
@@ -121,7 +121,7 @@
                 @endif
 
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-signpost-split"></i> How a request moves</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-signpost"></i> How a request moves</p>
                     <ul class="mb-steps">
                         <li><span class="dot">1</span><div><strong>Pending</strong>The blood bank reviews your document and confirms how urgent it is.</div></li>
                         <li><span class="dot">2</span><div><strong>Awaiting stock</strong>Only if they do not have enough units yet. Donors can offer to help.</div></li>
@@ -141,7 +141,7 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h2 class="modal-title" id="mrModalTitle"><i class="bi bi-clipboard2-pulse"></i> Request <span data-r="id"></span></h2>
+                    <h2 class="modal-title" id="mrModalTitle"><i class="ph ph-clipboard-text"></i> Request <span data-r="id"></span></h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
@@ -158,10 +158,10 @@
                     <div class="mb-block mb-3" id="mrHint"></div>
 
                     <div class="mr-alt mb-3" id="mrAlt" hidden>
-                        <div class="mb-block-title"><i class="bi bi-hospital"></i> These blood banks have <span id="mrAltType"></span> in stock now</div>
+                        <div class="mb-block-title"><i class="ph ph-hospital"></i> These blood banks have <span id="mrAltType"></span> in stock now</div>
                         <p class="ob-muted mb-2">Your blood bank is waiting for stock. You can call one of these, or post a new request to it from Request Blood. Distances are from your blood bank; times are estimates.</p>
                         <div id="mrAltList"></div>
-                        <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-sm mt-2"><i class="bi bi-plus-lg"></i> Request from another blood bank</a>
+                        <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-sm mt-2"><i class="ph ph-plus"></i> Request from another blood bank</a>
                     </div>
 
                     <div class="row g-3">
@@ -178,7 +178,7 @@
                         <div class="col-md-5">
                             <div class="mb-block-title">Requested from</div>
                             <div style="font-weight:700;" data-r="org"></div>
-                            <div class="ob-muted mb-3"><i class="bi bi-telephone"></i> <span id="mrPhone"></span></div>
+                            <div class="ob-muted mb-3"><i class="ph ph-phone"></i> <span id="mrPhone"></span></div>
 
                             <div class="mb-block-title">Progress</div>
                             <ul class="mb-steps" id="mrTimeline"></ul>
@@ -188,7 +188,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Close</button>
-                    <a href="#" class="ob-btn ob-btn-primary" id="mrCall"><i class="bi bi-telephone"></i> Call the blood bank</a>
+                    <a href="#" class="ob-btn ob-btn-primary" id="mrCall"><i class="ph ph-phone"></i> Call the blood bank</a>
                 </div>
 
             </div>
@@ -249,8 +249,8 @@
                     li.className = step.state;
                     const dot = document.createElement('span');
                     dot.className = 'dot';
-                    if (step.state === 'done') { dot.innerHTML = '<i class="bi bi-check-lg"></i>'; }
-                    else if (step.state === 'closed') { dot.innerHTML = '<i class="bi bi-x-lg"></i>'; }
+                    if (step.state === 'done') { dot.innerHTML = '<i class="ph ph-check"></i>'; }
+                    else if (step.state === 'closed') { dot.innerHTML = '<i class="ph ph-x"></i>'; }
                     else { dot.textContent = n + 1; }
                     const body = document.createElement('div');
                     const strong = document.createElement('strong');
@@ -293,7 +293,7 @@
                             const tel = document.createElement('a');
                             tel.className = 'ob-btn ob-btn-sm';
                             tel.href = 'tel:' + f.phone.replace(/[^\d+]/g, '');
-                            tel.innerHTML = '<i class="bi bi-telephone"></i> Call';
+                            tel.innerHTML = '<i class="ph ph-phone"></i> Call';
                             row.append(tel);
                         }
                         altList.append(row);

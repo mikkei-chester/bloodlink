@@ -10,7 +10,7 @@
 <div class="ck-qr">
     <div class="ck-qr-img" data-qr="{{ $checkinUrl }}" role="img" aria-label="Check-in QR code"></div>
     <div>
-        <div class="ck-qr-title"><i class="bi bi-qr-code-scan"></i> Your check-in code</div>
+        <div class="ck-qr-title"><i class="ph ph-scan"></i> Your check-in code</div>
         <div class="ck-qr-code">{{ implode('-', str_split($checkinCode, 5)) }}</div>
         <div class="ck-qr-text">Show this at a drive or blood bank. Staff scan it to find you and log your donation. Only blood bank staff can open it.</div>
     </div>

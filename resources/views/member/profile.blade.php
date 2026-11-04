@@ -37,25 +37,25 @@
                 <h1>{{ $user->name }}</h1>
                 <div class="d-flex gap-2 flex-wrap mt-1">
                     @if ($donorProfile)
-                        <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> Blood type {{ $donorProfile->blood_type }}</span>
+                        <span class="ob-badge ob-badge-red"><i class="ph ph-drop"></i> Blood type {{ $donorProfile->blood_type }}</span>
                     @endif
                     @if ($cardBadge)
-                        <span class="ob-badge {{ $cardBadge[1] }}"><i class="bi {{ $cardBadge[2] }}"></i> {{ $cardBadge[0] }}</span>
+                        <span class="ob-badge {{ $cardBadge[1] }}"><i class="{{ \App\Support\Icons::classes($cardBadge[2]) }}"></i> {{ $cardBadge[0] }}</span>
                     @else
-                        <span class="ob-badge ob-badge-grey"><i class="bi bi-person"></i> Member, no donor card yet</span>
+                        <span class="ob-badge ob-badge-grey"><i class="ph ph-user"></i> Member, no donor card yet</span>
                     @endif
                 </div>
             </div>
             @if ($donorProfile)
-                <a href="{{ route('donors.show', $donorProfile) }}" class="ob-btn"><i class="bi bi-person-vcard"></i> Donor card</a>
+                <a href="{{ route('donors.show', $donorProfile) }}" class="ob-btn"><i class="ph ph-identification-card"></i> Donor card</a>
             @else
-                <a href="{{ route('donors.create') }}" class="ob-btn"><i class="bi bi-person-plus"></i> Become a donor</a>
+                <a href="{{ route('donors.create') }}" class="ob-btn"><i class="ph ph-user-plus"></i> Become a donor</a>
             @endif
-            <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#pfEditModal" id="pfEditBtn"><i class="bi bi-pencil-square"></i> Edit profile</button>
+            <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#pfEditModal" id="pfEditBtn"><i class="ph ph-note-pencil"></i> Edit profile</button>
         </div>
 
         @if (in_array(session('status'), ['profile-updated', 'avatar-updated', 'avatar-removed']))
-            <div class="ob-alert ob-alert-success"><i class="bi bi-check-circle-fill"></i> <span>{{ ['profile-updated' => 'Your profile was updated.', 'avatar-updated' => 'Your profile picture was updated.', 'avatar-removed' => 'Your profile picture was removed.'][session('status')] }}</span></div>
+            <div class="ob-alert ob-alert-success"><i class="ph-fill ph-check-circle"></i> <span>{{ ['profile-updated' => 'Your profile was updated.', 'avatar-updated' => 'Your profile picture was updated.', 'avatar-removed' => 'Your profile picture was removed.'][session('status')] }}</span></div>
         @endif
 
         @include('member.partials.ui')
@@ -64,7 +64,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <a href="{{ route('ui.donation-history') }}" class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Donations</div>
                         <div class="ob-kpi-value">{{ number_format($count) }}</div>
@@ -74,7 +74,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="bi bi-box-seam-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="ph ph-package"></i></span>
                     <div>
                         <div class="ob-kpi-label">Bags given</div>
                         <div class="ob-kpi-value">{{ number_format($totalUnits) }}</div>
@@ -84,7 +84,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-users"></i></span>
                     <div>
                         <div class="ob-kpi-label">People helped</div>
                         <div class="ob-kpi-value">{{ $count > 0 ? 'Up to ' . number_format($count * 3) : '0' }}</div>
@@ -94,7 +94,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-calendar-check-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-calendar-check"></i></span>
                     <div>
                         <div class="ob-kpi-label">You can donate</div>
                         @if (! $nextEligible)
@@ -116,18 +116,18 @@
             <!-- Personal information -->
             <div class="col-lg-4">
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-person-lines-fill"></i> Personal information</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-user-list"></i> Personal information</p>
                     <div class="pf-scroll">
                     @include('profile.partials.avatar-form')
                     <hr class="my-2" style="border-color:var(--bl-border);">
-                    <div class="mb-kv"><span class="k"><i class="bi bi-person"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
-                    <div class="mb-kv"><span class="k"><i class="bi bi-envelope"></i> Email</span><span class="v">{{ $user->email }}</span></div>
-                    <div class="mb-kv"><span class="k"><i class="bi bi-telephone"></i> Phone</span><span class="v">{{ $user->phone ?: 'Not set' }}</span></div>
-                    <div class="mb-kv"><span class="k"><i class="bi bi-geo-alt"></i> City</span><span class="v">{{ $user->city ?: 'Not set' }}</span></div>
-                    <div class="mb-kv"><span class="k"><i class="bi bi-droplet"></i> Blood type</span><span class="v">{{ $donorProfile->blood_type ?? 'Not on record' }}</span></div>
-                    <div class="mb-kv"><span class="k"><i class="bi bi-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('M j, Y') }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-user"></i> Full name</span><span class="v">{{ $user->name }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-envelope-simple"></i> Email</span><span class="v">{{ $user->email }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-phone"></i> Phone</span><span class="v">{{ $user->phone ?: 'Not set' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-map-pin"></i> City</span><span class="v">{{ $user->city ?: 'Not set' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-drop"></i> Blood type</span><span class="v">{{ $donorProfile->blood_type ?? 'Not on record' }}</span></div>
+                    <div class="mb-kv"><span class="k"><i class="ph ph-calendar-plus"></i> Joined</span><span class="v">{{ $user->created_at->toDisplay()->format('M j, Y') }}</span></div>
                     @if (! $user->phone || ! $user->city)
-                        <p class="ob-muted mt-2 mb-0"><i class="bi bi-info-circle"></i> Add your phone and city so a blood bank can reach you.</p>
+                        <p class="ob-muted mt-2 mb-0"><i class="ph ph-info"></i> Add your phone and city so a blood bank can reach you.</p>
                     @endif
                     </div>
                 </div>
@@ -137,7 +137,7 @@
             <div class="col-lg-4">
                 <div class="ob-panel">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-clock-history"></i> Your donations</p>
+                        <p class="ob-panel-title"><i class="ph ph-clock-counter-clockwise"></i> Your donations</p>
                         <a href="{{ route('ui.donation-history') }}" class="ob-link">Full history</a>
                     </div>
                     <div class="pf-scroll">
@@ -152,7 +152,7 @@
                             </div>
                         @empty
                             <div class="mb-empty">
-                                <i class="bi bi-droplet"></i>
+                                <i class="ph ph-drop"></i>
                                 <div class="t">No donations yet</div>
                                 <div class="mb-2">They appear here once a blood bank records them.</div>
                                 <a href="{{ route('ui.findDonationDrive') }}" class="ob-btn ob-btn-sm">Find a drive</a>
@@ -165,13 +165,13 @@
             <!-- Reminders -->
             <div class="col-lg-4">
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-lightbulb"></i> Before and after you donate</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-lightbulb"></i> Before and after you donate</p>
                     <ul class="pf-tips">
-                        <li><i class="bi bi-cup-straw"></i> Drink plenty of water beforehand.</li>
-                        <li><i class="bi bi-moon-stars"></i> Sleep well and eat a healthy meal.</li>
-                        <li><i class="bi bi-person-vcard"></i> Bring a valid ID on the day.</li>
-                        <li><i class="bi bi-calendar-check"></i> Wait {{ config('blood.donation_interval_months') }} months before donating again.</li>
-                        <li><i class="bi bi-bandaid"></i> Avoid heavy lifting for the rest of the day.</li>
+                        <li><i class="ph ph-beer-bottle"></i> Drink plenty of water beforehand.</li>
+                        <li><i class="ph ph-moon-stars"></i> Sleep well and eat a healthy meal.</li>
+                        <li><i class="ph ph-identification-card"></i> Bring a valid ID on the day.</li>
+                        <li><i class="ph ph-calendar-check"></i> Wait {{ config('blood.donation_interval_months') }} months before donating again.</li>
+                        <li><i class="ph ph-bandaids"></i> Avoid heavy lifting for the rest of the day.</li>
                     </ul>
                     <p class="ob-muted mt-2 mb-0">The blood bank checks whether you can donate before every donation.</p>
                 </div>
@@ -187,7 +187,7 @@
                 @csrf
                 @method('PATCH')
                 <div class="modal-header">
-                    <h2 class="modal-title" id="pfEditTitle"><i class="bi bi-pencil-square"></i> Edit profile</h2>
+                    <h2 class="modal-title" id="pfEditTitle"><i class="ph ph-note-pencil"></i> Edit profile</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -213,7 +213,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check-lg"></i> Save changes</button>
+                    <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-check"></i> Save changes</button>
                 </div>
             </form>
         </div>

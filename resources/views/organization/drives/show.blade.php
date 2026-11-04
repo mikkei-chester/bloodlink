@@ -37,18 +37,18 @@
 
     <div class="ob">
 
-        <a href="{{ route('organization.drives.index') }}" class="ob-back"><i class="bi bi-chevron-left"></i> Back to donation drives</a>
+        <a href="{{ route('organization.drives.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to donation drives</a>
 
         <div class="ob-head">
             <div class="me-auto" style="min-width:0;">
                 <div class="ob-eyebrow">{{ $org->org_name }} &middot; Donation drive</div>
                 <h1>{{ $drive->title }} <span class="ob-badge {{ $statusClass }} align-middle ms-1">{{ $statusLabel }}</span></h1>
                 <div class="ds-meta">
-                    <span><i class="bi bi-geo-alt"></i> {{ $drive->city }}</span>
-                    <span><i class="bi bi-calendar3"></i> {{ $drive->date->format('M j, Y') }}</span>
-                    <span><i class="bi bi-clock"></i> {{ $drive->timeRange() }}</span>
+                    <span><i class="ph ph-map-pin"></i> {{ $drive->city }}</span>
+                    <span><i class="ph ph-calendar-blank"></i> {{ $drive->date->format('M j, Y') }}</span>
+                    <span><i class="ph ph-clock"></i> {{ $drive->timeRange() }}</span>
                     @if ($drive->max_signups)
-                        <span><i class="bi bi-people"></i> Limit of {{ $drive->max_signups }} sign-ups</span>
+                        <span><i class="ph ph-users"></i> Limit of {{ $drive->max_signups }} sign-ups</span>
                     @endif
                 </div>
             </div>
@@ -65,17 +65,17 @@
                         <button type="submit" class="ob-btn">Update status</button>
                     </form>
                     @if ($canLog)
-                        <a href="{{ route('organization.checkin') }}" class="ob-btn"><i class="bi bi-qr-code-scan"></i> Check in by code</a>
+                        <a href="{{ route('organization.checkin') }}" class="ob-btn"><i class="ph ph-scan"></i> Check in by code</a>
                     @endif
-                    <a href="{{ route('organization.exports.drive', $drive) }}" class="ob-btn"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+                    <a href="{{ route('organization.exports.drive', $drive) }}" class="ob-btn"><i class="ph ph-file-csv"></i> Export CSV</a>
                     @if ($canLog)
-                        <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#logModal" id="openLogModal"><i class="bi bi-plus-lg"></i> Log donation</button>
+                        <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#logModal" id="openLogModal"><i class="ph ph-plus"></i> Log donation</button>
                     @endif
                 </div>
                 <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="mt-2" onsubmit="return confirm('Delete this drive? This cannot be undone. Drives with donations or sign-ups cannot be deleted.');">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="ds-delete"><i class="bi bi-trash"></i> Delete drive</button>
+                    <button type="submit" class="ds-delete"><i class="ph ph-trash"></i> Delete drive</button>
                 </form>
             </div>
         </div>
@@ -89,7 +89,7 @@
         <!-- What donors see: address, contact, target types, notes -->
         <details class="ob-panel mb-3" id="driveDetails" @if ($errors->hasAny(['address', 'contact_name', 'contact_phone', 'donor_notes', 'blood_types', 'blood_types.*', 'description'])) open @endif>
             <summary class="ob-panel-title" style="cursor:pointer;">
-                <i class="bi bi-pencil-square"></i> Details donors see
+                <i class="ph ph-note-pencil"></i> Details donors see
                 <span class="ob-muted fw-normal ms-2" style="font-size:.82rem;">
                     {{ $drive->address ?: 'No street address' }} &middot;
                     {{ $drive->bloodTypes->isNotEmpty() ? 'Asking for '.$drive->bloodTypes->pluck('blood_type')->join(', ') : 'Blood types from current stock' }}
@@ -103,7 +103,7 @@
                     <textarea id="driveDescriptionEdit" name="description" class="ob-input form-control" rows="2" maxlength="2000">{{ old('description', $drive->description) }}</textarea>
                 </div>
                 @include('organization.partials.drive-detail-fields', ['drive' => $drive])
-                <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-check2"></i> Save details</button>
+                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-check"></i> Save details</button>
             </form>
         </details>
 
@@ -111,7 +111,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units collected</div>
                         <div class="ob-kpi-value">{{ number_format($stats['unitsCollected']) }}</div>
@@ -121,7 +121,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-person-check-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-user-check"></i></span>
                     <div>
                         <div class="ob-kpi-label">Donors attended</div>
                         <div class="ob-kpi-value">{{ number_format($stats['donorsAttended']) }}</div>
@@ -131,7 +131,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-people-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph ph-users"></i></span>
                     <div>
                         <div class="ob-kpi-label">Signed up</div>
                         <div class="ob-kpi-value">{{ number_format($signups->count()) }}@if ($drive->max_signups) <span style="font-size:1rem; font-weight:600; color:var(--bl-muted);">of {{ $drive->max_signups }}</span>@endif</div>
@@ -141,7 +141,7 @@
             </div>
             <div class="col-sm-6 col-xl-3">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-person-dash-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph ph-user-minus"></i></span>
                     <div>
                         <div class="ob-kpi-label">No-shows</div>
                         <div class="ob-kpi-value">{{ number_format($stats['noShows']) }}</div>
@@ -156,7 +156,7 @@
             <div class="col-lg-7">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-person-lines-fill"></i> Signed up</p>
+                        <p class="ob-panel-title"><i class="ph ph-user-list"></i> Signed up</p>
                         <span class="ob-muted">{{ $signups->count() }}{{ $drive->max_signups ? ' of ' . $drive->max_signups . ' places' : ' member' . ($signups->count() === 1 ? '' : 's') }}</span>
                     </div>
                     <div class="table-responsive">
@@ -216,7 +216,7 @@
             <div class="col-lg-5">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Units collected by blood type</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-bar"></i> Units collected by blood type</p>
                     </div>
                     @foreach ($bloodTypes as $type)
                         <div class="ds-row" title="{{ $type }}: {{ $collected[$type] }} unit{{ $collected[$type] === 1 ? '' : 's' }}">
@@ -236,7 +236,7 @@
         <!-- Recorded donations -->
         <div class="ob-panel">
             <div class="ob-panel-head">
-                <p class="ob-panel-title"><i class="bi bi-journal-text"></i> Recorded donations</p>
+                <p class="ob-panel-title"><i class="ph ph-notebook"></i> Recorded donations</p>
                 <span class="ob-muted">{{ $stats['totalLogged'] }} entr{{ $stats['totalLogged'] === 1 ? 'y' : 'ies' }}</span>
             </div>
             <div class="table-responsive">
@@ -334,7 +334,7 @@
                                         <option value="0" @selected(old('attended') === '0')>No-show, did not attend</option>
                                     </select>
                                 </div>
-                                <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-plus-lg"></i> Log donation</button>
+                                <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="ph ph-plus"></i> Log donation</button>
                             </form>
                         </div>
                     </div>

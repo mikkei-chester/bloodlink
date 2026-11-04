@@ -66,8 +66,8 @@
                 <h1>Blood stock</h1>
                 <p class="ob-head-sub">Counts change by themselves when donations are logged and units are dispatched or expire.</p>
             </div>
-            <button type="button" class="ob-btn" data-bs-toggle="modal" data-bs-target="#dispatchModal" id="openDispatchModal"><i class="bi bi-box-arrow-up"></i> Log dispatch</button>
-            <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#intakeModal" id="openIntakeModal"><i class="bi bi-box-arrow-in-down"></i> Record intake</button>
+            <button type="button" class="ob-btn" data-bs-toggle="modal" data-bs-target="#dispatchModal" id="openDispatchModal"><i class="ph ph-tray-arrow-up"></i> Log dispatch</button>
+            <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#intakeModal" id="openIntakeModal"><i class="ph ph-tray-arrow-down"></i> Record intake</button>
         </div>
 
         @include('organization.partials.ui')
@@ -76,7 +76,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="bi bi-droplet-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FBE3E1; color:#A6322F;"><i class="ph ph-drop"></i></span>
                     <div>
                         <div class="ob-kpi-label">Units in stock</div>
                         <div class="ob-kpi-value">{{ number_format($stats['totalStock']) }}</div>
@@ -86,7 +86,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                    <span class="ob-kpi-icon" style="background:#FCF3D9; color:#8C5D00;"><i class="ph-fill ph-warning"></i></span>
                     <div>
                         <div class="ob-kpi-label">Low types</div>
                         <div class="ob-kpi-value">{{ $lowCount }} <span style="font-size:1rem; font-weight:600; color:var(--bl-muted);">of 8</span></div>
@@ -96,7 +96,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <button type="button" class="ob-kpi" id="openExpiringPanel" aria-controls="expiringDrawer">
-                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="bi bi-clock-history"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCE9F7; color:#2C6BA6;"><i class="ph ph-clock-counter-clockwise"></i></span>
                     <div>
                         <div class="ob-kpi-label">Expiring soon</div>
                         <div class="ob-kpi-value">{{ number_format($stats['expiringSoon'] ?? 0) }}</div>
@@ -106,7 +106,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="bi bi-graph-up-arrow"></i></span>
+                    <span class="ob-kpi-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-chart-line-up"></i></span>
                     <div>
                         <div class="ob-kpi-label">Received this week</div>
                         <div class="ob-kpi-value">{{ number_format($stats['unitsThisWeek']) }}</div>
@@ -116,7 +116,7 @@
             </div>
             <div class="col-sm-6 col-xl">
                 <div class="ob-kpi">
-                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="bi bi-trash3"></i></span>
+                    <span class="ob-kpi-icon" style="background:var(--bl-neutral); color:var(--bl-text-2);"><i class="ph ph-trash"></i></span>
                     <div>
                         <div class="ob-kpi-label">Wastage</div>
                         <div class="ob-kpi-value">{{ $stats['wastage']['percent'] !== null ? $stats['wastage']['percent'] . '%' : '—' }}</div>
@@ -130,7 +130,7 @@
             <!-- Automatic stock alerts (App\Support\StockAlerts): opened after a stock change, closed when the type is back to normal -->
             <div class="ob-panel mb-3" id="stockAlertsPanel">
                 <div class="ob-panel-head">
-                    <p class="ob-panel-title"><i class="bi bi-bell-fill"></i> Stock alerts</p>
+                    <p class="ob-panel-title"><i class="ph ph-bell"></i> Stock alerts</p>
                     <span class="ob-muted">Closes by itself when the type is back to normal</span>
                 </div>
                 <div class="d-flex flex-column gap-2">
@@ -148,7 +148,7 @@
         @endif
 
         @if ($mismatches !== [])
-            <div class="ob-alert ob-alert-warning mb-3" role="alert" id="counterMismatch"><i class="bi bi-exclamation-triangle-fill"></i>
+            <div class="ob-alert ob-alert-warning mb-3" role="alert" id="counterMismatch"><i class="ph-fill ph-warning"></i>
                 <span>
                     The count for {{ collect(array_keys($mismatches))->join(', ', ' and ') }} does not match the bags on record.
                     <a href="{{ route('organization.stock.count', ['blood_type' => array_key_first($mismatches)]) }}" class="ob-link">Check and fix it</a>
@@ -161,7 +161,7 @@
             <div class="col-lg-7">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-bar-chart-fill"></i> Current stock</p>
+                        <p class="ob-panel-title"><i class="ph ph-chart-bar"></i> Current stock</p>
                         <span class="d-flex gap-3">
                             <a href="{{ route('organization.stock.trace') }}" class="ob-link" id="traceLink">Trace a bag</a>
                             <a href="{{ route('organization.stock.count') }}" class="ob-link" id="correctCountLink">Correct a count</a>
@@ -192,7 +192,7 @@
                         $outlast = $stockStatus->filter(fn ($s) => $s['days'] !== null && $s['days'] > $shelfLife);
                     @endphp
                     @if ($outlast->isNotEmpty())
-                        <div class="ob-alert ob-alert-warning mt-2 mb-0" role="note" id="outlastWarning"><i class="bi bi-hourglass-split"></i>
+                        <div class="ob-alert ob-alert-warning mt-2 mb-0" role="note" id="outlastWarning"><i class="ph ph-hourglass-medium"></i>
                             <span>
                                 @foreach ($outlast as $type => $st)
                                     <strong>{{ $type }}</strong> would last about {{ (int) round($st['days']) }} days at the recent rate,
@@ -231,7 +231,7 @@
                     @if ($attention->isNotEmpty())
                         <div class="bs-call">
                             <div class="bs-call-head">
-                                <i class="bi bi-megaphone-fill"></i>
+                                <i class="ph ph-megaphone"></i>
                                 <div>
                                     <div class="fw-bold">Call donors</div>
                                     <div class="ob-muted">Tell donors in {{ $org->city ?: 'your city' }} who have the type and can give now. Once a day per type.</div>
@@ -241,13 +241,13 @@
                                 @foreach ($attention as $type => $st)
                                     @if ($call = $recentCalls[$type] ?? null)
                                         <span class="ob-btn ob-btn-sm" style="opacity:.75; cursor:default;" title="{{ $call->recipients }} donor(s) told">
-                                            <i class="bi bi-check2"></i> {{ $type }} called {{ $call->created_at->diffForHumans() }}
+                                            <i class="ph ph-check"></i> {{ $type }} called {{ $call->created_at->diffForHumans() }}
                                         </span>
                                     @else
                                         <form method="POST" action="{{ route('organization.stock.call-donors') }}" onsubmit="return confirm('Tell matching {{ $type }} donors in {{ addslashes($org->city ?: 'your city') }} that you need them?');">
                                             @csrf
                                             <input type="hidden" name="blood_type" value="{{ $type }}">
-                                            <button type="submit" class="ob-btn ob-btn-sm ob-btn-primary"><i class="bi bi-megaphone"></i> Call {{ $type }} donors</button>
+                                            <button type="submit" class="ob-btn ob-btn-sm ob-btn-primary"><i class="ph ph-megaphone"></i> Call {{ $type }} donors</button>
                                         </form>
                                     @endif
                                 @endforeach
@@ -261,7 +261,7 @@
             <div class="col-lg-5">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <p class="ob-panel-title"><i class="bi bi-arrow-left-right"></i> Latest movements</p>
+                        <p class="ob-panel-title"><i class="ph ph-arrows-left-right"></i> Latest movements</p>
                         <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all {{ number_format($movementTotal) }}</a>
                     </div>
                     @forelse ($movements as $mv)
@@ -283,11 +283,11 @@
         <!-- Next month's expected requests against bags on hand (App\Support\DemandForecast::outlook) -->
         <div class="ob-panel mt-3" id="outlookPanel">
             <div class="ob-panel-head">
-                <p class="ob-panel-title"><i class="bi bi-binoculars-fill"></i> Outlook{{ $outlook ? ' for ' . $outlook['label'] : '' }}</p>
+                <p class="ob-panel-title"><i class="ph ph-binoculars"></i> Outlook{{ $outlook ? ' for ' . $outlook['label'] : '' }}</p>
                 <span class="ob-badge ob-badge-blue">Advisory</span>
             </div>
             @if ($forecastDemo > 0)
-                <div class="ob-alert ob-alert-warning" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+                <div class="ob-alert ob-alert-warning" role="note"><i class="ph-fill ph-warning"></i>
                     <span>Based on request history that includes {{ $forecastDemo }} demo request{{ $forecastDemo === 1 ? '' : 's' }} made up for testing. Not real demand.</span></div>
             @endif
             @if ($outlook)
@@ -407,7 +407,7 @@
                                     <div class="ob-hint">One unit is one bag of whole blood. Each bag gets its own number when it is recorded.</div>
                                 </div>
                             </div>
-                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-plus-lg"></i> Record intake</button>
+                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="ph ph-plus"></i> Record intake</button>
                         </form>
 
                         <hr class="my-3">
@@ -481,7 +481,7 @@
                                 <div class="ob-hint">Not on BloodLink? Type its name.</div>
                                 @error('transfer_to')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                             </div>
-                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-send-check"></i> Log dispatch</button>
+                            <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="ph ph-paper-plane-right"></i> Log dispatch</button>
                         </form>
                     </div>
                 </div>
@@ -521,12 +521,12 @@
                             <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Discard bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
                                 @csrf
                                 <input type="hidden" name="action" value="discard">
-                                <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-trash3"></i> Discard</button>
+                                <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-trash"></i> Discard</button>
                             </form>
                             <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Priority dispatch bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
                                 @csrf
                                 <input type="hidden" name="action" value="priority_dispatch">
-                                <button type="submit" class="ob-btn ob-btn-sm"><i class="bi bi-lightning-charge-fill"></i> Priority dispatch</button>
+                                <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-lightning"></i> Priority dispatch</button>
                             </form>
                         </div>
                     </div>

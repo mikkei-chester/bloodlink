@@ -41,7 +41,7 @@
                 </p>
             </div>
             @if ($ownCount > 0)
-                <a href="{{ route('ui.my-requests') }}" class="ob-btn"><i class="bi bi-card-checklist"></i> Your {{ $ownCount }} open request{{ $ownCount === 1 ? '' : 's' }}</a>
+                <a href="{{ route('ui.my-requests') }}" class="ob-btn"><i class="ph ph-list-checks"></i> Your {{ $ownCount }} open request{{ $ownCount === 1 ? '' : 's' }}</a>
             @endif
         </div>
 
@@ -49,19 +49,19 @@
 
         @if (! $donorProfile)
             <div class="ob-alert ob-alert-warning align-items-center">
-                <i class="bi bi-person-vcard-fill"></i>
+                <i class="ph ph-identification-card"></i>
                 <span class="me-auto">You need a donor card before you can offer to help. It takes a minute to submit.</span>
                 <a href="{{ route('donors.create') }}" class="ob-btn ob-btn-sm ob-btn-primary">Become a donor</a>
             </div>
         @elseif ($cardStatus === 'pending')
-            <div class="ob-alert ob-alert-warning"><i class="bi bi-hourglass-split"></i> <span>Your donor card is waiting for review. You can already offer to help while it is checked.</span></div>
+            <div class="ob-alert ob-alert-warning"><i class="ph ph-hourglass-medium"></i> <span>Your donor card is waiting for review. You can already offer to help while it is checked.</span></div>
         @endif
 
         @if ($requests->isNotEmpty())
             <div class="mb-tabs mb-3" id="hrTabs">
                 <button type="button" class="mb-tab active" data-filter="all">All <span class="cnt">{{ $requests->count() }}</span></button>
                 @if ($donorProfile)
-                    <button type="button" class="mb-tab" data-filter="match"><i class="bi bi-droplet-fill"></i> Matches my {{ $donorProfile->blood_type }} <span class="cnt">{{ $matchCount }}</span></button>
+                    <button type="button" class="mb-tab" data-filter="match"><i class="ph ph-drop"></i> Matches my {{ $donorProfile->blood_type }} <span class="cnt">{{ $matchCount }}</span></button>
                 @endif
                 <button type="button" class="mb-tab" data-filter="critical">Critical <span class="cnt">{{ $requests->filter(fn ($r) => $r->effective_urgency === 'critical')->count() }}</span></button>
                 <button type="button" class="mb-tab" data-filter="mine">I offered <span class="cnt">{{ $myResponses->count() }}</span></button>
@@ -87,17 +87,17 @@
                             <div class="me-auto">
                                 <div class="hr-units">{{ $bloodRequest->units_needed }} bag{{ $bloodRequest->units_needed === 1 ? '' : 's' }} needed</div>
                                 @if ($isMatch)
-                                    <div style="font-size:.78rem; font-weight:700; color:#1F5C36;"><i class="bi bi-check-circle-fill"></i> Your type can help</div>
+                                    <div style="font-size:.78rem; font-weight:700; color:#1F5C36;"><i class="ph-fill ph-check-circle"></i> Your type can help</div>
                                 @endif
                             </div>
-                            <span class="ob-badge {{ $urgencyClass }}"><i class="bi {{ $urgencyIcon }}"></i> {{ $urgencyLabel }}</span>
+                            <span class="ob-badge {{ $urgencyClass }}"><i class="{{ \App\Support\Icons::classes($urgencyIcon) }}"></i> {{ $urgencyLabel }}</span>
                         </div>
 
                         <div class="hr-lines">
-                            <div><i class="bi bi-hospital"></i> {{ $bloodRequest->hospital_location }}, {{ $bloodRequest->city }}</div>
-                            <div><i class="bi bi-building"></i> Handled by {{ $bloodRequest->organization->org_name ?? 'a blood bank' }}</div>
+                            <div><i class="ph ph-hospital"></i> {{ $bloodRequest->hospital_location }}, {{ $bloodRequest->city }}</div>
+                            <div><i class="ph ph-buildings"></i> Handled by {{ $bloodRequest->organization->org_name ?? 'a blood bank' }}</div>
                             <div>
-                                <i class="bi bi-calendar-event"></i>
+                                <i class="ph ph-calendar-dots"></i>
                                 @if ($bloodRequest->expires_at)
                                     Needed by {{ $bloodRequest->expires_at->format('M j, Y') }}
                                     <span class="{{ $daysLeft <= 3 ? 'hr-urgent' : 'ob-muted' }}">
@@ -111,7 +111,7 @@
 
                         <div class="mt-auto">
                             @if ($donated)
-                                <span class="ob-badge ob-badge-green"><i class="bi bi-check-circle-fill"></i> You donated for this request</span>
+                                <span class="ob-badge ob-badge-green"><i class="ph-fill ph-check-circle"></i> You donated for this request</span>
                                 <div class="hr-note">Thank you. It is in your donation history.</div>
                             @elseif ($myResponse)
                                 @php [$respLabel, $respClass, $respNote] = $responseMeta[$myResponse->status]; @endphp
@@ -129,10 +129,10 @@
                             @elseif ($donorProfile && $isMatch)
                                 <form method="POST" action="{{ route('requests.respond', $bloodRequest) }}">
                                     @csrf
-                                    <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="bi bi-heart-fill"></i> I can help</button>
+                                    <button type="submit" class="ob-btn ob-btn-primary w-100"><i class="ph ph-heart"></i> I can help</button>
                                 </form>
                             @elseif ($donorProfile)
-                                <button type="button" class="ob-btn w-100" disabled style="opacity:.7; cursor:not-allowed;"><i class="bi bi-slash-circle"></i> Not a match for your {{ $donorProfile->blood_type }}</button>
+                                <button type="button" class="ob-btn w-100" disabled style="opacity:.7; cursor:not-allowed;"><i class="ph ph-prohibit"></i> Not a match for your {{ $donorProfile->blood_type }}</button>
                                 <div class="hr-note">This patient can receive from {{ implode(', ', \App\Support\BloodCompatibility::donorsFor($bloodRequest->blood_type_needed)) }}.</div>
                             @else
                                 <a href="{{ route('donors.create') }}" class="ob-btn w-100">Become a donor to help</a>
@@ -143,7 +143,7 @@
             @empty
                 <div class="col-12">
                     <div class="ob-panel mb-empty">
-                        <i class="bi bi-heart"></i>
+                        <i class="ph ph-heart"></i>
                         <div class="t">No open requests from other people right now</div>
                         <div>Check back soon, or <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">find a donation drive</a> to give at.</div>
                     </div>
@@ -152,7 +152,7 @@
         </div>
 
         <div class="ob-panel mb-empty mt-3" id="hrEmpty" style="display:none;">
-            <i class="bi bi-funnel"></i>
+            <i class="ph ph-funnel"></i>
             <div class="t">Nothing in this view</div>
             <div>Switch back to All to see every open request.</div>
         </div>

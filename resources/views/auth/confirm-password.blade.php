@@ -32,7 +32,7 @@
     <div class="fdd-auth">
         <div class="fdd-auth-card">
 
-            <div class="fdd-auth-logo"><i class="bi bi-shield-lock-fill"></i></div>
+            <div class="fdd-auth-logo"><i class="ph ph-lock-key"></i></div>
             <p class="fdd-auth-eyebrow">Secure Area</p>
             <h1>Confirm your password</h1>
             <p class="fdd-auth-desc">This is a secure area of the application. Please confirm your password before continuing.</p>
@@ -44,19 +44,19 @@
                 <div class="fdd-auth-field">
                     <label for="password">Password</label>
                     <div class="input-wrap">
-                        <i class="bi bi-lock"></i>
+                        <i class="ph ph-lock"></i>
                         <input id="password" type="password" name="password" placeholder="Enter your password"
                                required autocomplete="current-password"
                                class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
-                        <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="ph ph-eye"></i></button>
                     </div>
                     @error('password')
-                        <p class="fdd-auth-error"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p>
+                        <p class="fdd-auth-error"><i class="ph ph-warning-circle"></i> {{ $message }}</p>
                     @enderror
                 </div>
 
                 <button type="submit" class="fdd-auth-btn">
-                    <i class="bi bi-check-lg"></i> Confirm
+                    <i class="ph ph-check"></i> Confirm
                 </button>
             </form>
 
@@ -70,7 +70,7 @@
                 const icon = btn.querySelector('i');
                 const show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
-                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                icon.className = show ? 'ph ph-eye-slash' : 'ph ph-eye';
             });
         });
     </script>

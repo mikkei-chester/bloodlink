@@ -35,7 +35,7 @@
 
 <div class="ob-panel" id="demandPanel">
     <div class="ob-panel-head">
-        <p class="ob-panel-title"><i class="bi bi-graph-up-arrow"></i> Blood demand and forecast</p>
+        <p class="ob-panel-title"><i class="ph ph-chart-line-up"></i> Blood demand and forecast</p>
         <div class="df-toggle" role="group" aria-label="Period">
             @foreach ($periodNames as $kind => [$name])
                 <button type="button" data-period="{{ $kind }}" class="{{ $kind === 'month' ? 'active' : '' }}" aria-pressed="{{ $kind === 'month' ? 'true' : 'false' }}">{{ $name }}</button>
@@ -44,7 +44,7 @@
     </div>
 
     @if (($forecastDemo ?? 0) > 0)
-        <p class="df-demo" role="note"><i class="bi bi-exclamation-triangle-fill"></i>
+        <p class="df-demo" role="note"><i class="ph-fill ph-warning"></i>
             <span>Includes {{ $forecastDemo }} demo request{{ $forecastDemo === 1 ? '' : 's' }} made up for testing. These numbers are not real demand.</span></p>
     @endif
 

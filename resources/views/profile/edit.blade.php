@@ -40,7 +40,7 @@
     <div style="max-width: 68rem; margin: 0 auto;">
 
         <div class="fda-head">
-            <div class="ic"><i class="bi bi-gear-fill"></i></div>
+            <div class="ic"><i class="ph ph-gear"></i></div>
             <div>
                 <h1>Account Settings</h1>
                 <p>Keep your details current and your account secure.</p>
@@ -48,17 +48,17 @@
         </div>
 
         @if (session('status') === 'avatar-updated')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your profile picture was updated.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your profile picture was updated.</div>
         @elseif (session('status') === 'avatar-removed')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your profile picture was removed.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your profile picture was removed.</div>
         @elseif (session('status') === 'profile-updated')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your details were saved.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your details were saved.</div>
         @elseif (session('status') === 'password-updated')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your password was changed.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your password was changed.</div>
         @elseif (session('status') === 'appearance-updated')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your appearance settings were saved.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your appearance settings were saved.</div>
         @elseif (session('status') === 'notifications-updated')
-            <div class="alert alert-success py-2"><i class="bi bi-check-circle-fill"></i> Your notification settings were saved.</div>
+            <div class="alert alert-success py-2"><i class="ph-fill ph-check-circle"></i> Your notification settings were saved.</div>
         @endif
 
         <div class="row g-3 mb-3">
@@ -66,7 +66,7 @@
             <!-- Account details -->
             <div class="col-lg-6">
                 <div class="fda-panel">
-                    <h2><i class="bi bi-person-fill"></i> Account details</h2>
+                    <h2><i class="ph ph-user"></i> Account details</h2>
                     <p class="hint">Your name and the email address you sign in with.</p>
 
                     <div class="mb-3">@include('profile.partials.avatar-form')</div>
@@ -98,7 +98,7 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="fda-btn mt-3"><i class="bi bi-check-lg"></i> Save details</button>
+                        <button type="submit" class="fda-btn mt-3"><i class="ph ph-check"></i> Save details</button>
                     </form>
                 </div>
             </div>
@@ -106,7 +106,7 @@
             <!-- Password -->
             <div class="col-lg-6">
                 <div class="fda-panel">
-                    <h2><i class="bi bi-shield-lock-fill"></i> Change password</h2>
+                    <h2><i class="ph ph-lock-key"></i> Change password</h2>
                     <p class="hint">Use a long password that you do not use anywhere else.</p>
 
                     <form method="POST" action="{{ route('password.update') }}">
@@ -130,7 +130,7 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="fda-btn mt-3"><i class="bi bi-key-fill"></i> Change password</button>
+                        <button type="submit" class="fda-btn mt-3"><i class="ph ph-key"></i> Change password</button>
                     </form>
                 </div>
             </div>
@@ -142,7 +142,7 @@
                 @csrf
                 @method('PATCH')
                 <label for="ntEmail">
-                    <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="bi bi-envelope-fill" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
+                    <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="ph ph-envelope-simple" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
                     <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
                 </label>
                 <div class="d-flex align-items-center gap-2">
@@ -155,7 +155,7 @@
 
         <!-- Appearance -->
         <div class="fda-panel mb-3" style="height:auto;">
-            <h2><i class="bi bi-universal-access-circle"></i> Appearance</h2>
+            <h2><i class="ph ph-person-arms-spread"></i> Appearance</h2>
             <p class="hint">Make BloodLink easier to read and use. Changes show here straight away and are saved to your account, so they follow you to any device.</p>
 
             <form method="POST" action="{{ route('profile.appearance.update') }}" id="appearanceForm">
@@ -173,7 +173,7 @@
                                         <span class="face">
                                             <span class="ap-aa" style="font-size: {{ ['normal' => '1rem', 'large' => '1.15rem', 'larger' => '1.3rem'][$value] }};" aria-hidden="true">Aa</span>
                                             {{ $label }}
-                                            <i class="bi bi-check-circle-fill tick" aria-hidden="true"></i>
+                                            <i class="ph-fill ph-check-circle tick" aria-hidden="true"></i>
                                         </span>
                                     </label>
                                 @endforeach
@@ -189,7 +189,7 @@
                                         <span class="face">
                                             <span class="ap-swatch" style="background: {{ $swatch }};" aria-hidden="true"></span>
                                             {{ $label }}
-                                            <i class="bi bi-check-circle-fill tick" aria-hidden="true"></i>
+                                            <i class="ph-fill ph-check-circle tick" aria-hidden="true"></i>
                                         </span>
                                     </label>
                                 @endforeach
@@ -215,7 +215,7 @@
                             <input class="form-check-input" type="checkbox" role="switch" id="apContrast" name="high_contrast" value="1" @checked(old('high_contrast', $user->high_contrast))>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap pt-2" style="border-top: 1px solid var(--bl-border);">
-                            <button type="submit" class="fda-btn mt-2"><i class="bi bi-check2"></i> Save appearance</button>
+                            <button type="submit" class="fda-btn mt-2"><i class="ph ph-check"></i> Save appearance</button>
                             <span class="hint mb-0 mt-2" id="apUnsaved" hidden>Previewing. Save to keep these changes.</span>
                         </div>
                     </div>
@@ -230,7 +230,7 @@
                 @method('DELETE')
 
                 <div class="col-lg-6">
-                    <h2><i class="bi bi-exclamation-triangle-fill"></i> Delete account</h2>
+                    <h2><i class="ph-fill ph-warning"></i> Delete account</h2>
                     <p>Removes your account for good, with your donor card or organization if you have one. Requests and donations are kept without your name.</p>
                 </div>
                 <div class="col-sm-7 col-lg-4">
@@ -238,7 +238,7 @@
                     @error('password', 'userDeletion') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
                 <div class="col-sm-5 col-lg-2 d-grid">
-                    <button type="submit" class="btn btn-outline-danger fw-bold"><i class="bi bi-trash"></i> Delete</button>
+                    <button type="submit" class="btn btn-outline-danger fw-bold"><i class="ph ph-trash"></i> Delete</button>
                 </div>
             </form>
         </div>

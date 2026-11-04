@@ -26,10 +26,10 @@
         <div class="row g-3">
             <div class="col-lg-5">
                 <div class="ob-panel">
-                    <p class="ob-panel-title mb-2"><i class="bi bi-qr-code-scan"></i> Find a donor</p>
+                    <p class="ob-panel-title mb-2"><i class="ph ph-scan"></i> Find a donor</p>
                     <form method="GET" action="{{ route('organization.checkin') }}" class="ci-search">
                         <input type="text" name="code" value="{{ $code }}" class="ob-input form-control" placeholder="e.g. ABCDE-FGH23" aria-label="Check-in code" autocomplete="off" autofocus>
-                        <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-search"></i> Find</button>
+                        <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-magnifying-glass"></i> Find</button>
                     </form>
                     <p class="ob-muted mt-2 mb-0">The code is on the member's donor card and on the page of any drive they signed up for. Dashes and spaces do not matter.</p>
                 </div>
@@ -39,7 +39,7 @@
                 @if ($code !== '' && ! $member)
                     <div class="ob-panel">
                         <div class="mb-empty">
-                            <i class="bi bi-person-x"></i>
+                            <i class="ph ph-user-minus"></i>
                             <div class="t">No donor has that code</div>
                             <div>Check the code and try again, or log them as a walk-in from the drive page.</div>
                         </div>
@@ -54,7 +54,7 @@
                                 <div class="ob-muted">{{ $member->city ?: 'City not set' }}</div>
                                 <div class="d-flex gap-2 flex-wrap mt-1">
                                     @if ($card)
-                                        <span class="ob-badge ob-badge-red"><i class="bi bi-droplet-fill"></i> {{ $card->blood_type }}</span>
+                                        <span class="ob-badge ob-badge-red"><i class="ph ph-drop"></i> {{ $card->blood_type }}</span>
                                         <span class="ob-badge {{ ['approved' => 'ob-badge-green', 'pending' => 'ob-badge-amber', 'rejected' => 'ob-badge-grey'][$card->verification_status] ?? 'ob-badge-grey' }}">
                                             Donor card {{ ['approved' => 'verified', 'pending' => 'pending', 'rejected' => 'not approved'][$card->verification_status] ?? $card->verification_status }}
                                         </span>
@@ -66,14 +66,14 @@
                         </div>
 
                         @if ($nextEligible && ! $nextEligible['ready'])
-                            <div class="ob-alert ob-alert-warning mb-3"><i class="bi bi-exclamation-triangle-fill"></i>
+                            <div class="ob-alert ob-alert-warning mb-3"><i class="ph-fill ph-warning"></i>
                                 <span>Last donated less than {{ config('blood.donation_interval_months') }} months ago. They can give again on {{ $nextEligible['date'] }}. Your staff still make the final check.</span>
                             </div>
                         @else
                             <p class="ob-muted mb-2">{{ $nextEligible ? 'Eligible by date: their last donation was over ' . config('blood.donation_interval_months') . ' months ago.' : 'No donation on record.' }} Your staff still screen every donor.</p>
                         @endif
 
-                        <p class="ob-panel-title mb-1"><i class="bi bi-calendar-heart"></i> Today's drives</p>
+                        <p class="ob-panel-title mb-1"><i class="ph ph-calendar-heart"></i> Today's drives</p>
                         @forelse ($drives as $drive)
                             <div class="ci-drive">
                                 <div class="me-auto">
@@ -81,7 +81,7 @@
                                     <div class="ob-muted">{{ $drive->timeRange() }}{{ in_array($drive->id, $signedUpFor) ? ' · signed up' : '' }}</div>
                                 </div>
                                 @if (in_array($drive->id, $loggedAt))
-                                    <span class="ob-badge ob-badge-green"><i class="bi bi-check-lg"></i> Donation logged</span>
+                                    <span class="ob-badge ob-badge-green"><i class="ph ph-check"></i> Donation logged</span>
                                 @else
                                     <form method="POST" action="{{ route('organization.drives.log', $drive) }}" class="d-flex gap-2 align-items-center">
                                         @csrf
@@ -97,7 +97,7 @@
                                                 @endforeach
                                             </select>
                                         @endif
-                                        <button type="submit" class="ob-btn ob-btn-primary"><i class="bi bi-droplet-half"></i> Log 1 bag</button>
+                                        <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-drop-half"></i> Log 1 bag</button>
                                     </form>
                                 @endif
                             </div>
@@ -108,7 +108,7 @@
                 @else
                     <div class="ob-panel">
                         <div class="mb-empty">
-                            <i class="bi bi-qr-code"></i>
+                            <i class="ph ph-qr-code"></i>
                             <div class="t">Scan a donor's code</div>
                             <div>Their name, blood type and whether they can give will appear here, with a button to log their donation at today's drive.</div>
                         </div>

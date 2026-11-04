@@ -7,7 +7,9 @@
     <title>{{ $title ?? 'BLOODLINK' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+    <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl" crossorigin="anonymous">
 
     <style>
         :root {
@@ -107,31 +109,31 @@
 
             <nav class="sidebar-nav">
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                    <i class="bi bi-grid-1x2"></i> Dashboard
+                    <i class="ph ph-squares-four"></i> Dashboard
                 </a>
 
                 <a href="{{ route('ui.findDonationDrive') }}" class="{{ request()->routeIs('ui.findDonationDrive', 'ui.donationDriveDetails') ? 'active' : '' }}">
-                    <i class="bi bi-calendar-heart"></i> Find Donation Drive
+                    <i class="ph ph-calendar-heart"></i> Find Donation Drive
                 </a>
 
                 <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
-                    <i class="bi bi-heart-pulse"></i> Help a Request
+                    <i class="ph ph-heartbeat"></i> Help a Request
                 </a>
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
-                    <i class="bi bi-droplet"></i> Request Blood
+                    <i class="ph ph-drop"></i> Request Blood
                 </a>
 
                 <a href="{{ route('ui.my-requests') }}" class="{{ request()->routeIs('ui.my-requests') ? 'active' : '' }}">
-                    <i class="bi bi-card-checklist"></i> My Requests
+                    <i class="ph ph-list-checks"></i> My Requests
                 </a>
 
                 <a href="{{ route('ui.donation-history') }}" class="{{ request()->routeIs('ui.donation-history') ? 'active' : '' }}">
-                    <i class="bi bi-clock-history"></i> Donation History
+                    <i class="ph ph-clock-counter-clockwise"></i> Donation History
                 </a>
 
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
-                    <i class="bi bi-journal-text"></i> Activity Log
+                    <i class="ph ph-notebook"></i> Activity Log
                     @if (($unreadNotificationCount ?? 0) > 0)
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
@@ -147,13 +149,13 @@
                         @php $sidebarCard = auth()->user()->donorProfile; @endphp
                         <span class="user-role d-block">{{ ! $sidebarCard ? 'Member' : ($sidebarCard->verification_status === 'approved' ? 'Verified donor' : 'Member, donor card ' . ($sidebarCard->verification_status === 'pending' ? 'pending' : 'not approved')) }}</span>
                     </span>
-                    <i class="bi bi-chevron-up chevron" aria-hidden="true"></i>
+                    <i class="ph ph-caret-up chevron" aria-hidden="true"></i>
                 </button>
 
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
-                    <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="bi bi-person-circle"></i></span> Profile</a>
-                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="bi bi-gear"></i></span> Account Settings</a>
+                    <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="ph ph-user-circle"></i></span> Profile</a>
+                    <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                 </div>
             </div>
 
@@ -161,7 +163,7 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-sm w-100">
-                        <i class="bi bi-box-arrow-right"></i> Log out
+                        <i class="ph ph-sign-out"></i> Log out
                     </button>
                 </form>
             </div>

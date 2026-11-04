@@ -114,13 +114,13 @@
 
     <div class="fdd">
 
-        <a href="{{ route('ui.findDonationDrive') }}" class="fddd-back"><i class="bi bi-chevron-left"></i> Back to results</a>
+        <a href="{{ route('ui.findDonationDrive') }}" class="fddd-back"><i class="ph ph-caret-left"></i> Back to results</a>
 
         @if (session('success'))
-            <div class="fddd-flash fddd-flash-success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+            <div class="fddd-flash fddd-flash-success"><i class="ph-fill ph-check-circle"></i> {{ session('success') }}</div>
         @endif
         @if (session('error'))
-            <div class="fddd-flash fddd-flash-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+            <div class="fddd-flash fddd-flash-error"><i class="ph-fill ph-warning"></i> {{ session('error') }}</div>
         @endif
 
         <div class="row g-3 fddd-cols">
@@ -132,30 +132,30 @@
                         @if($drive['featured'])
                             <span class="featured-tag">Featured</span>
                         @endif
-                        <i class="bi bi-hospital"></i>
+                        <i class="ph ph-hospital"></i>
                     </div>
                     <div class="fddd-hero-body">
                         <div class="fddd-hero-top">
                             <div>
                                 <h1>{{ $drive['name'] }}</h1>
-                                <div class="org"><i class="bi bi-building"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
+                                <div class="org"><i class="ph ph-buildings"></i> {{ $drive['org'] }}, {{ $drive['city'] }}</div>
                             </div>
-                            <button type="button" class="fddd-icon-btn" id="fdddShareBtn" title="Share"><i class="bi bi-share"></i></button>
+                            <button type="button" class="fddd-icon-btn" id="fdddShareBtn" title="Share"><i class="ph ph-share-network"></i></button>
                         </div>
 
                         <div class="fddd-facts">
                             <div class="fddd-fact">
-                                <i class="bi bi-calendar3"></i>
+                                <i class="ph ph-calendar-blank"></i>
                                 <div class="label">Date</div>
                                 <div class="value">{{ $drive['date'] }}</div>
                             </div>
                             <div class="fddd-fact">
-                                <i class="bi bi-clock"></i>
+                                <i class="ph ph-clock"></i>
                                 <div class="label">Time</div>
                                 <div class="value">{{ $drive['time'] }}</div>
                             </div>
                             <div class="fddd-fact">
-                                <i class="bi bi-geo-alt"></i>
+                                <i class="ph ph-map-pin"></i>
                                 <div class="label">City</div>
                                 <div class="value">{{ $drive['city'] }}</div>
                             </div>
@@ -167,13 +167,13 @@
                 <div class="row g-3 mb-3 fddd-mid">
                     <div class="col-md-7">
                         <div class="fdd-panel">
-                            <p class="fdd-panel-title"><i class="bi bi-info-circle text-primary"></i> About This Drive</p>
+                            <p class="fdd-panel-title"><i class="ph ph-info text-primary"></i> About This Drive</p>
                             <p class="fddd-section-text mb-0">{{ $drive['description'] }}</p>
                         </div>
                     </div>
                     <div class="col-md-5">
                         <div class="fdd-panel">
-                            <p class="fdd-panel-title"><i class="bi bi-droplet-fill text-primary"></i> Blood Types Needed</p>
+                            <p class="fdd-panel-title"><i class="ph ph-drop text-primary"></i> Blood Types Needed</p>
                             @if ($drive['types'] === [])
                                 <p class="fddd-section-text mb-0">All blood types are welcome.</p>
                             @else
@@ -195,9 +195,9 @@
                 <div class="fddd-cta">
                     <div class="fddd-cta-info">
                         @if ($drive['signed_up'])
-                            <p class="fdd-panel-title"><i class="bi bi-check-circle-fill"></i> You're signed up</p>
+                            <p class="fdd-panel-title"><i class="ph-fill ph-check-circle"></i> You're signed up</p>
                         @else
-                            <p class="fdd-panel-title"><i class="bi bi-heart-fill"></i> Ready to Donate?</p>
+                            <p class="fdd-panel-title"><i class="ph ph-heart"></i> Ready to Donate?</p>
                         @endif
                         <p>
                             @if ($drive['status'] === 'cancelled')
@@ -222,7 +222,7 @@
                                 <button type="submit" class="fddd-btn-ghost">Cancel sign-up</button>
                             </form>
                         @elseif ($drive['signed_up'])
-                            <span class="fddd-cta-note"><i class="bi bi-check-lg"></i> Signed up</span>
+                            <span class="fddd-cta-note"><i class="ph ph-check"></i> Signed up</span>
                         @elseif (! $drive['signups_open'])
                             <span class="fddd-cta-note">Sign-up closed</span>
                         @elseif ($drive['is_full'])
@@ -238,7 +238,7 @@
 
                 @if (in_array($drive['status'], ['upcoming', 'ongoing']))
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="driveCalendar">
-                        <span style="font-size:.85rem; color: var(--bl-text-2);"><i class="bi bi-calendar-plus"></i> Add to your calendar:</span>
+                        <span style="font-size:.85rem; color: var(--bl-text-2);"><i class="ph ph-calendar-plus"></i> Add to your calendar:</span>
                         <a href="{{ $drive['calendar_google'] }}" class="fddd-cal-btn" target="_blank" rel="noopener">Google Calendar</a>
                         <a href="{{ route('ui.drives.calendar', $drive['id']) }}" class="fddd-cal-btn">Phone or other calendar (.ics)</a>
                     </div>
@@ -254,10 +254,10 @@
 
                 <!-- Location & map -->
                 <div class="fdd-panel mb-3 fddd-loc">
-                    <p class="fdd-panel-title"><i class="bi bi-geo-alt text-primary"></i> Location &amp; Contact</p>
+                    <p class="fdd-panel-title"><i class="ph ph-map-pin text-primary"></i> Location &amp; Contact</p>
                     <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
-                    <div class="fddd-loc-row"><i class="bi bi-pin-map-fill"></i> <span>{{ $drive['address'] }}</span></div>
-                    <div class="fddd-loc-row"><i class="bi bi-telephone-fill"></i> <span>{{ $drive['contact_name'] ? $drive['contact_name'].' · ' : '' }}{{ $drive['contact_phone'] }}</span></div>
+                    <div class="fddd-loc-row"><i class="ph ph-map-trifold"></i> <span>{{ $drive['address'] }}</span></div>
+                    <div class="fddd-loc-row"><i class="ph ph-phone"></i> <span>{{ $drive['contact_name'] ? $drive['contact_name'].' · ' : '' }}{{ $drive['contact_phone'] }}</span></div>
                     
                 </div>
 
@@ -265,25 +265,25 @@
                 <div class="fdd-panel">
                     <div class="fdd-panel-tabs">
                         <button type="button" class="fdd-tab-btn active" data-tab="elig" onclick="switchReqTab('elig')">
-                            <i class="bi bi-clipboard2-check"></i> Eligibility
+                            <i class="ph ph-clipboard-text"></i> Eligibility
                         </button>
                         <button type="button" class="fdd-tab-btn" data-tab="bring" onclick="switchReqTab('bring')">
-                            <i class="bi bi-bag-check"></i> What to Bring
+                            <i class="ph ph-bag"></i> What to Bring
                         </button>
                     </div>
 
                     <ul class="fdd-elig-list" id="fddReqElig">
                         @foreach ($eligibility as $item)
-                            <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
+                            <li><i class="ph-fill ph-check-circle"></i> <span>{{ $item }}</span></li>
                         @endforeach
                         @if ($drive['donor_notes'])
-                            <li id="driveDonorNotes"><i class="bi bi-chat-left-text-fill"></i> <span><strong>From the organizer:</strong> {{ $drive['donor_notes'] }}</span></li>
+                            <li id="driveDonorNotes"><i class="ph ph-chat-text"></i> <span><strong>From the organizer:</strong> {{ $drive['donor_notes'] }}</span></li>
                         @endif
                     </ul>
 
                     <ul class="fdd-elig-list" id="fddReqBring" style="display:none;">
                         @foreach ($bringList as $item)
-                            <li><i class="bi bi-check-circle-fill"></i> <span>{{ $item }}</span></li>
+                            <li><i class="ph-fill ph-check-circle"></i> <span>{{ $item }}</span></li>
                         @endforeach
                     </ul>
                 </div>
