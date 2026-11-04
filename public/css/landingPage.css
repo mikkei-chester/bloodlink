@@ -3230,3 +3230,10 @@ html { scroll-behavior: smooth; }
 .how-facts li { display: inline-flex; align-items: baseline; gap: .3rem; }
 .how-facts li + li::before { content: "\00B7"; margin: 0 .75rem; color: var(--brand-primary); font-weight: 800; }
 .how-facts strong { color: var(--brand-primary-dark); font-weight: 800; font-size: 1.05rem; }
+
+/* No pulsing circles anywhere: the dots stay, nothing grows, fades or throbs around them. */
+.hero-v2__pulse::after,
+.user-dot::after { display: none; }
+.auth-brand__live-dot,
+.auth-brand--register .wz-side-item.is-active .wz-side-num,
+.about-original__story-content .faq-category-label::before { animation: none !important; }

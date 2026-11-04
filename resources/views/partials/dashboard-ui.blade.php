@@ -95,10 +95,6 @@
     .db-todo-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; font-size: 1.15rem; }
     .db-todo-title { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; font-weight: 700; font-size: .95rem; }
     .db-attn .ob-btn { min-height: 40px; }
-    /* A blood type that is out or critical: a slow ring, the one moving thing on the page */
-    .db-pulse { position: relative; display: inline-block; flex-shrink: 0; width: .55rem; height: .55rem; border-radius: 50%; background: var(--bl-crimson-accent); }
-    .db-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: dbPulse 1.8s var(--db-ease-out) infinite; }
-    @keyframes dbPulse { from { transform: scale(1); opacity: .55; } to { transform: scale(2.8); opacity: 0; } }
     /* Nothing to do: say so, calmly */
     .db-clear { display: flex; align-items: center; gap: .85rem; margin-bottom: 1rem; padding: .9rem 1.25rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; }
     .db-clear .ph-fill { font-size: 1.6rem; color: #2E7D42; animation: dbPop 320ms var(--db-ease-out) both; }

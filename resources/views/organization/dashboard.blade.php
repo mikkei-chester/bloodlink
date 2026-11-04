@@ -105,7 +105,6 @@
                         <span class="db-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-drop-half" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
                             <div class="db-todo-title">
-                                @if (in_array($alert->status, ['out_of_stock', 'critical'], true))<span class="db-pulse" aria-hidden="true"></span>@endif
                                 <span class="ob-bt">{{ $alert->blood_type }}</span> <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span> {{ $bags($alert->units_on_hand) }} on hand
                             </div>
                             <div class="ob-muted">Since <span title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $alert->created_at->diffForHumans() }}</span></div>
