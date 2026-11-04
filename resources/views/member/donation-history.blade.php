@@ -199,6 +199,7 @@
                     <div class="mb-kv"><span class="k">Phone</span><span class="v" data-d="phone"></span></div>
                 </div>
                 <div class="modal-footer">
+                    <a href="#" class="ob-btn ob-btn-primary" id="dhCertificate" target="_blank" rel="noopener"><i class="bi bi-award"></i> Certificate</a>
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
@@ -241,6 +242,7 @@
                 const d = history[i];
                 if (!d) return;
                 modalEl.querySelectorAll('[data-d]').forEach((el) => { el.textContent = d[el.dataset.d] ?? '—'; });
+                document.getElementById('dhCertificate').href = d.certificate;
                 trigger.click();
             }
 

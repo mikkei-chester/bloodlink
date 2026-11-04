@@ -51,6 +51,7 @@ class UserDonationHistory
 
             $rows->push([
                 'id' => 'DRV-' . str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT),
+                'certificate' => route('ui.donation-certificate', ['kind' => 'drive', 'id' => $donation->id]),
                 'drive' => $drive->title ?? 'Donation drive',
                 'kind' => 'Donation drive',
                 'org' => $org->org_name ?? 'Unknown organization',
@@ -70,6 +71,7 @@ class UserDonationHistory
 
             $rows->push([
                 'id' => 'REQ-' . str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT),
+                'certificate' => route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]),
                 'drive' => 'Donation for a blood request',
                 'kind' => 'Blood request',
                 'org' => $org->org_name ?? 'Unknown organization',
