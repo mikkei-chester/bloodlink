@@ -324,8 +324,8 @@ Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv :
 // small clinic's PC) would otherwise skip the day. Every job only acts on what is still due (drives by
 // date, bags and requests past their dates, alerts that changed, reminders and expiry notices marked as
 // sent), so running again within the day changes nothing. Still five minutes apart, in Manila time.
-Schedule::command('bloodlink:update-drives')->hourlyAt(5)->timezone(config('app.display_timezone'))->withoutOverlapping();
-Schedule::command('bloodlink:expire-units')->hourlyAt(10)->timezone(config('app.display_timezone'))->withoutOverlapping();
-Schedule::command('bloodlink:expire-requests')->hourlyAt(15)->timezone(config('app.display_timezone'))->withoutOverlapping();
-Schedule::command('bloodlink:check-stock')->hourlyAt(20)->timezone(config('app.display_timezone'))->withoutOverlapping();
-Schedule::command('bloodlink:expiring-alerts')->hourlyAt(25)->timezone(config('app.display_timezone'))->withoutOverlapping();
+// Each run stamps the time for the admin dashboard's System health card (App\Support\SystemHealth).
+foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25] as $command => $minute) {
+    Schedule::command($command)->hourlyAt($minute)->timezone(config('app.display_timezone'))->withoutOverlapping()
+        ->after(fn () => \App\Support\SystemHealth::markSchedulerRan());
+}

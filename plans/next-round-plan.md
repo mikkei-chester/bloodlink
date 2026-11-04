@@ -1,6 +1,6 @@
 # Plan: password reset, dashboard numbers, things that break, new features
 
-Written 2026-11-03 from a read of the code. **Phase A done 2026-11-03** (branch `feat/password-reset`); **C1 done** (scheduler in `composer dev`, jobs hourly, on `feat/stock-cutoffs-sourced`); **B done** (`feat/dashboard-numbers`, plus B7 below); rest of C and D not started.
+Written 2026-11-03 from a read of the code. **Phase A done 2026-11-03** (branch `feat/password-reset`); **C1 done** (scheduler in `composer dev`, jobs hourly, on `feat/stock-cutoffs-sourced`); **B done** (`feat/dashboard-numbers`, plus B7 below); all merged 2026-11-04. **C done 2026-11-04**: C2 System health card (`App\Support\SystemHealth`, branch `feat/system-health`); C3 was covered by the README "Email" section in phase A; C4 decided: leave it (a requester may not know the date, none exist today, staff can close a request by hand; revisit by listing old undated requests in "Needs your attention" if they pile up). D not started.
 
 B7, found while fixing B3: the admin trend drew a **count of requests** against a **count of bags** on one axis, so a 4-bag request showed as 1 next to 4 bags. Both lines are now bags ("Bags requested", "Bags collected"). One phase at a time, each with its own approval, tests and commit.
 
