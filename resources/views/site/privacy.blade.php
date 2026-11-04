@@ -58,6 +58,7 @@
           <li>To let blood banks verify donors and record donations.</li>
           <li>To show you your own history: requests, donations, sign-ups and activity.</li>
           <li>To notify you when something changes, such as a request being fulfilled, in BloodLink and by email unless you turn email off in Account Settings.</li>
+          <li>If you have a donor card and are marked available, to tell you once after each donation when the waiting time is over and you can donate again. Turn "available" off on your donor card to stop these.</li>
           <li>If you have a donor card, are marked available and can give again, to tell you when a blood bank in your city needs blood your type can give. We use your city, blood type and last donation date for this; the person who needs the blood is never named.</li>
           <li>To let administrators verify organizations and donor cards and keep the platform safe.</li>
         </ul>
