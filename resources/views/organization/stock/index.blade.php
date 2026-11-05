@@ -26,11 +26,23 @@
         .bs-how { margin-top: .75rem; font-size: .8rem; color: var(--bl-muted); }
         .bs-how summary { cursor: pointer; font-weight: 600; color: var(--bl-text-2); }
         .bs-how[open] summary { margin-bottom: .4rem; }
-        .bs-call { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--bl-border); }
-        .bs-call-head { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .6rem; font-size: .86rem; }
-        .bs-call-head > i { color: var(--bl-crimson-accent); font-size: 1.1rem; margin-top: .1rem; }
-        .bs-flag .ob-badge { font-size: .66rem; padding: .15rem .45rem; }
-        @media (max-width: 575.98px) { .bs-name { display: none; } }
+        .bs-flag .ob-badge { font-size: .72rem; padding: .15rem .5rem; }
+        /* The call button lives on its row; the column keeps its width so the bars line up either way. */
+        .bs-act { width: 8.25rem; flex-shrink: 0; display: flex; justify-content: flex-end; }
+        .bs-act form { margin: 0; }
+        .bs-call-btn { min-height: 34px; color: var(--bl-crimson); border-color: var(--bl-crimson-tint); background: var(--bl-crimson-tint); font-weight: 700; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), background-color 150ms ease, color 150ms ease; }
+        .bs-call-btn:hover { background: var(--bl-crimson); border-color: var(--bl-crimson); color: #fff; }
+        .bs-call-btn:active { transform: scale(.97); }
+        .bs-call-btn:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
+        .bs-called { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; color: #1F5C36; white-space: nowrap; }
+        .bs-call-note { display: flex; gap: .45rem; align-items: flex-start; margin: .75rem 0 0; font-size: .82rem; color: var(--bl-muted); }
+        .bs-call-note > i { color: var(--bl-crimson-accent); font-size: 1rem; margin-top: .1rem; }
+        @media (max-width: 575.98px) {
+            .bs-name, .bs-days { display: none; }
+            .bs-act { width: auto; }
+            .bs-call-word { display: none; }              /* icon only on phones; the label is still read out */
+            .bs-call-btn { min-width: 44px; min-height: 40px; }
+        }
 
         /* Latest movements */
         .bs-mv { display: flex; align-items: center; gap: .7rem; padding: .45rem 0; border-bottom: 1px solid var(--bl-divider); }
@@ -183,8 +195,28 @@
                                 {{ $st['days'] !== null ? ($st['days'] >= 100 ? '99+' : rtrim(rtrim(number_format($st['days'], 1), '0'), '.')).' d' : '—' }}
                             </span>
                             <span class="bs-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
+                            {{-- Calling donors sits on the row it is about, and only where the type is low, critical or out. --}}
+                            <span class="bs-act">
+                                @if (\App\Support\StockStatus::needsAttention($st['status']))
+                                    @if ($call = $recentCalls[$type] ?? null)
+                                        <span class="bs-called" title="{{ $call->recipients }} donor(s) told {{ $call->created_at->toDisplay()->format('M j, g:i A') }}">
+                                            <i class="ph-fill ph-check-circle" aria-hidden="true"></i> Called {{ $call->created_at->diffForHumans(null, true, true) }} ago
+                                        </span>
+                                    @else
+                                        <form method="POST" action="{{ route('organization.stock.call-donors') }}" onsubmit="return confirm('Tell matching {{ $type }} donors in {{ addslashes($org->city ?: 'your city') }} that you need them?');">
+                                            @csrf
+                                            <input type="hidden" name="blood_type" value="{{ $type }}">
+                                            <button type="submit" class="ob-btn ob-btn-sm bs-call-btn" aria-label="Call {{ $type }} donors" title="Call {{ $type }} donors"><i class="ph ph-megaphone" aria-hidden="true"></i><span class="bs-call-word">Call donors</span></button>
+                                        </form>
+                                    @endif
+                                @endif
+                            </span>
                         </div>
                     @endforeach
+
+                    @if ($stockStatus->contains(fn ($s) => \App\Support\StockStatus::needsAttention($s['status'])))
+                        <p class="bs-call-note"><i class="ph ph-megaphone" aria-hidden="true"></i> <span><strong>Call donors</strong> tells donors in {{ $org->city ?: 'your city' }} who have that type and can give now. Once a day per type.</span></p>
+                    @endif
 
                     {{-- Bags that would outlast their shelf life at the recent rate: some may expire unused. --}}
                     @php
@@ -227,33 +259,6 @@
                         </div>
                     @endif
 
-                    @php $attention = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status'])); @endphp
-                    @if ($attention->isNotEmpty())
-                        <div class="bs-call">
-                            <div class="bs-call-head">
-                                <i class="ph ph-megaphone"></i>
-                                <div>
-                                    <div class="fw-bold">Call donors</div>
-                                    <div class="ob-muted">Tell donors in {{ $org->city ?: 'your city' }} who have the type and can give now. Once a day per type.</div>
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2">
-                                @foreach ($attention as $type => $st)
-                                    @if ($call = $recentCalls[$type] ?? null)
-                                        <span class="ob-btn ob-btn-sm" style="opacity:.75; cursor:default;" title="{{ $call->recipients }} donor(s) told">
-                                            <i class="ph ph-check"></i> {{ $type }} called {{ $call->created_at->diffForHumans() }}
-                                        </span>
-                                    @else
-                                        <form method="POST" action="{{ route('organization.stock.call-donors') }}" onsubmit="return confirm('Tell matching {{ $type }} donors in {{ addslashes($org->city ?: 'your city') }} that you need them?');">
-                                            @csrf
-                                            <input type="hidden" name="blood_type" value="{{ $type }}">
-                                            <button type="submit" class="ob-btn ob-btn-sm ob-btn-primary"><i class="ph ph-megaphone"></i> Call {{ $type }} donors</button>
-                                        </form>
-                                    @endif
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
                 </div>
             </div>
 
