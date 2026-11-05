@@ -18,7 +18,7 @@
         <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
     @endpush
 
-    <div class="auth-shell member-register">
+    <div class="auth-shell signup-page">
 
         <!-- LEFT BRAND PANEL + STEPPER (large screens) -->
         <aside class="auth-brand auth-brand--redesign auth-brand--register col-lg-5 d-none d-lg-flex" aria-labelledby="registerBrandHeadline">
