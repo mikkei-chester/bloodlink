@@ -2797,6 +2797,30 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($org->user)->get(route('organizations.show', $org))->assertSee('Go to your dashboard');
     }
 
+    public function test_the_organization_owner_is_told_when_the_registration_is_rejected_or_approved(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = $this->organization('pending');
+
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/reject", ['note' => 'The license is expired.']);
+        Notification::assertSentTo($org->user, \App\Notifications\OrganizationVerificationUpdated::class, function ($n) use ($org) {
+            $data = $n->toArray($org->user);
+            $mail = $n->toMail($org->user);
+
+            return $data['event'] === 'rejected'
+                && str_contains($data['subtitle'], 'The license is expired.')
+                && $mail->actionUrl === route('organizations.show', $org);
+        });
+
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
+        Notification::assertSentTo($org->user, \App\Notifications\OrganizationVerificationUpdated::class, function ($n) use ($org) {
+            return $n->toArray($org->user)['event'] === 'approved'
+                && $n->toMail($org->user)->actionUrl === route('organization.dashboard');
+        });
+        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 2);
+    }
+
     public function test_travel_time_estimates_use_the_configured_assumptions_on_both_maps(): void
     {
         config(['blood.travel_estimate' => ['road_factor' => 1.5, 'speed_kmh' => 20]]);
