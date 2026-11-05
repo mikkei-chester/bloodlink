@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonorCall;
+use App\Models\DonorProfile;
 use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
@@ -181,7 +182,7 @@ class StockController extends OrganizationController
             $reference = 'walk-in: '.trim($data['walk_in_name']);
         }
 
-        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume) {
+        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn) {
             $numbers = [];
             for ($i = 0; $i < $units; $i++) {
                 $numbers[] = BloodUnit::create([
@@ -201,7 +202,25 @@ class StockController extends OrganizationController
             );
             $stock->increment('units_available', $data['units']);
 
-            $via = ['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source]
+            if ($donorId) {
+                // Same as a drive donation: giving blood verifies the donor and starts their waiting
+                // period, so "Call donors" and request alerts skip them until they can give again.
+                // A blood type already on their card is kept, and an older collection date never
+                // replaces a newer donation already on record.
+                $profile = DonorProfile::firstOrNew(['user_id' => $donorId], ['blood_type' => $data['blood_type']]);
+                $profile->fill([
+                    'verification_status' => 'approved',
+                    'verified_at' => now(),
+                    'verified_by' => auth()->id(),
+                ]);
+                if (! $profile->last_donation_date || $profile->last_donation_date->lt($collectedOn)) {
+                    $profile->last_donation_date = $collectedOn->toDateString();
+                }
+                // is_available is left alone: a new card defaults to available, and a donor who turned it off keeps that choice.
+                $profile->save();
+            }
+
+            $via =['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source]
                 .($source === 'transfer' ? ' from '.self::facilityName($data['transfer_from']) : '');
             AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} from {$via} (".self::bagRange($numbers).').');
 

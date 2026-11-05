@@ -2925,6 +2925,32 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, \App\Models\DonorCall::count());
     }
 
+    public function test_a_member_who_just_gave_through_record_intake_is_not_called_again(): void
+    {
+        $org = $this->organization();
+        $gave = $this->cityDonor('B-');
+        $waiting = $this->cityDonor('B-');
+
+        // One donor gave at the counter last week; staff record it as a registered member's bag.
+        $collected = now()->localDate()->subDays(7)->toDateString();
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 1, 'source' => 'drive', 'reference_id' => $gave->id, 'collected_on' => $collected,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($collected, $gave->donorProfile->fresh()->last_donation_date->toDateString());
+
+        // B- is still low, so donors are called: only the one who has not just given is told.
+        $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])->assertSessionHas('success');
+        $this->assertSame(0, $gave->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
+        $this->assertSame(1, $waiting->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
+
+        // An older bag recorded later never moves the date backwards.
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 1, 'source' => 'drive', 'reference_id' => $gave->id,
+            'collected_on' => now()->localDate()->subDays(20)->toDateString(),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($collected, $gave->donorProfile->fresh()->last_donation_date->toDateString());
+    }
+
     public function test_notifications_are_emailed_unless_the_person_turns_it_off(): void
     {
         $org = $this->organization();
