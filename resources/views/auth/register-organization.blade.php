@@ -1,211 +1,34 @@
 <x-guest-layout>
-    <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
-    {{-- Same typeface as the Find a Drive page (Plus Jakarta Sans) --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-    <style>
-        .auth-shell,
-        .auth-shell button, .auth-shell input, .auth-shell select, .auth-shell textarea,
-        .wz-location-modal, .wz-location-modal button, .wz-location-modal input {
-            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-        }
-        .auth-shell h1, .auth-shell h2, .auth-shell h3,
-        .wz-location-modal h2 { letter-spacing: -0.015em; }
-    </style>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    @php
+        // A browser never keeps a chosen file across a page load, and this one is required.
+        $reattach = $errors->any();
+        $types = [
+            'hospital' => ['Hospital', 'hospital'],
+            'blood_bank' => ['Blood bank', 'drop'],
+            'ngo' => ['NGO / charity', 'hand-heart'],
+            'other' => ['Other', 'buildings'],
+        ];
+        // "Same as the organization's contact" starts ticked unless the facility details were typed in differently.
+        $sameContact = ! old('facility_contact') && ! old('facility_person')
+            || (old('facility_contact') === old('phone') && old('facility_person') === old('representative'));
+    @endphp
 
-    <style>
-        /* ==========================================================================
-           Organization registration — RIGHT PANEL (fixed one-screen, no scrolling)
-           Same look, tidier scale. Spacing and field heights are tied to the window
-           height with clamp(), so it breathes on tall screens and tightens on short
-           ones instead of scrolling. Scoped to this page.
-           ========================================================================== */
-        .auth-shell.org-register-page {
-            --g: clamp(.45rem, 1.6vh, 1rem);          /* standard gap between fields   */
-            --ctl: clamp(2.25rem, 4.8vh, 2.7rem);     /* input / select height         */
-            --pad: clamp(.55rem, 1.6vh, 1.1rem);      /* padding inside grouped panels */
-        }
+    @push('head')
+        <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+              integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    @endpush
 
-        /* 90% view of the FORM only (desktop) ------------------------------------
-           Only the right-hand form card is scaled, like zooming that side to 90%.
-           The left brand panel is untouched. Change --pz to tune it (1 = off). */
-        @media (min-width: 992px) {
-            .auth-shell.org-register-page .auth-register-card { --pz: .9; zoom: var(--pz); }
-        }
+    <div class="auth-shell signup-page org-signup">
 
-        /* Panel + card ------------------------------------------------------- */
-        .auth-shell.org-register-page .auth-form-panel--register {
-            height: 100vh; height: calc(100dvh / var(--pz, 1)); min-height: 0;
-            padding: clamp(.9rem, 2.8vh, 2rem) clamp(1.5rem, 3.5vw, 3rem);
-            align-items: center;
-            overflow: hidden !important;
-        }
-        .auth-shell.org-register-page .auth-register-card {
-            width: 100%; max-width: 38rem; max-height: none;
-            margin: auto; padding-block: 0;
-        }
-        .auth-shell.org-register-page .auth-register-card .wz-step { max-height: none; }
-
-        /* Header ------------------------------------------------------------- */
-        .auth-shell.org-register-page .wz-chip { margin-bottom: clamp(.35rem, 1.2vh, .75rem); font-size: .7rem; }
-        .auth-shell.org-register-page .auth-register-card #wzStepTitle {
-            margin-bottom: .3rem !important;
-            font-size: clamp(1.3rem, 2.9vh, 1.65rem); line-height: 1.2;
-        }
-        .auth-shell.org-register-page .auth-register-card #wzStepSub {
-            margin-bottom: var(--g) !important;
-            font-size: .88rem; line-height: 1.4;
-        }
-        .auth-shell.org-register-page .wz-progress { margin-bottom: calc(var(--g) * 1.25); }
-        .auth-shell.org-register-page .alert { padding: .6rem .9rem; margin-bottom: var(--g); font-size: .82rem; }
-
-        /* Labels: neutral, and they stay neutral when a field is focused -------- */
-        .auth-shell.org-register-page .auth-register-card .form-label,
-        .auth-shell.org-register-page .auth-register-card legend.form-label {
-            margin-bottom: .35rem;
-            font-size: .78rem; font-weight: 600 !important; letter-spacing: 0;
-            color: var(--text-primary);
-        }
-        .auth-shell.org-register-page .auth-form-panel .mb-3:focus-within .form-label,
-        .auth-shell.org-register-page .auth-form-panel .mb-2:focus-within .form-label,
-        .auth-shell.org-register-page .auth-form-panel .form-label:focus-within,
-        .auth-shell.org-register-page .auth-form-panel :focus-within > .form-label {
-            color: var(--text-primary);
-        }
-
-        /* Fields ------------------------------------------------------------- */
-        .auth-shell.org-register-page .auth-register-card .form-control,
-        .auth-shell.org-register-page .auth-register-card .form-select {
-            min-height: var(--ctl); padding: .45rem .85rem;
-            font-size: .88rem; line-height: 1.4; border-radius: .7rem;
-        }
-        .auth-shell.org-register-page .auth-register-card .input-icon-group .form-control { padding-left: 2.6rem; }
-        .auth-shell.org-register-page .auth-register-card .input-icon-group:has(.toggle-password) .form-control { padding-right: 3rem !important; }
-        .auth-shell.org-register-page .auth-register-card textarea.form-control { min-height: 0; resize: none; }
-        .auth-shell.org-register-page .auth-register-card .form-control::placeholder { color: var(--text-muted); }
-
-        /* Step 1 ------------------------------------------------------------- */
-        .auth-shell.org-register-page .wz-step .row.g-3 { --bs-gutter-x: .9rem; --bs-gutter-y: var(--g); }
-        .auth-shell.org-register-page .wz-profile-grid { margin-bottom: var(--g); }
-        .auth-shell.org-register-page .wz-step[data-step="1"] > .mb-3 { margin-bottom: 0 !important; }
-        .auth-shell.org-register-page .wz-storage-question { margin-top: var(--g); margin-bottom: 0 !important; }
-        .auth-shell.org-register-page .wz-storage-question legend { margin-bottom: .4rem !important; }
-        .auth-shell.org-register-page .wz-storage-question .row { --bs-gutter-x: .75rem; --bs-gutter-y: .6rem; }
-        .auth-shell.org-register-page .wz-storage-question .wz-choice { padding: .6rem .8rem; gap: .6rem; border-radius: .8rem; }
-        .auth-shell.org-register-page .wz-storage-question .wz-choice span { gap: .12rem; font-size: .86rem; }
-        .auth-shell.org-register-page .wz-storage-question .wz-choice small { font-size: .72rem; line-height: 1.35; }
-
-        /* Step 2 ------------------------------------------------------------- */
-        .auth-shell.org-register-page .wz-location-layout { gap: var(--g); }
-        .auth-shell.org-register-page .wz-location-details,
-        .auth-shell.org-register-page .wz-upload-section,
-        .auth-shell.org-register-page .wz-soft-panel { padding: var(--pad) calc(var(--pad) * 1.1); border-radius: .9rem; }
-        .auth-shell.org-register-page .wz-location-details { gap: var(--g); }
-        .auth-shell.org-register-page .wz-location-combined .wz-location-map-panel { padding: 0; border: 0; background: none; }
-        .auth-shell.org-register-page .wz-location-combined { gap: .75rem 1rem; }
-        .auth-shell.org-register-page .wz-location-combined .wz-location-map-panel { gap: .4rem; }
-        .auth-shell.org-register-page .wz-location-copy .wz-location-pin-label { margin: 0 0 .15rem; font-size: .82rem; }
-        .auth-shell.org-register-page .wz-section-heading { margin: 0 0 .15rem; font-size: .88rem; }
-        .auth-shell.org-register-page .wz-section-subheading { margin: 0 0 .5rem; font-size: .75rem; line-height: 1.35; }
-        .auth-shell.org-register-page .wz-location-copy .wz-section-subheading { margin-bottom: 0; }
-        .auth-shell.org-register-page .wz-location-controls { gap: .45rem; }
-        .auth-shell.org-register-page .wz-location-selection { gap: .6rem; padding: .5rem .65rem; }
-        .auth-shell.org-register-page .wz-location-selection__icon { flex-basis: 2.1rem; width: 2.1rem; height: 2.1rem; }
-        .auth-shell.org-register-page .wz-location-selection__copy { gap: .12rem; }
-        .auth-shell.org-register-page .wz-location-selection__copy strong { font-size: .82rem; }
-        .auth-shell.org-register-page .wz-location-selection__copy span { font-size: .72rem; }
-        .auth-shell.org-register-page .wz-location-open { gap: .45rem; padding: .5rem .8rem; font-size: .84rem; }
-        .auth-shell.org-register-page .wz-hint { margin-top: .35rem; font-size: .74rem; line-height: 1.4; }
-        .auth-shell.org-register-page .wz-location-map-panel > .wz-hint { margin: .1rem 0 0; }
-        .auth-shell.org-register-page .wz-coordinate-fallback { padding: .6rem .75rem; font-size: .8rem; }
-        .auth-shell.org-register-page .wz-facility-fields { display: grid; gap: calc(var(--g) * .8) .8rem; }
-        .auth-shell.org-register-page .wz-facility-fields .form-label { margin-bottom: .3rem; font-size: .78rem; }
-        .auth-shell.org-register-page .wz-facility-fields .form-control { min-height: var(--ctl); padding: .45rem .85rem; font-size: .88rem; }
-        .auth-shell.org-register-page .wz-upload-section { gap: 1rem; margin-top: var(--g); }
-        .auth-shell.org-register-page .rf-file { padding: clamp(.45rem, 1.3vh, .8rem) .9rem; }
-        .auth-shell.org-register-page .rf-file svg { width: 22px; height: 22px; }
-        .auth-shell.org-register-page .rf-file-name { font-size: .84rem; }
-        .auth-shell.org-register-page .rf-file-hint { margin-top: .1rem; font-size: .74rem; }
-
-        /* Step 3 ------------------------------------------------------------- */
-        .auth-shell.org-register-page .wz-account-grid,
-        .auth-shell.org-register-page .wz-password-grid { gap: var(--g) .9rem; }
-        .auth-shell.org-register-page .wz-step[data-step="3"] .wz-password-grid { margin-top: var(--g); }
-        .auth-shell.org-register-page .wz-step[data-step="3"] .form-label { margin-bottom: .35rem; }
-        .auth-shell.org-register-page .wz-step[data-step="3"] .wz-callout { margin-top: calc(var(--g) * 1.2); padding: .7rem .9rem; font-size: .8rem; line-height: 1.45; }
-        .auth-shell.org-register-page #pwMismatch { margin-top: .4rem; font-size: .76rem; }
-
-        /* Step 4 ------------------------------------------------------------- */
-        .auth-shell.org-register-page .wz-review-grid { gap: calc(var(--g) * .8); }
-        .auth-shell.org-register-page .wz-review-card { padding: var(--pad) calc(var(--pad) * 1.1); }
-        .auth-shell.org-register-page .wz-review-head { margin-bottom: .3rem; }
-        .auth-shell.org-register-page .wz-review-card h6 { font-size: .9rem; }
-        .auth-shell.org-register-page .wz-edit { font-size: .78rem; }
-        .auth-shell.org-register-page .wz-review-row { padding: clamp(.18rem, .7vh, .4rem) 0; font-size: .82rem; }
-        .auth-shell.org-register-page .wz-review-row .k { min-width: 38%; }
-        .auth-shell.org-register-page .wz-step[data-step="4"] .form-check { margin-top: var(--g); margin-bottom: 0 !important; }
-        .auth-shell.org-register-page .wz-step[data-step="4"] .form-check-label { font-size: .8rem; line-height: 1.4; }
-
-        /* Navigation + footer link -------------------------------------------- */
-        .auth-shell.org-register-page .wz-step .wz-nav,
-        .auth-shell.org-register-page .wz-step[data-step] > .wz-nav {
-            flex-wrap: wrap; gap: .6rem; margin-top: calc(var(--g) * 1.2); padding-top: calc(var(--g) * 1.1);
-            border-top: 1px solid #f0e2df;
-        }
-        .auth-shell.org-register-page .wz-step[data-step] .wz-nav > .btn {
-            min-height: clamp(2.2rem, 4.8vh, 2.6rem); padding: .45rem 1.25rem !important; font-size: .86rem; line-height: 1.2;
-        }
-        .auth-shell.org-register-page #orgForm + p { margin-top: calc(var(--g) * 1.1) !important; font-size: .8rem; }
-
-        /* Wider screens: facility fields in two columns ---------------------------- */
-        @media (min-width: 576px) {
-            .auth-shell.org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .auth-shell.org-register-page .wz-facility-fields > div:last-child { grid-column: 1 / -1; }
-        }
-
-        /* Short windows: drop the secondary helper lines instead of scrolling -------- */
-        @media (max-height: 780px) and (max-width: 991.98px), (max-height: 700px) and (min-width: 992px) {
-            .auth-shell.org-register-page .wz-section-subheading,
-            .auth-shell.org-register-page .wz-location-map-panel > .wz-hint { display: none; }
-        }
-        @media (max-height: 680px) and (max-width: 991.98px), (max-height: 660px) and (min-width: 992px) {
-            .auth-shell.org-register-page .auth-register-card #wzStepSub { display: none; }
-            .auth-shell.org-register-page .wz-storage-question .wz-choice small { display: none; }
-            .auth-shell.org-register-page .wz-step[data-step="3"] .wz-callout { display: none; }
-        }
-
-        /* Phones: one column, still no scrolling ---------------------------------- */
-        @media (max-width: 575.98px) {
-            .auth-shell.org-register-page .auth-form-panel--register { padding: .75rem 1.1rem; }
-            .auth-shell.org-register-page .auth-form-panel .auth-card::before { inset: -.6rem -.6rem; }
-            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 { --bs-gutter-x: .75rem; --bs-gutter-y: .6rem; }
-            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-label { font-size: .76rem; line-height: 1.3; }
-            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-control,
-            .auth-shell.org-register-page .wz-step[data-step="1"] > .row.g-3 .form-select { font-size: .86rem; }
-            .auth-shell.org-register-page .wz-facility-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .auth-shell.org-register-page .wz-upload-section { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-            .auth-shell.org-register-page .wz-review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .auth-shell.org-register-page .wz-review-grid .wz-review-row { gap: .3rem; font-size: .7rem; }
-            .auth-shell.org-register-page .wz-review-grid .wz-review-card { padding: .5rem .6rem; }
-            .auth-shell.org-register-page .wz-step[data-step] .wz-nav > .btn { padding: .4rem .8rem !important; font-size: .8rem; }
-        }
-    </style>
-
-
-
-<div class="auth-shell org-register-page">
-
-        <!-- LEFT BRAND PANEL + STEPPER -->
+        <!-- LEFT BRAND PANEL + STEPPER (large screens) -->
         <aside class="auth-brand auth-brand--redesign auth-brand--register col-lg-5 d-none d-lg-flex" aria-labelledby="registerBrandHeadline">
             <div class="auth-brand__media" aria-hidden="true">
-                <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async">
+                <picture>
+                    <source srcset="{{ asset('imgs/hero-img.webp') }}" type="image/webp">
+                    <img src="{{ asset('imgs/hero-img.png') }}" alt="" width="860" height="645" decoding="async" fetchpriority="high">
+                </picture>
             </div>
-            <div class="auth-brand__orb auth-brand__orb--top" aria-hidden="true"></div>
-            <div class="auth-brand__orb auth-brand__orb--bottom" aria-hidden="true"></div>
-            <div class="auth-brand__grid" aria-hidden="true"></div>
 
             <a href="{{ url('/') }}" class="auth-brand__logo text-white text-decoration-none">
                 <span class="auth-brand__logo-mark" aria-hidden="true">
@@ -220,31 +43,12 @@
             </div>
 
             <div class="wz-stepper">
-                <div class="wz-side-item is-active" data-side="1" data-goto="1" role="button" tabindex="0" aria-label="Go to step 1">
-                    <span class="wz-side-num"><span class="num">1</span>
-                    </span>
-                    <div><p class="wz-side-title">Organization Profile</p><p class="wz-side-sub">Profile, contacts &amp; storage</p></div>
-                </div>
-                <div class="wz-side-item" data-side="2" data-goto="2" role="button" tabindex="0" aria-label="Go to step 2">
-                    <span class="wz-side-num"><span class="num">2</span>
-                    </span>
-                    <div><p class="wz-side-title">Location &amp; Facility</p><p class="wz-side-sub">Map, city &amp; facility details</p></div>
-                </div>
-                <div class="wz-side-item" data-side="3" data-goto="3" role="button" tabindex="0" aria-label="Go to step 3">
-                    <span class="wz-side-num"><span class="num">3</span>
-                    </span>
-                    <div><p class="wz-side-title">Account Setup</p><p class="wz-side-sub">Secure login credentials</p></div>
-                </div>
-                <div class="wz-side-item" data-side="4" data-goto="4" role="button" tabindex="0" aria-label="Go to step 4">
-                    <span class="wz-side-num"><span class="num">4</span>
-                    </span>
-                    <div><p class="wz-side-title">Review &amp; Submit</p><p class="wz-side-sub">Confirm registration</p></div>
-                </div>
-            </div>
-
-            <div class="auth-brand__register-quote">
-                <span class="auth-brand__quote-mark">“</span>
-                <p>Every facility connected means faster help for the patients who need it most.</p>
+                @foreach ([1 => ['Organization', 'Name, type, contact and storage'], 2 => ['Location and document', 'Map pin, city and proof of status'], 3 => ['Account', 'The login you will manage it with'], 4 => ['Review', 'Check and send for verification']] as $n => [$stepTitle, $stepSub])
+                    <div class="wz-side-item {{ $n === 1 ? 'is-active' : '' }}" data-side="{{ $n }}" data-goto="{{ $n }}" role="button" tabindex="0" aria-label="Go to step {{ $n }}: {{ $stepTitle }}">
+                        <span class="wz-side-num"><span class="num">{{ $n }}</span></span>
+                        <div><p class="wz-side-title">{{ $stepTitle }}</p><p class="wz-side-sub">{{ $stepSub }}</p></div>
+                    </div>
+                @endforeach
             </div>
 
             <div class="auth-brand__footer"><span>BloodLink community</span><span class="auth-brand__footer-line"></span><span>&copy; {{ date('Y') }}</span></div>
@@ -252,309 +56,340 @@
 
         <!-- RIGHT FORM PANEL -->
         <div class="auth-form-panel auth-form-panel--register col-lg-7 col-12">
-            <div class="auth-card auth-register-card">
+            <div class="auth-card auth-login auth-register-card">
 
                 <a href="{{ url('/') }}" class="d-lg-none d-flex align-items-center gap-2 fw-bold text-decoration-none mb-3 justify-content-center">
                     <x-brand-mark size="30" style="color:#7A231D;" />
                     <span class="text-brand">{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
                 </a>
 
-                <span class="wz-chip" id="wzStepChip">Step 1 of 4</span>
-                <h2 class="fw-bold mb-1" id="wzStepTitle">Organization Profile</h2>
-                <p class="text-secondary mb-3" id="wzStepSub">Let's start with your organization's basic information.</p>
+                <p class="reg-step-count" id="wzStepChip">Step 1 of 4</p>
+                <h2 class="fw-bold mb-1" id="wzStepTitle" tabindex="-1">Organization</h2>
+                <p class="auth-subtitle mb-3" id="wzStepSub">Tell us who you are and how people can reach you.</p>
 
-                <div class="wz-progress" role="progressbar" aria-label="Organization registration progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><div id="wzProgressBar"></div></div>
+                <div class="wz-progress" role="progressbar" aria-label="Registration progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><div id="wzProgressBar"></div></div>
 
                 @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <strong>Please fix the following:</strong>
-                        <ul class="mb-0 mt-1">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                    <div class="reg-alert" role="alert">
+                        <i class="ph-fill ph-warning-circle" aria-hidden="true"></i>
+                        <span>Please check the {{ $errors->count() === 1 ? 'field' : 'fields' }} marked below.</span>
                     </div>
                 @endif
 
                 <form id="orgForm" method="POST" action="{{ route('auth.registerOrganization') }}" enctype="multipart/form-data" novalidate>
                     @csrf
 
-                    <!-- STEP 1: ORGANIZATION PROFILE -->
+                    <!-- STEP 1: ORGANIZATION -->
                     <div class="wz-step" data-step="1">
-                        <div class="row g-3 wz-profile-grid">
-                            <div class="col-12">
-                                <label for="org_name" class="form-label small fw-semibold">Organization name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="org_name" name="name" value="{{ old('name') }}" placeholder="e.g. Cebu General Hospital" required autofocus>
-                            </div>
+                        <div class="mb-3 auth-field">
+                            <label for="org_name" class="form-label">Organization name <span class="reg-req" aria-hidden="true">*</span></label>
+                            <input type="text" class="form-control @error('name') is-invalid @enderror" id="org_name" name="name" value="{{ old('name') }}" placeholder="e.g. Davao Regional Medical Center" required autofocus autocomplete="organization">
+                            <x-input-error :messages="$errors->get('name')" class="mt-2" role="alert" />
+                        </div>
 
-                            <div class="col-md-6">
-                                <label for="type" class="form-label small fw-semibold">Organization type <span class="text-danger">*</span></label>
-                                <select id="type" name="type" class="form-select" required>
-                                    <option value="" disabled {{ old('type') ? '' : 'selected' }}>Select type</option>
-                                    <option value="hospital"   {{ old('type') == 'hospital'   ? 'selected' : '' }}>Hospital</option>
-                                    <option value="blood_bank" {{ old('type') == 'blood_bank' ? 'selected' : '' }}>Blood Bank</option>
-                                    <option value="ngo"        {{ old('type') == 'ngo'        ? 'selected' : '' }}>NGO / Charity</option>
-                                    <option value="other"      {{ old('type') == 'other'      ? 'selected' : '' }}>Other</option>
-                                </select>
+                        <fieldset class="mb-3 auth-field">
+                            <legend class="form-label">Organization type <span class="reg-req" aria-hidden="true">*</span></legend>
+                            <div class="org-choices org-choices--4 @error('type') is-invalid @enderror">
+                                @foreach ($types as $value => [$label, $icon])
+                                    <label class="org-choice">
+                                        <input type="radio" name="type" value="{{ $value }}" @checked(old('type') === $value) @if ($loop->first) required @endif>
+                                        <span><i class="ph ph-{{ $icon }}" aria-hidden="true"></i><strong>{{ $label }}</strong></span>
+                                    </label>
+                                @endforeach
                             </div>
+                            <x-input-error :messages="$errors->get('type')" class="mt-2" role="alert" />
+                        </fieldset>
 
-                            <div class="col-md-6">
-                                <label for="phone" class="form-label small fw-semibold">Contact number <span class="text-danger">*</span></label>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6 auth-field">
+                                <label for="phone" class="form-label">Contact number <span class="reg-req" aria-hidden="true">*</span></label>
                                 <div class="input-icon-group">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.4a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.8 2z"/></svg>
-                                    <input type="tel" class="form-control" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0917 123 4567 or (082) 123 4567" required>
+                                    <i class="ph ph-phone input-ph" aria-hidden="true"></i>
+                                    <input type="tel" class="form-control @error('phone') is-invalid @enderror" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0917 123 4567 or (084) 123 4567" required inputmode="tel" autocomplete="tel">
                                 </div>
+                                <x-input-error :messages="$errors->get('phone')" class="mt-2" role="alert" />
                             </div>
-
-                            <div class="col-md-6">
-                                <label for="representative" class="form-label small fw-semibold">Organization representative <span class="text-danger">*</span></label>
-                                <input id="representative" type="text" class="form-control" name="representative" value="{{ old('representative') }}" placeholder="Enter full name" required>
-                                <x-input-error :messages="$errors->get('representative')" class="mt-2" />
+                            <div class="col-md-6 auth-field">
+                                <label for="representative" class="form-label">Representative <span class="reg-req" aria-hidden="true">*</span></label>
+                                <input id="representative" type="text" class="form-control @error('representative') is-invalid @enderror" name="representative" value="{{ old('representative') }}" placeholder="Full name" required autocomplete="name">
+                                <x-input-error :messages="$errors->get('representative')" class="mt-2" role="alert" />
                             </div>
-
-                            <div class="col-md-6">
-                                <label for="position" class="form-label small fw-semibold">Position / role <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="position" name="position" value="{{ old('position') }}" placeholder="e.g. Medical Director" required>
+                            <div class="col-md-6 auth-field">
+                                <label for="position" class="form-label">Position or role <span class="reg-req" aria-hidden="true">*</span></label>
+                                <input type="text" class="form-control @error('position') is-invalid @enderror" id="position" name="position" value="{{ old('position') }}" placeholder="e.g. Blood bank head" required autocomplete="organization-title">
+                                <x-input-error :messages="$errors->get('position')" class="mt-2" role="alert" />
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="description" class="form-label small fw-semibold">Organization description <span class="text-secondary fw-normal">(optional)</span></label>
-                            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Services, capacity, and the community you serve">{{ old('description') }}</textarea>
+                        <div class="mb-3 auth-field">
+                            <label for="description" class="form-label">About your organization <span class="reg-optional">(optional)</span></label>
+                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" maxlength="2000" placeholder="Services, capacity, and the community you serve">{{ old('description') }}</textarea>
+                            <x-input-error :messages="$errors->get('description')" class="mt-2" role="alert" />
                         </div>
 
-                        <fieldset class="mb-3 wz-storage-question border-0 p-0">
-                            <legend class="form-label small fw-semibold mb-2">Own blood storage facility? <span class="text-danger">*</span></legend>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <label class="wz-choice">
-                                        <input type="radio" name="has_blood_storage" value="yes" @checked(old('has_blood_storage') === 'yes') required>
-                                        <span><strong>Yes, we do</strong><small>We'll ask for facility details in the next step.</small></span>
-                                    </label>
-                                </div>
-                                <div class="col-6">
-                                    <label class="wz-choice">
-                                        <input type="radio" name="has_blood_storage" value="no" @checked(old('has_blood_storage') === 'no')>
-                                        <span><strong>No, not yet</strong><small>No facility details will be needed.</small></span>
-                                    </label>
-                                </div>
+                        <fieldset class="mb-3 auth-field">
+                            <legend class="form-label">Do you store blood yourselves? <span class="reg-req" aria-hidden="true">*</span></legend>
+                            <div class="org-choices @error('has_blood_storage') is-invalid @enderror">
+                                <label class="org-choice org-choice--text">
+                                    <input type="radio" name="has_blood_storage" value="yes" @checked(old('has_blood_storage') === 'yes') required>
+                                    <span><strong>Yes, we do</strong><small>We'll ask for the storage facility's details in the next step.</small></span>
+                                </label>
+                                <label class="org-choice org-choice--text">
+                                    <input type="radio" name="has_blood_storage" value="no" @checked(old('has_blood_storage') === 'no')>
+                                    <span><strong>No, not yet</strong><small>No facility details needed.</small></span>
+                                </label>
                             </div>
+                            <x-input-error :messages="$errors->get('has_blood_storage')" class="mt-2" role="alert" />
                         </fieldset>
 
                         <div class="wz-nav">
-                            <button type="button" class="btn btn-brand fw-bold px-4 py-2 rounded-3 ms-auto" data-next="2">Next: Location &amp; Facility &rarr;</button>
+                            <button type="button" class="btn btn-brand auth-submit ms-auto" data-next="2">Next: location <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
                         </div>
                     </div>
 
-                    <!-- STEP 2: LOCATION & FACILITY -->
+                    <!-- STEP 2: LOCATION, STORAGE FACILITY, DOCUMENT -->
                     <div class="wz-step d-none" data-step="2">
-                        <div class="wz-location-layout">
-                            <section class="wz-location-details wz-location-combined" aria-labelledby="locationMapHeading">
-                                <div class="wz-location-map-panel">
-                                    <div class="wz-location-copy">
-                                        <h3 class="form-label small fw-semibold wz-location-pin-label" id="locationMapHeading">Location pin <span class="text-danger">*</span></h3>
-                                        <p class="wz-section-subheading">Set a precise pin for your organization.</p>
-                                    </div>
-                                    <div class="wz-location-controls">
-                                        <div class="wz-location-selection" aria-live="polite">
-                                            <span class="wz-location-selection__icon" aria-hidden="true">
-                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                                            </span>
-                                            <span class="wz-location-selection__copy">
-                                                <strong id="selectedLocationTitle">No pin yet</strong>
-                                                <span id="selectedLocationCoordinates">Choose a point on the map.</span>
-                                            </span>
-                                        </div>
-                                        <button type="button" class="btn btn-brand fw-bold rounded-3 wz-location-open" id="openLocationPicker" aria-haspopup="dialog" aria-controls="locationPickerModal" aria-expanded="false">
-                                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                                            <span id="locationPickerButtonText">Choose pin</span>
-                                        </button>
-                                    </div>
-                                    <p class="wz-hint" id="locationSelectionHint">Required. Select “Use this location” in the map to save your pin.</p>
-                                    <div class="wz-coordinate-fallback d-none" id="coordinateFallback">
-                                        <p class="small mb-2">Map unavailable? Enter the coordinates directly.</p>
-                                        <div class="row g-2">
-                                            <div class="col-6"><label class="visually-hidden" for="latitudeFallback">Latitude</label><input class="form-control form-control-sm" id="latitudeFallback" inputmode="decimal" placeholder="Latitude" aria-label="Latitude"></div>
-                                            <div class="col-6"><label class="visually-hidden" for="longitudeFallback">Longitude</label><input class="form-control form-control-sm" id="longitudeFallback" inputmode="decimal" placeholder="Longitude" aria-label="Longitude"></div>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude') }}">
-                                    <input type="hidden" name="longitude" id="longitude" value="{{ old('longitude') }}">
-                                </div>
-                                <div class="wz-location-field">
-                                    <label for="city" class="form-label small fw-semibold">City <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Cebu City" required>
-                                </div>
-                            </section>
+                        @if ($reattach)
+                            <div class="reg-alert reg-alert--soft mb-3" role="note">
+                                <i class="ph ph-paperclip" aria-hidden="true"></i>
+                                <span>Please attach your verification document again. For your safety, browsers don't keep a chosen file when the page reloads.</span>
+                            </div>
+                        @endif
 
-                            <div class="wz-soft-panel d-none" id="storageDetails" aria-labelledby="facilityDetailsHeading">
-                                <h3 class="wz-section-heading" id="facilityDetailsHeading">Storage facility</h3>
-                                <p class="wz-section-subheading">Required because you selected “Yes” in Step 1.</p>
-                                <div class="wz-facility-fields">
-                                    <div>
-                                        <label for="facility_name" class="form-label small fw-semibold">Facility name <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="facility_name" name="facility_name" value="{{ old('facility_name') }}" placeholder="Name">
-                                    </div>
-                                    <div>
-                                        <label for="facility_type" class="form-label small fw-semibold">Facility type <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="facility_type" name="facility_type" value="{{ old('facility_type') }}" placeholder="Blood bank">
-                                    </div>
-                                    <div>
-                                        <label for="facility_address" class="form-label small fw-semibold">Facility address <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="facility_address" name="facility_address" value="{{ old('facility_address') }}" placeholder="Complete address">
-                                    </div>
-                                    <div>
-                                        <label for="facility_contact" class="form-label small fw-semibold">Facility contact number <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="facility_contact" name="facility_contact" value="{{ old('facility_contact') }}" placeholder="+63 900 000 0000">
-                                    </div>
-                                    <div>
-                                        <label for="facility_person" class="form-label small fw-semibold">Facility contact person <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="facility_person" name="facility_person" value="{{ old('facility_person') }}" placeholder="Full name">
-                                    </div>
+                        <section class="org-section auth-field" aria-labelledby="locationMapHeading">
+                            <h3 class="org-section-title" id="locationMapHeading">Location pin <span class="reg-req" aria-hidden="true">*</span></h3>
+                            <p class="reg-hint mt-0 mb-2">So members can see how far you are and blood banks nearby can be suggested.</p>
+                            <div class="org-pin @error('latitude') is-invalid @enderror" aria-live="polite">
+                                <span class="org-pin-icon" aria-hidden="true"><i class="ph ph-map-pin"></i></span>
+                                <span class="org-pin-copy">
+                                    <strong id="selectedLocationTitle">No pin yet</strong>
+                                    <span id="selectedLocationCoordinates">Choose a point on the map.</span>
+                                </span>
+                                <button type="button" class="btn auth-back" id="openLocationPicker" aria-haspopup="dialog" aria-controls="locationPickerModal" aria-expanded="false">
+                                    <i class="ph ph-map-trifold" aria-hidden="true"></i> <span id="locationPickerButtonText">Choose pin</span>
+                                </button>
+                            </div>
+                            <p class="reg-hint" id="locationSelectionHint">Required. Select "Use this location" in the map to save your pin.</p>
+                            <div class="wz-coordinate-fallback d-none" id="coordinateFallback">
+                                <p class="reg-hint mb-2">Map unavailable? Enter the coordinates directly.</p>
+                                <div class="row g-2">
+                                    <div class="col-6"><label class="visually-hidden" for="latitudeFallback">Latitude</label><input class="form-control" id="latitudeFallback" inputmode="decimal" placeholder="Latitude"></div>
+                                    <div class="col-6"><label class="visually-hidden" for="longitudeFallback">Longitude</label><input class="form-control" id="longitudeFallback" inputmode="decimal" placeholder="Longitude"></div>
                                 </div>
                             </div>
+                            <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude') }}">
+                            <input type="hidden" name="longitude" id="longitude" value="{{ old('longitude') }}">
+                            <x-input-error :messages="array_merge($errors->get('latitude'), $errors->get('longitude'))" class="mt-2" role="alert" />
+                        </section>
+
+                        <div class="mb-3 auth-field">
+                            <label for="city" class="form-label">City or municipality <span class="reg-req" aria-hidden="true">*</span></label>
+                            <div class="input-icon-group">
+                                <i class="ph ph-buildings input-ph" aria-hidden="true"></i>
+                                <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Tagum City" required autocomplete="address-level2">
+                            </div>
+                            <x-input-error :messages="$errors->get('city')" class="mt-2" role="alert" />
                         </div>
 
-                        <section class="wz-upload-section" aria-labelledby="verificationHeading">
-                            <div class="wz-upload-copy">
-                                <h3 class="wz-section-heading" id="verificationHeading">Verification document</h3>
-                                <p class="wz-section-subheading">Upload proof of registration, accreditation, or official status.</p>
+                        <section class="org-section d-none" id="storageDetails" aria-labelledby="facilityDetailsHeading">
+                            <h3 class="org-section-title" id="facilityDetailsHeading">Storage facility</h3>
+                            <p class="reg-hint mt-0 mb-3">Because you store blood yourselves.</p>
+                            <div class="row g-3">
+                                <div class="col-md-6 auth-field">
+                                    <label for="facility_name" class="form-label">Facility name <span class="reg-req" aria-hidden="true">*</span></label>
+                                    <input type="text" class="form-control @error('facility_name') is-invalid @enderror" id="facility_name" name="facility_name" value="{{ old('facility_name') }}" placeholder="e.g. Blood bank, 2nd floor">
+                                    <x-input-error :messages="$errors->get('facility_name')" class="mt-2" role="alert" />
+                                </div>
+                                <div class="col-md-6 auth-field">
+                                    <label for="facility_type" class="form-label">Facility type <span class="reg-req" aria-hidden="true">*</span></label>
+                                    <input type="text" class="form-control @error('facility_type') is-invalid @enderror" id="facility_type" name="facility_type" value="{{ old('facility_type') }}" placeholder="e.g. Blood bank, blood station">
+                                    <x-input-error :messages="$errors->get('facility_type')" class="mt-2" role="alert" />
+                                </div>
+                                <div class="col-12 auth-field">
+                                    <label for="facility_address" class="form-label">Facility address <span class="reg-req" aria-hidden="true">*</span></label>
+                                    <input type="text" class="form-control @error('facility_address') is-invalid @enderror" id="facility_address" name="facility_address" value="{{ old('facility_address') }}" placeholder="Street, barangay, city">
+                                    <x-input-error :messages="$errors->get('facility_address')" class="mt-2" role="alert" />
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="sameContact" @checked($sameContact)>
+                                        <label class="form-check-label" for="sameContact">Same contact as the organization (<span id="sameContactPreview">number and representative from step 1</span>)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 auth-field">
+                                    <label for="facility_contact" class="form-label">Facility contact number <span class="reg-req" aria-hidden="true">*</span></label>
+                                    <input type="tel" class="form-control @error('facility_contact') is-invalid @enderror" id="facility_contact" name="facility_contact" value="{{ old('facility_contact') }}" placeholder="0917 123 4567" inputmode="tel">
+                                    <x-input-error :messages="$errors->get('facility_contact')" class="mt-2" role="alert" />
+                                </div>
+                                <div class="col-md-6 auth-field">
+                                    <label for="facility_person" class="form-label">Facility contact person <span class="reg-req" aria-hidden="true">*</span></label>
+                                    <input type="text" class="form-control @error('facility_person') is-invalid @enderror" id="facility_person" name="facility_person" value="{{ old('facility_person') }}" placeholder="Full name">
+                                    <x-input-error :messages="$errors->get('facility_person')" class="mt-2" role="alert" />
+                                </div>
                             </div>
-                            <label class="rf-file">
+                        </section>
+
+                        <section class="org-section auth-field" aria-labelledby="verificationHeading">
+                            <h3 class="org-section-title" id="verificationHeading">Verification document <span class="reg-req" aria-hidden="true">*</span></h3>
+                            <p class="reg-hint mt-0 mb-2">Proof of registration, accreditation or official status. Only BloodLink administrators see it.</p>
+                            <label class="rf-file reg-file @error('verification_document') is-invalid @enderror" id="docDrop">
                                 <input type="file" id="verification_document" name="verification_document" accept=".pdf,.jpg,.jpeg,.png" required>
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a63a2e" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-                                <div class="rf-file-name">Upload a verification document</div>
-                                <div class="rf-file-hint">PDF, JPG, or PNG · Max 5MB</div>
+                                <i class="ph ph-upload-simple reg-file-icon" aria-hidden="true"></i>
+                                <div class="rf-file-name" id="docName">Choose a PDF or photo of the document</div>
+                                <div class="rf-file-hint">PDF, JPG or PNG, up to 5 MB</div>
                             </label>
+                            <button type="button" class="auth-link auth-link--button reg-remove" id="docRemove" hidden><i class="ph ph-x" aria-hidden="true"></i> Remove file</button>
+                            <x-input-error :messages="$errors->get('verification_document')" class="mt-2" role="alert" />
                         </section>
 
                         <div class="wz-nav">
-                            <button type="button" class="btn btn-outline-secondary fw-bold px-4 py-2 rounded-3" data-back="1">&larr; Back</button>
-                            <button type="button" class="btn btn-brand fw-bold px-4 py-2 rounded-3 ms-auto" data-next="3">Next: Account Setup &rarr;</button>
+                            <button type="button" class="btn auth-back" data-back="1"><i class="ph ph-arrow-left" aria-hidden="true"></i> Back</button>
+                            <button type="button" class="btn btn-brand auth-submit ms-auto" data-next="3">Next: account <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
                         </div>
                     </div>
 
-                    <!-- STEP 3: ACCOUNT SETUP -->
+                    <!-- STEP 3: ACCOUNT -->
                     <div class="wz-step d-none" data-step="3">
-                        <div class="wz-account-grid">
-                            <div>
-                                <label for="account_name" class="form-label small fw-semibold">Account holder name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="account_name" name="account_name" value="{{ old('account_name') }}" placeholder="Full name" required>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6 auth-field">
+                                <label for="account_name" class="form-label">Your name <span class="reg-req" aria-hidden="true">*</span></label>
+                                <input type="text" class="form-control @error('account_name') is-invalid @enderror" id="account_name" name="account_name" value="{{ old('account_name') }}" placeholder="Full name" required autocomplete="name">
+                                <x-input-error :messages="$errors->get('account_name')" class="mt-2" role="alert" />
                             </div>
-                            <div>
-                                <label for="account_email" class="form-label small fw-semibold">Account email <span class="text-danger">*</span></label>
+                            <div class="col-md-6 auth-field">
+                                <label for="account_email" class="form-label">Work email <span class="reg-req" aria-hidden="true">*</span></label>
                                 <div class="input-icon-group">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-                                    <input type="email" class="form-control" id="account_email" name="account_email" value="{{ old('account_email') }}" placeholder="name@organization.org" required>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                                    <input type="email" class="form-control @error('account_email') is-invalid @enderror" id="account_email" name="account_email" value="{{ old('account_email') }}" placeholder="name@hospital.ph" required autocomplete="email" inputmode="email">
+                                </div>
+                                <x-input-error :messages="$errors->get('account_email')" class="mt-2" role="alert" />
+                                <div id="emailTaken" class="text-danger mt-2 d-none" role="alert">
+                                    This email already has a BloodLink account. If it is yours,
+                                    <a href="{{ route('login', ['portal' => 'organization']) }}" class="auth-link">log in</a>, or use another email for the organization.
                                 </div>
                             </div>
                         </div>
 
-                        <div class="wz-password-grid">
-                            <div>
-                                <label for="password" class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
-                                <div class="input-icon-group position-relative">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                                    <input id="password" type="password" class="form-control" name="password" placeholder="Create a password" required minlength="8" autocomplete="new-password">
-                                    <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
-                                        <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
-                                        <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    </button>
-                                </div>
-                                <div class="d-flex align-items-center gap-2 mt-2">
-                                    <div class="strength-bar"><span id="strengthFill"></span></div>
-                                    <span class="small text-secondary" id="strengthLabel">Weak</span>
-                                </div>
-                                <div class="form-text small">At least 8 characters, with an upper case letter, a lower case letter and a number.</div>
+                        <div class="mb-3 auth-field">
+                            <label for="password" class="form-label">Password <span class="reg-req" aria-hidden="true">*</span></label>
+                            <div class="input-icon-group position-relative">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" placeholder="Create a password" required autocomplete="new-password" aria-describedby="pwRules">
+                                <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                    <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
+                                    <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
                             </div>
-                            <div>
-                                <label for="password_confirmation" class="form-label small fw-semibold">Confirm password <span class="text-danger">*</span></label>
-                                <div class="input-icon-group">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                                    <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" placeholder="Re-enter your password" required autocomplete="new-password">
-                                    <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
-                                        <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
-                                        <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    </button>
-                                </div>
-                            </div>
+                            {{-- The same three rules the server checks (Password::defaults()). --}}
+                            <div class="reg-meter" id="pwMeter" data-score="0" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <ul class="reg-rules" id="pwRules">
+                                <li data-rule="length"><i class="ph ph-circle" aria-hidden="true"></i> At least 8 characters</li>
+                                <li data-rule="case"><i class="ph ph-circle" aria-hidden="true"></i> An upper case and a lower case letter</li>
+                                <li data-rule="number"><i class="ph ph-circle" aria-hidden="true"></i> A number</li>
+                            </ul>
+                            <x-input-error :messages="$errors->get('password')" class="mt-2" role="alert" />
                         </div>
-                        <p id="pwMismatch" class="small text-danger d-none mb-2">Passwords do not match.</p>
 
-                        <div class="wz-callout wz-callout-blue">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-                            <span><strong>Your information stays protected.</strong> Passwords are encrypted and organization documents are only visible to BloodLink verification staff.</span>
+                        <div class="mb-2 auth-field">
+                            <label for="password_confirmation" class="form-label">Type it again <span class="reg-req" aria-hidden="true">*</span></label>
+                            <div class="input-icon-group position-relative">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" placeholder="Re-enter your password" required autocomplete="new-password" aria-describedby="pwMatch">
+                                <button type="button" class="toggle-password" aria-label="Show password" aria-pressed="false">
+                                    <svg class="eye-icon eye-icon--closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A11.8 11.8 0 0 1 12 5c7 0 11 7 11 7a19.2 19.2 0 0 1-3.1 3.8"/><path d="M6.1 6.1C3.1 8.1 1 12 1 12s4 7 11 7c1 0 2-.1 2.9-.4"/></svg>
+                                    <svg class="eye-icon eye-icon--open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <p class="reg-match" id="pwMatch" aria-live="polite"></p>
+                        </div>
+
+                        <div class="auth-note mb-0">
+                            <i class="ph ph-shield-check" aria-hidden="true"></i>
+                            <span>Passwords are stored encrypted, and your documents are only visible to BloodLink administrators.</span>
                         </div>
 
                         <div class="wz-nav">
-                            <button type="button" class="btn btn-outline-secondary fw-bold px-4 py-2 rounded-3" data-back="2">&larr; Back</button>
-                            <button type="button" class="btn btn-brand fw-bold px-4 py-2 rounded-3 ms-auto" data-next="4">Next: Review &amp; Submit &rarr;</button>
+                            <button type="button" class="btn auth-back" data-back="2"><i class="ph ph-arrow-left" aria-hidden="true"></i> Back</button>
+                            <button type="button" class="btn btn-brand auth-submit ms-auto" data-next="4">
+                                <span class="auth-submit__spinner" aria-hidden="true"></span>
+                                <span class="auth-submit__label">Next: review</span> <i class="ph ph-arrow-right" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
 
-                    <!-- STEP 4: REVIEW & SUBMIT -->
+                    <!-- STEP 4: REVIEW -->
                     <div class="wz-step d-none" data-step="4">
-                        <div class="wz-review-grid">
+                        <div class="org-review">
                             <section class="wz-review-card" aria-labelledby="reviewProfileHeading">
-                                <div class="wz-review-head"><h6 id="reviewProfileHeading">Organization Profile</h6><button type="button" class="wz-edit" data-goto="1">Edit</button></div>
+                                <div class="wz-review-head"><h3 class="reg-review-title" id="reviewProfileHeading">Organization</h3><button type="button" class="wz-edit" data-goto="1">Edit</button></div>
                                 <div class="wz-review-row"><span class="k">Name</span><span class="v" data-review="name">—</span></div>
                                 <div class="wz-review-row"><span class="k">Type</span><span class="v" data-review="type">—</span></div>
                                 <div class="wz-review-row"><span class="k">Contact</span><span class="v" data-review="phone">—</span></div>
                                 <div class="wz-review-row"><span class="k">Representative</span><span class="v" data-review="representative">—</span></div>
                             </section>
 
-                            <section class="wz-review-card" aria-labelledby="reviewLocationHeading">
-                                <div class="wz-review-head"><h6 id="reviewLocationHeading">Location &amp; Facility</h6><button type="button" class="wz-edit" data-goto="2">Edit</button></div>
-                                <div class="wz-review-row"><span class="k">City</span><span class="v" data-review="city">—</span></div>
-                                <div class="wz-review-row"><span class="k">Coordinates</span><span class="v" id="rvCoordinates">—</span></div>
-                                <div class="wz-review-row"><span class="k">Storage</span><span class="v" id="rvStorage">—</span></div>
-                                <div class="wz-review-row d-none" id="rvFacilityDetailsRow"><span class="k">Facility details</span><span class="v" id="rvFacilityDetails">—</span></div>
-                                <div class="wz-review-row"><span class="k">Document</span><span class="v" data-review="verification_document">—</span></div>
-                            </section>
-
                             <section class="wz-review-card" aria-labelledby="reviewAccountHeading">
-                                <div class="wz-review-head"><h6 id="reviewAccountHeading">Account Access</h6><button type="button" class="wz-edit" data-goto="3">Edit</button></div>
-                                <div class="wz-review-row"><span class="k">Account holder</span><span class="v" data-review="account_name">—</span></div>
+                                <div class="wz-review-head"><h3 class="reg-review-title" id="reviewAccountHeading">Account</h3><button type="button" class="wz-edit" data-goto="3">Edit</button></div>
+                                <div class="wz-review-row"><span class="k">Name</span><span class="v" data-review="account_name">—</span></div>
                                 <div class="wz-review-row"><span class="k">Email</span><span class="v" data-review="account_email">—</span></div>
                                 <div class="wz-review-row"><span class="k">Password</span><span class="v" aria-label="Password entered">••••••••</span></div>
                             </section>
+
+                            <section class="wz-review-card org-review-wide" aria-labelledby="reviewLocationHeading">
+                                <div class="wz-review-head"><h3 class="reg-review-title" id="reviewLocationHeading">Location and document</h3><button type="button" class="wz-edit" data-goto="2">Edit</button></div>
+                                <div class="wz-review-row"><span class="k">City</span><span class="v" data-review="city">—</span></div>
+                                <div class="wz-review-row"><span class="k">Map pin</span><span class="v" id="rvCoordinates">—</span></div>
+                                <div class="wz-review-row"><span class="k">Stores blood</span><span class="v" id="rvStorage">—</span></div>
+                                <div class="wz-review-row d-none" id="rvFacilityDetailsRow"><span class="k">Facility</span><span class="v" id="rvFacilityDetails">—</span></div>
+                                <div class="wz-review-row"><span class="k">Document</span><span class="v" data-review="verification_document">—</span></div>
+                            </section>
                         </div>
 
-                        <div class="form-check mb-4">
-                            <input id="terms" name="terms" value="1" type="checkbox" class="form-check-input" required>
-                            <label for="terms" class="form-check-label small text-secondary">
-                                I agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Terms of Service</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="fw-semibold text-brand">Privacy Policy</a>.
+                        <div class="org-next" role="note">
+                            <h3 class="reg-review-title"><i class="ph ph-info" aria-hidden="true"></i> What happens next</h3>
+                            <ol>
+                                <li>A BloodLink administrator checks your document.</li>
+                                <li>Until then, logging in shows your application page and where it stands.</li>
+                                <li>We'll email you when it's reviewed. If something is missing, the reviewer's note tells you what to send again.</li>
+                            </ol>
+                        </div>
+
+                        <div class="form-check mb-1 auth-field">
+                            <input id="terms" name="terms" value="1" type="checkbox" class="form-check-input @error('terms') is-invalid @enderror" required @checked(old('terms'))>
+                            <label for="terms" class="form-check-label">
+                                I agree to the <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="auth-link">Terms of Service</a> and <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="auth-link">Privacy Policy</a>.
                             </label>
                         </div>
+                        <x-input-error :messages="$errors->get('terms')" class="mt-1" role="alert" />
 
                         <div class="wz-nav">
-                            <button type="button" class="btn btn-outline-secondary fw-bold px-4 py-2 rounded-3" data-back="3">&larr; Back</button>
-                            <button type="submit" class="btn btn-brand fw-bold px-4 py-2 rounded-3 ms-auto">Submit registration</button>
+                            <button type="button" class="btn auth-back" data-back="3"><i class="ph ph-arrow-left" aria-hidden="true"></i> Back</button>
+                            <button type="submit" class="btn btn-brand auth-submit ms-auto" id="submitRegistration">
+                                <span class="auth-submit__spinner" aria-hidden="true"></span>
+                                <span class="auth-submit__label">Send for verification</span>
+                            </button>
                         </div>
                     </div>
 
                 </form>
 
-                <p class="text-center small text-secondary mt-4 mb-0">
-                    Already registered? <a href="{{ route('login', ['portal' => 'organization']) }}" class="fw-semibold text-brand">Sign in<span class="d-none d-sm-inline"> to your organization portal</span><span class="d-inline d-sm-none"> to your portal</span></a>
+                <p class="auth-foot mt-4">
+                    Already registered? <a href="{{ route('login', ['portal' => 'organization']) }}" class="auth-link">Log in to your organization</a>
                 </p>
             </div>
         </div>
     </div>
-
-
 
     <div class="wz-location-modal" id="locationPickerModal" aria-hidden="true" hidden>
         <div class="wz-location-modal__backdrop" data-close-location-picker></div>
         <section class="wz-location-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="locationPickerTitle" tabindex="-1">
             <header class="wz-location-modal__header">
                 <div>
-                    <span class="wz-location-modal__eyebrow">LOCATION PICKER</span>
                     <h2 id="locationPickerTitle">Pin your organization</h2>
                     <p>Search for an address, then fine-tune the pin on the map.</p>
                 </div>
-                <button type="button" class="wz-location-modal__close" data-close-location-picker aria-label="Close location picker">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <button type="button" class="wz-location-modal__close" data-close-location-picker aria-label="Close the map">
+                    <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
             </header>
             <div class="wz-location-modal__body">
@@ -562,16 +397,16 @@
                     <label class="visually-hidden" for="placeSearch">Search for an address or place</label>
                     <div class="input-icon-group flex-grow-1">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        <input type="search" class="form-control" id="placeSearch" placeholder="Search address or place" aria-label="Search for an address or place">
+                        <input type="search" class="form-control" id="placeSearch" placeholder="Search an address or place">
                     </div>
-                    <button type="button" class="btn btn-outline-secondary fw-bold px-3 rounded-3" id="searchPlace" aria-label="Search for address"><span class="d-none d-sm-inline">Search</span><span class="d-inline d-sm-none">Go</span></button>
+                    <button type="button" class="btn btn-outline-secondary fw-bold px-3 rounded-3" id="searchPlace" aria-label="Search for address">Search</button>
                 </div>
                 <div class="wz-map wz-map--picker" id="wzMap" tabindex="0" aria-label="Interactive map. Click to place a pin or drag the marker to adjust it." aria-describedby="pinHint"></div>
                 <p class="wz-map-selection-summary" id="wzMapSelectionSummary">No pin selected yet.</p>
                 <p class="wz-hint" id="pinHint" role="status" aria-live="polite">Search above or click the map to place a pin. Drag the marker to fine-tune it.</p>
             </div>
             <footer class="wz-location-modal__footer">
-                <span>Your pin is saved after confirmation.</span>
+                <span>Your pin is saved after you confirm it.</span>
                 <div>
                     <button type="button" class="btn btn-outline-secondary fw-bold rounded-3" data-close-location-picker>Cancel</button>
                     <button type="button" class="btn btn-brand fw-bold rounded-3" id="useLocation" disabled>Use this location</button>
@@ -580,9 +415,9 @@
         </section>
     </div>
 
+    @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
     <script>
         (function () {
             const form = document.getElementById('orgForm');
@@ -593,12 +428,13 @@
             const sub = document.getElementById('wzStepSub');
             const bar = document.getElementById('wzProgressBar');
             const STEP_COUNT = 4;
+            const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             const META = {
-                1: ['Organization Profile', 'Add your organization details and tell us whether you have blood storage.'],
-                2: ['Location & Facility', 'Pin your location and add facility details.'],
-                3: ['Account Setup', 'Create a secure login to manage your organization.'],
-                4: ['Review & Submit', 'Please review your details before sending them for verification.'],
+                1: ['Organization', 'Tell us who you are and how people can reach you.'],
+                2: ['Location and document', 'Pin where you are, and attach proof of your official status.'],
+                3: ['Account', 'The login you will manage your organization with.'],
+                4: ['Review', 'Check your details, then send them for verification.'],
             };
 
             const latitude = document.getElementById('latitude');
@@ -617,8 +453,7 @@
             const searchPlaceButton = document.getElementById('searchPlace');
             const password = document.getElementById('password');
             const confirmField = document.getElementById('password_confirmation');
-            const pwMismatch = document.getElementById('pwMismatch');
-            const DEFAULT_LOCATION = [10.3157, 123.8854]; // Cebu City fallback
+            const DEFAULT_LOCATION = [7.4478, 125.8078]; // Tagum City, Davao del Norte
             let leafletMap = null;
             let locationMarker = null;
             let pendingLocation = null;
@@ -626,6 +461,49 @@
             let previousFocus = null;
             let lastGeocodeAt = 0;
             let geocodeInFlight = false;
+            let emailChecked = '';
+
+            /* ------------------------------------------------------------------
+               Messages under the field, the same way the server shows them
+               ------------------------------------------------------------------ */
+            function fieldBox(el) {
+                return el.closest('.auth-field') || el.parentElement;
+            }
+            function setFieldError(el, message) {
+                const box = fieldBox(el);
+                let note = box.querySelector(':scope > .field-msg');
+                if (message) {
+                    if (!note) {
+                        note = document.createElement('p');
+                        note.className = 'field-msg text-danger mt-2 mb-0';
+                        note.setAttribute('role', 'alert');
+                        box.appendChild(note);
+                    }
+                    note.textContent = message;
+                    if (el.type === 'radio') box.querySelector('.org-choices')?.classList.add('is-invalid');
+                    else if (el.type === 'file') el.closest('.rf-file').classList.add('is-invalid');
+                    else el.classList.add('is-invalid');
+                    box.classList.remove('has-error');
+                    void box.offsetWidth;
+                    box.classList.add('has-error');
+                } else {
+                    note?.remove();
+                    if (el.type === 'radio') box.querySelector('.org-choices')?.classList.remove('is-invalid');
+                    else if (el.type === 'file') el.closest('.rf-file')?.classList.remove('is-invalid');
+                    else el.classList.remove('is-invalid');
+                }
+            }
+            function messageFor(el) {
+                if (el.validity.valueMissing) {
+                    if (el.type === 'radio') return 'Choose one.';
+                    if (el.type === 'file') return 'Attach the verification document.';
+                    return 'Fill this in.';
+                }
+                if (el.validity.typeMismatch && el.type === 'email') return 'Enter an email address like name@hospital.ph.';
+                return el.validationMessage;
+            }
+            form.addEventListener('input', (e) => { if (e.target.matches('input, textarea, select')) setFieldError(e.target, ''); });
+            form.addEventListener('change', (e) => { if (e.target.matches('input[type=radio], input[type=file]')) setFieldError(e.target, ''); });
 
             /* ------------------------------------------------------------------
                Validation helpers
@@ -643,11 +521,12 @@
             // Checks that go beyond native constraint validation.
             function extraProblem(n) {
                 if (n === 2 && !coordinatesAreValid()) return 'pin';
+                if (n === 3 && !passwordMeetsRules(password.value)) return 'rules';
                 if (n === 3 && password.value !== confirmField.value) return 'mismatch';
                 return null;
             }
 
-            // Silent check (no UI). Disabled fields are skipped by checkValidity().
+            // Silent check (no UI). Disabled and read-only fields are skipped by checkValidity().
             function stepIsValid(n) {
                 return fieldsOf(n).every(el => el.checkValidity()) && !extraProblem(n);
             }
@@ -660,29 +539,29 @@
 
             const currentStep = () => +steps.find(s => !s.classList.contains('d-none')).dataset.step;
 
-            // Validates a step AND shows the message. The step must be visible for the bubble to appear.
+            // Validates a step and shows each problem under its field.
             function validateStep(n) {
-                const invalid = fieldsOf(n).find(el => !el.checkValidity());
-                if (invalid) {
-                    if (invalid.type === 'file') invalid.closest('.rf-file').classList.add('is-invalid');
-                    invalid.reportValidity();
-                    invalid.focus();
-                    return false;
-                }
+                const invalid = fieldsOf(n).filter(el => !el.checkValidity());
+                const shown = new Set();
+                invalid.forEach(el => {
+                    const key = el.type === 'radio' ? el.name : el;
+                    if (shown.has(key)) return;
+                    shown.add(key);
+                    setFieldError(el, messageFor(el));
+                });
+                if (invalid.length) { invalid[0].focus(); return false; }
                 const problem = extraProblem(n);
                 if (problem === 'pin') {
-                    pinHint.textContent = 'Please select a map location or enter valid coordinates before continuing.';
-                    pinHint.classList.add('is-error');
+                    document.querySelector('.org-pin').classList.add('is-invalid');
+                    locationSelectionHint.textContent = 'Choose a map location (or enter coordinates) before continuing.';
+                    locationSelectionHint.classList.add('text-danger');
                     const fallback = document.getElementById('coordinateFallback');
                     if (!fallback.classList.contains('d-none')) fallback.querySelector('input').focus();
-                    else openLocationPicker();
+                    else openLocationPickerButton.focus();
                     return false;
                 }
-                if (problem === 'mismatch') {
-                    pwMismatch.classList.remove('d-none');
-                    confirmField.focus();
-                    return false;
-                }
+                if (problem === 'rules') { setFieldError(password, 'The password needs all three things listed below it.'); password.focus(); return false; }
+                if (problem === 'mismatch') { showMatch(); confirmField.classList.add('is-invalid'); confirmField.focus(); return false; }
                 return true;
             }
 
@@ -703,7 +582,7 @@
                 });
             }
 
-            function showStep(n) {
+            function showStep(n, { focus = true } = {}) {
                 steps.forEach(s => s.classList.toggle('d-none', +s.dataset.step !== n));
                 chip.textContent = `Step ${n} of ${STEP_COUNT}`;
                 title.textContent = META[n][0];
@@ -713,23 +592,78 @@
                 if (n === STEP_COUNT) buildReview();
                 syncLocationSummary();
                 updateSidebar();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                const panel = document.querySelector('.auth-form-panel--register');
-                if (panel) panel.scrollTo({ top: 0, behavior: 'smooth' });
+                if (focus) {
+                    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+                    title.focus({ preventScroll: true });
+                }
+            }
+
+            // Busy state for a button while the page waits (email check, sending the registration)
+            function busy(button, label) {
+                const text = button.querySelector('.auth-submit__label');
+                if (!text) return;
+                if (label) {
+                    button.dataset.idle = text.textContent;
+                    text.textContent = label;
+                    button.classList.add('is-loading');
+                    button.disabled = true;
+                } else if (button.dataset.idle) {
+                    text.textContent = button.dataset.idle;
+                    button.classList.remove('is-loading');
+                    button.disabled = false;
+                }
+            }
+
+            // Step 3 asks the server whether the account email is free before moving on.
+            const emailInput = document.getElementById('account_email');
+            const emailTaken = document.getElementById('emailTaken');
+            emailInput.addEventListener('input', () => { emailTaken.classList.add('d-none'); emailChecked = ''; });
+            async function emailIsFree() {
+                try {
+                    const res = await fetch(@json(route('register.check-email')), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value,
+                        },
+                        body: JSON.stringify({ email: emailInput.value.trim() }),
+                    });
+                    if (!res.ok) return true; // could not ask; the final submit still checks
+                    return (await res.json()).available;
+                } catch (e) {
+                    return true;
+                }
             }
 
             // Going back is always allowed. Going forward requires every step before the target to be complete;
             // otherwise the user is kept on (or sent back to) the first incomplete step and told what is missing.
-            function requestStep(target) {
+            async function requestStep(target, button) {
                 const cur = currentStep();
                 if (target <= cur) { showStep(target); return; }
                 const bad = firstInvalidStep(target - 1);
-                if (!bad) { showStep(target); return; }
-                if (bad !== cur) showStep(bad);
-                validateStep(bad);
+                if (bad) {
+                    if (bad !== cur) showStep(bad);
+                    validateStep(bad);
+                    return;
+                }
+                if (cur === 3 && emailChecked !== emailInput.value.trim()) {
+                    const btn = button || form.querySelector('.wz-step[data-step="3"] [data-next]');
+                    busy(btn, 'Checking email…');
+                    const free = await emailIsFree();
+                    busy(btn, null);
+                    if (!free) {
+                        emailTaken.classList.remove('d-none');
+                        emailInput.classList.add('is-invalid');
+                        emailInput.focus();
+                        return;
+                    }
+                    emailChecked = emailInput.value.trim();
+                }
+                showStep(target);
             }
 
-            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => requestStep(+btn.dataset.next)));
+            form.querySelectorAll('[data-next]').forEach(btn => btn.addEventListener('click', () => requestStep(+btn.dataset.next, btn)));
             form.querySelectorAll('[data-back]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.back)));
             document.querySelectorAll('.wz-edit[data-goto]').forEach(btn => btn.addEventListener('click', () => showStep(+btn.dataset.goto)));
 
@@ -752,14 +686,18 @@
 
             // The form is novalidate (hidden steps can't show native bubbles), so check every step on submit
             // and send the user back to the first step that needs attention.
+            const submitButton = document.getElementById('submitRegistration');
             form.addEventListener('submit', e => {
                 const bad = firstInvalidStep(STEP_COUNT);
                 if (bad) {
                     e.preventDefault();
                     showStep(bad);
                     validateStep(bad);
+                    return;
                 }
+                busy(submitButton, doc.files[0] ? 'Sending your registration and document…' : 'Sending your registration…');
             });
+            window.addEventListener('pageshow', () => busy(submitButton, null));
 
             // Keep the stepper's locked/done state in sync while the user types.
             form.addEventListener('input', updateSidebar);
@@ -769,7 +707,7 @@
                Step 1 -> Step 2: storage facility fields
                ------------------------------------------------------------------ */
             const storageDetails = document.getElementById('storageDetails');
-            const storageInputs = [...storageDetails.querySelectorAll('input')];
+            const storageInputs = [...storageDetails.querySelectorAll('input.form-control')];
             function syncStorage() {
                 const choice = form.querySelector('input[name="has_blood_storage"]:checked');
                 const hasStorage = !!choice && choice.value === 'yes';
@@ -779,33 +717,66 @@
                     field.disabled = !hasStorage;
                     if (!hasStorage) field.value = '';
                 });
+                syncSameContact();
                 updateSidebar();
             }
             form.querySelectorAll('input[name="has_blood_storage"]').forEach(radio => radio.addEventListener('change', syncStorage));
 
-            // Prefill account holder from the representative until the user edits it
+            // The facility's contact is usually the organization's own: copy it until they untick the box.
+            const sameContact = document.getElementById('sameContact');
+            const sameContactPreview = document.getElementById('sameContactPreview');
+            const facilityContact = document.getElementById('facility_contact');
+            const facilityPerson = document.getElementById('facility_person');
+            function syncSameContact() {
+                const on = sameContact.checked && !facilityContact.disabled;
+                const phoneValue = form.elements.phone.value.trim();
+                const repValue = form.elements.representative.value.trim();
+                sameContactPreview.textContent = phoneValue || repValue ? [phoneValue, repValue].filter(Boolean).join(', ') : 'number and representative from step 1';
+                [[facilityContact, phoneValue], [facilityPerson, repValue]].forEach(([field, value]) => {
+                    field.readOnly = on;
+                    if (on) { field.value = value; setFieldError(field, ''); }
+                });
+            }
+            sameContact.addEventListener('change', () => {
+                if (!sameContact.checked) { facilityContact.value = ''; facilityPerson.value = ''; }
+                syncSameContact();
+                if (!sameContact.checked) facilityContact.focus();
+            });
+            form.elements.phone.addEventListener('input', syncSameContact);
+            form.elements.representative.addEventListener('input', syncSameContact);
+
+            // Prefill the account name from the representative until the user edits it
             const rep = form.elements.representative;
             const accountName = form.elements.account_name;
             rep.addEventListener('input', () => { if (!accountName.dataset.edited) accountName.value = rep.value; });
             accountName.addEventListener('input', () => { accountName.dataset.edited = 'true'; });
 
             /* ------------------------------------------------------------------
-               Verification document dropzone
+               Verification document
                ------------------------------------------------------------------ */
             const doc = document.getElementById('verification_document');
-            const docDefault = doc.closest('.rf-file').querySelector('.rf-file-name').textContent;
+            const docDrop = document.getElementById('docDrop');
+            const docName = document.getElementById('docName');
+            const docRemove = document.getElementById('docRemove');
+            const docDefault = docName.textContent;
             const MAX_DOC_BYTES = 5 * 1024 * 1024;
-            doc.addEventListener('change', () => {
-                const box = doc.closest('.rf-file');
+            const DOC_TYPES = /\.(pdf|jpe?g|png)$/i;
+            function showDoc() {
                 const file = doc.files[0];
-                doc.setCustomValidity(file && file.size > MAX_DOC_BYTES ? 'File is larger than 5MB. Please choose a smaller one.' : '');
-                box.classList.toggle('is-invalid', !!file && !doc.checkValidity());
-                box.querySelector('.rf-file-name').textContent = file ? file.name : docDefault;
-                if (file && !doc.checkValidity()) doc.reportValidity();
-            });
+                let problem = '';
+                if (file && file.size > MAX_DOC_BYTES) problem = 'That file is larger than 5 MB. Choose a smaller PDF or photo.';
+                else if (file && !DOC_TYPES.test(file.name)) problem = 'Choose a PDF, JPG or PNG file.';
+                doc.setCustomValidity(problem);
+                setFieldError(doc, problem);
+                docDrop.classList.toggle('has-file', !!file && !problem);
+                docName.textContent = file ? file.name : docDefault;
+                docRemove.hidden = !file;
+            }
+            doc.addEventListener('change', showDoc);
+            docRemove.addEventListener('click', () => { doc.value = ''; showDoc(); updateSidebar(); });
 
             /* ------------------------------------------------------------------
-               Location preview and modal-based Leaflet pin picker
+               Location summary and the map picker (Leaflet)
                ------------------------------------------------------------------ */
             function pointFrom(latlng) {
                 const lat = Number(latlng.lat ?? latlng[0]);
@@ -819,17 +790,21 @@
             }
 
             function syncLocationSummary() {
+                const pin = document.querySelector('.org-pin');
                 if (!coordinatesAreValid()) {
+                    pin.classList.remove('has-pin');
                     selectedLocationTitle.textContent = 'No pin yet';
                     selectedLocationCoordinates.textContent = 'Choose a point on the map.';
-                    locationSelectionHint.textContent = 'Required. Select “Use this location” in the map to save your pin.';
                     locationPickerButtonText.textContent = 'Choose pin';
                     return;
                 }
                 const point = { lat: Number(latitude.value), lng: Number(longitude.value) };
-                selectedLocationTitle.textContent = 'Pin selected';
+                pin.classList.add('has-pin');
+                pin.classList.remove('is-invalid');
+                selectedLocationTitle.textContent = 'Pin saved';
                 selectedLocationCoordinates.textContent = committedLocationLabel || formattedCoordinates(point);
-                locationSelectionHint.textContent = 'Your selected location is saved. You can change it at any time.';
+                locationSelectionHint.textContent = 'You can change it at any time.';
+                locationSelectionHint.classList.remove('text-danger');
                 locationPickerButtonText.textContent = 'Change pin';
             }
 
@@ -838,10 +813,8 @@
                 if (!point) return false;
                 latitude.value = point.lat.toFixed(7);
                 longitude.value = point.lng.toFixed(7);
-                const fallbackLat = document.getElementById('latitudeFallback');
-                const fallbackLng = document.getElementById('longitudeFallback');
-                if (fallbackLat) fallbackLat.value = latitude.value;
-                if (fallbackLng) fallbackLng.value = longitude.value;
+                document.getElementById('latitudeFallback').value = latitude.value;
+                document.getElementById('longitudeFallback').value = longitude.value;
                 committedLocationLabel = label;
                 syncLocationSummary();
                 pinHint.textContent = label ? `Location saved: ${label}` : `Location saved: ${latitude.value}, ${longitude.value}.`;
@@ -870,8 +843,8 @@
                 mapSelectionSummary.textContent = label ? `Found: ${label}` : `Selected pin: ${formattedCoordinates(point)}`;
                 useLocationButton.disabled = false;
                 pinHint.textContent = label
-                    ? 'Place found. Select “Use this location” to save the pin, or drag the marker to refine it.'
-                    : 'Pin ready. Select “Use this location” to save it, or drag the marker to refine it.';
+                    ? 'Place found. Select "Use this location" to save the pin, or drag the marker to refine it.'
+                    : 'Pin ready. Select "Use this location" to save it, or drag the marker to refine it.';
                 pinHint.classList.remove('is-error');
                 return true;
             }
@@ -893,7 +866,7 @@
                 if (leafletMap) leafletMap.setView([point.lat, point.lng], Math.max(14, leafletMap.getZoom()));
                 mapSelectionSummary.textContent = committedLocationLabel || `Current saved pin: ${formattedCoordinates(point)}`;
                 useLocationButton.disabled = false;
-                pinHint.textContent = 'Your saved pin is shown. Drag it to adjust, then select “Use this location”.';
+                pinHint.textContent = 'Your saved pin is shown. Drag it to adjust, then select "Use this location".';
                 pinHint.classList.remove('is-error');
             }
 
@@ -971,8 +944,8 @@
                 geocodeInFlight = true;
                 searchPlaceButton.disabled = true;
                 searchPlaceButton.setAttribute('aria-busy', 'true');
-                const originalLabel = searchPlaceButton.getAttribute('aria-label');
-                searchPlaceButton.setAttribute('aria-label', 'Searching for address');
+                searchPlaceButton.textContent = 'Searching…';
+                // Nominatim allows about one search a second.
                 const waitMs = 1100 - (Date.now() - lastGeocodeAt);
                 if (waitMs > 0) await new Promise(resolve => window.setTimeout(resolve, waitMs));
                 lastGeocodeAt = Date.now();
@@ -980,12 +953,12 @@
                 pinHint.classList.remove('is-error');
                 try {
                     const url = new URL('https://nominatim.openstreetmap.org/search');
-                    url.search = new URLSearchParams({ format: 'jsonv2', limit: '1', q: query });
+                    url.search = new URLSearchParams({ format: 'jsonv2', limit: '1', countrycodes: 'ph', q: query });
                     const response = await fetch(url, { headers: { Accept: 'application/json' } });
                     if (!response.ok) throw new Error('The map search service is unavailable right now.');
                     const results = await response.json();
                     if (!results.length) {
-                        pinHint.textContent = 'No matching place found. Try adding the city or country.';
+                        pinHint.textContent = 'No matching place found. Try adding the city or barangay.';
                         pinHint.classList.add('is-error');
                         return;
                     }
@@ -1003,7 +976,7 @@
                 } finally {
                     searchPlaceButton.disabled = false;
                     searchPlaceButton.removeAttribute('aria-busy');
-                    searchPlaceButton.setAttribute('aria-label', originalLabel || 'Search for address');
+                    searchPlaceButton.textContent = 'Search';
                     geocodeInFlight = false;
                 }
             }
@@ -1053,7 +1026,7 @@
             });
 
             /* ------------------------------------------------------------------
-               Password: show/hide, match check, strength meter
+               Password: show/hide, the three rules, match (as on member sign-up)
                ------------------------------------------------------------------ */
             document.querySelectorAll('.toggle-password').forEach(toggleBtn => {
                 toggleBtn.addEventListener('click', () => {
@@ -1066,31 +1039,36 @@
                 });
             });
 
-            const syncMismatch = () => pwMismatch.classList.toggle('d-none', !confirmField.value || password.value === confirmField.value);
-            password.addEventListener('input', syncMismatch);
-            confirmField.addEventListener('input', syncMismatch);
-
-            const strengthFill = document.getElementById('strengthFill');
-            const strengthLabel = document.getElementById('strengthLabel');
-            password.addEventListener('input', () => {
-                const val = password.value;
-                let score = 0;
-                if (val.length >= 8) score++;
-                if (/[A-Z]/.test(val)) score++;
-                if (/[0-9]/.test(val)) score++;
-                if (/[^A-Za-z0-9]/.test(val)) score++;
-                const levels = [
-                    { width: '0%',   color: '#e9dcd2', label: 'Weak' },
-                    { width: '30%',  color: '#d99a3a', label: 'Weak' },
-                    { width: '55%',  color: '#d99a3a', label: 'Fair' },
-                    { width: '80%',  color: '#4d9a5f', label: 'Good' },
-                    { width: '100%', color: '#2f7a42', label: 'Strong' }
-                ];
-                const level = levels[val.length === 0 ? 0 : Math.max(score, 1)];
-                strengthFill.style.width = level.width;
-                strengthFill.style.background = level.color;
-                strengthLabel.textContent = val.length === 0 ? '' : level.label;
-            });
+            const meter = document.getElementById('pwMeter');
+            const match = document.getElementById('pwMatch');
+            const pwRuleTests = {
+                length: (v) => v.length >= 8,
+                case: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v),
+                number: (v) => /[0-9]/.test(v),
+            };
+            function passwordMeetsRules(value) {
+                let met = 0;
+                document.querySelectorAll('#pwRules [data-rule]').forEach((li) => {
+                    const pass = pwRuleTests[li.dataset.rule](value);
+                    if (pass !== li.classList.contains('is-met')) {
+                        li.classList.toggle('is-met', pass);
+                        li.querySelector('i').className = pass ? 'ph-fill ph-check-circle' : 'ph ph-circle';
+                    }
+                    if (pass) met++;
+                });
+                meter.dataset.score = met;
+                return met === 3;
+            }
+            function showMatch() {
+                const a = password.value, b = confirmField.value;
+                if (!b) { match.textContent = ''; match.className = 'reg-match'; return; }
+                const same = a === b;
+                match.textContent = same ? 'Passwords match' : 'Not the same yet';
+                match.className = 'reg-match ' + (same ? 'is-ok' : 'is-bad');
+                if (same) confirmField.classList.remove('is-invalid');
+            }
+            password.addEventListener('input', () => { passwordMeetsRules(password.value); showMatch(); });
+            confirmField.addEventListener('input', showMatch);
 
             /* ------------------------------------------------------------------
                Review step
@@ -1100,15 +1078,17 @@
                     const field = form.elements[target.dataset.review];
                     if (!field) return;
                     let val;
-                    if (field.type === 'file') val = field.files[0] ? field.files[0].name : 'Not attached';
-                    else if (field.tagName === 'SELECT') val = field.value && field.selectedOptions[0] ? field.selectedOptions[0].text : '';
+                    if (field instanceof RadioNodeList) {
+                        const checked = [...field].find(r => r.checked);
+                        val = checked ? checked.closest('label').querySelector('strong').textContent : '';
+                    } else if (field.type === 'file') val = field.files[0] ? field.files[0].name : 'Not attached';
                     else val = field.value;
                     target.textContent = (val && String(val).trim()) || '—';
                 });
-                document.getElementById('rvCoordinates').textContent = coordinatesAreValid() ? `${latitude.value}, ${longitude.value}` : 'Not pinned';
+                document.getElementById('rvCoordinates').textContent = coordinatesAreValid() ? (committedLocationLabel || `${latitude.value}, ${longitude.value}`) : 'Not pinned';
                 const storage = form.querySelector('input[name="has_blood_storage"]:checked');
                 const hasStorage = !!storage && storage.value === 'yes';
-                document.getElementById('rvStorage').textContent = storage ? (hasStorage ? 'Own facility' : 'No own facility') : '—';
+                document.getElementById('rvStorage').textContent = storage ? (hasStorage ? 'Yes, own facility' : 'No') : '—';
                 const facilityDetails = ['facility_name', 'facility_type', 'facility_address']
                     .map(name => form.elements[name].value.trim())
                     .filter(Boolean)
@@ -1121,7 +1101,7 @@
                Initial state (reopen on the step with a server-side error)
                ------------------------------------------------------------------ */
             syncStorage();
-            syncMismatch();
+            passwordMeetsRules(password.value);
             const serverErrors = @json($errors->keys());
             if (serverErrors.length) {
                 const stepOf = key => {
@@ -1132,8 +1112,9 @@
                 };
                 showStep(Math.min(...serverErrors.map(stepOf)));
             } else {
-                showStep(1);
+                showStep(1, { focus: false });
             }
         })();
     </script>
+    @endpush
 </x-guest-layout>

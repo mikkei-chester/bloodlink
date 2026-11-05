@@ -3239,33 +3239,33 @@ html { scroll-behavior: smooth; }
 .about-original__story-content .faq-category-label::before { animation: none !important; }
 
 /* ======================================================================
-   MEMBER SIGN-UP (auth/register, .member-register): scrolls normally and
+   SIGN-UP PAGES (auth/register and auth/register-organization, .signup-page): scrolls normally and
    shares the login fields (.auth-login). The organization sign-up keeps
    its own one-screen layout until its turn.
    ====================================================================== */
-html:has(.member-register),
-html:has(.member-register) body { height: auto !important; overflow: visible !important; }
-.auth-shell.member-register { height: auto !important; min-height: 100dvh; overflow: visible !important; }
+html:has(.signup-page),
+html:has(.signup-page) body { height: auto !important; overflow: visible !important; }
+.auth-shell.signup-page { height: auto !important; min-height: 100dvh; overflow: visible !important; }
 @media (min-width: 992px) {
-  .member-register > .auth-brand { position: sticky; top: 0; align-self: flex-start; height: 100dvh !important; }
-  .member-register > .auth-form-panel { height: auto !important; min-height: 100dvh; overflow: visible !important; align-items: flex-start !important; padding-block: 3rem !important; }
-  .member-register .auth-register-card { margin-block: 0 auto; }
+  .signup-page > .auth-brand { position: sticky; top: 0; align-self: flex-start; height: 100dvh !important; }
+  .signup-page > .auth-form-panel { height: auto !important; min-height: 100dvh; overflow: visible !important; align-items: flex-start !important; padding-block: 3rem !important; }
+  .signup-page .auth-register-card { margin-block: 0 auto; }
 }
 
 /* Stepper: readable, still; no hover nudges */
-.member-register .wz-side-item:hover { transform: none; }
-.member-register .wz-side-title { font-size: .95rem; }
-.member-register .wz-side-sub { font-size: .8125rem; color: rgba(255, 255, 255, .72); }
-.member-register .wz-side-item.is-active .wz-side-num { box-shadow: none; }
+.signup-page .wz-side-item:hover { transform: none; }
+.signup-page .wz-side-title { font-size: .95rem; }
+.signup-page .wz-side-sub { font-size: .8125rem; color: rgba(255, 255, 255, .72); }
+.signup-page .wz-side-item.is-active .wz-side-num { box-shadow: none; }
 
-.member-register .reg-step-count { margin: 0 0 .35rem; font-size: .875rem; font-weight: 700; color: var(--brand-primary-dark); }
-.member-register #wzStepTitle:focus { outline: none; }
-.member-register .wz-progress { height: 6px; margin-bottom: 1.5rem; background: #f1e6e2; box-shadow: none; }
-.member-register .wz-progress > div { background: var(--brand-primary); box-shadow: none; transition: width 320ms var(--auth-ease-out); }
-.member-register .wz-step { animation: regStepIn 220ms var(--auth-ease-out) both; }
+.signup-page .reg-step-count { margin: 0 0 .35rem; font-size: .875rem; font-weight: 700; color: var(--brand-primary-dark); }
+.signup-page #wzStepTitle:focus { outline: none; }
+.signup-page .wz-progress { height: 6px; margin-bottom: 1.5rem; background: #f1e6e2; box-shadow: none; }
+.signup-page .wz-progress > div { background: var(--brand-primary); box-shadow: none; transition: width 320ms var(--auth-ease-out); }
+.signup-page .wz-step { animation: regStepIn 220ms var(--auth-ease-out) both; }
 @keyframes regStepIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
-.member-register .wz-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; }
-.member-register .wz-nav .auth-submit { width: auto; padding-inline: 1.4rem; }
+.signup-page .wz-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; }
+.signup-page .wz-nav .auth-submit { width: auto; padding-inline: 1.4rem; }
 
 .auth-login .auth-back {
   display: inline-flex; align-items: center; gap: .45rem; min-height: 3rem; padding-inline: 1.1rem;
@@ -3276,29 +3276,29 @@ html:has(.member-register) body { height: auto !important; overflow: visible !im
 .auth-login .auth-back:active { transform: scale(.97); }
 .auth-login .auth-back:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 
-.member-register .reg-req { color: var(--auth-danger); }
-.member-register .reg-optional { font-weight: 500; color: var(--auth-ink-2); }
-.member-register .reg-hint { margin-top: .4rem; font-size: .875rem; color: var(--auth-ink-2); }
-.member-register .text-danger { font-size: .875rem; }
-.member-register .reg-alert { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: 1.25rem; padding: .75rem .9rem; font-size: .9rem; font-weight: 600; color: var(--auth-danger); background: #fdecea; border-radius: 10px; }
-.member-register .reg-alert .ph-fill, .member-register .reg-alert .ph { font-size: 1.15rem; flex-shrink: 0; margin-top: .05rem; }
-.member-register .reg-alert--soft { color: #7a4a00; background: #fff4de; font-weight: 500; }
-.member-register .auth-note .ph { color: var(--brand-primary); font-size: 1.1rem; flex-shrink: 0; }
+.signup-page .reg-req { color: var(--auth-danger); }
+.signup-page .reg-optional { font-weight: 500; color: var(--auth-ink-2); }
+.signup-page .reg-hint { margin-top: .4rem; font-size: .875rem; color: var(--auth-ink-2); }
+.signup-page .text-danger { font-size: .875rem; }
+.signup-page .reg-alert { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: 1.25rem; padding: .75rem .9rem; font-size: .9rem; font-weight: 600; color: var(--auth-danger); background: #fdecea; border-radius: 10px; }
+.signup-page .reg-alert .ph-fill, .signup-page .reg-alert .ph { font-size: 1.15rem; flex-shrink: 0; margin-top: .05rem; }
+.signup-page .reg-alert--soft { color: #7a4a00; background: #fff4de; font-weight: 500; }
+.signup-page .auth-note .ph { color: var(--brand-primary); font-size: 1.1rem; flex-shrink: 0; }
 
 /* Document drop area */
-.member-register .reg-file { padding: 1.25rem 1rem; border-radius: 12px; transition: border-color 150ms ease, background-color 150ms ease; }
-.member-register .reg-file-icon { display: block; margin-bottom: .35rem; font-size: 1.6rem; color: var(--brand-primary); }
-.member-register .reg-file .rf-file-name { font-size: .95rem; }
-.member-register .reg-file .rf-file-hint { font-size: .8125rem; color: var(--auth-ink-2); }
-.member-register .reg-file.has-file { border-style: solid; border-color: #9ccaa8; background: #f2faf4; }
-.member-register .reg-file.has-file .reg-file-icon { color: #2f7a42; }
-.member-register .reg-file.has-file .reg-file-icon::before { content: "\e184"; }
-.member-register .reg-file.is-invalid { border-color: var(--auth-danger); background: #fff5f4; }
-.member-register .reg-remove { margin-top: .5rem; font-size: .875rem; }
+.signup-page .reg-file { padding: 1.25rem 1rem; border-radius: 12px; transition: border-color 150ms ease, background-color 150ms ease; }
+.signup-page .reg-file-icon { display: block; margin-bottom: .35rem; font-size: 1.6rem; color: var(--brand-primary); }
+.signup-page .reg-file .rf-file-name { font-size: .95rem; }
+.signup-page .reg-file .rf-file-hint { font-size: .8125rem; color: var(--auth-ink-2); }
+.signup-page .reg-file.has-file { border-style: solid; border-color: #9ccaa8; background: #f2faf4; }
+.signup-page .reg-file.has-file .reg-file-icon { color: #2f7a42; }
+.signup-page .reg-file.has-file .reg-file-icon::before { content: "\e184"; }
+.signup-page .reg-file.is-invalid { border-color: var(--auth-danger); background: #fff5f4; }
+.signup-page .reg-remove { margin-top: .5rem; font-size: .875rem; }
 
 /* Blood type: nine buttons instead of a dropdown */
-.member-register fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.member-register legend.form-label { float: none; width: auto; margin-bottom: .5rem; font-size: .9375rem; }
+.signup-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.signup-page legend.form-label { float: none; width: auto; margin-bottom: .5rem; font-size: .9375rem; }
 .reg-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .reg-type { position: relative; margin: 0; }
 .reg-type input { position: absolute; opacity: 0; pointer-events: none; }
@@ -3336,18 +3336,79 @@ html:has(.member-register) body { height: auto !important; overflow: visible !im
 .reg-match.is-bad { color: #8a4b00; }
 
 /* Review */
-.member-register .reg-review-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--auth-ink); }
-.member-register .wz-review-card:hover { transform: none; box-shadow: none; border-color: #eee0de; }
-.member-register .wz-review-row { font-size: .9375rem; }
-.member-register .wz-review-row .k { color: var(--auth-ink-2); }
-.member-register .wz-edit { font-size: .875rem; }
-.member-register .reg-skip { font-size: .9rem; }
+.signup-page .reg-review-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--auth-ink); }
+.signup-page .wz-review-card:hover { transform: none; box-shadow: none; border-color: #eee0de; }
+.signup-page .wz-review-row { font-size: .9375rem; }
+.signup-page .wz-review-row .k { color: var(--auth-ink-2); }
+.signup-page .wz-edit { font-size: .875rem; }
+.signup-page .reg-skip { font-size: .9rem; }
 
 @media (max-width: 575.98px) {
-  .member-register .wz-nav .auth-submit { flex: 1 1 100%; order: -1; }
-  .member-register .reg-skip { order: 1; width: 100%; text-align: center; margin-left: 0 !important; }
+  .signup-page .wz-nav .auth-submit { flex: 1 1 100%; order: -1; }
+  .signup-page .reg-skip { order: 1; width: 100%; text-align: center; margin-left: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .member-register .wz-step, .reg-rules li.is-met i { animation: none; }
-  .member-register .wz-progress > div { transition: none; }
+  .signup-page .wz-step, .reg-rules li.is-met i { animation: none; }
+  .signup-page .wz-progress > div { transition: none; }
 }
+
+/* ---------- Organization sign-up (.org-signup), on top of .signup-page ---------- */
+.signup-page .input-icon-group > .input-ph { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); font-size: 18px; color: #8f7d76; pointer-events: none; }
+.signup-page .input-icon-group:focus-within > .input-ph { color: var(--brand-primary); }
+
+/* Choice cards: organization type (icons) and "do you store blood" (text) */
+.org-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.org-choices--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 575.98px) { .org-choices--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.org-choice { position: relative; margin: 0; }
+.org-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.org-choice > span {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+  height: 100%; min-height: 76px; padding: .7rem .6rem; text-align: center; cursor: pointer;
+  background: #fff; border: 1px solid var(--auth-line); border-radius: 12px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms var(--auth-ease-out);
+}
+.org-choice > span i { font-size: 1.5rem; color: var(--brand-primary); transition: color 150ms ease; }
+.org-choice > span strong { font-size: .9375rem; font-weight: 700; color: var(--auth-ink); }
+.org-choice--text > span { align-items: flex-start; justify-content: flex-start; text-align: left; min-height: 0; padding: .8rem .9rem; }
+.org-choice--text > span small { font-size: .85rem; color: var(--auth-ink-2); line-height: 1.35; }
+.org-choice input:checked + span { background: #fbeeec; border-color: var(--brand-primary); box-shadow: inset 0 0 0 1px var(--brand-primary); }
+.org-choice input:focus-visible + span { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.org-choice > span:active { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) {
+  .org-choice input:not(:checked) + span:hover { border-color: var(--auth-line-strong); background: #fdf8f6; }
+}
+.org-choices.is-invalid .org-choice input:not(:checked) + span { border-color: var(--auth-danger); }
+
+/* Step 2 sections: separated by a hairline, not boxed (no cards inside the card) */
+.org-section { margin-bottom: 1.25rem; }
+.org-section + .org-section,
+.auth-field + .org-section { padding-top: 1.25rem; border-top: 1px solid #efe5e1; }
+.org-section-title { margin: 0 0 .15rem; font-size: 1rem; font-weight: 700; color: var(--auth-ink); }
+
+.org-pin { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem .85rem; padding: .75rem .85rem; background: #fff; border: 1px solid var(--auth-line); border-radius: 12px; transition: border-color 150ms ease, background-color 150ms ease; }
+.org-pin-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 11px; font-size: 1.3rem; color: var(--brand-primary); background: #fbeeec; }
+.org-pin-copy { display: flex; flex-direction: column; flex: 1 1 12rem; min-width: 0; }
+.org-pin-copy strong { font-size: .95rem; color: var(--auth-ink); }
+.org-pin-copy span { font-size: .85rem; color: var(--auth-ink-2); overflow-wrap: anywhere; }
+.org-pin.has-pin { border-color: #9ccaa8; background: #f2faf4; }
+.org-pin.has-pin .org-pin-icon { color: #2f7a42; background: #dcefe1; }
+.org-pin.is-invalid { border-color: var(--auth-danger); background: #fff5f4; }
+.org-signup .wz-coordinate-fallback { margin-top: .6rem; }
+.org-signup .wz-coordinate-fallback.d-none { display: none !important; }
+
+/* Review */
+.org-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.org-review > .wz-review-card { margin-bottom: 0; min-width: 0; }
+.org-review-wide { grid-column: 1 / -1; }
+@media (max-width: 575.98px) { .org-review { grid-template-columns: minmax(0, 1fr); } }
+.org-next { margin: 1.1rem 0 1rem; padding: .9rem 1rem; background: #f7f3f1; border-radius: 12px; }
+.org-next .reg-review-title { display: flex; align-items: center; gap: .4rem; }
+.org-next .reg-review-title i { color: var(--brand-primary); }
+.org-next ol { margin: .45rem 0 0; padding-left: 1.2rem; font-size: .9rem; color: var(--auth-ink-2); }
+.org-next li + li { margin-top: .2rem; }
+
+/* Map pop-up: plain heading, readable sizes */
+.wz-location-modal__header h2 { font-size: 1.25rem; }
+.wz-location-modal__header p { font-size: .9rem; }
+.wz-location-modal__close .ph { font-size: 1.2rem; }
