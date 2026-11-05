@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\BloodRequest;
 use App\Models\AuditLog;
+use App\Notifications\OrganizationVerificationUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -54,7 +55,7 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Approved', "{$organization->org_name} was approved.");
-        $organization->user?->notify(new \App\Notifications\OrganizationVerificationUpdated($organization, 'approved'));
+        $organization->user?->notify(new OrganizationVerificationUpdated($organization, 'approved'));
 
         return back()->with('success', "{$organization->org_name} has been approved.");
     }
@@ -76,7 +77,7 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
-        $organization->user?->notify(new \App\Notifications\OrganizationVerificationUpdated($organization, 'rejected'));
+        $organization->user?->notify(new OrganizationVerificationUpdated($organization, 'rejected'));
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
     }
