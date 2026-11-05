@@ -32,6 +32,8 @@
         .bs-act form { margin: 0; }
         .bs-call-btn { min-height: 34px; color: var(--bl-crimson); border-color: var(--bl-crimson-tint); background: var(--bl-crimson-tint); font-weight: 700; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), background-color 150ms ease, color 150ms ease; }
         .bs-call-btn:hover { background: var(--bl-crimson); border-color: var(--bl-crimson); color: #fff; }
+        .bs-call-btn.is-urgent { background: var(--bl-crimson); border-color: var(--bl-crimson); color: #fff; }
+        .bs-call-btn.is-urgent:hover { background: var(--bl-crimson-hover); border-color: var(--bl-crimson-hover); color: #fff; }
         .bs-call-btn:active { transform: scale(.97); }
         .bs-call-btn:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
         .bs-called { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; color: #1F5C36; white-space: nowrap; }
@@ -206,7 +208,8 @@
                                         <form method="POST" action="{{ route('organization.stock.call-donors') }}" onsubmit="return confirm('Tell matching {{ $type }} donors in {{ addslashes($org->city ?: 'your city') }} that you need them?');">
                                             @csrf
                                             <input type="hidden" name="blood_type" value="{{ $type }}">
-                                            <button type="submit" class="ob-btn ob-btn-sm bs-call-btn" aria-label="Call {{ $type }} donors" title="Call {{ $type }} donors"><i class="ph ph-megaphone" aria-hidden="true"></i><span class="bs-call-word">Call donors</span></button>
+                                            {{-- Solid crimson where the type is out or critical, so the most urgent calls stand out; low stays softer. --}}
+                                            <button type="submit" class="ob-btn ob-btn-sm bs-call-btn {{ in_array($st['status'], ['out_of_stock', 'critical'], true) ? 'is-urgent' : '' }}" aria-label="Call {{ $type }} donors" title="Call {{ $type }} donors"><i class="ph ph-megaphone" aria-hidden="true"></i><span class="bs-call-word">Call donors</span></button>
                                         </form>
                                     @endif
                                 @endif
