@@ -54,6 +54,7 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Approved', "{$organization->org_name} was approved.");
+        $organization->user?->notify(new \App\Notifications\OrganizationVerificationUpdated($organization, 'approved'));
 
         return back()->with('success', "{$organization->org_name} has been approved.");
     }
@@ -75,6 +76,7 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
+        $organization->user?->notify(new \App\Notifications\OrganizationVerificationUpdated($organization, 'rejected'));
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
     }
