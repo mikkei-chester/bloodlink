@@ -247,7 +247,10 @@
                 @elseif ($item === 'eligible')
                     <div class="db-stat">
                         <div class="db-stat-label">You can donate</div>
-                        @if ($canDonate)
+                        @if ($cardStatus === 'rejected')
+                            <div class="db-stat-value is-word">Not yet</div>
+                            <div class="db-stat-caption">Your donor card was not accepted</div>
+                        @elseif ($canDonate)
                             <div class="db-stat-value is-word">{{ $nextEligible ? 'Now' : 'Any time' }}</div>
                             <div class="db-stat-caption">{{ $lastDonationDate ? 'Last donated ' . $lastDonationDate : 'No donation on record yet' }}</div>
                         @else

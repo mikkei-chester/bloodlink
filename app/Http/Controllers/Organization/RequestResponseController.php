@@ -108,13 +108,17 @@ class RequestResponseController extends Controller
             ]);
 
             // Donating is what verifies a donor. Their recorded blood type is left as it is.
+            $today = now()->localDate()->toDateString();
             DonorProfile::where('user_id', $response->donor_id)->update([
                 'verification_status' => 'approved',
                 'verified_at'         => now(),
                 'verified_by'         => auth()->id(),
-                'last_donation_date'  => now()->localDate()->toDateString(),
                 // is_available stays as the donor set it on their card.
             ]);
+            // Like drives and Record intake: the date of the last donation never moves backwards.
+            DonorProfile::where('user_id', $response->donor_id)
+                ->where(fn ($q) => $q->whereNull('last_donation_date')->orWhere('last_donation_date', '<', $today))
+                ->update(['last_donation_date' => $today]);
 
             $donorName = $response->donor->name ?? 'a donor';
             AuditLog::record('Request Donation Recorded', "Recorded {$data['units']} bag of {$data['blood_type']} from {$donorName} for request #{$bloodRequest->id}.");

@@ -1987,7 +1987,7 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_the_stock_page_shows_the_days_behind_each_status_and_warns_when_bags_would_outlast_their_shelf_life(): void
     {
-        // 20 A+ bags, 10 issued in the last 30 days: about 60 days of supply, longer than a bag keeps (42).
+        // 20 A+ bags, 10 issued in the last 30 days: about 60 days of supply, longer than a bag keeps (35).
         $org = $this->organization();
         $org->forceFill(['created_at' => now()->subDays(60)])->save();
         $this->stock($org, 'A+', 20);
@@ -2820,6 +2820,17 @@ class BloodLinkWorkflowTest extends TestCase
                 && $n->toMail($org->user)->actionUrl === route('organization.dashboard');
         });
         Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 2);
+
+        // A repeated Approve (a double click) changes nothing and tells nobody again.
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
+        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 2);
+
+        // Once it has staff, a later decision reaches the whole team, not only the owner.
+        $staff = User::factory()->create();
+        \App\Models\OrganizationStaff::create(['organization_id' => $org->id, 'user_id' => $staff->id, 'role' => 'staff', 'added_by' => $org->user_id]);
+        $this->actingAs($admin)->post("/admin/organizations/{$org->id}/reject", ['note' => 'License withdrawn.']);
+        Notification::assertSentTo($staff, \App\Notifications\OrganizationVerificationUpdated::class);
+        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 3);
     }
 
     public function test_travel_time_estimates_use_the_configured_assumptions_on_both_maps(): void

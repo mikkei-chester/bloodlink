@@ -193,7 +193,7 @@
                             </div>
                             <span class="bs-num">{{ $units[$type] }}</span>
                             {{-- The number behind the status, so "Oversupply" or "Low" is never a mystery. --}}
-                            <span class="bs-days" title="{{ $st['days'] !== null ? 'Days of supply: '.$units[$type].' bags ÷ '.$st['daily_use'].' issued a day' : 'No bags issued in the last '.config('blood.stock.usage_window_days').' days, so the status uses bag counts' }}">
+                            <span class="bs-days" title="{{ $st['days'] !== null ? 'Days of supply: '.$units[$type].' bags ÷ '.$st['daily_use'].' issued a day' : ($units[$type] === 0 ? 'No bags on hand' : 'No bags issued in the last '.config('blood.stock.usage_window_days').' days, so the status uses bag counts') }}">
                                 {{ $st['days'] !== null ? ($st['days'] >= 100 ? '99+' : rtrim(rtrim(number_format($st['days'], 1), '0'), '.')).' d' : '—' }}
                             </span>
                             <span class="bs-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
