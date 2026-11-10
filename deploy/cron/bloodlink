@@ -1,0 +1,11 @@
+# BloodLink: cron jobs. provision.sh copies this to /etc/cron.d/bloodlink (owner root, mode 644).
+# cron.d format: minute hour day month weekday USER command. The server clock is UTC.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Laravel scheduler. The jobs in routes/console.php run hourly (minutes 5-30, Manila time);
+# schedule:run decides which are due. Each run stamps the time for the admin System health card.
+* * * * * www-data cd /var/www/bloodlink && php artisan schedule:run >> /dev/null 2>&1
+
+# Nightly backup at 18:30 UTC = 02:30 in Manila, when the site is quiet.
+30 18 * * * root /usr/local/sbin/bloodlink-backup >> /var/log/bloodlink-backup.log 2>&1
