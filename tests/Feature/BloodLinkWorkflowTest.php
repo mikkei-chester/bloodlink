@@ -26,6 +26,7 @@ use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
 use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
 use Carbon\CarbonImmutable;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemandHistoryDemoSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -3196,9 +3197,24 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get("/avatars/{$user->id}")->assertOk();
         $this->actingAs($this->organization()->user)->get("/avatars/{$user->id}")->assertOk();
 
+        // An organization that is not approved yet, or was rejected, cannot see anyone's picture.
+        $this->actingAs($this->organization('pending')->user)->get("/avatars/{$user->id}")->assertForbidden();
+        $this->actingAs($this->organization('rejected')->user)->get("/avatars/{$user->id}")->assertForbidden();
+
         // Signed out, nobody gets it.
         auth()->logout();
         $this->get("/avatars/{$user->id}")->assertRedirect('/login');
+    }
+
+    public function test_seeders_with_known_passwords_refuse_to_run_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        (new DatabaseSeeder)->run();
+        (new DemoSeeder)->run();
+
+        $this->assertFalse(User::where('email', 'test@example.com')->exists());
+        $this->assertFalse(User::where('email', 'like', '%@bloodlink.demo')->exists());
     }
 
     public function test_pages_that_moved_redirect_from_their_old_addresses(): void
