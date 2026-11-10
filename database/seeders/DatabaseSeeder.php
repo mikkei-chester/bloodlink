@@ -15,6 +15,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // These accounts have the known password "password": never create them on a live site,
+        // even through migrate --seed --force.
+        if (app()->isProduction()) {
+            $this->command?->error('Refused: this seeder creates accounts with a known password and does not run in production.');
+
+            return;
+        }
+
         // User::factory(10)->create();
 
         if (! User::where('email', 'test@example.com')->exists()) {

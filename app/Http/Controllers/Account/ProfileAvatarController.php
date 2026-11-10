@@ -13,13 +13,19 @@ class ProfileAvatarController extends Controller
 {
     /**
      * Serve a profile picture. Pictures are private files: the owner can see their own,
-     * and administrators and organization accounts can see them where a person is listed.
+     * and administrators and staff of an approved organization can see them where a person is listed.
+     * An organization still waiting for approval (or rejected) gets nothing: anyone can register one.
      */
     public function show(User $user)
     {
         $viewer = auth()->user();
 
-        abort_unless($viewer->id === $user->id || $viewer->isAdmin() || $viewer->isOrganizationAccount(), 403);
+        abort_unless(
+            $viewer->id === $user->id
+            || $viewer->isAdmin()
+            || $viewer->organization?->verification_status === 'approved',
+            403
+        );
         abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
 
         return Storage::disk('local')->response($user->avatar_path, null, [
