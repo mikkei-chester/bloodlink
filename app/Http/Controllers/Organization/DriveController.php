@@ -273,10 +273,15 @@ class DriveController extends OrganizationController
                         'verification_status' => 'approved',
                         'verified_at' => now(),
                         'verified_by' => auth()->id(),
-                        'last_donation_date' => $drive->date,
                         // is_available is left alone: a new card defaults to available, and a donor who
                         // turned it off on their card keeps that choice.
-                    ])->save();
+                    ]);
+                    // An older drive logged late never replaces a newer donation already on record
+                    // (as Record intake does), or donor alerts would reach them inside their wait.
+                    if (! $profile->last_donation_date || $profile->last_donation_date->lt($drive->date)) {
+                        $profile->last_donation_date = $drive->date;
+                    }
+                    $profile->save();
 
                     // Tell the donor their donation is on record.
                     User::find($data['donor_id'])?->notify(new DriveDonationRecorded($donation));

@@ -8,6 +8,7 @@ use App\Models\BloodRequest;
 use App\Models\AuditLog;
 use App\Notifications\OrganizationVerificationUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class OrganizationController extends Controller
@@ -47,6 +48,9 @@ class OrganizationController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
+        // A repeated or double-clicked Approve changes nothing, so it tells nobody again.
+        $changed = $organization->verification_status !== 'approved';
+
         $organization->update([
             'verification_status' => 'approved',
             'verified_at' => now(),
@@ -55,7 +59,10 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Approved', "{$organization->org_name} was approved.");
-        $organization->user?->notify(new OrganizationVerificationUpdated($organization, 'approved'));
+        if ($changed) {
+            // The owner and any active staff: messages for an organization go to its whole team.
+            Notification::send($organization->teamUsers(), new OrganizationVerificationUpdated($organization, 'approved'));
+        }
 
         return back()->with('success', "{$organization->org_name} has been approved.");
     }
@@ -69,6 +76,10 @@ class OrganizationController extends Controller
 
         $data = $request->validate(['note' => 'nullable|string|max:1000']);
 
+        // Rejecting again only tells them again when the note they will read is different.
+        $changed = $organization->verification_status !== 'rejected'
+            || $organization->rejection_note !== ($data['note'] ?? null);
+
         $organization->update([
             'verification_status' => 'rejected',
             'verified_at' => now(),
@@ -77,7 +88,9 @@ class OrganizationController extends Controller
         ]);
 
         AuditLog::record('Organization Rejected', "{$organization->org_name} was rejected.");
-        $organization->user?->notify(new OrganizationVerificationUpdated($organization, 'rejected'));
+        if ($changed) {
+            Notification::send($organization->teamUsers(), new OrganizationVerificationUpdated($organization, 'rejected'));
+        }
 
         return back()->with('success', "{$organization->org_name} has been rejected.");
     }
