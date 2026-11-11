@@ -9,6 +9,7 @@ use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -38,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
         // Behind a tunnel or proxy, take the visitor's IP and https from X-Forwarded-* (config/app.php).
         if (filled($proxies = config('app.trusted_proxies'))) {
             TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
         }
 
         // Dates are stored in UTC; ->toDisplay() converts one to the timezone users see.

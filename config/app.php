@@ -95,6 +95,10 @@ return [
 
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 
+    // Make every generated link https, whatever the proxy reports. Set by composer public; on a
+    // server, nginx and certbot already make requests https, so it is not needed there.
+    'force_https' => (bool) env('APP_FORCE_HTTPS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
