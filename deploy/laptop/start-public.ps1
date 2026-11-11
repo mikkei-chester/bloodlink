@@ -1,11 +1,16 @@
-# BloodLink: open this laptop's copy to the internet through a free Cloudflare quick tunnel.
+# BloodLink: open this laptop's copy to the internet through a free tunnel.
 #
 #     composer public                (or: powershell -ExecutionPolicy Bypass -File deploy\laptop\start-public.ps1)
 #     composer public -- -SkipBuild  (pages already built with npm run build)
+#     composer public -- -Tunnel cloudflare   (force one tunnel; the default picks for you)
 #
-# No account and no card: Cloudflare gives a random https://....trycloudflare.com address that
-# changes every time this starts. The site is up only while this window is open, the laptop is
-# awake and online, and MySQL is running in XAMPP. Press Ctrl+C to stop everything.
+# Two tunnels, both free with no card:
+#   tailscale   a permanent https://<machine>.<tailnet>.ts.net address (Tailscale Funnel). Used
+#               whenever Tailscale is installed and signed in.
+#   cloudflare  a random https://....trycloudflare.com address that changes on every start, no
+#               account at all. Used otherwise.
+# The site is up only while this window is open, the laptop is awake and online, and MySQL is
+# running in XAMPP. Press Ctrl+C to stop everything.
 #
 # It starts four things and stops them together: the tunnel, the web server, the queue worker
 # (emails, stock alerts) and the scheduler (expiry and reminder jobs). Public-safe settings are
@@ -17,7 +22,8 @@
 
 param(
     [int] $Port = 8000,
-    [switch] $SkipBuild
+    [switch] $SkipBuild,
+    [ValidateSet('auto', 'tailscale', 'cloudflare')] [string] $Tunnel = 'auto'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,9 +36,22 @@ function Fail($text) { Write-Host "`n!!  $text" -ForegroundColor Red; exit 1 }
 # ---------------------------------------------------------------------------------------------
 Step 'Checking what is needed'
 # ---------------------------------------------------------------------------------------------
-if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
+$tailscaleUrl = $null
+if ($Tunnel -ne 'cloudflare' -and (Get-Command tailscale -ErrorAction SilentlyContinue)) {
+    try { $ts = tailscale status --json 2>$null | ConvertFrom-Json } catch { $ts = $null }
+    if ($ts -and $ts.BackendState -eq 'Running' -and $ts.Self.DNSName) {
+        $tailscaleUrl = 'https://' + $ts.Self.DNSName.TrimEnd('.')
+    } elseif ($Tunnel -eq 'tailscale') {
+        Fail 'Tailscale is installed but not signed in. Open Tailscale from the Start menu and sign in.'
+    }
+} elseif ($Tunnel -eq 'tailscale') {
+    Fail 'Tailscale is not installed. Run:  winget install --id Tailscale.Tailscale   then sign in (docs/LAPTOP-HOSTING.md).'
+}
+$Tunnel = if ($tailscaleUrl) { 'tailscale' } else { 'cloudflare' }
+if ($Tunnel -eq 'cloudflare' -and -not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
     Fail "cloudflared is not installed. Run:  winget install --id Cloudflare.cloudflared   then open a new terminal."
 }
+Write-Host "Tunnel: $Tunnel"
 if (-not (Get-Command php -ErrorAction SilentlyContinue)) { Fail 'php is not on PATH.' }
 if (-not (Test-Path '.env')) { Fail 'There is no .env file. Run composer setup first.' }
 
@@ -45,6 +64,7 @@ $public = @{
     LOG_LEVEL             = 'warning'
     TRUSTED_PROXIES       = '*'       # the tunnel is the only way in: the web server listens on 127.0.0.1
     SESSION_SECURE_COOKIE = 'true'
+    APP_FORCE_HTTPS       = 'true'    # every link the app makes is https, whatever the tunnel says
 }
 if (Test-Path '.env.public') {
     foreach ($line in Get-Content '.env.public') {
@@ -89,19 +109,33 @@ try {
     Step 'Opening the tunnel'
     # -----------------------------------------------------------------------------------------
     $tunnelLog = Join-Path $logDir 'tunnel.log'
-    Remove-Item $tunnelLog -ErrorAction SilentlyContinue
-    $procs += Start-Process cloudflared -PassThru -WindowStyle Hidden `
-        -ArgumentList 'tunnel', '--no-autoupdate', '--url', "http://127.0.0.1:$Port" `
-        -RedirectStandardError $tunnelLog -RedirectStandardOutput (Join-Path $logDir 'tunnel.out.log')
-
+    $tunnelOut = Join-Path $logDir 'tunnel.out.log'
+    Remove-Item $tunnelLog, $tunnelOut -ErrorAction SilentlyContinue
     $url = $null
-    for ($i = 0; $i -lt 60 -and -not $url; $i++) {
-        Start-Sleep -Seconds 1
-        if ($procs[0].HasExited) { break }
-        $hit = Select-String -Path $tunnelLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($hit) { $url = $hit.Matches[0].Value }
+
+    if ($Tunnel -eq 'tailscale') {
+        # Foreground funnel: it is switched off again when this process ends.
+        $procs += Start-Process tailscale -PassThru -WindowStyle Hidden `
+            -ArgumentList 'funnel', "$Port" `
+            -RedirectStandardError $tunnelLog -RedirectStandardOutput $tunnelOut
+        Start-Sleep -Seconds 6
+        # The first time, Tailscale asks for Funnel to be switched on for the account and waits.
+        $ask = Select-String -Path $tunnelLog, $tunnelOut -Pattern 'https://login\.tailscale\.com\S*' -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($ask) { Fail "Funnel is not switched on for your Tailscale account yet. Open this link, allow it, then run this again:`n    $($ask.Matches[0].Value)" }
+        if ($procs[0].HasExited) { Fail "Tailscale Funnel did not start. See storage\logs\tunnel.log and tunnel.out.log." }
+        $url = $tailscaleUrl
+    } else {
+        $procs += Start-Process cloudflared -PassThru -WindowStyle Hidden `
+            -ArgumentList 'tunnel', '--no-autoupdate', '--url', "http://127.0.0.1:$Port" `
+            -RedirectStandardError $tunnelLog -RedirectStandardOutput $tunnelOut
+        for ($i = 0; $i -lt 60 -and -not $url; $i++) {
+            Start-Sleep -Seconds 1
+            if ($procs[0].HasExited) { break }
+            $hit = Select-String -Path $tunnelLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($hit) { $url = $hit.Matches[0].Value }
+        }
+        if (-not $url) { Fail "The tunnel did not start. Check your internet connection and storage\logs\tunnel.log." }
     }
-    if (-not $url) { Fail "The tunnel did not start. Check your internet connection and storage\logs\tunnel.log." }
     $env:APP_URL = $url   # links in emails and queued jobs use this
 
     # -----------------------------------------------------------------------------------------
@@ -136,7 +170,12 @@ try {
     Write-Host "     $url" -ForegroundColor Cyan
     if (-not $ok) { Write-Host '  (It did not answer yet; give it a minute, then open the address.)' -ForegroundColor Yellow }
     Write-Host ''
-    Write-Host '  The address changes every time you start this. Keep this window open; Ctrl+C stops it.'
+    if ($Tunnel -eq 'tailscale') {
+        Write-Host '  This address stays the same every time. Keep this window open; Ctrl+C stops it.'
+    } else {
+        Write-Host '  The address changes every time you start this (install Tailscale for a fixed one).'
+        Write-Host '  Keep this window open; Ctrl+C stops it.'
+    }
     Write-Host '  Logs: storage\logs\ (laravel.log, web.log, worker.log, scheduler.log, tunnel.log)'
     Write-Host ''
 
