@@ -8,7 +8,7 @@ Every change made is listed under "Changes and how to undo them", with the exact
 
 | # | Severity | Finding | Status |
 |---|---|---|---|
-| 1 | High (laptop) | The development MySQL is reachable from the networks the laptop joins, and two accounts there have full rights over every database | Partly done; one step left for the owner (see below) |
+| 1 | High (laptop) | The development MySQL is reachable from the networks the laptop joins, and two accounts there have full rights over every database | Fixed: the two accounts are limited to their own databases (change C) |
 | 2 | Medium | Seven published flaws in Symfony 8.1.8 packages used by Laravel | Fixed by updating |
 | 3 | Low | Published flaws in front-end build tools (vite, shell-quote, source-map-js) | Fixed by updating |
 | 4 | Informational | `composer public` uses PHP's built-in server, which answers one request at a time | Left; fine for a demo, the VPS setup does not have it |
@@ -73,34 +73,33 @@ Commands run: `composer update symfony/routing --with-dependencies`, then `compo
 
 ### C. MySQL rights (not in git; done on this laptop's XAMPP)
 
-Done: each of `team@%` and `team_user@%` was given `ALL PRIVILEGES` on each existing non-BloodLink database, so they keep their current access once the global rights go:
+Before (this morning), for both `team@%` and `team_user@%`: `GRANT ALL PRIVILEGES ON *.* ... WITH GRANT OPTION`, plus `team\_%`.* for `team` and `jeric\_%`.* for `team_user`.
+
+Run, with the owner's approval:
 
 ```sql
-GRANT ALL PRIVILEGES ON `banking_system`.* TO `team`@`%`;   -- and it211, jdbctesting, pdo_demo, personnel, school_db, test
-GRANT ALL PRIVILEGES ON `banking_system`.* TO `team_user`@`%`;  -- same seven databases
-```
-
-On its own this changes nothing they could do before, because they still hold `ALL ON *.*`.
-
-**Not done (blocked by Claude Code's permission check; the owner runs it):** removing the global rights, which is what actually closes finding 1. In the XAMPP shell or phpMyAdmin's SQL tab:
-
-```sql
-REVOKE ALL PRIVILEGES, GRANT OPTION FROM `team`@`%`;
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM `team`@`%`;        -- clears every level, global and per-database
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM `team_user`@`%`;
+-- then, for both accounts, the databases that existed apart from BloodLink and the system ones:
+GRANT ALL PRIVILEGES ON `banking_system`.* TO `team`@`%`;   -- and it211, jdbctesting, pdo_demo, personnel, school_db, test
+GRANT ALL PRIVILEGES ON `team\_%`.* TO `team`@`%`;          -- restored as it was
+GRANT ALL PRIVILEGES ON `jeric\_%`.* TO `team_user`@`%`;    -- restored as it was
+FLUSH PRIVILEGES;
 ```
 
-Note this also removes the per-database grants above (MariaDB's "revoke all" form clears every level), so run the `GRANT ... ON <database>.*` lines again afterwards for the databases they should keep. Then check with `SHOW GRANTS FOR 'team'@'%';`.
+After (checked with `SHOW GRANTS`): each account has `USAGE ON *.*` (may connect, no global rights) and `ALL PRIVILEGES` on `banking_system`, `it211`, `jdbctesting`, `pdo_demo`, `personnel`, `school_db`, `test` and its original `team\_%` / `jeric\_%` pattern. They can no longer reach `bloodlink`, `bloodlink_test`, `mysql` or `phpmyadmin`, read files on the laptop (`FILE`), create other databases outside their patterns, or grant rights to anyone. Passwords were not touched. BloodLink itself connects as `root` from the laptop and is unaffected.
+
+If a classmate's project stops working, it most likely uses a database created later or one not in the list above: grant that one database (`GRANT ALL PRIVILEGES ON \`name\`.* TO \`team\`@\`%\`;`) rather than restoring the global rights.
 
 **Undo C (back to how it was this morning):**
 
 ```sql
 GRANT ALL PRIVILEGES ON *.* TO `team`@`%` WITH GRANT OPTION;
 GRANT ALL PRIVILEGES ON *.* TO `team_user`@`%` WITH GRANT OPTION;
--- remove the per-database grants that were added (repeat for each of the seven databases and both accounts):
-REVOKE ALL PRIVILEGES ON `banking_system`.* FROM `team`@`%`;
+FLUSH PRIVILEGES;
 ```
 
-Passwords were not touched, so no password needs restoring. The original grants also included `team\_%` (for `team`) and `jeric\_%` (for `team_user`); those were never changed.
+The per-database grants can stay after that (they are covered by the global ones), or be removed with `REVOKE ALL PRIVILEGES ON \`banking_system\`.* FROM \`team\`@\`%\`;` and so on for each database and account.
 
 Simpler alternative if nobody else connects to this MySQL: add `bind-address=127.0.0.1` under `[mysqld]` in `D:\xampp\mysql\bin\my.ini` and restart MySQL. Undo by deleting that line and restarting.
 
