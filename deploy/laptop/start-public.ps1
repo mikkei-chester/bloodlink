@@ -108,9 +108,10 @@ try {
     Step 'Starting the site, queue worker and scheduler'
     # -----------------------------------------------------------------------------------------
     # PHP's own server, listening on this laptop only; artisan serve would drop the settings above.
-    $router = 'vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php'
+    # Start-Process does not quote arguments, so a path with a space ("C:\Users\my pc") is quoted here.
+    $router = Join-Path $root 'vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php'
     $procs += Start-Process php -PassThru -WindowStyle Hidden -WorkingDirectory (Join-Path $root 'public') `
-        -ArgumentList '-S', "127.0.0.1:$Port", (Join-Path $root $router) `
+        -ArgumentList '-S', "127.0.0.1:$Port", "`"$router`"" `
         -RedirectStandardError (Join-Path $logDir 'web.log') -RedirectStandardOutput (Join-Path $logDir 'web.out.log')
     $procs += Start-Process php -PassThru -WindowStyle Hidden `
         -ArgumentList 'artisan', 'queue:work', '--tries=3', '--timeout=60' `
