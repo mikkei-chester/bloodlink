@@ -6,6 +6,7 @@ use App\View\Composers\AdminSidebarComposer;
 use App\View\Composers\MemberSidebarComposer;
 use App\View\Composers\OrgSidebarComposer;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\View;
@@ -33,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
         // Every password in the app (registration, reset, change): at least 8 characters,
         // with upper and lower case letters and a number.
         Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers());
+
+        // Behind a tunnel or proxy, take the visitor's IP and https from X-Forwarded-* (config/app.php).
+        if (filled($proxies = config('app.trusted_proxies'))) {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
 
         // Dates are stored in UTC; ->toDisplay() converts one to the timezone users see.
         Carbon::macro('toDisplay', function () {

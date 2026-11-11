@@ -356,4 +356,21 @@ class SecurityTest extends TestCase
             ->assertForbidden()
             ->assertSee("You can't open this page");
     }
+
+    public function test_forwarded_headers_count_only_behind_a_configured_tunnel_or_proxy(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/_test/visitor', fn () => request()->ip().' '.request()->getScheme());
+        $forged = ['X-Forwarded-For' => '203.0.113.9', 'X-Forwarded-Proto' => 'https'];
+
+        // By default nobody can pretend to be another IP (and dodge the login rate limit) with a header.
+        $this->withHeaders($forged)->get('/_test/visitor')->assertSee('127.0.0.1 http');
+
+        // With TRUSTED_PROXIES set (a Cloudflare Tunnel on this machine), the visitor's own IP and https are used.
+        \Illuminate\Http\Middleware\TrustProxies::at('*');
+        try {
+            $this->withHeaders($forged)->get('/_test/visitor')->assertSee('203.0.113.9 https');
+        } finally {
+            \Illuminate\Http\Middleware\TrustProxies::flushState();
+        }
+    }
 }
