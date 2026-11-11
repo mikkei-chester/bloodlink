@@ -36,6 +36,12 @@ function Fail($text) { Write-Host "`n!!  $text" -ForegroundColor Red; exit 1 }
 # ---------------------------------------------------------------------------------------------
 Step 'Checking what is needed'
 # ---------------------------------------------------------------------------------------------
+# A program installed after VS Code (or the terminal) started is not on its PATH yet; add the
+# usual install folders so a fresh install works without restarting anything.
+foreach ($dir in "$env:ProgramFiles\Tailscale", "${env:ProgramFiles(x86)}\cloudflared", "$env:ProgramFiles\cloudflared") {
+    if ((Test-Path $dir) -and ($env:Path -notlike "*$dir*")) { $env:Path += ";$dir" }
+}
+
 $tailscaleUrl = $null
 if ($Tunnel -ne 'cloudflare' -and (Get-Command tailscale -ErrorAction SilentlyContinue)) {
     try { $ts = tailscale status --json 2>$null | ConvertFrom-Json } catch { $ts = $null }
