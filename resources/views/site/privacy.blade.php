@@ -90,6 +90,7 @@
           <li><strong>Email.</strong> Notification emails are sent through the mail service the site is set up with, which receives your email address and the message.</li>
           <li><strong>Google Calendar.</strong> Only if you click "Google Calendar" on a drive: your browser opens Google with that drive's public details (name, date, place). BloodLink sends nothing about you. The ".ics" calendar file is made by BloodLink and goes only to your device.</li>
           <li><strong>Cookies.</strong> BloodLink uses only essential cookies, to keep you signed in and to protect forms. It does not use advertising or tracking cookies.</li>
+          <li><strong>Files saved on your device.</strong> Your browser keeps copies of BloodLink's public files (styles, scripts, icons, pictures from these pages) and a "You're offline" page, so the site opens faster and can tell you when the connection drops. Pages with your information are never kept this way, and signing out tells your browser to clear the BloodLink pages it has saved. You can also install BloodLink on your home screen; it is the same website and collects nothing more.</li>
         </ul>
 
         <h2 id="keep">6. Storage and deletion</h2>
