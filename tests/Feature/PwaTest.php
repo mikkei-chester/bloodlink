@@ -91,6 +91,42 @@ class PwaTest extends TestCase
             ->assertSee('<meta name="theme-color" content="#1F1B1B">', false);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('rel="manifest"', false);
+            ->assertSee('rel="manifest"', false)
+            ->assertSee("navigator.serviceWorker.register('/sw.js'", false);
+    }
+
+    public function test_the_offline_page_stands_alone(): void
+    {
+        $html = $this->get('/offline')->assertOk()->assertSee("You're offline", false)->getContent();
+
+        // It is opened from the device's cache with no connection, so it may load nothing else.
+        $this->assertDoesNotMatchRegularExpression('/<link[^>]+rel="stylesheet"/i', $html);
+        $this->assertDoesNotMatchRegularExpression('/<(script|img)[^>]+src=/i', $html);
+        $this->assertStringNotContainsString('@vite', $html);
+        $this->assertStringNotContainsString('/build/', $html);
+    }
+
+    public function test_the_service_worker_never_caches_pages(): void
+    {
+        $worker = file_get_contents(public_path('sw.js'));
+
+        // Pages go to the network and fall back only to the offline page.
+        $this->assertStringContainsString("request.mode === 'navigate'", $worker);
+        $this->assertMatchesRegularExpression('/fetch\\(request\\)\\.catch\\(\\(\\) => caches\\.match\\(OFFLINE_URL/', $worker);
+        $this->assertStringContainsString("const OFFLINE_URL = '/offline'", $worker);
+
+        // Writes are never intercepted, and nothing private is in the cached paths.
+        $this->assertStringContainsString("if (request.method !== 'GET') return;", $worker);
+        foreach (['/avatars', '/organization', '/admin', '/storage', 'export'] as $private) {
+            $this->assertStringNotContainsString("startsWith('{$private}", $worker);
+        }
+    }
+
+    public function test_signing_out_clears_the_browsers_saved_pages(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post(route('logout'))
+            ->assertRedirect('/')
+            ->assertHeader('Clear-Site-Data', '"cache"');
     }
 }

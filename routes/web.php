@@ -53,6 +53,9 @@ Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name
 // The installed app (public/manifest.webmanifest) opens here and is sent to the right portal.
 Route::get('/start', StartController::class)->name('start');
 
+// Saved by the service worker (public/sw.js) and shown when a page cannot load.
+Route::view('/offline', 'site.offline')->name('offline');
+
 
 // ============================================================
 // GENERAL DASHBOARD
