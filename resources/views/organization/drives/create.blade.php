@@ -1,7 +1,6 @@
 <x-layouts.organization heading="New Donation Drive" subheading="Announce a donation event and pin its venue">
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{{ asset('vendor/leaflet-1.9.4/leaflet.css') }}">
 
     <style>
         .dc-map-panel { display: flex; flex-direction: column; height: 100%; min-height: 460px; }
@@ -124,8 +123,7 @@
     </div>
 
     @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
     <script>
         (function () {
             const orgPoint = [{{ (float) ($org->latitude ?? 10.3157) }}, {{ (float) ($org->longitude ?? 123.8854) }}];

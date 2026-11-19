@@ -122,6 +122,31 @@ class PwaTest extends TestCase
         }
     }
 
+    public function test_no_page_loads_files_from_an_outside_content_network(): void
+    {
+        // Phase 2b: icons, fonts, charts, maps code, Bootstrap and the QR library live in public/vendor.
+        // Map tiles still come from OpenStreetMap; that is data, not a library.
+        $outside = '/https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/';
+        $vendor = [];
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $file) {
+            if (! $file->isFile()) {
+                continue;
+            }
+
+            $source = file_get_contents($file->getPathname());
+            $this->assertDoesNotMatchRegularExpression($outside, $source, $file->getPathname());
+
+            preg_match_all("/asset\\('(vendor\\/[^']+)'\\)/", $source, $matches);
+            array_push($vendor, ...$matches[1]);
+        }
+
+        $this->assertNotEmpty($vendor);
+        foreach (array_unique($vendor) as $path) {
+            $this->assertFileExists(public_path($path));
+        }
+    }
+
     public function test_signing_out_clears_the_browsers_saved_pages(): void
     {
         $this->actingAs(User::factory()->create())
