@@ -42,54 +42,53 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        if ($request->portal === 'organization') {
-            $organization = $user->organization;
+        // The account decides the portal; the tab only changes the form's wording. The password was
+        // right, so someone on the wrong tab is signed in to their own portal with a note, not refused.
+        $portal = $user->isAdmin() ? 'admin' : ($user->isOrganizationAccount() ? 'organization' : 'donor');
+        $organization = $portal === 'organization' ? $user->organization : null;
 
-            if (! $organization) {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                throw ValidationException::withMessages([
-                    'email' => 'This account is not linked to an organization.',
-                ]);
-            }
-
-            if ($organization->verification_status !== 'approved') {
-                return redirect()->route('organizations.show', $organization);
-            }
-
-            return redirect()->route('organization.dashboard');
+        if ($organization && $organization->verification_status !== 'approved') {
+            $home = route('organizations.show', $organization);
+        } else {
+            $home = route(['admin' => 'admin.dashboard', 'organization' => 'organization.dashboard', 'donor' => 'dashboard'][$portal]);
         }
 
-        if ($request->portal === 'admin') {
-            if ($user->role !== 'admin') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
+        // A page asked for before signing in (a check-in QR code, a link in an email) is opened
+        // after sign-in, unless it belongs to a portal this account cannot use.
+        $intended = $request->session()->pull('url.intended');
+        $fits = $intended && in_array($this->portalOf($intended), [null, $portal], true);
+        $destination = $fits ? $intended : $home;
 
-                throw ValidationException::withMessages([
-                    'email' => 'This account does not have administrator access.',
-                ]);
+        $redirect = redirect()->to($destination);
+
+        if ($request->filled('portal') && $request->portal !== $portal) {
+            $name = ['admin' => 'administrator', 'organization' => 'organization', 'donor' => 'donor and requester'][$portal];
+            $redirect->with('portal_notice', "This is an {$name} account, so you are signed in to the {$name} side of BloodLink.");
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Which portal a URL belongs to: 'admin', 'organization', or null for pages any account may open
+     * (member pages send other accounts to their own portal themselves).
+     */
+    private function portalOf(string $url): ?string
+    {
+        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+        $base = trim((string) parse_url(url('/'), PHP_URL_PATH), '/');
+
+        if ($base !== '' && str_starts_with($path, $base.'/')) {
+            $path = substr($path, strlen($base) + 1);
+        }
+
+        foreach (['admin', 'organization'] as $portal) {
+            if ($path === $portal || str_starts_with($path, $portal.'/')) {
+                return $portal;
             }
-
-            return redirect()->route('admin.dashboard');
         }
 
-        // The donor and requester side is for member accounts only.
-        if (! $user->isMember()) {
-            $tab = $user->isAdmin() ? 'Admin' : 'Organization';
-
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            throw ValidationException::withMessages([
-                'email' => "This is an {$tab} account. Please sign in on the {$tab} tab.",
-            ]);
-        }
-
-        return redirect()->route('dashboard');
+        return null;
     }
 
     /**

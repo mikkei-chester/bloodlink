@@ -134,6 +134,7 @@
         <div class="app-main">
             @include('partials.app-topbar', ['homeUrl' => route('organization.dashboard'), 'notificationsUrl' => route('organization.notifications.index')])
             <main class="page-content">
+                @include('partials.portal-notice')
                 {{ $slot }}
             </main>
         </div>
