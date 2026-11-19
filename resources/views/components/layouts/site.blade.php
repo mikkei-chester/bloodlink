@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+<link rel="stylesheet" href="{{ asset('css/home.css') }}">
 <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 
 </head>
