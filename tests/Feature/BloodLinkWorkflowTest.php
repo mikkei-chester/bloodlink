@@ -183,18 +183,65 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseCount('donor_profiles', 0);
     }
 
-    public function test_the_donor_login_tab_turns_away_admin_and_organization_accounts(): void
+    public function test_signing_in_on_the_wrong_tab_opens_the_accounts_own_portal_with_a_note(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $org = $this->organization();
+        $pending = $this->organization('pending');
+        $member = User::factory()->create();
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
+        $signIn = function (User $user, ?string $portal) {
+            auth()->logout();
+            $this->flushSession();
+
+            return $this->post('/login', array_filter(['email' => $user->email, 'password' => 'password', 'portal' => $portal]));
+        };
+
+        // The right tab: straight to the portal, no note.
+        $signIn($admin, 'admin')->assertRedirect(route('admin.dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($org->user, 'organization')->assertRedirect(route('organization.dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($member, 'donor')->assertRedirect(route('dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($member, null)->assertRedirect(route('dashboard'))->assertSessionMissing('portal_notice');
+
+        // The wrong tab: the account's own portal, with a note saying so.
+        $signIn($admin, 'donor')->assertRedirect(route('admin.dashboard'))->assertSessionHas('portal_notice');
+        $this->assertAuthenticatedAs($admin);
+        $signIn($admin, 'organization')->assertRedirect(route('admin.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($org->user, 'donor')->assertRedirect(route('organization.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($org->user, 'admin')->assertRedirect(route('organization.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($pending->user, 'donor')->assertRedirect(route('organizations.show', $pending))->assertSessionHas('portal_notice');
+        $signIn($member, 'organization')->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $signIn($member, 'admin')->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $this->assertAuthenticatedAs($member);
+        $this->get(route('dashboard'))->assertSee('signed in to the donor and requester side');
+
+        // A wrong password is still refused on any tab.
+        auth()->logout();
+        $this->post('/login', ['email' => $admin->email, 'password' => 'wrong', 'portal' => 'admin'])->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
 
-        $this->post('/login', ['email' => $org->user->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
-        $this->assertGuest();
+    public function test_sign_in_returns_to_the_page_asked_for_when_it_belongs_to_the_accounts_portal(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'admin'])->assertRedirect(route('admin.dashboard'));
+        // A signed-out staff member scans a donor's check-in QR code, signs in, and lands on the check-in page.
+        $checkIn = route('organization.checkin', 'ABC123');
+        $this->get($checkIn)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $org->user->email, 'password' => 'password', 'portal' => 'organization'])->assertRedirect($checkIn);
+
+        // A member following a link to an organization page is sent to their own dashboard instead.
+        auth()->logout();
+        $this->flushSession();
+        $this->get($checkIn)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'password', 'portal' => 'donor'])->assertRedirect(route('dashboard'));
+
+        // A member page still opens for a member.
+        auth()->logout();
+        $this->flushSession();
+        $this->get(route('ui.my-requests'))->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'password', 'portal' => 'donor'])->assertRedirect(route('ui.my-requests'));
     }
 
     public function test_the_users_page_lists_account_types_not_the_stored_donor_or_requester_role(): void

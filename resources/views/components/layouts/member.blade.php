@@ -172,6 +172,7 @@
         <div class="app-main">
             @include('partials.app-topbar', ['homeUrl' => route('dashboard'), 'notificationsUrl' => route('ui.activity-log')])
             <main class="page-content">
+                @include('partials.portal-notice')
                 {{ $slot }}
             </main>
         </div>
