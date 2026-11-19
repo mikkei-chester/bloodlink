@@ -24,6 +24,17 @@ class Appearance
     ];
 
     /**
+     * The browser's theme colour (phone status bar, installed app's title bar): the colour of the
+     * person's sidebar and top bar, so the two match. Dark crimson for a guest.
+     */
+    public static function themeColor(?User $user): string
+    {
+        $theme = $user && array_key_exists($user->sidebar_theme, self::SIDEBAR_THEMES) ? $user->sidebar_theme : 'dark_crimson';
+
+        return self::SIDEBAR_THEMES[$theme][1];
+    }
+
+    /**
      * The data attributes for the <html> tag, already escaped. Empty for a guest.
      */
     public static function attributes(?User $user): string

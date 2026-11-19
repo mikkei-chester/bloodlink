@@ -33,6 +33,7 @@ use App\Http\Controllers\Member\DonationDriveController;
 use App\Http\Controllers\Member\DriveSignupController;
 use App\Http\Controllers\Member\DonorPageController;
 use App\Http\Controllers\Site\LandingPageController;
+use App\Http\Controllers\Site\StartController;
 
 
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,9 @@ Route::get('/faq', fn () => view('site.faq'))->name('faq');
 Route::view('/terms', 'site.terms')->name('terms');
 Route::view('/privacy', 'site.privacy')->name('privacy');
 Route::get('/find-drive', [DonationDriveController::class, 'publicIndex'])->name('find-drive');
+
+// The installed app (public/manifest.webmanifest) opens here and is sent to the right portal.
+Route::get('/start', StartController::class)->name('start');
 
 
 // ============================================================

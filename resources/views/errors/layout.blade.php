@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex">
     <title>@yield('title') · BloodLink</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @include('partials.pwa-head')
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body {

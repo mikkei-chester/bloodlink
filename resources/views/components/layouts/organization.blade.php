@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @include('partials.pwa-head')
     <title>{{ $title ?? 'BLOODLINK Organization' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
