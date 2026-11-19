@@ -24,8 +24,7 @@
         };
     @endphp
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{{ asset('vendor/leaflet-1.9.4/leaflet.css') }}">
 
     <style>
         .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: var(--bl-crimson); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
@@ -352,8 +351,7 @@
 
     @push('scripts')
     @if ($nearbyDrives->isNotEmpty())
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
     <script>
         const drives = @json($nearbyDrives);
 
