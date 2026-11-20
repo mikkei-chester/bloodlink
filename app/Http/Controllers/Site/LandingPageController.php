@@ -9,15 +9,55 @@ use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\Organization;
+use App\Models\StockMovement;
+use Illuminate\Support\Carbon;
 
 class LandingPageController extends Controller
 {
     public function home()
     {
         return view('site.home', [
-            'stats' => $this->stats(),
+            'stats' => $this->stats() + [
+                'upcomingDrives' => DonationDrive::upcoming()->whereIn('status', ['upcoming', 'ongoing'])->count(),
+            ],
             'supply' => $this->supply(),
+            'trend' => $this->stockTrend(),
         ]);
+    }
+
+    /**
+     * Bags in stock per blood type at the end of each of the last 7 days (Manila time), across verified
+     * organizations: today's counter minus every movement made after that day. Totals only, no personal data.
+     *
+     * @return array{labels: list<string>, series: array<string, list<int>>}
+     */
+    private function stockTrend(): array
+    {
+        $types = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+        $tz = config('app.display_timezone');
+        $days = collect(range(6, 0))->map(fn ($ago) => now()->localDate()->subDays($ago));
+        $since = Carbon::parse($days->first()->toDateString(), $tz)->endOfDay()->utc();
+
+        $current = BloodStock::whereHas('organization', fn ($q) => $q->verified())
+            ->selectRaw('blood_type, sum(units_available) as total')
+            ->groupBy('blood_type')
+            ->pluck('total', 'blood_type');
+
+        $movements = StockMovement::whereHas('organization', fn ($q) => $q->verified())
+            ->where('created_at', '>', $since)
+            ->get(['blood_type', 'change', 'created_at']);
+
+        $series = [];
+        foreach ($types as $type) {
+            $series[$type] = $days->map(function ($day) use ($type, $tz, $current, $movements) {
+                $endOfDay = Carbon::parse($day->toDateString(), $tz)->endOfDay()->utc();
+                $later = $movements->where('blood_type', $type)->filter(fn ($m) => $m->created_at->gt($endOfDay))->sum('change');
+
+                return max(0, (int) ($current[$type] ?? 0) - (int) $later);
+            })->all();
+        }
+
+        return ['labels' => $days->map(fn ($d) => $d->format('D'))->all(), 'series' => $series];
     }
 
     public function about()

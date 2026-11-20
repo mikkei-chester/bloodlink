@@ -85,7 +85,7 @@
 
         <h2 id="others">5. Other services the site relies on</h2>
         <ul>
-          <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
+          <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When you type a city or address on Find a Drive, or an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
           <li><strong>Fonts, icons and scripts.</strong> Some of these are loaded from public content networks, which also receive your device's internet address.</li>
           <li><strong>Email.</strong> Notification emails are sent through the mail service the site is set up with, which receives your email address and the message.</li>
           <li><strong>Google Calendar.</strong> Only if you click "Google Calendar" on a drive: your browser opens Google with that drive's public details (name, date, place). BloodLink sends nothing about you. The ".ics" calendar file is made by BloodLink and goes only to your device.</li>
