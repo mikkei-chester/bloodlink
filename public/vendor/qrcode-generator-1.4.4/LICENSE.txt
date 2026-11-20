@@ -1,0 +1,2 @@
+qrcode-generator 1.4.4 by Kazuhiko Arase, MIT licence (stated in the package README; the package ships no LICENSE file).
+https://github.com/kazuhikoarase/qrcode-generator

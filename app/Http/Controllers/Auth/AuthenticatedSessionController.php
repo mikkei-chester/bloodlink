@@ -102,6 +102,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        // A shared phone keeps nothing of the last person: the browser drops its saved copies of
+        // BloodLink's pages (HTTP and back/forward cache). Not "storage": the service worker holds
+        // only public files, and harmless preferences such as open dashboard folds stay.
+        return redirect('/')->header('Clear-Site-Data', '"cache"');
     }
 }
