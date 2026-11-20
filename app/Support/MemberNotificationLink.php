@@ -24,6 +24,7 @@ class MemberNotificationLink
             isset($data['drive_id']) => route('ui.donationDriveDetails', $data['drive_id']),
             $notification->type === DonorVerificationUpdated::class => route('ui.profile'),
             $notification->type === \App\Notifications\DonorEligibleAgain::class => route('ui.findDonationDrive'),
+            $notification->type === \App\Notifications\DonationRecorded::class => route('ui.donation-history'),
             default => route('ui.activity-log'),
         };
     }

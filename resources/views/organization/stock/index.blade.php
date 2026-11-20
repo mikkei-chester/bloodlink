@@ -352,6 +352,7 @@
                                 <div class="col-5">
                                     <label class="ob-label">Bags</label>
                                     <input type="number" name="units" min="1" value="{{ old('units', 1) }}" class="ob-input form-control" required>
+                                    @error('units')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                                 </div>
                             </div>
                             <div class="mb-3">
