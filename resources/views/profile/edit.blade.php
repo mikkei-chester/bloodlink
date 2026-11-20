@@ -148,18 +148,28 @@
 
         <!-- Notifications -->
         <div class="fda-panel mb-3" style="height:auto;">
-            <form method="POST" action="{{ route('profile.notifications.update') }}" class="ap-toggle form-switch" style="border-top:0; padding:0;">
+            <form method="POST" action="{{ route('profile.notifications.update') }}">
                 @csrf
                 @method('PATCH')
-                <label for="ntEmail">
-                    <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="ph ph-envelope-simple" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
-                    <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
-                </label>
-                <div class="d-flex align-items-center gap-2">
+                <div class="ap-toggle form-switch" style="border-top:0; padding-top:0;">
+                    <label for="ntEmail">
+                        <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="ph ph-envelope-simple" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
+                        <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
+                    </label>
                     <input type="hidden" name="email_notifications" value="0">
                     <input class="form-check-input" type="checkbox" role="switch" id="ntEmail" name="email_notifications" value="1" @checked($user->email_notifications ?? true)>
-                    <button type="submit" class="fda-btn" style="padding:.4rem .8rem;">Save</button>
                 </div>
+                @if ($user->isMember())
+                    <div class="ap-toggle form-switch">
+                        <label for="ntDrives">
+                            <span class="t d-block">Tell me about new drives in my city</span>
+                            <span class="d d-block">When a blood bank posts a donation drive in {{ $user->city ?: 'your city' }} and your donor card's blood type can give, BloodLink lets you know once. Reminders for drives you signed up for still come.</span>
+                        </label>
+                        <input type="hidden" name="drive_announcements" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="ntDrives" name="drive_announcements" value="1" @checked($user->drive_announcements ?? true)>
+                    </div>
+                @endif
+                <button type="submit" class="fda-btn mt-2" style="padding:.4rem .8rem;">Save</button>
             </form>
         </div>
 

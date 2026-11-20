@@ -10,6 +10,8 @@ use App\Models\DonorCall;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\DonorsNeeded;
+use App\Notifications\NewDriveNearby;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
@@ -25,25 +27,29 @@ class DonorAlerts
 {
     /**
      * Members who could give to the given donor blood types in a city, nearest-to-eligible first.
+     * $eligibleOn is the day they must be able to give by (today unless given, e.g. a drive's date).
+     * With $driveAnnouncement, members who turned drive announcements off are left out.
      *
      * @param  array<int, string>  $donorTypes
      * @param  array<int, int>  $exceptIds
      * @return Collection<int, User>
      */
-    public static function matchingDonors(array $donorTypes, ?string $city, array $exceptIds = []): Collection
+    public static function matchingDonors(array $donorTypes, ?string $city, array $exceptIds = [], ?string $eligibleOn = null, bool $driveAnnouncement = false): Collection
     {
         $city = mb_strtolower(trim((string) $city));
         if ($donorTypes === [] || $city === '') {
             return collect();
         }
 
-        $lastAllowed = now()->localDate()->subMonths((int) config('blood.donation_interval_months'))->toDateString();
+        $day = $eligibleOn ? Carbon::parse($eligibleOn) : now()->localDate();
+        $lastAllowed = $day->subMonths((int) config('blood.donation_interval_months'))->toDateString();
 
         return User::query()
             ->where('role', '!=', 'admin')
             ->whereDoesntHave('organization')
             ->whereRaw('LOWER(TRIM(city)) = ?', [$city])
             ->whereNotIn('id', $exceptIds)
+            ->when($driveAnnouncement, fn ($q) => $q->where('drive_announcements', true))
             ->whereHas('donorProfile', fn ($q) => $q
                 ->whereIn('blood_type', $donorTypes)
                 ->where('is_available', true)
@@ -85,6 +91,32 @@ class DonorAlerts
         if ($donors->isNotEmpty()) {
             Notification::send($donors, new DonorsNeeded($org, $request->blood_type_needed, $request));
             AuditLog::record('Donors Alerted', "{$donors->count()} matching donor(s) were told about request #{$request->id} ({$request->blood_type_needed}).");
+        }
+
+        return $donors->count();
+    }
+
+    /**
+     * Announce a newly posted drive, once, to donors in the drive's city who can give by its date: of the
+     * drive's target blood types if the organizer chose some, otherwise of every type. Members who turned
+     * drive announcements off are left out. Returns how many were told.
+     */
+    public static function forDrive(DonationDrive $drive): int
+    {
+        if ($drive->donors_announced_at || $drive->status !== 'upcoming'
+            || $drive->date->toDateString() < now()->localDate()->toDateString()) {
+            return 0;
+        }
+
+        $types = $drive->bloodTypes()->pluck('blood_type')->all() ?: DriveBloodTypes::ALL;
+
+        $donors = self::matchingDonors($types, $drive->city, [], $drive->date->toDateString(), driveAnnouncement: true);
+
+        $drive->forceFill(['donors_announced_at' => now()])->save();
+
+        if ($donors->isNotEmpty()) {
+            Notification::send($donors, new NewDriveNearby($drive));
+            AuditLog::record('Drive Announced', "{$donors->count()} donor(s) in {$drive->city} were told about drive \"{$drive->title}\".");
         }
 
         return $donors->count();
