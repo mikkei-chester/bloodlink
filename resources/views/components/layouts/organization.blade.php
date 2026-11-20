@@ -119,6 +119,7 @@
                     <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="ph ph-buildings"></i></span> Organization Settings</a>
                     <a href="{{ route('organization.staff.index') }}"><span class="menu-icon"><i class="ph ph-users"></i></span> Staff</a>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
+                    <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
                 </div>
             </div>
 

@@ -276,3 +276,8 @@ html[data-motion="reduce"] { @include bl-still; }
 .ph, .ph-fill { vertical-align: -0.125em; }
 // The current page's sidebar icon is drawn filled, the rest as outlines (same glyph codes, other font).
 .sidebar-nav a.active .ph { font-family: "Phosphor-Fill" !important; }
+
+// "Install the App" in the account menu (and any .bl-get-app link): not needed inside the installed app itself.
+@media (display-mode: standalone) {
+    .bl-get-app { display: none !important; }
+}

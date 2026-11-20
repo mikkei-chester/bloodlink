@@ -56,6 +56,9 @@ Route::get('/start', StartController::class)->name('start');
 // Saved by the service worker (public/sw.js) and shown when a page cannot load.
 Route::view('/offline', 'site.offline')->name('offline');
 
+// Get the app: the link to share, a QR code and the install steps for each device.
+Route::view('/app', 'site.app')->name('app');
+
 
 // ============================================================
 // GENERAL DASHBOARD

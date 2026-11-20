@@ -1,18 +1,19 @@
 {{--
-    Account Settings: install BloodLink on this device (PWA plan, phase 3). The browser's install prompt is
-    caught in partials.pwa-head and only offered here. One message shows at a time (data-install-state):
+    Account Settings: install BloodLink on this device. The account menu's "Install the App" opens this
+    (#installApp). One message shows at a time (data-install-state, driven by partials.install-app-script):
       other        no prompt available yet (also the state without JavaScript)
       installable  the browser can install now: the button
       ios          iPhone or iPad: Safari's Share > Add to Home Screen steps
       installed    this page is open in the installed app
       done         just installed from the button
+    The public page with the same panel, the link and a QR code is site.app (/app).
 --}}
-<div class="fda-panel mb-3" style="height:auto;" id="installApp" data-install-state="other">
+<div class="fda-panel mb-3" style="height:auto;" id="installApp" data-install-panel data-install-state="other">
     <h2><i class="ph ph-device-mobile"></i> BloodLink on this device</h2>
-    <p class="hint">Install BloodLink to open it from your home screen or desktop in its own window. It is the same website: you sign in the same way and nothing more is collected.</p>
+    <p class="hint">Install BloodLink to open it from your home screen or desktop in its own window. It is the same website: you sign in the same way and nothing more is collected. <a href="{{ route('app') }}">Steps for each device</a></p>
 
     <div class="in-state" data-for="installable">
-        <button type="button" class="fda-btn" id="installAppButton"><i class="ph ph-download-simple"></i> Install BloodLink</button>
+        <button type="button" class="fda-btn" id="installAppButton" data-install-button><i class="ph ph-download-simple"></i> Install BloodLink</button>
     </div>
 
     <p class="in-state in-note" data-for="ios">
@@ -36,33 +37,4 @@
     </p>
 </div>
 
-@push('scripts')
-<script>
-    (function () {
-        const panel = document.getElementById('installApp');
-        if (!panel) return;
-        const button = document.getElementById('installAppButton');
-        const setState = (state) => { panel.dataset.installState = state; };
-
-        const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-        if (standalone) setState('installed');
-        else if (window.blInstallPrompt) setState('installable');
-        else if (ios) setState('ios');
-
-        document.addEventListener('bl:installable', () => { if (!standalone) setState('installable'); });
-        window.addEventListener('appinstalled', () => { window.blInstallPrompt = null; setState('done'); });
-
-        button.addEventListener('click', async () => {
-            const prompt = window.blInstallPrompt;
-            if (!prompt) return;
-            prompt.prompt();
-            const { outcome } = await prompt.userChoice;
-            // A prompt can be used once; the browser offers a new one later if it was dismissed.
-            window.blInstallPrompt = null;
-            setState(outcome === 'accepted' ? 'done' : 'other');
-        });
-    })();
-</script>
-@endpush
+@include('partials.install-app-script')
