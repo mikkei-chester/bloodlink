@@ -203,6 +203,7 @@ erDiagram
         boolean reduce_motion
         boolean high_contrast
         boolean email_notifications "default true"
+        boolean drive_announcements "default true; members only: told about new drives in their city (2026_11_20_000002)"
         string checkin_code UK "nullable; made when first shown"
         timestamp terms_accepted_at "nullable; set at registration"
     }
@@ -253,6 +254,7 @@ erDiagram
         boolean priority_confirmed
         enum confirmed_urgency "nullable; the priority the blood bank sets"
         timestamp donors_alerted_at "nullable"
+        timestamp closing_warned_at "nullable; requester warned the day before expires_at (2026_11_20_000002)"
         string hospital_location
         string city
         string province "nullable"
@@ -295,6 +297,7 @@ erDiagram
         time end_time "nullable"
         enum status "upcoming, ongoing, completed, cancelled"
         int max_signups "nullable (no limit)"
+        timestamp donors_announced_at "nullable; matching donors told about the new drive (2026_11_20_000002)"
     }
     drive_blood_types {
         bigint id PK
@@ -306,7 +309,8 @@ erDiagram
         bigint drive_id FK
         bigint user_id FK
         enum status "signed_up, cancelled"
-        timestamp reminded_at "nullable"
+        timestamp reminded_at "nullable; day-before reminder"
+        timestamp day_of_reminded_at "nullable; morning-of reminder (2026_11_20_000002)"
     }
     organization_staff {
         bigint id PK

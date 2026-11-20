@@ -11,6 +11,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DriveReminder;
+use App\Notifications\RequestClosingSoon;
 use Illuminate\Support\Carbon;
 use App\Notifications\UnitsExpiringSoon;
 use App\Support\StockAlerts;
@@ -122,10 +123,25 @@ Artisan::command('bloodlink:expire-requests', function () {
         AuditLog::record('Request Expired', "Request #{$bloodRequest->id} passed its need-by date and was closed automatically.");
     }
 
-    $this->info($requests->count().' request(s) past their need-by date closed.');
+    // Warn the requester, once, the day before the need-by date, so there is still time to ask another
+    // facility. Requests posted today are skipped: the requester just chose that date.
+    $tomorrow = now()->localDate()->addDay()->toDateString();
+    $closing = BloodRequest::with('requester')
+        ->whereIn('status', ['open', 'awaiting_stock'])
+        ->whereNull('closing_warned_at')
+        ->whereDate('expires_at', $tomorrow)
+        ->get()
+        ->filter(fn ($r) => $r->created_at->toDisplay()->toDateString() < $today);
+
+    foreach ($closing as $bloodRequest) {
+        $bloodRequest->requester?->notify(new RequestClosingSoon($bloodRequest));
+        $bloodRequest->update(['closing_warned_at' => now()]);
+    }
+
+    $this->info($requests->count().' request(s) past their need-by date closed, '.$closing->count().' requester(s) warned of tomorrow\'s need-by date.');
 
     return 0;
-})->purpose('Close open and awaiting-stock requests whose need-by date has passed');
+})->purpose('Close open and awaiting-stock requests whose need-by date has passed, and warn requesters the day before');
 
 Artisan::command('bloodlink:update-drives', function () {
     $today = now()->localDate();
@@ -152,10 +168,33 @@ Artisan::command('bloodlink:update-drives', function () {
         $signup->update(['reminded_at' => now()]);
     }
 
-    $this->info("{$started} drive(s) set to ongoing, {$finished} to completed, {$signups->count()} reminder(s) sent.");
+    // And again on the morning of the drive, once: not before blood.drive_reminders.same_day_from_hour
+    // (Manila time) and not after the drive ends (its start time if no end, noon if neither), so a
+    // computer that was off all morning does not send a reminder for a drive that is over. Members who
+    // signed up today are skipped; they need no reminder. A sign-up row is only written when someone
+    // signs up, cancels or is reminded the day before, so updated_at today means signed up today.
+    $local = now()->toDisplay();
+    $morning = collect();
+    if ((int) $local->format('G') >= (int) config('blood.drive_reminders.same_day_from_hour')) {
+        $morning = DriveSignup::with(['user', 'drive'])
+            ->where('status', 'signed_up')
+            ->whereNull('day_of_reminded_at')
+            ->whereHas('drive', fn ($q) => $q->whereIn('status', ['upcoming', 'ongoing'])
+                ->whereDate('date', $today->toDateString()))
+            ->get()
+            ->filter(fn ($s) => $s->updated_at->toDisplay()->toDateString() < $today->toDateString()
+                && $local->format('H:i') < substr($s->drive->end_time ?? $s->drive->start_time ?? '12:00', 0, 5));
+
+        foreach ($morning as $signup) {
+            $signup->user?->notify(new DriveReminder($signup->drive, 'today'));
+            $signup->update(['day_of_reminded_at' => now()]);
+        }
+    }
+
+    $this->info("{$started} drive(s) set to ongoing, {$finished} to completed, {$signups->count()} day-before and {$morning->count()} same-day reminder(s) sent.");
 
     return 0;
-})->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow');
+})->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow and for today');
 
 Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to the bags actually available, with an ADJUST movement}', function () {
     // The unit ledger is the truth: blood_stock.units_available must equal the available blood_units.

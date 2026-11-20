@@ -37,7 +37,7 @@ class DriveSignupController extends Controller
 
             DriveSignup::updateOrCreate(
                 ['drive_id' => $drive->id, 'user_id' => $user->id],
-                ['status' => 'signed_up', 'reminded_at' => null]
+                ['status' => 'signed_up', 'reminded_at' => null, 'day_of_reminded_at' => null]
             );
 
             return 'ok';
@@ -53,7 +53,7 @@ class DriveSignupController extends Controller
 
         AuditLog::record('Drive Sign-up', "{$user->name} signed up for drive \"{$drive->title}\".");
 
-        return back()->with('success', "You're signed up. We'll remind you the day before.");
+        return back()->with('success', "You're signed up. We'll remind you the day before and on the morning of the drive.");
     }
 
     /**

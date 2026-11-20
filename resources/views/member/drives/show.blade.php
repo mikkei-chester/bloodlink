@@ -204,7 +204,7 @@
                             @elseif ($drive['status'] === 'completed')
                                 This drive has ended. {{ $drive['donations_logged'] }} donation(s) were logged.
                             @elseif ($drive['signed_up'])
-                                See you on {{ $drive['date'] }}. We'll remind you the day before.
+                                See you on {{ $drive['date'] }}. We'll remind you the day before and that morning.
                             @else
                                 Sign up so the organizer knows to expect you. Walk-ins are welcome too.
                             @endif

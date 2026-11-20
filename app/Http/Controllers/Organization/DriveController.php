@@ -12,6 +12,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
+use App\Support\DonorAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -65,7 +66,11 @@ class DriveController extends OrganizationController
 
         AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
 
-        return redirect()->route('organization.drives.show', $drive)->with('success', 'Donation drive posted.');
+        // Fresh, so the status the database filled in is read. Donors are told by BloodLink, never by the organization.
+        $told = DonorAlerts::forDrive($drive->fresh());
+
+        return redirect()->route('organization.drives.show', $drive)->with('success', 'Donation drive posted.'
+            .($told ? " {$told} donor".($told === 1 ? '' : 's')." in {$drive->city} ".($told === 1 ? 'was' : 'were').' told about it.' : ''));
     }
 
     public function driveShow(DonationDrive $drive)

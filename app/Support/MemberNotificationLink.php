@@ -19,7 +19,7 @@ class MemberNotificationLink
         $data = $notification->data;
 
         return match (true) {
-            $notification->type === BloodRequestStatusUpdated::class => route('ui.my-requests'),
+            in_array($notification->type, [BloodRequestStatusUpdated::class, \App\Notifications\RequestClosingSoon::class], true) => route('ui.my-requests'),
             in_array($notification->type, [DonorsNeeded::class, DonorResponseUpdated::class], true) && isset($data['request_id']) => route('requests.index'),
             isset($data['drive_id']) => route('ui.donationDriveDetails', $data['drive_id']),
             $notification->type === DonorVerificationUpdated::class => route('ui.profile'),

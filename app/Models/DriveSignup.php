@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['drive_id', 'user_id', 'status', 'reminded_at'])]
+#[Fillable(['drive_id', 'user_id', 'status', 'reminded_at', 'day_of_reminded_at'])]
 class DriveSignup extends Model
 {
     /**
@@ -18,6 +18,7 @@ class DriveSignup extends Model
     {
         return [
             'reminded_at' => 'datetime',
+            'day_of_reminded_at' => 'datetime',
         ];
     }
 
