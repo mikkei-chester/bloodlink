@@ -19,7 +19,7 @@
     <div class="legal-wrap">
       <div class="legal-eyebrow">BloodLink</div>
       <h1>Privacy Policy</h1>
-      <p class="legal-updated">Last updated: October 14, 2026</p>
+      <p class="legal-updated">Last updated: November 20, 2026</p>
 
       <div class="legal-note">
         BloodLink is a student capstone project. This policy describes how the system handles information as it is built today. It follows the principles of the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).
@@ -37,7 +37,7 @@
         <table>
           <thead><tr><th>When you</th><th>We collect</th></tr></thead>
           <tbody>
-            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read. We also note the date and time you agreed to the Terms of Service and this Privacy Policy.</td></tr>
+            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read. We also note the date and time you agreed to the Terms of Service and this Privacy Policy. We email you a link to confirm that the address is yours and note when you used it; until then BloodLink sends you no other email.</td></tr>
             <tr><td>Appearance settings</td><td>The text size, sidebar colour, reduce motion and high contrast choices you make under Account Settings. They only change how BloodLink looks for you.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>

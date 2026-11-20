@@ -106,6 +106,9 @@
                                     @if ($org->user)
                                         <a href="{{ route('admin.users.show', $org->user) }}" class="ad-name" style="font-weight:600;">{{ $org->user->name }}</a>
                                         <div class="ob-muted">{{ $org->user->email }}</div>
+                                        @unless ($org->user->hasVerifiedEmail())
+                                            <span class="ob-badge ob-badge-amber mt-1"><i class="ph ph-envelope-simple"></i> Email not confirmed</span>
+                                        @endunless
                                     @else
                                         <span class="ob-muted">Deleted account</span>
                                     @endif
@@ -121,10 +124,14 @@
                                 <td class="text-end">
                                     @if ($org->verification_status === 'pending')
                                         <div class="d-flex gap-2 justify-content-end">
-                                            <form method="POST" action="{{ route('admin.organizations.approve', $org) }}">
-                                                @csrf
-                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Approve</button>
-                                            </form>
+                                            @if ($org->user?->hasVerifiedEmail())
+                                                <form method="POST" action="{{ route('admin.organizations.approve', $org) }}">
+                                                    @csrf
+                                                    <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Approve</button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="ob-btn ob-btn-primary ob-btn-sm" disabled title="The applicant has not confirmed their email yet"><i class="ph ph-check"></i> Approve</button>
+                                            @endif
                                             <button type="button" class="ob-btn ob-btn-sm js-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
                                                     data-action="{{ route('admin.organizations.reject', $org) }}" data-name="{{ $org->org_name }}">Reject</button>
                                         </div>
