@@ -61,6 +61,9 @@
           <li>To notify you when something changes, such as a request being fulfilled, in BloodLink and by email unless you turn email off in Account Settings.</li>
           <li>If you have a donor card and are marked available, to tell you once after each donation when the waiting time is over and you can donate again. Press "Pause for now" on your donor card to stop these and the blood-needed messages below.</li>
           <li>If you have a donor card, are marked available and can give again, to tell you when a blood bank in your city needs blood your type can give. We use your city, blood type and last donation date for this; the person who needs the blood is never named.</li>
+          <li>On the same terms, to tell you once when a blood bank posts a donation drive in your city that you could give at by its date. You can turn these off under "Tell me about new drives in my city" in Account Settings.</li>
+          <li>If you sign up for a drive, to remind you the day before and again on the morning of the drive.</li>
+          <li>If you post a blood request that has not been filled, to warn you the day before its need-by date, so you still have time to ask another facility.</li>
           <li>To let administrators verify organizations and donor cards and keep the platform safe.</li>
         </ul>
         <p>We do not sell your information, and we do not use it for advertising.</p>
