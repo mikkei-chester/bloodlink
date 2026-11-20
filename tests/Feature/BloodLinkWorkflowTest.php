@@ -3132,6 +3132,46 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame($collected, $gave->donorProfile->fresh()->last_donation_date->toDateString());
     }
 
+    public function test_record_intake_from_a_member_is_a_donation_in_their_history(): void
+    {
+        $org = $this->organization();
+        $donor = $this->cityDonor('B-');
+        $collected = now()->localDate()->subDays(3)->toDateString();
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 1, 'source' => 'drive', 'reference_id' => $donor->id, 'collected_on' => $collected,
+        ])->assertSessionHasNoErrors();
+
+        // One donation row, tied to the organization rather than a request, and the bag points to it.
+        $donation = \App\Models\Donation::where('donor_id', $donor->id)->sole();
+        $this->assertNull($donation->blood_request_id);
+        $this->assertSame($org->id, $donation->organization_id);
+        $this->assertSame($collected, $donation->donation_date->toDateString());
+        $this->assertSame(1, (int) $donation->units);
+        $bag = BloodUnit::where('donor_id', $donor->id)->sole();
+        $this->assertSame($donation->id, $bag->donation_id);
+        $this->assertSame('Given by a registered member', \App\Http\Controllers\Organization\TraceController::history($bag)[0]['title']);
+
+        // The donor's history, dashboard count and certificate all include it.
+        $row = \App\Support\UserDonationHistory::forUser($donor)->sole();
+        $this->assertSame('At a facility', $row['kind']);
+        $this->assertSame($org->org_name, $row['org']);
+        $this->actingAs($donor)->get(route('ui.donation-history'))->assertOk()->assertSee($org->org_name);
+        $this->actingAs($donor)->get(route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]))->assertOk();
+
+        // They are thanked, and the notice opens their history.
+        $notice = $donor->notifications()->where('type', \App\Notifications\DonationRecorded::class)->sole();
+        $this->assertSame(route('ui.donation-history'), \App\Support\MemberNotificationLink::for($notice));
+
+        // A member gives one bag per donation; walk-ins and transfers are not anyone's donation.
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 2, 'source' => 'drive', 'reference_id' => $donor->id,
+        ])->assertSessionHasErrors('units');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 3, 'source' => 'walk_in'])->assertSessionHasNoErrors();
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 2, 'source' => 'transfer', 'transfer_from' => 'City Hospital'])->assertSessionHasNoErrors();
+        $this->assertSame(1, \App\Models\Donation::count());
+    }
+
     public function test_notifications_are_emailed_unless_the_person_turns_it_off(): void
     {
         $org = $this->organization();

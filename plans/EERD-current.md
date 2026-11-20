@@ -134,7 +134,7 @@ The "is a" lines stand in for the specialization symbols of section 1.2; Mermaid
 | MEMBER | Posts a blood request | `blood_requests.requester_id` → `users.id` | Only member accounts can reach the request form. |
 | MEMBER | Receives notifications | `notifications.notifiable_id` | Notifications go to requesters and donors, who are all members. |
 | DONOR | Offers to help with a request | `responses.donor_id` → `users.id` | The application refuses a response from a member with no donor card. |
-| DONOR | Gives a donation for a request | `donations.donor_id` → `users.id` | Recorded only for a confirmed response, so always a donor. |
+| DONOR | Gives a donation for a request, or at a facility | `donations.donor_id` → `users.id` | Recorded for a confirmed response, or by Record intake for a registered member (no request), so always a member. |
 | DONOR | Donates at a drive | `drive_donations.donor_id` → `users.id` | Logging an attended donation creates the donor card if there is none. Null for a walk-in. |
 | DONOR | Is the source of a blood unit | `blood_units.donor_id` → `users.id` | Set from one of the two donations above. |
 | ORGANIZATION ACCOUNT | Receives a blood request | `blood_requests.organization_id` → `organizations.id` | A request is always addressed to one organization. |
@@ -178,6 +178,7 @@ erDiagram
     users |o--o{ responses : "offers"
     blood_requests |o--o{ donations : "is helped by"
     users |o--o{ donations : "gives"
+    organizations |o--o{ donations : "takes"
     drive_donations |o--o{ blood_units : "yields"
     donations |o--o{ blood_units : "yields"
     blood_requests |o--o{ blood_units : "is issued"
@@ -275,6 +276,7 @@ erDiagram
         bigint id PK
         bigint donor_id FK "nullable"
         bigint blood_request_id FK "nullable"
+        bigint organization_id FK "nullable"
         enum blood_type "nullable"
         int units
         date donation_date
@@ -413,6 +415,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | users | responses (`donor_id`) | 0..1 : many | set null | The donor who offered. |
 | blood_requests | donations (`blood_request_id`) | 0..1 : many | set null | Donations made for a request. |
 | users | donations (`donor_id`) | 0..1 : many | set null | Who donated. |
+| organizations | donations (`organization_id`) | 0..1 : many | set null | The organization that took the donation (added 2026-11-20). Null on older request donations, which reach it through the request. |
 | organizations | donation_drives (`organization_id`) | 1 : many | cascade | Drives an organization hosts. |
 | donation_drives | drive_blood_types (`drive_id`) | 1 : many | cascade | Blood types the organizer says the drive is asking for. |
 | donation_drives | drive_donations (`drive_id`) | 1 : many | cascade | Donations logged at a drive. |
@@ -429,7 +432,7 @@ Every table except `notifications` also has `created_at` and `updated_at`; `user
 | organizations | stock_alerts (`organization_id`) | 1 : many | cascade | Automatic low-stock alerts; at most one open per blood type (kept by the application). |
 | users | blood_units (`donor_id`) | 0..1 : many | set null | Who the unit came from, if known. |
 | drive_donations | blood_units (`drive_donation_id`) | 0..1 : many | set null | The drive donation that produced the unit. |
-| donations | blood_units (`donation_id`) | 0..1 : many | set null | The request donation that produced the unit. |
+| donations | blood_units (`donation_id`) | 0..1 : many | set null | The request or facility donation that produced the unit. |
 | blood_requests | blood_units (`dispatched_request_id`) | 0..1 : many | set null | The request the unit was issued to. |
 | organizations | stock_movements (`organization_id`) | 1 : many | cascade | The stock ledger. |
 | users | stock_movements (`user_id`) | 0..1 : many | set null | Who recorded the movement; null for automatic expiry. |

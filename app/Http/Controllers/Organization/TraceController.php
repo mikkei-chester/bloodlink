@@ -73,9 +73,10 @@ class TraceController extends OrganizationController
 
         $origin = match (true) {
             (bool) $bag->driveDonation => ['Collected at a drive', $bag->driveDonation->drive?->title.' ('.$bag->driveDonation->drive?->date?->format('M j, Y').')', $bag->driveDonation->drive ? route('organization.drives.show', $bag->driveDonation->drive) : null],
-            (bool) $bag->donation => ['Given for a blood request', 'Donation for request #'.$bag->donation->blood_request_id, $bag->donation->bloodRequest ? route('organization.requests.show', $bag->donation->bloodRequest) : null],
+            // A donation without a request is a member's bag from Record intake: the default below.
+            (bool) $bag->donation?->blood_request_id => ['Given for a blood request', 'Donation for request #'.$bag->donation->blood_request_id, $bag->donation->bloodRequest ? route('organization.requests.show', $bag->donation->bloodRequest) : null],
             $bag->source === 'transfer' => ['Received by transfer', null, null],
-            $bag->source === 'drive' => ['Given by a registered member', null, null],
+            $bag->source === 'drive' => ['Given by a registered member', $bag->donation ? 'Collected on '.$bag->donation->donation_date->format('M j, Y') : null, null],
             default => ['Given by a walk-in donor', null, null],
         };
 

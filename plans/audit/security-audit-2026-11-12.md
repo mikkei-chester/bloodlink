@@ -12,7 +12,7 @@ Every change made is listed under "Changes and how to undo them", with the exact
 | 2 | Medium | Seven published flaws in Symfony 8.1.8 packages used by Laravel | Fixed by updating |
 | 3 | Low | Published flaws in front-end build tools (vite, shell-quote, source-map-js) | Fixed by updating |
 | 4 | Informational | `composer public` uses PHP's built-in server, which answers one request at a time | Left; fine for a demo, the VPS setup does not have it |
-| 5 | Needs checking | Whether Tailscale Funnel passes the visitor's real IP, which the rate limits rely on | See "Still to check" |
+| 5 | Checked 2026-11-20, fine | Whether Tailscale Funnel passes the visitor's real IP, which the rate limits rely on | See "Checked on 2026-11-20" |
 | — | Withdrawn | Donor look-back shows any member's name by ID | Not a flaw: donor search already shows names to organization staff, and the zero-bag answer is useful |
 
 ### 1. MySQL open to the network
@@ -114,6 +114,14 @@ The skill was read before installing: Markdown plus two Node validator scripts t
 
 ## Still to check
 
-- **Tailscale Funnel and visitor IPs.** Run `composer public` with Tailscale, then submit "Forgot password" seven times within a minute through the public address. The seventh should be refused (`throttle:6,1`). If it is not, each request looks like it comes from one address or the IP is spoofable, and `TRUSTED_PROXIES` needs a closer look.
 - **The two team account passwords** were not tested for strength. If the global rights stay, change them to long random ones.
 - The firewall rules "mysqld" and "Apache HTTP Server" on the Public profile were left as they are, because classmates may use them over Radmin VPN.
+
+## Checked on 2026-11-20
+
+- **Tailscale Funnel passes the visitor's real IP, and it cannot be faked.** With `composer public` running at `https://bloodlink.tail143257.ts.net`, the `sessions` table recorded:
+  - a phone on mobile data (Wi-Fi off) as its public address `110.54.206.30`, not a Tailscale `100.x` address;
+  - a request sent through the public ingress (`103.84.155.153`) with a forged `X-Forwarded-For: 1.2.3.4` as the sender's real public IP, not `1.2.3.4`.
+
+  So each visitor gets their own rate limit, and `TRUSTED_PROXIES=*` is safe here because the web server listens only on 127.0.0.1. Nothing was changed.
+  Note for repeating the test: from the laptop itself the address resolves to its own tailnet IP (`100.110.122.80`) and skips Funnel, so test from a phone off Wi-Fi, or with `curl --resolve` to the public IP that `nslookup <address> 8.8.8.8` returns.
