@@ -70,7 +70,10 @@
 .bl-step-n { position: absolute; top: 1rem; left: 1rem; width: 28px; height: 28px; border-radius: 50%; background: var(--bl-crimson); color: #fff; font-size: .8125rem; font-weight: 700; display: grid; place-items: center; }
 .bl-rows li { padding: .8rem 0; border-bottom: 1px solid var(--bl-line); }
 .bl-rows { margin-bottom: 1.5rem; }
-.bl-photo { position: relative; min-height: 26rem; background: var(--bl-photo) center / cover, var(--bl-crimson-tint); border: 1px solid var(--bl-line); overflow: hidden; }
+.bl-photo { position: relative; background: var(--bl-crimson-tint); border: 1px solid var(--bl-line); overflow: hidden; }
+/* The photo keeps a ratio instead of a fixed height, so a phone crops the sides, not the faces. */
+.bl-photo__img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
+@media (min-width: 768px) { .bl-photo__img { aspect-ratio: 3 / 2; } }
 .bl-float { position: absolute; min-width: 12rem; }
 .bl-float--a { right: 1.25rem; bottom: 1.25rem; } .bl-float--c { left: 1.25rem; top: 1.25rem; }
 .bl-float--b { left: 1.25rem; top: 1.25rem; } .bl-float--d { right: 1.25rem; bottom: 1.25rem; }
@@ -93,7 +96,12 @@
   .bl-home *, .bl-home *::before { transition: none !important; animation: none !important; }
   .bl-js .bl-reveal { opacity: 1; transform: none; }
 }
-@media (max-width: 767.98px) { .bl-float { position: static; margin: 1rem; } .bl-photo { min-height: 15rem; } }
+/* On phones the card sits under the photo, inside the same rounded box, so it never covers the people. */
+@media (max-width: 767.98px) { .bl-float { position: static; margin: 1rem; } }
+/* Tablets and large phones (576px to 991px): the text and photo stack across the full container, which made the photos about 480px tall. A wider, shorter crop keeps them in proportion. */
+@media (min-width: 576px) and (max-width: 991.98px) { .bl-photo__img { aspect-ratio: 16 / 9; object-position: 50% 25%; } }
+/* The hero box is far taller than wide on a phone, so `cover` blows the blood-bag photo up into a smudge. Below 768px the photo is left out (the browser then never downloads it) and the box gets a plain tint. */
+@media (max-width: 767.98px) { .bl-hero { background: linear-gradient(180deg, #fff 0, var(--bl-crimson-tint) 100%); } }
 
 /* ---------- Navbar (desktop) and footer, home page only ---------- */
 @media (min-width: 992px) {
