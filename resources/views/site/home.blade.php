@@ -108,7 +108,8 @@
             </ul>
             <a href="{{ route('register') }}" class="btn btn-crimson">Create a donor account</a>
           </div>
-          <div class="col-lg-7 bl-reveal"><div class="bl-photo rounded-5" style="--bl-photo: url('{{ asset('imgs/lets-give-blood-together.webp') }}')">
+          <div class="col-lg-7 bl-reveal"><div class="bl-photo rounded-5">
+            <img class="bl-photo__img" src="{{ asset('imgs/lets-give-blood-together.webp') }}" alt="Two donors smiling and holding hands while they give blood" width="612" height="395" loading="lazy" decoding="async">
             <div class="bl-glass rounded-4 p-3 bl-float bl-float--a" aria-hidden="true"><div class="d-flex align-items-center gap-2"><span class="badge rounded-pill bl-chip">O+</span><strong>Donor card</strong></div><div class="small text-secondary mt-2">You can donate now</div><div class="bl-fake-btn mt-2">Find a drive</div></div>
             <div class="bl-glass rounded-4 p-3 bl-float bl-float--c d-none d-md-block" aria-hidden="true"><div class="small text-secondary">Next step</div><strong>Sign up for a drive</strong></div>
           </div></div>
@@ -126,7 +127,8 @@
             </ul>
             <a href="{{ $orgRoute }}" class="btn btn-crimson">Register your organization</a>
           </div>
-          <div class="col-lg-7 bl-reveal"><div class="bl-photo rounded-5" style="--bl-photo: url('{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}')">
+          <div class="col-lg-7 bl-reveal"><div class="bl-photo rounded-5">
+            <img class="bl-photo__img" src="{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}" alt="A donor squeezing a red stress ball while giving blood" width="600" height="400" loading="lazy" decoding="async">
             <div class="bl-glass rounded-4 p-3 bl-float bl-float--b" aria-hidden="true"><span class="small text-secondary">Units in stock</span><div class="bl-num">{{ number_format($totalUnits) }}</div></div>
             <div class="bl-glass rounded-4 p-3 bl-float bl-float--d d-none d-md-block" aria-hidden="true"><span class="badge rounded-pill bl-status bl-status--warn">Low</span> <strong>{{ $shortest[0] ?? 'All types' }}</strong><div class="small text-secondary mt-1">{{ $shortest ? 'Ask donors to give' : 'Stable supply' }}</div></div>
           </div></div>
@@ -141,7 +143,7 @@
         <div class="text-center mb-5 bl-reveal"><span class="bl-pill">Features</span><h2 id="features-title" class="display-6 fw-bold mt-3">Powerful features for <span class="text-crimson">every donation</span></h2></div>
         <div class="row g-3 bl-reveal">
           @foreach ([['ph-shield-check', 'Verified blood banks', 'Only organizations approved by an administrator appear on BloodLink.', 'dark', 4], ['ph-bell-ringing', 'Low-stock and expiry alerts', 'Know when a type runs low or units are about to expire.', '', 4], ['ph-phone-call', 'Donor calls', 'Ask matching donors nearby for help, with a confirmation before anything is sent.', '', 4], ['ph-map-pin', 'Find drives near you', 'Browse drives on a map and sign up in a few taps.', '', 4], ['ph-qr-code', 'QR check-in', 'Check donors in quickly and record every donation.', '', 4], ['ph-clipboard-text', 'Audit trail', 'Administrators can review who did what, and when.', '', 4]] as [$ic, $t, $d, $v, $w])
-            <div class="col-md-6 col-lg-{{ $w }}"><div class="bl-card {{ $v ? 'bl-card--dark' : '' }} p-4 h-100"><i class="ph {{ $ic }} bl-ico {{ $v ? 'bl-ico--light' : '' }}" aria-hidden="true"></i><h3 class="h5 fw-bold mt-3">{{ $t }}</h3><p class="mb-0 {{ $v ? '' : 'text-secondary' }}">{{ $d }}</p></div></div>
+            <div class="col-sm-6 col-lg-{{ $w }}"><div class="bl-card {{ $v ? 'bl-card--dark' : '' }} p-4 h-100"><i class="ph {{ $ic }} bl-ico {{ $v ? 'bl-ico--light' : '' }}" aria-hidden="true"></i><h3 class="h5 fw-bold mt-3">{{ $t }}</h3><p class="mb-0 {{ $v ? '' : 'text-secondary' }}">{{ $d }}</p></div></div>
           @endforeach
         </div>
       </div>
