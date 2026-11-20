@@ -89,6 +89,13 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        // A guest who picked a drive on the public finder was sent here from that drive's page:
+        // take them back to it. Only drive pages are honoured, so nothing else changes where members land.
+        $intended = $request->session()->pull('url.intended');
+        if (is_string($intended) && preg_match('#^/drives/\d+$#', (string) parse_url($intended, PHP_URL_PATH))) {
+            return redirect()->to($intended);
+        }
+
         return redirect()->route('dashboard');
     }
 
