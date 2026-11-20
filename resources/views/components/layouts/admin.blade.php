@@ -160,6 +160,7 @@
 
             <main class="page-content">
                 @include('partials.portal-notice')
+                @include('partials.verify-email-banner')
                 {{ $slot }}
             </main>
         </div>

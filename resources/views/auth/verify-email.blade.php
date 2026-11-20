@@ -34,12 +34,19 @@
 
             <div class="fdd-auth-logo"><i class="ph ph-envelope-open"></i></div>
             <p class="fdd-auth-eyebrow">Almost there</p>
-            <h1>Verify your email</h1>
-            <p class="fdd-auth-desc">Thanks for signing up! Please verify your email address by clicking the link we just emailed to you. If you didn't receive the email, we will gladly send you another.</p>
+            <h1>Confirm your email first</h1>
+            <p class="fdd-auth-desc">
+                @if (auth()->user()->isOrganizationAccount())
+                    Your organization can be approved once you open the link we emailed to
+                @else
+                    To post a request, offer to help, sign up for a drive or submit a donor card, open the link we emailed to
+                @endif
+                <strong>{{ auth()->user()->email }}</strong>. It can take a minute to arrive; check your spam folder too.
+            </p>
 
             @if (session('status') == 'verification-link-sent')
                 <div class="fdd-auth-status">
-                    <i class="ph-fill ph-check-circle"></i> A new verification link has been sent to the email address you provided during registration.
+                    <i class="ph-fill ph-check-circle"></i> A new link is on its way to {{ auth()->user()->email }}.
                 </div>
             @endif
 
@@ -47,9 +54,13 @@
                 <form method="POST" action="{{ route('verification.send') }}">
                     @csrf
                     <button type="submit" class="fdd-auth-btn">
-                        <i class="ph ph-paper-plane-tilt"></i> Resend Verification Email
+                        <i class="ph ph-paper-plane-tilt"></i> Send a new link
                     </button>
                 </form>
+
+                <a href="{{ auth()->user()->homeUrl() }}" class="fdd-auth-btn-secondary text-decoration-none">
+                    <i class="ph ph-arrow-left"></i> Back to BloodLink
+                </a>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

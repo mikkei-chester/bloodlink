@@ -38,11 +38,18 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        $emailChanged = $request->user()->isDirty('email');
+
+        if ($emailChanged) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        // A new address has to be confirmed like the first one; the banner offers another link.
+        if ($emailChanged) {
+            $request->user()->sendEmailVerificationNotification();
+        }
 
         // Return to the page the form was on (the donor profile or the account page).
         return Redirect::to(url()->previous(route('profile.edit')))->with('status', 'profile-updated');

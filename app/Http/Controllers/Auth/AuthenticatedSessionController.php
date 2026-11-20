@@ -45,13 +45,7 @@ class AuthenticatedSessionController extends Controller
         // The account decides the portal; the tab only changes the form's wording. The password was
         // right, so someone on the wrong tab is signed in to their own portal with a note, not refused.
         $portal = $user->isAdmin() ? 'admin' : ($user->isOrganizationAccount() ? 'organization' : 'donor');
-        $organization = $portal === 'organization' ? $user->organization : null;
-
-        if ($organization && $organization->verification_status !== 'approved') {
-            $home = route('organizations.show', $organization);
-        } else {
-            $home = route(['admin' => 'admin.dashboard', 'organization' => 'organization.dashboard', 'donor' => 'dashboard'][$portal]);
-        }
+        $home = $user->homeUrl();
 
         // A page asked for before signing in (a check-in QR code, a link in an email) is opened
         // after sign-in, unless it belongs to a portal this account cannot use.
