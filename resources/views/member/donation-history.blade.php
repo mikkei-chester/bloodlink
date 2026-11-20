@@ -45,7 +45,7 @@
                     <div>
                         <div class="ob-kpi-label">Donations</div>
                         <div class="ob-kpi-value">{{ number_format($count) }}</div>
-                        <div class="ob-kpi-caption">{{ (int) ($byKind['Donation drive'] ?? 0) }} at drives &middot; {{ (int) ($byKind['Blood request'] ?? 0) }} for requests</div>
+                        <div class="ob-kpi-caption">{{ (int) ($byKind['Donation drive'] ?? 0) }} at drives &middot; {{ (int) ($byKind['Blood request'] ?? 0) }} for requests @if (($byKind['At a facility'] ?? 0) > 0) &middot; {{ (int) $byKind['At a facility'] }} at a facility @endif</div>
                     </div>
                 </div>
             </div>
