@@ -10,6 +10,7 @@ use App\Models\Donation;
 use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\DriveDonation;
+use App\Models\DriveSignup;
 use App\Models\Organization;
 use App\Models\Response;
 use App\Models\StockAlert;
@@ -20,8 +21,11 @@ use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
+use App\Notifications\NewDriveNearby;
+use App\Notifications\RequestClosingSoon;
 use App\Notifications\UnitsExpiringSoon;
 use App\Support\DemandForecast;
+use App\Support\DonorAlerts;
 use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
 use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
@@ -2451,6 +2455,124 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame('upcoming', $tomorrow->fresh()->status);
         $this->assertSame('cancelled', $cancelled->fresh()->status);
         $this->assertSame(1, $member->notifications()->where('type', DriveReminder::class)->count());
+    }
+
+    public function test_signed_up_members_are_reminded_on_the_morning_of_the_drive_once(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $at = fn (string $time) => $this->travelTo(CarbonImmutable::parse($time, 'Asia/Manila'));
+
+        $at('2026-11-15 18:00');
+        $drive = $this->drive($org, ['date' => '2026-11-16', 'start_time' => '08:00:00', 'end_time' => '12:00:00']);
+        $early = $this->drive($org, ['title' => 'Dawn Drive', 'date' => '2026-11-16', 'start_time' => '05:00:00', 'end_time' => '06:30:00']);
+        $member = User::factory()->create();
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup");
+        $dawn = User::factory()->create();
+        $this->actingAs($dawn)->post("/drives/{$early->id}/signup");
+
+        // Signed up on the morning itself: no reminder needed.
+        $at('2026-11-16 05:00');
+        $lastMinute = User::factory()->create();
+        $this->actingAs($lastMinute)->post("/drives/{$drive->id}/signup");
+        $this->assertSame(2, $drive->activeSignups()->count());
+
+        // Too early in the morning.
+        $at('2026-11-16 05:30');
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $at('2026-11-16 07:05');
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+
+        $today = fn ($n) => $n->toArray($member)['when'] === 'today';
+        Notification::assertSentToTimes($member, DriveReminder::class, 1);
+        Notification::assertSentTo($member, DriveReminder::class, $today);
+        Notification::assertNotSentTo($lastMinute, DriveReminder::class);
+        Notification::assertNotSentTo($dawn, DriveReminder::class);   // that drive was already over
+        $this->assertNotNull(DriveSignup::where('user_id', $member->id)->value('day_of_reminded_at'));
+    }
+
+    public function test_a_new_drive_is_announced_once_to_donors_in_its_city_who_can_give_by_its_date(): void
+    {
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $org = $this->organization();
+
+        $match = $this->cityDonor('O+');
+        $readyByThen = $this->cityDonor('A+', profile: ['last_donation_date' => '2026-08-25']);   // waiting today, free by Nov 30
+        $tooSoon = $this->cityDonor('B+', profile: ['last_donation_date' => '2026-10-01']);
+        $elsewhere = $this->cityDonor('O+', 'Davao City');
+        $unavailable = $this->cityDonor('O+', profile: ['is_available' => false]);
+        $optedOut = $this->cityDonor('O+');
+        $optedOut->update(['drive_announcements' => false]);
+        $noCard = User::factory()->create(['city' => 'Panabo City']);
+
+        $this->actingAs($org->user)->post(route('organization.drives.store'), [
+            'title' => 'Panabo Drive', 'city' => 'Panabo City', 'date' => '2026-11-30',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success', 'Donation drive posted. 2 donors in Panabo City were told about it.');
+
+        $drive = DonationDrive::where('title', 'Panabo Drive')->sole();
+        Notification::assertSentTo([$match, $readyByThen], NewDriveNearby::class);
+        foreach ([$tooSoon, $elsewhere, $unavailable, $optedOut, $noCard, $org->user] as $user) {
+            Notification::assertNotSentTo($user, NewDriveNearby::class);
+        }
+        $this->assertNotNull($drive->donors_announced_at);
+        $this->assertTrue(AuditLog::where('action', 'Drive Announced')->exists());
+
+        // Once per drive.
+        $this->assertSame(0, DonorAlerts::forDrive($drive->fresh()));
+
+        // A drive asking for chosen types only reaches donors of those types.
+        $bNeg = $this->cityDonor('B-');
+        $this->actingAs($org->user)->post(route('organization.drives.store'), [
+            'title' => 'B- Drive', 'city' => 'Panabo City', 'date' => '2026-11-30', 'blood_types' => ['B-'],
+        ])->assertSessionHas('success', 'Donation drive posted. 1 donor in Panabo City was told about it.');
+        Notification::assertSentToTimes($bNeg, NewDriveNearby::class, 1);
+        Notification::assertSentToTimes($match, NewDriveNearby::class, 1);
+    }
+
+    public function test_members_can_turn_drive_announcements_off_in_account_settings(): void
+    {
+        $member = User::factory()->create();
+        $this->actingAs($member)->get(route('profile.edit'))->assertOk()->assertSee('Tell me about new drives in my city');
+
+        $this->actingAs($member)->patch(route('profile.notifications.update'), ['email_notifications' => '1', 'drive_announcements' => '0']);
+        $this->assertFalse($member->fresh()->drive_announcements);
+        $this->assertTrue($member->fresh()->email_notifications);
+
+        // An organization account has no such switch, and cannot set it.
+        $org = $this->organization();
+        $this->actingAs($org->user)->get(route('profile.edit'))->assertOk()->assertDontSee('Tell me about new drives in my city');
+        $this->actingAs($org->user)->patch(route('profile.notifications.update'), ['email_notifications' => '1', 'drive_announcements' => '0']);
+        $this->assertTrue($org->user->fresh()->drive_announcements);
+    }
+
+    public function test_requesters_are_warned_once_the_day_before_an_unfilled_request_closes(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00', 'Asia/Manila'));
+        $closing = $this->bloodRequest($org, ['status' => 'awaiting_stock', 'expires_at' => '2026-11-17']);
+        $fulfilled = $this->bloodRequest($org, ['status' => 'fulfilled', 'expires_at' => '2026-11-17']);
+        $later = $this->bloodRequest($org, ['expires_at' => '2026-11-18']);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $justPosted = $this->bloodRequest($org, ['expires_at' => '2026-11-17']);
+
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+
+        Notification::assertSentToTimes($closing->requester, RequestClosingSoon::class, 1);
+        Notification::assertSentTo($closing->requester, RequestClosingSoon::class,
+            fn ($n) => str_contains($n->toArray($closing->requester)['subtitle'], 'other facilities'));
+        foreach ([$fulfilled, $later, $justPosted] as $request) {
+            Notification::assertNotSentTo($request->requester, RequestClosingSoon::class);
+        }
+        $this->assertNotNull($closing->fresh()->closing_warned_at);
+        $this->assertSame('awaiting_stock', $closing->fresh()->status);
     }
 
     // ---- Organization portal pages ----

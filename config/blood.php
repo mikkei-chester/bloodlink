@@ -31,6 +31,12 @@ return [
     // Bags that arrive any other way, such as a transfer, go through Record intake.
     'bags_per_donation' => 1,
 
+    // Members signed up for a drive are reminded the day before and again on the morning of the drive
+    // (bloodlink:update-drives), from this hour Manila time, so nobody gets a reminder at midnight.
+    'drive_reminders' => [
+        'same_day_from_hour' => 6,
+    ],
+
     // Telling donors that blood is needed (App\Support\DonorAlerts). At most this many donors are told
     // at once, and an organization can call donors for the same blood type once per cooldown.
     'donor_alerts' => [
