@@ -77,6 +77,30 @@ from sleeping while it runs.
 `composer public -- -SkipBuild` starts faster when you have not changed any CSS or JavaScript
 since the last build.
 
+## Start it when you sign in
+
+So a restart or a power cut does not leave the site down, Windows can start `composer public`
+for you. Run this once, in the folder the site should run from (for example `bloodlink-live`):
+
+```
+powershell -ExecutionPolicy Bypass -File deploy\laptop\autostart.ps1 -Install
+```
+
+From then on, a minute after you sign in to Windows, a minimized **BloodLink** window opens. It
+waits for MySQL and Tailscale, then runs `composer public`, and starts it again after 30 seconds
+if it stops by itself (up to 5 times in a row). MySQL and Tailscale are Windows services, so they
+are already running by then.
+
+- **Stop it:** open the BloodLink window from the taskbar and press **Ctrl+C**. Do not close the
+  window with the X: that skips the clean-up and leaves port 8000 taken until you sign out.
+- **Start it now** without signing out: `Start-ScheduledTask -TaskName 'BloodLink public site'`
+- **Is it on?** `... autostart.ps1 -Status`. **Turn it off:** `... autostart.ps1 -Uninstall`
+- **Log:** `storage\logs\autostart.log`.
+- It needs you to sign in. Turn off sleep when the lid closes (Settings > System > Power) if the
+  laptop stays shut; the script keeps Windows awake, but not with the lid closed by default.
+- It runs the folder it was installed from. After `git pull` there, restart it so the new code
+  and the rebuilt CSS are used.
+
 ## Before you share the address
 
 - **Who can sign in.** Visitors see your local database: the accounts, requests and documents in
@@ -101,6 +125,7 @@ since the last build.
 | Signing in just reloads the login page | Use the `https://...trycloudflare.com` address, not `localhost`: the cookie only works over HTTPS |
 | Links in emails do not open | With the Cloudflare tunnel they point at the address from when they were sent, which changed on restart. Tailscale's address does not change |
 | The site is slow with several visitors | PHP's built-in server handles one request at a time on Windows; fine for a demo |
+| Auto-start did nothing after signing in | `autostart.ps1 -Status`, then `storage\logs\autostart.log`. "Port 8000 is already in use" means another copy is running |
 | It stops by itself | The message says which part stopped; look in `storage\logs\` (`tunnel.log`, `web.log`, `worker.log`, `scheduler.log`, `laravel.log`) |
 
 Both tunnels are free services with no uptime promise. For your own name (`bloodlink.xyz`) you
