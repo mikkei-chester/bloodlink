@@ -19,7 +19,11 @@ trait AlsoSentByEmail
 
     public function via($notifiable): array
     {
-        return ($notifiable->email_notifications ?? true) && filled($notifiable->email)
+        // Only to an address its owner has confirmed: someone who signed up with another person's
+        // email must not make BloodLink write to that person. The bell entry is written either way.
+        $confirmed = ! method_exists($notifiable, 'hasVerifiedEmail') || $notifiable->hasVerifiedEmail();
+
+        return ($notifiable->email_notifications ?? true) && filled($notifiable->email) && $confirmed
             ? ['database', 'mail']
             : ['database'];
     }

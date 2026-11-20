@@ -1,0 +1,25 @@
+{{--
+    Shown on every signed-in page until the account's email is confirmed (User implements MustVerifyEmail).
+    Included by the three signed-in layouts and the organization application page.
+--}}
+@auth
+    @unless (auth()->user()->hasVerifiedEmail())
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
+            <i class="ph-fill ph-envelope-simple" aria-hidden="true"></i>
+            <span class="flex-grow-1">
+                @if (session('status') === 'verification-link-sent')
+                    A new link is on its way to <strong>{{ auth()->user()->email }}</strong>.
+                @else
+                    Please confirm your email: open the link we sent to <strong>{{ auth()->user()->email }}</strong>.
+                @endif
+                {{ auth()->user()->isOrganizationAccount()
+                    ? 'Your organization can be approved once you do.'
+                    : 'Until then you cannot post a request, offer to help, sign up for a drive or submit a donor card.' }}
+            </span>
+            <form method="POST" action="{{ route('verification.send') }}" class="m-0">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline-dark">Send a new link</button>
+            </form>
+        </div>
+    @endunless
+@endauth

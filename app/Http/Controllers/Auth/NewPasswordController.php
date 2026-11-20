@@ -45,9 +45,12 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user) use ($request) {
+                // The link came to this inbox, so using it also confirms the address. This is how a
+                // staff member's work email is confirmed: their invitation is a password reset link.
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
 
                 // Someone resetting because the account was taken over must not leave the other
