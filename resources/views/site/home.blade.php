@@ -1,7 +1,7 @@
 <x-layouts.site>
   @push('styles')
     <script>document.documentElement.classList.add('bl-home-page', 'bl-js');</script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/home.css') }}">
   @endpush
 

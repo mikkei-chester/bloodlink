@@ -35,6 +35,16 @@
         .ap-toggle.form-switch { padding-left: 0; min-height: 0; }
         .ap-toggle .form-check-input { float: none; width: 2.6em; height: 1.4em; margin: 0; flex-shrink: 0; cursor: pointer; }
         .ap-toggle .form-check-input:checked { background-color: var(--bl-crimson); border-color: var(--bl-crimson); }
+        /* Install BloodLink (profile.partials.install-app): only the message for the current state shows */
+        #installApp .in-state { display: none; }
+        #installApp[data-install-state="installable"] [data-for="installable"],
+        #installApp[data-install-state="ios"] [data-for="ios"],
+        #installApp[data-install-state="installed"] [data-for="installed"],
+        #installApp[data-install-state="done"] [data-for="done"],
+        #installApp[data-install-state="other"] [data-for="other"] { display: flex; }
+        #installApp .in-note { align-items: flex-start; gap: .55rem; margin: 0; font-size: .86rem; color: var(--bl-text-2); }
+        #installApp .in-note i { margin-top: .15rem; color: var(--bl-muted); }
+        #installApp .in-ok i { color: #2E7D42; }
     </style>
 
     <div style="max-width: 68rem; margin: 0 auto;">
@@ -185,7 +195,7 @@
                             <div class="ap-choices">
                                 @foreach (\App\Support\Appearance::SIDEBAR_THEMES as $value => [$label, $swatch])
                                     <label class="ap-choice">
-                                        <input type="radio" name="sidebar_theme" value="{{ $value }}" @checked(old('sidebar_theme', $user->sidebar_theme ?? 'dark_crimson') === $value)>
+                                        <input type="radio" name="sidebar_theme" value="{{ $value }}" data-swatch="{{ $swatch }}" @checked(old('sidebar_theme', $user->sidebar_theme ?? 'dark_crimson') === $value)>
                                         <span class="face">
                                             <span class="ap-swatch" style="background: {{ $swatch }};" aria-hidden="true"></span>
                                             {{ $label }}
@@ -223,6 +233,8 @@
             </form>
         </div>
 
+        @include('profile.partials.install-app')
+
         <!-- Delete account -->
         <div class="fda-danger">
             <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
@@ -255,7 +267,11 @@
 
             const apply = () => {
                 root.dataset.textSize = form.querySelector('input[name="text_size"]:checked')?.value || 'normal';
-                root.dataset.sidebar = form.querySelector('input[name="sidebar_theme"]:checked')?.value || 'dark_crimson';
+                const sidebar = form.querySelector('input[name="sidebar_theme"]:checked');
+                root.dataset.sidebar = sidebar?.value || 'dark_crimson';
+                // The phone's status bar follows the sidebar colour too (partials.pwa-head).
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                if (themeColor && sidebar?.dataset.swatch) themeColor.content = sidebar.dataset.swatch;
                 root.dataset.motion = document.getElementById('apMotion').checked ? 'reduce' : 'full';
                 root.dataset.contrast = document.getElementById('apContrast').checked ? 'high' : 'normal';
                 note.hidden = false;
