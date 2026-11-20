@@ -132,6 +132,41 @@ class PwaTest extends TestCase
             ->assertSee('Add to Home Screen');
     }
 
+    public function test_the_get_the_app_page_gives_the_link_and_the_steps(): void
+    {
+        $this->get('/app')->assertOk()
+            ->assertSee(url('/app'))
+            ->assertSee('data-app-qr="'.url('/app').'"', false)
+            ->assertSee('data-install-button', false)
+            ->assertSee('Add to Home Screen')
+            ->assertSee('vendor/qrcode-generator-1.4.4/qrcode.min.js', false);
+    }
+
+    public function test_every_portal_links_to_the_app(): void
+    {
+        // Public site: navbar and footer.
+        $this->get('/')->assertOk()->assertSee('href="'.route('app').'"', false);
+
+        // Signed in: the account menu opens the install panel in Account Settings.
+        $menuLink = 'href="'.route('profile.edit').'#installApp"';
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+
+        $organization = Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => 'approved',
+            'city' => 'Panabo City',
+        ]);
+        $this->actingAs($organization->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+    }
+
     public function test_signed_in_pages_reach_the_screen_edges_on_notched_phones(): void
     {
         $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()

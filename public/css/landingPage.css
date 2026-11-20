@@ -3412,3 +3412,8 @@ html:has(.signup-page) body { height: auto !important; overflow: visible !import
 .wz-location-modal__header h2 { font-size: 1.25rem; }
 .wz-location-modal__header p { font-size: .9rem; }
 .wz-location-modal__close .ph { font-size: 1.2rem; }
+
+/* Get the App links (navbar, footer): not needed inside the installed app itself. */
+@media (display-mode: standalone) {
+  .bl-get-app { display: none !important; }
+}

@@ -52,6 +52,7 @@
           <li><a href="{{ route('find-drive') }}" class="nav-link-x {{ request()->routeIs('find-drive') ? 'active' : '' }}">Find Donation Drive</a></li>
           <li><a href="{{ route('about') }}" class="nav-link-x {{ request()->routeIs('about') ? 'active' : '' }}">About</a></li>
           <li><a href="{{ route('faq') }}" class="nav-link-x {{ request()->routeIs('faq') ? 'active' : '' }}">FAQ</a></li>
+          <li class="bl-get-app"><a href="{{ route('app') }}" class="nav-link-x {{ request()->routeIs('app') ? 'active' : '' }}">Get the App</a></li>
 
           {{-- ===== LOG IN dropdown: Donor/Requester, Organization, Admin ===== --}}
           <li class="dropdown auth-dd">
@@ -122,6 +123,7 @@
           <ul class="list-unstyled d-flex flex-column gap-2">
             <li><a href="{{ route('about') }}" class="footer-link small">About Us</a></li>
             <li><a href="{{ route('faq') }}" class="footer-link small">FAQ</a></li>
+            <li class="bl-get-app"><a href="{{ route('app') }}" class="footer-link small">Get the App</a></li>
             <li><a href="{{ route('terms') }}" class="footer-link small">Terms of Service</a></li>
             <li><a href="{{ route('privacy') }}" class="footer-link small">Privacy Policy</a></li>
           </ul>
