@@ -19,4 +19,12 @@
             navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
         });
     }
+
+    // Installing is offered only from Account Settings (profile.partials.install-app), never as a pop-up:
+    // keep the browser's install prompt for that button. It can fire before the page's own scripts run.
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.blInstallPrompt = event;
+        document.dispatchEvent(new CustomEvent('bl:installable'));
+    });
 </script>

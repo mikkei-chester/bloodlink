@@ -122,6 +122,25 @@ class PwaTest extends TestCase
         }
     }
 
+    public function test_account_settings_offers_to_install_the_app(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('id="installApp"', false)
+            ->assertSee('Install BloodLink')
+            ->assertSee('Add to Home Screen');
+    }
+
+    public function test_signed_in_pages_reach_the_screen_edges_on_notched_phones(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSee('viewport-fit=cover', false);
+
+        // The safe-area padding that makes that safe lives in app.scss.
+        $this->assertStringContainsString('env(safe-area-inset-top)', file_get_contents(resource_path('css/app.scss')));
+    }
+
     public function test_no_page_loads_files_from_an_outside_content_network(): void
     {
         // Phase 2b: icons, fonts, charts, maps code, Bootstrap and the QR library live in public/vendor.
