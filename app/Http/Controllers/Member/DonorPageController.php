@@ -16,8 +16,10 @@ class DonorPageController extends Controller
     {
         $user = auth()->user();
         $history = UserDonationHistory::forUser($user)->sortBy('sort')->values();
-        $prefix = $kind === 'drive' ? 'DRV-' : 'REQ-';
-        $index = $history->search(fn ($row) => $row['id'] === $prefix.str_pad((string) $id, 4, '0', STR_PAD_LEFT));
+        // "request" means a row in `donations`: REQ- for a blood request, DON- for one recorded at a facility.
+        $number = str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+        $ids = $kind === 'drive' ? ['DRV-'.$number] : ['REQ-'.$number, 'DON-'.$number];
+        $index = $history->search(fn ($row) => in_array($row['id'], $ids, true));
 
         abort_if($index === false, 404);
 

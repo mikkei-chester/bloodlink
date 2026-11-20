@@ -41,7 +41,7 @@
             <tr><td>Appearance settings</td><td>The text size, sidebar colour, reduce motion and high contrast choices you make under Account Settings. They only change how BloodLink looks for you.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
-            <tr><td>Donate</td><td>The blood bank records the date and blood type of your donation (one bag), the bag's number, and the drive or request it was for.</td></tr>
+            <tr><td>Donate</td><td>The blood bank records the date and blood type of your donation (one bag), the bag's number, and the drive or request it was for, or the blood bank where you gave it.</td></tr>
             <tr><td>Use your check-in code</td><td>A random code, made the first time your donor card or a drive you signed up for is shown. Its QR code lets blood bank staff find your account at a drive. The code says nothing about you by itself, and only blood bank staff can open the page it leads to.</td></tr>
             <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
             <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>

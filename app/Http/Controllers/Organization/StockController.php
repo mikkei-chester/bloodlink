@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Organization;
 use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
+use App\Models\Donation;
 use App\Models\DonorCall;
 use App\Models\DonorProfile;
 use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Notifications\DonationRecorded;
 use App\Support\DemandForecast;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -174,6 +176,10 @@ class StockController extends OrganizationController
             if (! User::find($data['reference_id'])?->isMember()) {
                 return back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']);
             }
+            // One person gives one bag per donation, as on a drive; more bags at once go in as a walk-in or transfer.
+            if ($units !== (int) config('blood.bags_per_donation')) {
+                return back()->withInput()->withErrors(['units' => 'A member gives one bag per donation. Record each donation on its own.']);
+            }
             $donorId = (int) $data['reference_id'];
             $reference = 'registered donor';
         } elseif ($source === 'transfer') {
@@ -182,7 +188,21 @@ class StockController extends OrganizationController
             $reference = 'walk-in: '.trim($data['walk_in_name']);
         }
 
-        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn) {
+        $donation = null;
+        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn, &$donation) {
+            // A registered member's bag is a donation of theirs: it goes into their Donation History,
+            // dashboard count and certificates like a drive or request donation, and the bag links to it.
+            if ($donorId) {
+                $donation = Donation::create([
+                    'donor_id' => $donorId,
+                    'organization_id' => $org->id,
+                    'blood_type' => $data['blood_type'],
+                    'units' => $units,
+                    'donation_date' => $collectedOn->toDateString(),
+                    'location' => $org->facility_address ?: $org->org_name,
+                ]);
+            }
+
             $numbers = [];
             for ($i = 0; $i < $units; $i++) {
                 $numbers[] = BloodUnit::create([
@@ -191,6 +211,7 @@ class StockController extends OrganizationController
                     'volume_ml' => $volume,
                     'source' => $source,
                     'donor_id' => $donorId,
+                    'donation_id' => $donation?->id,
                     'expires_at' => $expiresAt,
                     'status' => 'available',
                 ])->unit_number;
@@ -235,6 +256,8 @@ class StockController extends OrganizationController
 
             return $numbers;
         });
+
+        $donation?->donor?->notify(new DonationRecorded($donation));
 
         return back()->with('success', "Added {$units} bag(s) of {$data['blood_type']} to stock: ".self::bagRange($numbers).'.');
     }
