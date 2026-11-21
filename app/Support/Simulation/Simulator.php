@@ -138,7 +138,7 @@ class Simulator
     public function run(?Closure $onDay = null): SimulationRun
     {
         $end = now()->localDate()->subDay();
-        $start = $end->copy()->subDays($this->days - 1);
+        [$start, $this->days] = self::window($this->days, $end);
 
         $this->isolate();
 
@@ -184,6 +184,25 @@ class Simulator
         }
 
         return $this->run->fresh();
+    }
+
+    /**
+     * The first day and the length of a run of about $days days ending on $end. A run of two months or
+     * more starts on the first of a month, shortening it by up to a month, so the month-by-month demand
+     * history has no partial first month (a short first month would distort the forecast models).
+     *
+     * @return array{0: Carbon, 1: int}
+     */
+    public static function window(int $days, Carbon $end): array
+    {
+        $start = $end->copy()->subDays($days - 1);
+
+        if ($days >= 60 && $start->day !== 1) {
+            $start = $start->copy()->addMonthNoOverflow()->startOfMonth();
+            $days = (int) floor($start->diffInDays($end)) + 1;
+        }
+
+        return [$start, $days];
     }
 
     /**

@@ -65,13 +65,55 @@
             <div class="df-headline">
                 @if ($f['forecast'] !== null)
                     <span class="num">{{ rtrim(rtrim(number_format($f['forecast'], 1), '0'), '.') }}</span>
-                    <span class="ob-muted">bags expected in {{ $f['forecastLabel'] }}, the average of the last {{ $f['window'] }} complete {{ $periodNames[$kind][2] }}</span>
+                    @if ($f['model']['key'] === 'average')
+                        <span class="ob-muted">bags expected in {{ $f['forecastLabel'] }}, the average of the last {{ $f['window'] }} complete {{ $periodNames[$kind][2] }}</span>
+                    @else
+                        <span class="ob-muted">bags expected in {{ $f['forecastLabel'] }}, from the {{ strtolower($f['model']['label']) }} model, which missed by the least when tested on past months</span>
+                    @endif
                 @else
                     <span class="num">&mdash;</span>
                     <span class="ob-muted">Not enough data for a forecast yet: it needs {{ $f['window'] }} complete {{ $periodNames[$kind][2] }} of requests ({{ $f['completePeriods'] }} so far).</span>
                 @endif
             </div>
-            @if ($f['accuracy'])
+            @if ($f['comparison'])
+                @php $c = $f['comparison']; @endphp
+                <details class="df-accuracy">
+                    <summary style="cursor:pointer;">
+                        @if ($c['fallback'])
+                            Model comparison: not enough history yet
+                        @else
+                            Model comparison: {{ count($c['models']) }} models tested on {{ $c['tests'] }} past months
+                        @endif
+                    </summary>
+                    @if ($c['fallback'])
+                        <p class="mb-1">{{ $c['note'] }}</p>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table df-table mb-1">
+                                <thead><tr><th>Model</th><th>Missed by (bags a month)</th><th>Missed by (% of bags)</th><th>Next month</th></tr></thead>
+                                <tbody>
+                                    @foreach ($c['models'] as $key => $scores)
+                                        <tr>
+                                            <td>{{ $scores['label'] }}@if ($key === $c['winner']) <strong>(used)</strong>@endif</td>
+                                            <td>{{ rtrim(rtrim(number_format($scores['mae'], 1), '0'), '.') }}</td>
+                                            <td>{{ rtrim(rtrim(number_format($scores['wape'], 1), '0'), '.') }}%</td>
+                                            <td>{{ rtrim(rtrim(number_format($scores['next'], 1), '0'), '.') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="mb-1">
+                            Each model forecast every month from {{ $c['from'] }} to {{ $c['to'] }} using only the months before it, and was scored on how far it missed.
+                            A model replaces the 3-month average only if it missed by at least {{ (int) (\App\Support\Forecasting\ModelComparison::MARGIN * 100) }}% less.
+                            @if ($c['note']) {{ $c['note'] }} @endif
+                            @foreach ($c['excluded'] as $key => $why) The {{ strtolower(\App\Support\Forecasting\DemandModels::MODELS[$key]['label']) }} model is not scored yet: it {{ $why }}. @endforeach
+                            @if (($forecastDemo ?? 0) > 0) This history includes demo requests, so the comparison shows how the methods behave, not real demand. @endif
+                        </p>
+                    @endif
+                </details>
+            @endif
+            @if ($f['accuracy'] && $f['model']['key'] === 'average')
                 <p class="df-accuracy">
                     Tested on the past {{ $f['accuracy']['tests'] }} {{ $periodNames[$kind][2] }}, this forecast was off by
                     {{ rtrim(rtrim(number_format($f['accuracy']['error'], 1), '0'), '.') }} bags on average.

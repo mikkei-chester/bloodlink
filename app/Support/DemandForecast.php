@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\BloodRequest;
 use App\Models\DemandHistoryImport;
 use App\Models\Organization;
+use App\Support\Forecasting\DemandModels;
+use App\Support\Forecasting\ModelComparison;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -67,6 +69,7 @@ class DemandForecast
             ->when($org, fn ($q) => $q->where('organization_id', $org->id))
             ->min('created_at');
         $first = $first ? CarbonImmutable::parse($first)->tz(config('app.display_timezone')) : null;
+        $firstOwn = $first;
 
         // Imported monthly totals fill the months in which an organization has no requests of its own.
         $imports = self::imports($org);
@@ -76,9 +79,98 @@ class DemandForecast
             $first = $first && $first->lt($firstImport) ? $first : $firstImport;
         }
 
-        return collect(array_keys(self::PERIODS))
-            ->mapWithKeys(fn ($kind) => [$kind => self::series($rows, $kind, $now, $first) + ['imports' => $imports]])
+        $average = ['key' => 'average', 'label' => DemandModels::MODELS['average']['label']];
+
+        $all = collect(array_keys(self::PERIODS))
+            ->mapWithKeys(fn ($kind) => [$kind => self::series($rows, $kind, $now, $first) + ['imports' => $imports, 'model' => $average, 'comparison' => null]])
             ->all();
+
+        // Only the monthly view compares models: quarters and years have too few periods to test on.
+        $all['month'] = self::withBestModel($all['month'], $rows, $firstOwn, $now);
+
+        return $all;
+    }
+
+    /**
+     * The monthly view with the forecasting model that tested best on past months (ModelComparison): its
+     * forecast replaces the 3-month average's when it won, and the comparison is kept for the panel. By blood
+     * type, the winner's total is split by each type's share of the last six complete months. With too little
+     * history the 3-month average stays and the comparison says so.
+     */
+    private static function withBestModel(array $month, Collection $rows, ?CarbonImmutable $firstOwn, CarbonImmutable $now): array
+    {
+        $tz = config('app.display_timezone');
+        [$keys, $totals] = self::monthlyHistory($rows, $firstOwn, $now);
+        $comparison = ModelComparison::compare(
+            $totals,
+            array_map(fn ($key) => CarbonImmutable::createFromFormat('Y-m-d', $key.'-01', $tz)->format('M Y'), $keys),
+        );
+
+        $month['comparison'] = $comparison;
+        $month['model'] = ['key' => $comparison['winner'], 'label' => DemandModels::MODELS[$comparison['winner']]['label']];
+
+        if ($month['forecast'] === null || $comparison['winner'] === 'average') {
+            return $month;
+        }
+
+        $month['forecast'] = $comparison['models'][$comparison['winner']]['next'];
+
+        $recent = array_slice($keys, -6);
+        $byType = $rows
+            ->filter(fn ($r) => in_array(CarbonImmutable::parse($r->created_at)->tz($tz)->format('Y-m'), $recent, true))
+            ->groupBy('blood_type_needed')
+            ->map(fn ($group) => (int) $group->sum('units_needed'));
+
+        if ($byType->sum() > 0) {
+            $month['forecastByType'] = collect(self::BLOOD_TYPES)
+                ->mapWithKeys(fn ($type) => [$type => round($month['forecast'] * ($byType[$type] ?? 0) / $byType->sum(), 1)])
+                ->all();
+        }
+
+        return $month;
+    }
+
+    /**
+     * Total bags requested in each complete calendar month, oldest first, gaps as zero, from the first month
+     * with data to the last complete one. A month in which the organization's own first request arrived after its first
+     * day is skipped as partial (imported totals are whole months).
+     *
+     * @return array{0: list<string>, 1: list<int>} month keys ("2025-03") and their totals
+     */
+    private static function monthlyHistory(Collection $rows, ?CarbonImmutable $firstOwn, CarbonImmutable $now): array
+    {
+        $tz = config('app.display_timezone');
+        $byMonth = [];
+        $imported = [];
+
+        foreach ($rows as $row) {
+            $key = CarbonImmutable::parse($row->created_at)->tz($tz)->format('Y-m');
+            $byMonth[$key] = ($byMonth[$key] ?? 0) + (int) $row->units_needed;
+            if ($row->status === self::IMPORTED) {
+                $imported[$key] = true;
+            }
+        }
+
+        if ($byMonth === []) {
+            return [[], []];
+        }
+
+        ksort($byMonth);
+        $start = CarbonImmutable::createFromFormat('Y-m-d', array_key_first($byMonth).'-01', $tz);
+
+        if ($firstOwn && $firstOwn->format('Y-m') === $start->format('Y-m') && ! isset($imported[$start->format('Y-m')]) && $firstOwn->day > 1) {
+            $start = $start->addMonth();
+        }
+
+        $current = $now->tz($tz)->format('Y-m');
+        $keys = [];
+        $totals = [];
+        for ($month = $start; $month->format('Y-m') < $current; $month = $month->addMonth()) {
+            $keys[] = $month->format('Y-m');
+            $totals[] = $byMonth[$month->format('Y-m')] ?? 0;
+        }
+
+        return [$keys, $totals];
     }
 
     /**

@@ -104,6 +104,33 @@ class SimulationTest extends TestCase
         $this->assertTrue(BloodRequest::max('created_at') < now());
     }
 
+    public function test_a_long_run_starts_on_the_first_of_a_month_and_a_short_one_does_not(): void
+    {
+        $end = Carbon::parse('2026-11-21');
+
+        [$start, $days] = Simulator::window(1095, $end);
+        $this->assertSame('2023-12-01', $start->toDateString());
+        $this->assertSame(1087, $days, 'the length is counted again from the aligned start, both ends included');
+        $this->assertSame(1086, (int) $start->diffInDays($end));
+
+        // Already on the first: untouched.
+        [$start, $days] = Simulator::window(21, Carbon::parse('2026-11-21'));
+        $this->assertSame('2026-11-01', $start->toDateString());
+        $this->assertSame(21, $days);
+
+        // Short runs keep exactly the days asked for.
+        [$start, $days] = Simulator::window(30, $end);
+        $this->assertSame('2026-10-23', $start->toDateString());
+        $this->assertSame(30, $days);
+
+        // Never more than asked for, and never shortened by more than a month.
+        foreach ([60, 90, 200, 548, 1100] as $asked) {
+            [, $days] = Simulator::window($asked, $end);
+            $this->assertLessThanOrEqual($asked, $days);
+            $this->assertGreaterThan($asked - 32, $days);
+        }
+    }
+
     public function test_a_second_run_is_refused_until_the_first_is_removed(): void
     {
         $this->simulate();

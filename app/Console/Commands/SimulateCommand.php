@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Artisan;
 class SimulateCommand extends Command
 {
     protected $signature = 'bloodlink:simulate
-        {--days=548 : How many days of history to build, ending yesterday (default about 18 months)}
+        {--days=548 : How many days of history to build, ending yesterday (default about 18 months; 60 or more starts on the first of a month)}
         {--seed=2026 : Same seed, same world}
         {--remove : Remove the simulated bank, its accounts and everything the simulation wrote}
         {--force : Do not ask for confirmation}';
@@ -77,7 +77,13 @@ class SimulateCommand extends Command
         $bar = $this->output->createProgressBar($days);
         $bar->start();
 
-        $run = (new Simulator($seed, $days))->run(fn () => $bar->advance());
+        // A long run starts on the first of a month, so its real length can be a little shorter.
+        $run = (new Simulator($seed, $days))->run(function ($i, $total) use ($bar) {
+            if ($bar->getMaxSteps() !== $total) {
+                $bar->setMaxSteps($total);
+            }
+            $bar->advance();
+        });
 
         $bar->finish();
         $this->newLine(2);
