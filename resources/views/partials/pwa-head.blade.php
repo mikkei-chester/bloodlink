@@ -20,6 +20,26 @@
         });
     }
 
+    // Inside the installed app only (display-mode: standalone): signing out returns to the welcome screen
+    // (AuthenticatedSessionController::destroy reads `app=1`), and the sign-in form starts with
+    // "Remember me" ticked, so the phone stays signed in; the person can untick it. On the website
+    // nothing changes.
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form[action$="/logout"]').forEach(function (form) {
+                var flag = document.createElement('input');
+                flag.type = 'hidden';
+                flag.name = 'app';
+                flag.value = '1';
+                form.appendChild(flag);
+            });
+            var remember = document.getElementById('login-remember');
+            if (remember && remember.dataset.appDefault === '1') {
+                remember.checked = true;
+            }
+        });
+    }
+
     // Installing is offered only from Account Settings (profile.partials.install-app), never as a pop-up:
     // keep the browser's install prompt for that button. It can fire before the page's own scripts run.
     window.addEventListener('beforeinstallprompt', function (event) {

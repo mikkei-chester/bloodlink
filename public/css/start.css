@@ -1,0 +1,54 @@
+/* The installed app's welcome screen for guests (resources/views/site/start.blade.php).
+   Guest layout: it does not load the --bl-* tokens, so colours are literal. */
+body { background: #faf3f1; color: #2b1a18; }
+
+.start-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+           max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.start-card { width: 100%; max-width: 420px; text-align: center; }
+
+.start-brand { margin-bottom: 2rem; }
+.start-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: #fff;
+  color: #7a231d;
+  box-shadow: 0 6px 20px rgba(122, 35, 29, .14);
+  margin-bottom: 1rem;
+}
+.start-name { font-size: 1.5rem; font-weight: 800; letter-spacing: .08em; color: #7a231d; margin: 0 0 .5rem; }
+.start-tagline { margin: 0 auto; max-width: 30ch; color: #5c4642; font-size: 1rem; line-height: 1.5; }
+
+.start-actions { display: grid; gap: .75rem; }
+.start-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 52px;           /* a comfortable thumb target */
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 14px;
+}
+.start-btn i { font-size: 1.25rem; }
+
+.start-foot { margin: 1.5rem 0 .5rem; color: #5c4642; font-size: .9375rem; }
+.start-legal { margin: 0; font-size: .8125rem; color: #6b5450; }
+.start-foot a, .start-legal a { color: #7a231d; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.start-foot a:focus-visible, .start-legal a:focus-visible { outline: 2px solid #7a231d; outline-offset: 2px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .start-card { animation: startIn 240ms ease-out both; }
+  @keyframes startIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}

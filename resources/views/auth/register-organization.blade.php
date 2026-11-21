@@ -57,6 +57,7 @@
         <div class="auth-form-panel auth-form-panel--register col-lg-7 col-12">
             <div class="auth-card auth-login auth-register-card">
 
+                @include('auth.partials.app-back')
                 <a href="{{ url('/') }}" class="d-lg-none d-flex align-items-center gap-2 fw-bold text-decoration-none mb-3 justify-content-center">
                     <x-brand-mark size="30" style="color:#7A231D;" />
                     <span class="text-brand">{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
