@@ -7,7 +7,7 @@
     ios, installed, done) and its button with data-install-button, then @include this partial once.
 --}}
 @pushOnce('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (function () {
         const panels = document.querySelectorAll('[data-install-panel]');
         if (!panels.length) return;

@@ -28,7 +28,7 @@
         .ck-qr-text { color: var(--bl-muted); font-size: .8rem; }
     </style>
     <script src="{{ asset('vendor/qrcode-generator-1.4.4/qrcode.min.js') }}"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         document.querySelectorAll('[data-qr]').forEach((el) => {
             if (typeof qrcode === 'undefined') { el.textContent = ''; return; }
             const qr = qrcode(0, 'M');

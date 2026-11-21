@@ -416,7 +416,7 @@
 
     @push('scripts')
     <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const form = document.getElementById('orgForm');
             const steps = [...form.querySelectorAll('.wz-step')];

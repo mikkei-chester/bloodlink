@@ -45,6 +45,7 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->emailThrottleKey(), 60 * config('security.rate_limits.login_failures_window_minutes'));
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -52,6 +53,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->emailThrottleKey());
     }
 
     /**
@@ -61,13 +63,20 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        // Per email+IP (Breeze), and per email from any IP, so guessing one account's password
+        // from many addresses at once is capped as well.
+        $key = collect([
+            [$this->throttleKey(), 5],
+            [$this->emailThrottleKey(), config('security.rate_limits.login_failures_per_email')],
+        ])->first(fn ($limit) => RateLimiter::tooManyAttempts($limit[0], $limit[1]))[0] ?? null;
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -83,5 +92,13 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    /**
+     * Failed sign-ins for this email from every IP together.
+     */
+    public function emailThrottleKey(): string
+    {
+        return 'login-email|'.Str::transliterate(Str::lower($this->string('email')));
     }
 }

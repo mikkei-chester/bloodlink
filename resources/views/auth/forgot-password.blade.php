@@ -79,7 +79,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         // Show that the request is on its way, and stop a second click sending a second email.
         document.getElementById('forgotForm').addEventListener('submit', () => {
             const button = document.getElementById('forgotSubmit');
