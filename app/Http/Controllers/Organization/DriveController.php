@@ -6,13 +6,12 @@ use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonationDrive;
-use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\StockMovement;
-use App\Models\User;
 use App\Notifications\DriveCancelled;
-use App\Notifications\DriveDonationRecorded;
 use App\Support\DonorAlerts;
+use App\Support\Stock\DriveDonationResult;
+use App\Support\Stock\LogDriveDonation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -201,7 +200,7 @@ class DriveController extends OrganizationController
         return redirect()->route('organization.drives.index')->with('success', 'Drive deleted successfully.');
     }
 
-    public function logDonation(Request $request, DonationDrive $drive)
+    public function logDonation(Request $request, DonationDrive $drive, LogDriveDonation $log)
     {
         $org = auth()->user()->organization;
         abort_unless($drive->organization_id === $org->id, 403);
@@ -223,78 +222,13 @@ class DriveController extends OrganizationController
             'donor_id.unique' => 'This donor has already been logged for this drive.',
         ]);
 
-        if (! empty($data['donor_id']) && ! User::find($data['donor_id'])->isMember()) {
-            return back()->withInput()->withErrors(['donor_id' => 'Admin and organization accounts cannot be logged as donors.']);
-        }
+        $result = $log->handle($org, $drive, $data, auth()->user());
 
-        $data['drive_id'] = $drive->id;
-        // One person gives one bag of whole blood per donation; the number is not typed in.
-        $data['units_donated'] = (int) config('blood.bags_per_donation');
-
-        DB::transaction(function () use ($org, $drive, $data) {
-            $donation = DriveDonation::create($data);
-
-            $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');
-            AuditLog::record('Donation Logged', "Logged {$data['units_donated']} bag of {$data['blood_type']} from {$donorLabel} at drive #{$drive->id}.");
-
-            if ($data['attended']) {
-                // One bag record per bag donated, expiring the shelf life after the drive.
-                for ($i = 0; $i < $data['units_donated']; $i++) {
-                    BloodUnit::create([
-                        'organization_id' => $org->id,
-                        'blood_type' => $data['blood_type'],
-                        'source' => 'drive',
-                        'donor_id' => $data['donor_id'] ?? null,
-                        'drive_donation_id' => $donation->id,
-                        'expires_at' => $drive->date->copy()->addDays(config('blood.shelf_life_days'))->toDateString(),
-                        'status' => 'available',
-                    ]);
-                }
-
-                BloodStock::firstOrCreate(
-                    ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-                    ['units_available' => 0]
-                )->increment('units_available', $data['units_donated']);
-
-                StockMovement::create([
-                    'organization_id' => $org->id,
-                    'blood_type' => $data['blood_type'],
-                    'type' => 'INTAKE',
-                    'change' => $data['units_donated'],
-                    'user_id' => auth()->id(),
-                    'drive_id' => $drive->id,
-                    'reference' => "donation drive · drive:#{$drive->id}",
-                ]);
-
-                if (! empty($data['donor_id'])) {
-                    // Donating verifies the donor. A blood type already on their card is kept;
-                    // the type logged here is only used when they have no card yet.
-                    $profile = DonorProfile::firstOrNew(
-                        ['user_id' => $data['donor_id']],
-                        ['blood_type' => $data['blood_type']]
-                    );
-
-                    $profile->fill([
-                        'verification_status' => 'approved',
-                        'verified_at' => now(),
-                        'verified_by' => auth()->id(),
-                        // is_available is left alone: a new card defaults to available, and a donor who
-                        // turned it off on their card keeps that choice.
-                    ]);
-                    // An older drive logged late never replaces a newer donation already on record
-                    // (as Record intake does), or donor alerts would reach them inside their wait.
-                    if (! $profile->last_donation_date || $profile->last_donation_date->lt($drive->date)) {
-                        $profile->last_donation_date = $drive->date;
-                    }
-                    $profile->save();
-
-                    // Tell the donor their donation is on record.
-                    User::find($data['donor_id'])?->notify(new DriveDonationRecorded($donation));
-                }
-            }
-        });
-
-        return back()->with('success', 'Donation logged.');
+        return match ($result->outcome) {
+            DriveDonationResult::NOT_A_MEMBER => back()->withInput()->withErrors(['donor_id' => 'Admin and organization accounts cannot be logged as donors.']),
+            DriveDonationResult::DRIVE_CANCELLED => back()->with('error', 'Donations cannot be logged for a cancelled drive.'),
+            DriveDonationResult::LOGGED => back()->with('success', 'Donation logged.'),
+        };
     }
 
     public function deleteDonation(DonationDrive $drive, DriveDonation $donation)

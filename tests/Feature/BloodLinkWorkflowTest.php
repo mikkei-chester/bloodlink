@@ -1776,6 +1776,87 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(\App\Support\Stock\DispatchResult::EXPIRED, $dispatch->handle($org, $expired, $org->user)->outcome);
     }
 
+    public function test_the_intake_class_works_without_a_web_request_for_each_source_and_refusal(): void
+    {
+        $intake = app(\App\Support\Stock\RecordIntake::class);
+        $org = $this->organization();
+        $staff = $org->user;
+        $this->assertGuest();
+
+        // A walk-in: bags, counter and movement together, no donation row.
+        $result = $intake->handle($org, ['blood_type' => 'O+', 'units' => 2, 'walk_in_name' => ' Ana Cruz '], $staff);
+        $this->assertTrue($result->recorded());
+        $this->assertCount(2, $result->numbers);
+        $this->assertNull($result->donation);
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(2, $this->counter($org, 'O+'));
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'INTAKE', 'change' => 2, 'reference' => 'walk-in: Ana Cruz', 'user_id' => $staff->id]);
+
+        // A transfer names the facility.
+        $intake->handle($org, ['blood_type' => 'A+', 'units' => 3, 'source' => 'transfer', 'transfer_from' => '  Davao   Regional  Hospital '], $staff);
+        $this->assertSame(3, $this->counter($org, 'A+'));
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'blood_type' => 'A+', 'reference' => 'Transfer from Davao Regional Hospital']);
+
+        // A registered member: one bag, a donation in their history, verified card and waiting period started.
+        $member = User::factory()->create();
+        $result = $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'source' => 'drive', 'reference_id' => $member->id, 'collected_on' => now()->localDate()->subDays(2)->toDateString()], $staff);
+        $this->assertTrue($result->recorded());
+        $this->assertSame($member->id, $result->donation->donor_id);
+        $this->assertSame($result->donation->id, BloodUnit::where('organization_id', $org->id)->where('blood_type', 'B+')->value('donation_id'));
+        $profile = DonorProfile::where('user_id', $member->id)->first();
+        $this->assertSame('approved', $profile->verification_status);
+        $this->assertSame($staff->id, $profile->verified_by);
+        $this->assertSame(now()->localDate()->subDays(2)->toDateString(), $profile->last_donation_date->toDateString());
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'blood_type' => 'B+', 'reference' => 'registered donor']);
+
+        // Refusals write nothing.
+        $before = [StockMovement::count(), BloodUnit::count()];
+        $this->assertSame(\App\Support\Stock\IntakeResult::ONE_BAG_ONLY, $intake->handle($org, ['blood_type' => 'B+', 'units' => 2, 'source' => 'drive', 'reference_id' => $member->id], $staff)->outcome);
+        $this->assertSame(\App\Support\Stock\IntakeResult::NOT_A_MEMBER, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'source' => 'drive', 'reference_id' => User::factory()->create(['role' => 'admin'])->id], $staff)->outcome);
+        $this->assertSame(\App\Support\Stock\IntakeResult::ALREADY_EXPIRED, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'expires_at' => now()->localDate()->toDateString()], $staff)->outcome);
+        $this->assertSame($before, [StockMovement::count(), BloodUnit::count()]);
+        $this->assertSame(1, $this->counter($org, 'B+'));
+    }
+
+    public function test_the_drive_donation_class_works_without_a_web_request_for_each_outcome(): void
+    {
+        $log = app(\App\Support\Stock\LogDriveDonation::class);
+        $org = $this->organization();
+        $drive = $this->drive($org);
+        $staff = $org->user;
+        $member = User::factory()->create();
+        $this->assertGuest();
+
+        // Attended: the row, a bag expiring the shelf life after the drive, the counter, a movement linked to the drive, a verified donor.
+        $result = $log->handle($org, $drive, ['blood_type' => 'AB+', 'donor_id' => $member->id, 'attended' => true], $staff);
+        $this->assertTrue($result->logged());
+        $this->assertSame(1, $this->counter($org, 'AB+'));
+        $bag = BloodUnit::where('drive_donation_id', $result->donation->id)->first();
+        $this->assertSame($member->id, $bag->donor_id);
+        $this->assertSame($drive->date->copy()->addDays(config('blood.shelf_life_days'))->toDateString(), $bag->expires_at->toDateString());
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'INTAKE', 'drive_id' => $drive->id, 'user_id' => $staff->id]);
+        $profile = DonorProfile::where('user_id', $member->id)->first();
+        $this->assertSame('approved', $profile->verification_status);
+        $this->assertSame($drive->date->toDateString(), $profile->last_donation_date->toDateString());
+
+        // A no-show is a row and nothing else.
+        $result = $log->handle($org, $drive, ['blood_type' => 'AB+', 'donor_id' => User::factory()->create()->id, 'attended' => false], $staff);
+        $this->assertTrue($result->logged());
+        $this->assertSame(1, $this->counter($org, 'AB+'));
+        $this->assertSame(0, BloodUnit::where('drive_donation_id', $result->donation->id)->count());
+
+        // A walk-in has no donor and no card.
+        $this->assertTrue($log->handle($org, $drive, ['blood_type' => 'O-', 'attended' => true, 'walk_in_name' => 'Walk-in'], $staff)->logged());
+        $this->assertSame(1, $this->counter($org, 'O-'));
+
+        // Refusals write nothing.
+        $before = [DriveDonation::count(), BloodUnit::count(), StockMovement::count()];
+        $this->assertSame(\App\Support\Stock\DriveDonationResult::NOT_A_MEMBER, $log->handle($org, $drive, ['blood_type' => 'O-', 'donor_id' => User::factory()->create(['role' => 'admin'])->id, 'attended' => true], $staff)->outcome);
+        $cancelled = $this->drive($org, ['status' => 'cancelled']);
+        $this->assertSame(\App\Support\Stock\DriveDonationResult::DRIVE_CANCELLED, $log->handle($org, $cancelled, ['blood_type' => 'O-', 'attended' => true], $staff)->outcome);
+        $this->assertSame($before, [DriveDonation::count(), BloodUnit::count(), StockMovement::count()]);
+    }
+
     public function test_an_organization_cannot_act_on_another_organizations_request(): void
     {
         $request = $this->bloodRequest($this->organization(), ['priority_confirmed' => true]);

@@ -5,17 +5,15 @@ namespace App\Http\Controllers\Organization;
 use App\Models\AuditLog;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
-use App\Models\Donation;
 use App\Models\DonorCall;
-use App\Models\DonorProfile;
 use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
-use App\Models\User;
-use App\Notifications\DonationRecorded;
 use App\Support\DemandForecast;
+use App\Support\Stock\IntakeResult;
+use App\Support\Stock\RecordIntake;
+use App\Support\Stock\StockLabels;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -131,7 +129,7 @@ class StockController extends OrganizationController
         ]);
     }
 
-    public function recordIntake(Request $request)
+    public function recordIntake(Request $request, RecordIntake $intake)
     {
         $org = auth()->user()->organization;
 
@@ -156,110 +154,14 @@ class StockController extends OrganizationController
             'transfer_from.required_if' => 'Say which facility the bags came from.',
         ]);
 
-        $source = $data['source'] ?? 'walk_in';
-        $volume = (int) ($data['volume_ml'] ?? config('blood.bag_volume_ml'));
-        $units = (int) $data['units'];
+        $result = $intake->handle($org, $data, auth()->user());
 
-        // Without an expiry date from the bag's label, the bag keeps the configured shelf life from the
-        // day it was collected (today unless staff say otherwise). Bags already past it are refused.
-        $collectedOn = isset($data['collected_on']) ? Carbon::parse($data['collected_on']) : $today;
-        $expiresAt = $data['expires_at'] ?? $collectedOn->copy()->addDays(config('blood.shelf_life_days'))->toDateString();
-        if ($expiresAt <= $today->toDateString()) {
-            return back()->withInput()->withErrors(['expires_at' => 'These bags would already be expired. Check the collection date or the expiry date on the label.']);
-        }
-
-        // A registered donor must be a member; admin and organization accounts are never credited.
-        // A transfer names the facility it came from, never a donor.
-        $donorId = null;
-        $reference = null;
-        if ($source === 'drive') {
-            if (! User::find($data['reference_id'])?->isMember()) {
-                return back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']);
-            }
-            // One person gives one bag per donation, as on a drive; more bags at once go in as a walk-in or transfer.
-            if ($units !== (int) config('blood.bags_per_donation')) {
-                return back()->withInput()->withErrors(['units' => 'A member gives one bag per donation. Record each donation on its own.']);
-            }
-            $donorId = (int) $data['reference_id'];
-            $reference = 'registered donor';
-        } elseif ($source === 'transfer') {
-            $reference = 'Transfer from '.self::facilityName($data['transfer_from']);
-        } elseif ($source === 'walk_in' && filled($data['walk_in_name'] ?? null)) {
-            $reference = 'walk-in: '.trim($data['walk_in_name']);
-        }
-
-        $donation = null;
-        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn, &$donation) {
-            // A registered member's bag is a donation of theirs: it goes into their Donation History,
-            // dashboard count and certificates like a drive or request donation, and the bag links to it.
-            if ($donorId) {
-                $donation = Donation::create([
-                    'donor_id' => $donorId,
-                    'organization_id' => $org->id,
-                    'blood_type' => $data['blood_type'],
-                    'units' => $units,
-                    'donation_date' => $collectedOn->toDateString(),
-                    'location' => $org->facility_address ?: $org->org_name,
-                ]);
-            }
-
-            $numbers = [];
-            for ($i = 0; $i < $units; $i++) {
-                $numbers[] = BloodUnit::create([
-                    'organization_id' => $org->id,
-                    'blood_type' => $data['blood_type'],
-                    'volume_ml' => $volume,
-                    'source' => $source,
-                    'donor_id' => $donorId,
-                    'donation_id' => $donation?->id,
-                    'expires_at' => $expiresAt,
-                    'status' => 'available',
-                ])->unit_number;
-            }
-
-            $stock = BloodStock::firstOrCreate(
-                ['organization_id' => $org->id, 'blood_type' => $data['blood_type']],
-                ['units_available' => 0]
-            );
-            $stock->increment('units_available', $data['units']);
-
-            if ($donorId) {
-                // Same as a drive donation: giving blood verifies the donor and starts their waiting
-                // period, so "Call donors" and request alerts skip them until they can give again.
-                // A blood type already on their card is kept, and an older collection date never
-                // replaces a newer donation already on record.
-                $profile = DonorProfile::firstOrNew(['user_id' => $donorId], ['blood_type' => $data['blood_type']]);
-                $profile->fill([
-                    'verification_status' => 'approved',
-                    'verified_at' => now(),
-                    'verified_by' => auth()->id(),
-                ]);
-                if (! $profile->last_donation_date || $profile->last_donation_date->lt($collectedOn)) {
-                    $profile->last_donation_date = $collectedOn->toDateString();
-                }
-                // is_available is left alone: a new card defaults to available, and a donor who turned it off keeps that choice.
-                $profile->save();
-            }
-
-            $via =['walk_in' => 'a walk-in donor', 'drive' => 'a registered donor', 'transfer' => 'a transfer'][$source]
-                .($source === 'transfer' ? ' from '.self::facilityName($data['transfer_from']) : '');
-            AuditLog::record('Stock Intake', "Added {$data['units']} bag(s) of {$data['blood_type']} from {$via} (".self::bagRange($numbers).').');
-
-            StockMovement::create([
-                'organization_id' => $org->id,
-                'blood_type' => $data['blood_type'],
-                'type' => 'INTAKE',
-                'change' => $units,
-                'user_id' => auth()->id(),
-                'reference' => $reference ?? str_replace('_', ' ', $source),
-            ]);
-
-            return $numbers;
-        });
-
-        $donation?->donor?->notify(new DonationRecorded($donation));
-
-        return back()->with('success', "Added {$units} bag(s) of {$data['blood_type']} to stock: ".self::bagRange($numbers).'.');
+        return match ($result->outcome) {
+            IntakeResult::ALREADY_EXPIRED => back()->withInput()->withErrors(['expires_at' => 'These bags would already be expired. Check the collection date or the expiry date on the label.']),
+            IntakeResult::NOT_A_MEMBER => back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']),
+            IntakeResult::ONE_BAG_ONLY => back()->withInput()->withErrors(['units' => 'A member gives one bag per donation. Record each donation on its own.']),
+            IntakeResult::RECORDED => back()->with('success', "Added {$data['units']} bag(s) of {$data['blood_type']} to stock: ".StockLabels::bagRange($result->numbers).'.'),
+        };
     }
 
     /**
@@ -285,24 +187,8 @@ class StockController extends OrganizationController
         return response()->json($facilities->map(fn (Organization $f) => [
             'name' => $f->org_name,
             'city' => $f->city,
-            'label' => self::facilityName($f->org_name.($f->city ? ", {$f->city}" : '')),
+            'label' => StockLabels::facilityName($f->org_name.($f->city ? ", {$f->city}" : '')),
         ])->values());
-    }
-
-    /**
-     * A facility name as staff typed or picked it, with spaces tidied, for a movement's reference.
-     */
-    private static function facilityName(string $name): string
-    {
-        return Str::limit(trim(preg_replace('/\s+/', ' ', $name)), 120, '');
-    }
-
-    /**
-     * "BL-3-2026-000012" for one bag, "BL-3-2026-000012 to BL-3-2026-000014" for several.
-     */
-    private static function bagRange(array $numbers): string
-    {
-        return count($numbers) > 1 ? reset($numbers).' to '.end($numbers) : (string) reset($numbers);
     }
 
     public function recordDispatch(Request $request)
@@ -334,7 +220,7 @@ class StockController extends OrganizationController
         ];
         $reasonLabel = $reasonLabels[$data['reason']];
         $reference = $data['reason'] === 'transfer'
-            ? 'Transfer to '.self::facilityName($data['transfer_to'])
+            ? 'Transfer to '.StockLabels::facilityName($data['transfer_to'])
             : $reasonLabel;
 
         try {
