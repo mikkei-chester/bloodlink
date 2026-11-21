@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\BloodRequest;
+use App\Models\DemandHistoryImport;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -14,6 +15,11 @@ use Illuminate\Support\Collection;
  * split by what became of it, so unmet demand shows next to demand that was met. The forecast for the
  * next period is the average of the last three complete periods; with fewer than three complete
  * periods since the first request there is not enough data and the forecast is null.
+ *
+ * Months before an organization had requests of its own in BloodLink can be filled from monthly totals it
+ * imported from its records (bloodlink:import-demand, table demand_history_imports). They count as demand
+ * under their own series, "imported", because the outcome of those requests is not known. A month in which
+ * the organization has requests of its own always uses those, so nothing is counted twice.
  *
  * Everything here is advisory: it describes past requests and is never used to rank, delay or
  * refuse a blood request.
@@ -27,6 +33,9 @@ class DemandForecast
     ];
 
     public const STATUSES = ['open', 'awaiting_stock', 'fulfilled', 'expired'];
+
+    /** The series for bags that came from imported monthly totals (no outcome recorded). */
+    public const IMPORTED = 'imported';
 
     private const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -52,15 +61,23 @@ class DemandForecast
         $requests = BloodRequest::query()
             ->when($org, fn ($q) => $q->where('organization_id', $org->id))
             ->where('created_at', '>=', $since)
-            ->get(['created_at', 'status', 'units_needed', 'blood_type_needed']);
+            ->get(['organization_id', 'created_at', 'status', 'units_needed', 'blood_type_needed']);
 
         $first = BloodRequest::query()
             ->when($org, fn ($q) => $q->where('organization_id', $org->id))
             ->min('created_at');
         $first = $first ? CarbonImmutable::parse($first)->tz(config('app.display_timezone')) : null;
 
+        // Imported monthly totals fill the months in which an organization has no requests of its own.
+        $imports = self::imports($org);
+        $rows = $requests->concat(self::importedRows($org, $since, $requests));
+        if ($imports['firstMonth']) {
+            $firstImport = CarbonImmutable::parse($imports['firstMonth'], config('app.display_timezone'));
+            $first = $first && $first->lt($firstImport) ? $first : $firstImport;
+        }
+
         return collect(array_keys(self::PERIODS))
-            ->mapWithKeys(fn ($kind) => [$kind => self::series($requests, $kind, $now, $first)])
+            ->mapWithKeys(fn ($kind) => [$kind => self::series($rows, $kind, $now, $first) + ['imports' => $imports]])
             ->all();
     }
 
@@ -76,13 +93,14 @@ class DemandForecast
         $starts = collect(range($count - 1, 0))->map(fn ($i) => self::shift($current, $kind, -$i));
         $keys = $starts->map(fn ($start) => self::key($start, $kind));
 
-        $empty = array_fill_keys(self::STATUSES, 0);
+        $statuses = [...self::STATUSES, self::IMPORTED];
+        $empty = array_fill_keys($statuses, 0);
         $byPeriod = $keys->mapWithKeys(fn ($key) => [$key => $empty])->all();
         $byType = [];
 
         foreach ($requests as $request) {
             $key = self::key(CarbonImmutable::parse($request->created_at)->tz(config('app.display_timezone')), $kind);
-            if (! isset($byPeriod[$key]) || ! in_array($request->status, self::STATUSES, true)) {
+            if (! isset($byPeriod[$key]) || ! in_array($request->status, $statuses, true)) {
                 continue;
             }
             $byPeriod[$key][$request->status] += (int) $request->units_needed;
@@ -103,7 +121,7 @@ class DemandForecast
         return [
             'labels' => $starts->map(fn ($start) => self::label($start, $kind))->all(),
             'current' => self::label($current, $kind),
-            'series' => collect(self::STATUSES)->mapWithKeys(fn ($status) => [
+            'series' => collect($statuses)->mapWithKeys(fn ($status) => [
                 $status => $keys->map(fn ($key) => $byPeriod[$key][$status])->all(),
             ])->all(),
             'totals' => $totals->all(),
@@ -156,6 +174,50 @@ class DemandForecast
             'error' => round(array_sum($errors) / count($errors), 1),
             'naiveError' => round(array_sum($naive) / count($naive), 1),
         ];
+    }
+
+    /**
+     * What has been imported for the scope: bags, months, the first month and where the figures came from,
+     * so the panel can name its source. Zero bags and no sources when nothing was imported.
+     *
+     * @return array{bags: int, months: int, firstMonth: ?string, sources: list<string>}
+     */
+    public static function imports(?Organization $org = null): array
+    {
+        $rows = DemandHistoryImport::query()->when($org, fn ($q) => $q->where('organization_id', $org->id));
+
+        return [
+            'bags' => (int) (clone $rows)->sum('bags'),
+            'months' => (clone $rows)->distinct()->count('month'),
+            'firstMonth' => (clone $rows)->min('month'),
+            'sources' => (clone $rows)->distinct()->orderBy('source')->pluck('source')->all(),
+        ];
+    }
+
+    /**
+     * Imported totals as request-shaped rows (status "imported"), dated mid-month, for the months in which
+     * the organization has no request of its own. $requests are the organization's requests since $since.
+     */
+    private static function importedRows(?Organization $org, CarbonImmutable $since, Collection $requests): Collection
+    {
+        $tz = config('app.display_timezone');
+        $own = $requests
+            ->map(fn ($r) => $r->organization_id.'|'.CarbonImmutable::parse($r->created_at)->tz($tz)->format('Y-m'))
+            ->flip();
+
+        return DemandHistoryImport::query()
+            ->when($org, fn ($q) => $q->where('organization_id', $org->id))
+            ->whereDate('month', '>=', $since->tz($tz)->toDateString())
+            ->get()
+            ->reject(fn ($import) => $own->has($import->organization_id.'|'.$import->month->format('Y-m')))
+            ->map(fn ($import) => (object) [
+                'organization_id' => $import->organization_id,
+                'created_at' => CarbonImmutable::parse($import->month->format('Y-m').'-15 12:00', $tz)->utc()->toDateTimeString(),
+                'status' => self::IMPORTED,
+                'units_needed' => $import->bags,
+                'blood_type_needed' => $import->blood_type,
+            ])
+            ->values();
     }
 
     /**

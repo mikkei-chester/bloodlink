@@ -7,6 +7,12 @@
 @php
     // Request status colours, shared by every chart in the app (validated palette).
     $demandStatuses = \App\Support\RequestStatuses::ALL;
+    // Months filled from imported monthly totals (bloodlink:import-demand) get a neutral series of their own:
+    // the outcome of those requests is not known, so they must not borrow a status colour.
+    $imports = collect($forecast)->first()['imports'] ?? ['bags' => 0, 'months' => 0, 'sources' => []];
+    if ($imports['bags'] > 0) {
+        $demandStatuses['imported'] = ['Imported total', '#8C877E'];
+    }
     $demandSeries = collect($demandStatuses)->map(fn ($s, $key) => ['key' => $key, 'label' => $s[0], 'color' => $s[1]])->values();
     $periodNames = ['month' => ['Monthly', 'month', 'months'], 'quarter' => ['Quarterly', 'quarter', 'quarters'], 'year' => ['Yearly', 'year', 'years']];
 @endphp
@@ -46,6 +52,12 @@
     @if (($forecastDemo ?? 0) > 0)
         <p class="df-demo" role="note"><i class="ph-fill ph-warning"></i>
             <span>Includes {{ $forecastDemo }} demo request{{ $forecastDemo === 1 ? '' : 's' }} made up for testing. These numbers are not real demand.</span></p>
+    @endif
+
+    @if ($imports['bags'] > 0)
+        <p class="ob-muted mb-2" role="note"><i class="ph ph-database"></i>
+            Months before this organization's own requests are filled from imported monthly totals ({{ number_format($imports['bags']) }} bags over {{ $imports['months'] }} month{{ $imports['months'] === 1 ? '' : 's' }}), shown as "Imported total" because what became of those requests is not known.
+            Source: {{ implode('; ', $imports['sources']) }}.</p>
     @endif
 
     @foreach ($forecast as $kind => $f)
@@ -103,7 +115,7 @@
                                     <td><strong>{{ $f['totals'][$i] }}</strong></td>
                                 </tr>
                             @endforeach
-                            <tr><td>{{ $f['forecastLabel'] }} (forecast)</td><td colspan="4"></td><td><strong>{{ $f['forecast'] ?? '—' }}</strong></td></tr>
+                            <tr><td>{{ $f['forecastLabel'] }} (forecast)</td><td colspan="{{ count($demandStatuses) }}"></td><td><strong>{{ $f['forecast'] ?? '—' }}</strong></td></tr>
                         </tbody>
                     </table>
                 </div>

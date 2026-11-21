@@ -297,7 +297,7 @@ class Simulator
                 ]);
             }
 
-            $this->donors[$user->id] = ['user' => $user, 'type' => $type, 'propensity' => 0.1 + $this->float() * 0.35, 'last' => $last];
+            $this->donors[$user->id] = ['user' => $user, 'type' => $type, 'propensity' => 0.1 + $this->float() * 0.4, 'last' => $last];
         }
 
         AuditLog::system('Simulation Started', 'Simulated bank, '.self::REQUESTERS.' requesters and '.self::DONORS.' members created for a run of '.$this->days." day(s), seed {$this->seed}.");
@@ -354,7 +354,7 @@ class Simulator
             $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->postRequest($date)];
         }
 
-        for ($i = $this->poisson(0.15); $i > 0; $i--) {
+        for ($i = $this->poisson(0.2); $i > 0; $i--) {
             $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->walkInIntake($date)];
         }
         if ($this->chance(0.06)) {
@@ -583,7 +583,7 @@ class Simulator
             }
         }
 
-        for ($i = $this->poisson(2.0); $i > 0; $i--) {
+        for ($i = $this->poisson(2.5); $i > 0; $i--) {
             $this->setNow($date, min($minute += 2, 14 * 60));
             $log->handle($this->org, $drive, ['blood_type' => $this->weighted(self::POPULATION), 'attended' => true, 'walk_in_name' => 'Walk-in donor'], $this->staff);
         }
