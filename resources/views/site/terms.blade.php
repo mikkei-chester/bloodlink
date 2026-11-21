@@ -1,6 +1,6 @@
 <x-layouts.site>
   @php
-    $supportEmail = 'support@BLOODLINK.example'; // TODO: replace with your real support address (the FAQ page uses the same one)
+    $supportEmail = config('services.support_email'); // SUPPORT_EMAIL in .env; empty hides the address
     $sections = [
       'what' => 'What BloodLink is',
       'account' => 'Your account',
@@ -94,7 +94,11 @@
         <p>We may update these terms. The date at the top shows the latest version. If you keep using BloodLink after a change, you accept the updated terms. These terms are governed by the laws of the Republic of the Philippines.</p>
 
         <h2 id="contact">9. Contact</h2>
-        <p>Questions about these terms: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @if ($supportEmail)
+          <p>Questions about these terms: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @else
+          <p>BloodLink has not published a support address yet. Until it does, ask the blood bank or organization you are dealing with.</p>
+        @endif
         <p>How we handle your information is described in the <a href="{{ route('privacy') }}">Privacy Policy</a>.</p>
       </div>
     </div>

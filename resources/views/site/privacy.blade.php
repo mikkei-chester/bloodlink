@@ -1,6 +1,6 @@
 <x-layouts.site>
   @php
-    $supportEmail = 'support@BLOODLINK.example'; // TODO: replace with your real support address (the FAQ page uses the same one)
+    $supportEmail = config('services.support_email'); // SUPPORT_EMAIL in .env; empty hides the address
     $sections = [
       'collect' => 'What we collect',
       'use' => 'How we use it',
@@ -108,7 +108,11 @@
         <p>Under the Data Privacy Act you have the right to be informed about how your data is used, to see it, to correct it, to object to its use, to have it erased or blocked, and to complain to the National Privacy Commission. Most of these you can do yourself from your profile and Account Settings. For anything else, contact us.</p>
 
         <h2 id="contact">8. Contact</h2>
-        <p>Questions about this policy or about your information: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @if ($supportEmail)
+          <p>Questions about this policy or about your information: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @else
+          <p>BloodLink has not published a support address yet. Until it does, ask the blood bank or organization you are dealing with.</p>
+        @endif
         <p>See also our <a href="{{ route('terms') }}">Terms of Service</a>.</p>
       </div>
     </div>

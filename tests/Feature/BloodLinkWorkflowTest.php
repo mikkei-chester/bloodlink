@@ -3529,4 +3529,35 @@ class BloodLinkWorkflowTest extends TestCase
         $this->post('/login', ['email' => $member->email, 'password' => 'Password123'])
             ->assertRedirect(route('dashboard', absolute: false));
     }
+
+    public function test_the_support_email_and_footer_links_come_from_settings_and_hide_when_empty(): void
+    {
+        config([
+            'services.support_email' => 'help@bloodlink.test',
+            'services.social.facebook' => 'https://www.facebook.com/bloodlink.test',
+            'services.social.twitter' => null,
+            'services.social.instagram' => null,
+        ]);
+
+        foreach (['/faq', '/privacy', '/terms'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('mailto:help@bloodlink.test', false)
+                ->assertDontSee('BLOODLINK.example', false);
+        }
+        $this->get('/')->assertOk()
+            ->assertSee('https://www.facebook.com/bloodlink.test', false)
+            ->assertDontSee('BloodLink on Twitter', false)
+            ->assertDontSee('BloodLink on Instagram', false);
+
+        // With nothing set, no page shows a mail link or a made-up address, and the legal pages say so.
+        config(['services.support_email' => null, 'services.social.facebook' => null]);
+
+        foreach (['/faq', '/privacy', '/terms'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertDontSee('mailto:', false)
+                ->assertDontSee('BLOODLINK.example', false);
+        }
+        $this->get('/privacy')->assertSee('has not published a support address yet');
+        $this->get('/')->assertDontSee('BloodLink on Facebook', false);
+    }
 }
