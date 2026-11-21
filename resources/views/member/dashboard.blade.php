@@ -352,7 +352,7 @@
     @push('scripts')
     @if ($nearbyDrives->isNotEmpty())
     <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         const drives = @json($nearbyDrives);
 
         // Open on the drives themselves.

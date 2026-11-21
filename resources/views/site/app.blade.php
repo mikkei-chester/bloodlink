@@ -126,7 +126,7 @@
 
   @push('scripts')
   <script src="{{ asset('vendor/qrcode-generator-1.4.4/qrcode.min.js') }}"></script>
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     (function () {
       const box = document.querySelector('[data-app-qr]');
       if (box && typeof qrcode !== 'undefined') {

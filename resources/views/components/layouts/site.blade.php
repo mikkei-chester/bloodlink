@@ -167,7 +167,7 @@
   </footer>
 
 <script src="{{ asset('vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
   (function () {
     var nav      = document.getElementById('mainNav');
     var sidebar  = document.getElementById('navSidebar');

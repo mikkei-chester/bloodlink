@@ -179,7 +179,7 @@
 </div>
 
 <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
   const drives = @json($drives);
   const $ = s => document.querySelector(s);
@@ -599,7 +599,7 @@
   .finder-v3 .about-original__intro { padding-top: 1;padding-bottom: 5; }
 </style>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (() => {
   // Word-by-word fade for the intro title
   const t = document.getElementById('find-drive-title');

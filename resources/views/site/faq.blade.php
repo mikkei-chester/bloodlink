@@ -103,7 +103,7 @@
 
   <button id="backToTop" type="button" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
 
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const nav = document.getElementById('mainNav');
     const backToTop = document.getElementById('backToTop');
@@ -128,7 +128,7 @@
     const reset = () => { input.value = ''; filterFaq(); input.focus(); }; clearBtn.addEventListener('click', reset); document.getElementById('faqReset').addEventListener('click', reset);
     document.addEventListener('DOMContentLoaded', () => { const target = location.hash && document.querySelector(location.hash + '.accordion-collapse'); if (target) { bootstrap.Collapse.getOrCreateInstance(target).show(); target.closest('.faq-item').scrollIntoView({ block: 'center' }); } });
   </script>
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     // Motion polish: stagger sibling reveals + word-by-word titles
     (() => {
       document.querySelectorAll('.row, .about-original__story-content, .faq-modern__hero .col-lg-7').forEach(group => {

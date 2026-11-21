@@ -76,7 +76,7 @@
 
   <button id="backToTop" type="button" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
 
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     const nav = document.getElementById('mainNav');
     const backToTop = document.getElementById('backToTop');
     window.addEventListener('scroll', () => { nav?.classList.toggle('nav-scrolled', window.scrollY > 24); backToTop?.classList.toggle('show', window.scrollY > 500); }, { passive: true });
@@ -89,7 +89,7 @@
     const statObserver = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { animateCount(entry.target); statObserver.unobserve(entry.target); } }), { threshold: 0.4 });
     statEls.forEach(el => statObserver.observe(el));
   </script>
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     // Motion polish: stagger sibling reveals + word-by-word titles
     (() => {
       document.querySelectorAll('.row, .about-original__story-content, .faq-modern__hero .col-lg-7').forEach(group => {

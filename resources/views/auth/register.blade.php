@@ -275,7 +275,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const form = document.getElementById('signupForm');
             const steps = [...form.querySelectorAll('.wz-step')];

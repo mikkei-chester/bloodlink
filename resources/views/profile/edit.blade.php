@@ -247,7 +247,7 @@
 
         <!-- Delete account -->
         <div class="fda-danger">
-            <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+            <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" data-confirm="Delete your account permanently? This cannot be undone.">
                 @csrf
                 @method('DELETE')
 
@@ -267,7 +267,7 @@
 
     </div>
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         // Preview each choice on this page as soon as it is picked; saving keeps it.
         (function () {
             const form = document.getElementById('appearanceForm');

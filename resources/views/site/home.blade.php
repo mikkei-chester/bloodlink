@@ -1,6 +1,6 @@
 <x-layouts.site>
   @push('styles')
-    <script>document.documentElement.classList.add('bl-home-page', 'bl-js');</script>
+    <script nonce="{{ Vite::cspNonce() }}">document.documentElement.classList.add('bl-home-page', 'bl-js');</script>
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/home.css') }}">
   @endpush
@@ -193,7 +193,7 @@
     </section>
   </div>
 
-  <script>
+  <script nonce="{{ Vite::cspNonce() }}">
     (function () {
       var els = document.querySelectorAll('.bl-reveal');
       if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach(function (e) { e.classList.add('in'); }); return; }

@@ -63,7 +63,7 @@
         </div>
     </div>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         document.querySelectorAll('[data-toggle]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const input = document.getElementById(btn.dataset.toggle);

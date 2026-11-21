@@ -141,7 +141,7 @@
 </style>
 
 @pushOnce('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // A fold remembers whether it was left open (per browser; nothing is sent anywhere).
     document.querySelectorAll('details.db-fold[data-remember]').forEach((fold) => {
         const key = 'bl.fold.' + fold.dataset.remember;
@@ -153,10 +153,10 @@
         });
     });
 
-    // Buttons that send something real (data-busy) confirm first when asked, then show they are working.
+    // Buttons that send something real (data-busy) show they are working. A data-confirm question
+    // is asked first by app.js, which stops this from running when the answer is Cancel.
     document.querySelectorAll('form[data-busy]').forEach((form) => {
-        form.addEventListener('submit', (e) => {
-            if (form.dataset.confirm && !confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+        form.addEventListener('submit', () => {
             const button = form.querySelector('[type="submit"]');
             if (!button) return;
             button.classList.add('db-busy');

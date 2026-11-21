@@ -33,7 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Off: Laravel's /storage/{path} route would serve (and accept uploads to) this private disk
+            // to anyone holding a signed URL, and BloodLink never makes one. Private files go through
+            // authorized controller routes instead (avatars.show, the document routes).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
