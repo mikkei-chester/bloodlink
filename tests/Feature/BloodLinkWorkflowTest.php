@@ -1740,6 +1740,42 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
     }
 
+    public function test_the_dispatch_class_works_without_a_web_request_and_reports_each_outcome(): void
+    {
+        // The simulation calls it like this: nobody signed in, the acting staff member passed in.
+        $dispatch = app(\App\Support\Stock\DispatchBloodRequest::class);
+        $org = $this->organization();
+        $this->stock($org, 'O+', 3);
+        $this->assertGuest();
+
+        $unconfirmed = $this->bloodRequest($org);
+        $result = $dispatch->handle($org, $unconfirmed, $org->user);
+        $this->assertSame(\App\Support\Stock\DispatchResult::PRIORITY_NOT_CONFIRMED, $result->outcome);
+        $this->assertSame('open', $unconfirmed->fresh()->status);
+
+        $request = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $result = $dispatch->handle($org, $request, $org->user);
+        $this->assertTrue($result->fulfilled());
+        $this->assertSame('fulfilled', $request->fresh()->status);
+        $this->assertSame($org->user_id, $request->fresh()->dispatched_by);
+        $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(1, $this->counter($org, 'O+'));
+        $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISPATCH', 'change' => -2, 'blood_request_id' => $request->id, 'user_id' => $org->user_id]);
+
+        $this->assertSame(\App\Support\Stock\DispatchResult::ALREADY_FULFILLED, $dispatch->handle($org, $request, $org->user)->outcome);
+        $this->assertSame(1, $this->counter($org, 'O+'));
+
+        $held = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
+        $result = $dispatch->handle($org, $held, $org->user);
+        $this->assertSame(\App\Support\Stock\DispatchResult::AWAITING_STOCK, $result->outcome);
+        $this->assertSame(1, $result->available);
+        $this->assertSame('awaiting_stock', $held->fresh()->status);
+        $this->assertSame(1, $this->counter($org, 'O+'));
+
+        $expired = $this->bloodRequest($org, ['priority_confirmed' => true, 'status' => 'expired']);
+        $this->assertSame(\App\Support\Stock\DispatchResult::EXPIRED, $dispatch->handle($org, $expired, $org->user)->outcome);
+    }
+
     public function test_an_organization_cannot_act_on_another_organizations_request(): void
     {
         $request = $this->bloodRequest($this->organization(), ['priority_confirmed' => true]);

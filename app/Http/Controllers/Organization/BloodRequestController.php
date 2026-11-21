@@ -6,12 +6,11 @@ use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
-use App\Models\StockMovement;
 use App\Notifications\BloodRequestStatusUpdated;
-use App\Support\DonorAlerts;
 use App\Support\NearbyFacilities;
+use App\Support\Stock\DispatchBloodRequest;
+use App\Support\Stock\DispatchResult;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -182,84 +181,21 @@ class BloodRequestController extends OrganizationController
         return back()->with('success', 'Priority confirmed.');
     }
 
-    public function dispatchRequest(BloodRequest $bloodRequest)
+    public function dispatchRequest(BloodRequest $bloodRequest, DispatchBloodRequest $dispatch)
     {
         $org = auth()->user()->organization;
         abort_unless($bloodRequest->organization_id === $org->id, 403);
 
-        return DB::transaction(function () use ($org, $bloodRequest) {
-            // Lock the request, then its stock row, so two dispatches cannot both pass the checks.
-            $bloodRequest = BloodRequest::whereKey($bloodRequest->id)->lockForUpdate()->first();
+        $result = $dispatch->handle($org, $bloodRequest, auth()->user());
+        $request = $result->request;
 
-            if (! $bloodRequest->priority_confirmed) {
-                return back()->with('error', 'You must confirm priority before dispatching.');
-            }
-
-            if ($bloodRequest->status === 'fulfilled') {
-                return back()->with('error', 'This request has already been dispatched.');
-            }
-
-            if ($bloodRequest->status === 'expired') {
-                return back()->with('error', 'This request has expired and can no longer be dispatched.');
-            }
-
-            $stock = BloodStock::where('organization_id', $org->id)
-                ->where('blood_type', $bloodRequest->blood_type_needed)
-                ->lockForUpdate()
-                ->first();
-
-            // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
-            $batch = BloodUnit::where('organization_id', $org->id)
-                ->where('blood_type', $bloodRequest->blood_type_needed)
-                ->where('status', 'available')
-                ->whereDate('expires_at', '>=', now()->localDate()->toDateString())
-                ->orderBy('expires_at')
-                ->orderBy('created_at')
-                ->lockForUpdate()
-                ->limit($bloodRequest->units_needed)
-                ->get();
-
-            // What can actually be issued: unexpired units, never more than the counter says.
-            $available = min($batch->count(), $stock->units_available ?? 0);
-
-            if ($available < $bloodRequest->units_needed) {
-                $bloodRequest->update(['status' => 'awaiting_stock']);
-
-                $bloodRequest->requester?->notify(new BloodRequestStatusUpdated(
-                    $bloodRequest, 'awaiting_stock'
-                ));
-
-                AuditLog::record('Dispatch Blocked', "Request #{$bloodRequest->id} blocked — insufficient {$bloodRequest->blood_type_needed} stock (had {$available}, needed {$bloodRequest->units_needed}).");
-
-                // Waiting for stock: tell matching donors nearby, unless they were told when it was posted.
-                DonorAlerts::forRequest($bloodRequest, $available);
-
-                return back()->with('error', "Not enough {$bloodRequest->blood_type_needed} stock to dispatch (have {$available}, need {$bloodRequest->units_needed}). The request is now awaiting stock.");
-            }
-
-            BloodUnit::whereIn('id', $batch->pluck('id'))->update(['status' => 'used', 'dispatched_request_id' => $bloodRequest->id]);
-            $stock->decrement('units_available', $bloodRequest->units_needed);
-
-            StockMovement::create([
-                'organization_id' => $org->id,
-                'blood_type' => $bloodRequest->blood_type_needed,
-                'type' => 'DISPATCH',
-                'change' => -$bloodRequest->units_needed,
-                'user_id' => auth()->id(),
-                'blood_request_id' => $bloodRequest->id,
-                'reference' => "Request dispatch · req:#{$bloodRequest->id}",
-            ]);
-
-            $bloodRequest->update(['status' => 'fulfilled', 'dispatched_at' => now(), 'dispatched_by' => auth()->id()]);
-
-            $bloodRequest->requester?->notify(new BloodRequestStatusUpdated(
-                $bloodRequest, 'dispatched'
-            ));
-
-            AuditLog::record('Request Dispatched', "Request #{$bloodRequest->id} fulfilled — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted.");
-
-            return back()->with('success', "Blood request dispatched — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted from stock.");
-        });
+        return match ($result->outcome) {
+            DispatchResult::PRIORITY_NOT_CONFIRMED => back()->with('error', 'You must confirm priority before dispatching.'),
+            DispatchResult::ALREADY_FULFILLED => back()->with('error', 'This request has already been dispatched.'),
+            DispatchResult::EXPIRED => back()->with('error', 'This request has expired and can no longer be dispatched.'),
+            DispatchResult::AWAITING_STOCK => back()->with('error', "Not enough {$request->blood_type_needed} stock to dispatch (have {$result->available}, need {$request->units_needed}). The request is now awaiting stock."),
+            DispatchResult::FULFILLED => back()->with('success', "Blood request dispatched — {$request->units_needed} unit(s) of {$request->blood_type_needed} deducted from stock."),
+        };
     }
 
     public function expireRequest(BloodRequest $bloodRequest)
