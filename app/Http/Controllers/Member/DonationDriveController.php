@@ -57,27 +57,49 @@ class DonationDriveController extends Controller
      */
     public function publicIndex()
     {
-        $drives = DonationDrive::with('organization')
+        // Blood types a drive asks for (DriveBloodTypes). Without an organizer's choice the answer depends
+        // only on the organization's stock, so it is worked out once per organization.
+        $byOrg = [];
+        $needed = function (DonationDrive $d) use (&$byOrg) {
+            if ($d->bloodTypes->isNotEmpty()) {
+                return DriveBloodTypes::neededFor($d);
+            }
+
+            return $byOrg[$d->organization_id] ??= DriveBloodTypes::neededFor($d);
+        };
+
+        $drives = DonationDrive::with(['organization.bloodStock', 'bloodTypes'])
+            ->withCount('activeSignups')
             ->upcoming()
             ->whereIn('status', ['upcoming', 'ongoing'])
             ->orderBy('date')
+            ->orderBy('start_time')
             ->get()
-            ->map(fn ($d) => [
-                'id' => $d->id,
-                'name' => $d->title,
-                'org' => $d->organization->org_name ?? 'Unknown',
-                'address' => $d->organization?->facility_address ?: $d->city,
-                'city' => $d->city,
-                'lat' => $d->latitude !== null && $d->longitude !== null ? (float) $d->latitude : null,
-                'lng' => $d->latitude !== null && $d->longitude !== null ? (float) $d->longitude : null,
-                'date' => $d->date->toDateString(),
-                'time' => $d->timeRange(),
-            ])
+            ->map(function ($d) use ($needed) {
+                $types = $needed($d);
+
+                return [
+                    'id' => $d->id,
+                    'name' => $d->title,
+                    'org' => $d->organization->org_name ?? 'Unknown',
+                    'address' => $d->address ?: ($d->organization?->facility_address ?: $d->city),
+                    'city' => $d->city,
+                    'lat' => $d->latitude !== null && $d->longitude !== null ? (float) $d->latitude : null,
+                    'lng' => $d->latitude !== null && $d->longitude !== null ? (float) $d->longitude : null,
+                    'date' => $d->date->toDateString(),
+                    'time' => $d->timeRange(),
+                    'ongoing' => $d->status === 'ongoing',
+                    // Empty means every type is welcome.
+                    'types' => $types['source'] === 'all' ? [] : $types['types'],
+                    'spots' => $d->max_signups !== null ? max(0, $d->max_signups - $d->active_signups_count) : null,
+                ];
+            })
             ->values();
 
-        $cities = $drives->pluck('city')->unique()->take(3)->values();
-
-        return view('site.find-drive', compact('drives', 'cities'));
+        return view('site.find-drive', [
+            'drives' => $drives,
+            'today' => now()->localDate()->toDateString(),
+        ]);
     }
 
     public function show(DonationDrive $drive)

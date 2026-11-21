@@ -59,7 +59,7 @@
             <button type="button" id="retry">Try again</button>
         </div>
     </main>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             function retry() { location.reload(); }
             document.getElementById('retry').addEventListener('click', retry);

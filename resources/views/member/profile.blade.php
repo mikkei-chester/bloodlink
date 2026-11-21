@@ -220,7 +220,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             document.body.appendChild(document.getElementById('pfEditModal')); // keeps it above the page layout
 

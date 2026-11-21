@@ -47,7 +47,7 @@
                 @yield('actions')
             @else
                 <a class="btn btn-primary" href="{{ url('/') }}">Go to the home page</a>
-                <a class="btn" href="javascript:history.back()">Go back</a>
+                <a class="btn" href="{{ url()->previous(url('/')) }}">Go back</a>
             @endif
         </div>
     </main>

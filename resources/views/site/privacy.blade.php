@@ -1,6 +1,6 @@
 <x-layouts.site>
   @php
-    $supportEmail = 'support@BLOODLINK.example'; // TODO: replace with your real support address (the FAQ page uses the same one)
+    $supportEmail = config('services.support_email'); // SUPPORT_EMAIL in .env; empty hides the address
     $sections = [
       'collect' => 'What we collect',
       'use' => 'How we use it',
@@ -88,7 +88,7 @@
 
         <h2 id="others">5. Other services the site relies on</h2>
         <ul>
-          <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
+          <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When you type a city or address on Find a Drive, or an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
           <li><strong>Fonts, icons and scripts.</strong> BloodLink serves these itself; no outside content network is contacted for them.</li>
           <li><strong>Email.</strong> Notification emails are sent through the mail service the site is set up with, which receives your email address and the message.</li>
           <li><strong>Google Calendar.</strong> Only if you click "Google Calendar" on a drive: your browser opens Google with that drive's public details (name, date, place). BloodLink sends nothing about you. The ".ics" calendar file is made by BloodLink and goes only to your device.</li>
@@ -108,7 +108,11 @@
         <p>Under the Data Privacy Act you have the right to be informed about how your data is used, to see it, to correct it, to object to its use, to have it erased or blocked, and to complain to the National Privacy Commission. Most of these you can do yourself from your profile and Account Settings. For anything else, contact us.</p>
 
         <h2 id="contact">8. Contact</h2>
-        <p>Questions about this policy or about your information: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @if ($supportEmail)
+          <p>Questions about this policy or about your information: <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>.</p>
+        @else
+          <p>BloodLink has not published a support address yet. Until it does, ask the blood bank or organization you are dealing with.</p>
+        @endif
         <p>See also our <a href="{{ route('terms') }}">Terms of Service</a>.</p>
       </div>
     </div>

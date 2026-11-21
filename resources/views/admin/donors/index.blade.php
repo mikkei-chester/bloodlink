@@ -147,7 +147,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         document.querySelectorAll('.js-reject').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.getElementById('rejectForm').action = btn.dataset.action;

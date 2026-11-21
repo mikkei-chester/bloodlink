@@ -47,9 +47,76 @@ class PwaTest extends TestCase
         $this->assertFileExists(public_path('apple-touch-icon.png'));
     }
 
-    public function test_a_guest_is_sent_to_sign_in(): void
+    public function test_a_guest_sees_the_welcome_screen_with_three_ways_in(): void
     {
-        $this->get('/start?source=pwa')->assertRedirect(route('login'));
+        // Every time, not only the first: a returning guest still has Sign in one tap away.
+        foreach (['/start?source=pwa', '/start'] as $address) {
+            $this->get($address)->assertOk()
+                ->assertSee('href="'.route('login').'"', false)
+                ->assertSee('href="'.route('register').'"', false)
+                ->assertSee('href="'.route('auth.registerOrganization').'"', false)
+                ->assertSee('href="'.route('find-drive').'"', false)
+                ->assertSee('Sign in')
+                ->assertSee('rel="manifest"', false);
+        }
+    }
+
+    public function test_the_welcome_screen_stays_a_plain_page_with_nothing_cached_or_inline(): void
+    {
+        $page = $this->get('/start')->assertOk()->getContent();
+
+        // CSP: no inline handlers or scripts of its own, and no javascript: links.
+        $this->assertStringNotContainsString('onclick=', $page);
+        $this->assertStringNotContainsString('javascript:', $page);
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\bsrc=)(?![^>]*nonce=)/i', $page);
+
+        // The service worker never saves pages, so /start must not appear in what it caches.
+        $this->assertStringNotContainsString("'/start'", file_get_contents(public_path('sw.js')));
+        $this->assertFileExists(public_path('css/start.css'));
+    }
+
+    public function test_sign_in_and_sign_up_pages_lead_back_to_the_welcome_screen_in_the_app(): void
+    {
+        $back = 'class="auth-app-back"';
+
+        foreach (['login', 'register', 'auth.registerOrganization'] as $name) {
+            $this->get(route($name))->assertOk()
+                ->assertSee('href="'.route('start').'" '.$back, false);
+        }
+
+        // Shown only in the installed app: hidden everywhere else.
+        $css = file_get_contents(public_path('css/landingPage.css'));
+        $this->assertMatchesRegularExpression('/\.auth-app-back\s*\{\s*display:\s*none;/', $css);
+        $this->assertMatchesRegularExpression('/@media \(display-mode: standalone\)\s*\{\s*\.auth-app-back\s*\{\s*display:\s*inline-flex/', $css);
+    }
+
+    public function test_signing_out_of_the_installed_app_returns_to_the_welcome_screen(): void
+    {
+        // The installed app marks its logout forms with app=1 (partials.pwa-head); the website does not.
+        $this->actingAs(User::factory()->create())->post('/logout', ['app' => '1'])
+            ->assertRedirect(route('start'))
+            ->assertHeader('Clear-Site-Data', '"cache"');
+        $this->assertGuest();
+
+        $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/');
+    }
+
+    public function test_the_installed_app_ticks_remember_me_but_only_there_and_only_on_a_fresh_form(): void
+    {
+        // The form offers the default; the script applies it only under display-mode: standalone.
+        $this->get(route('login'))->assertOk()
+            ->assertSee('id="login-remember"', false)
+            ->assertSee('data-app-default="1"', false)
+            ->assertDontSee('name="remember" checked', false);
+
+        $head = view('partials.pwa-head')->render();
+        $this->assertStringContainsString("matchMedia('(display-mode: standalone)')", $head);
+        $this->assertStringContainsString('form[action$="/logout"]', $head);
+
+        // After a failed attempt the person's own choice is kept.
+        $this->from(route('login'))->post(route('login'), ['email' => 'nobody@example.com', 'password' => 'wrong'])
+            ->assertRedirect(route('login'));
+        $this->get(route('login'))->assertSee('data-app-default="0"', false);
     }
 
     public function test_each_account_type_is_sent_to_its_own_portal(): void

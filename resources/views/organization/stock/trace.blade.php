@@ -148,7 +148,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             // Donor picker: the same search as Record intake; choosing a donor opens their look-back.
             const input = document.getElementById('donorSearch');

@@ -191,7 +191,7 @@
     </div>
     @include('partials.app-welcome', ['portal' => 'member'])
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const footer = document.getElementById('sidebarFooter');
             const toggle = document.getElementById('sidebarFooterToggle');

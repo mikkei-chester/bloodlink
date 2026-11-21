@@ -1,0 +1,314 @@
+/* BloodLink public pages (home, find a drive, about, FAQ): the shared design system.
+   Each page pushes this file through @push('styles') after landingPage.css; the home page adds home.css.
+   Page content is wrapped in <main class="bl-landing">. The site navbar and footer keep their markup
+   (components/layouts/site.blade.php) and are only restyled here. Auth pages do not load this file. */
+:root {
+  --brand-primary: #A6322F;
+  --brand-primary-dark: #7E2624;
+  --brand-primary-light: #F6E4E3;
+  --brand-sidebar: #1C1C1E;
+  --brand-sidebar-hover: #2A2A2D;
+  --bg-page: #FAF3F1;
+  --bg-card: #FFFFFF;
+  --text-primary: #211B1A;
+  --text-secondary: #7A716F;
+  --text-muted: #A79D9B;
+  --border-color: #EEE1DF;
+  --status-urgent-bg: #FBE1E0;
+  --status-urgent-text: #A6322F;
+  --status-high-bg: #FCEBDD;
+  --status-high-text: #C06A2C;
+  --status-medium-bg: #FCF3D9;
+  --status-medium-text: #A98218;
+  --status-low-bg: #E3EFFB;
+  --status-low-text: #2C6BA6;
+  --status-success-bg: #E4F3E7;
+  --status-success-text: #2E7D42;
+  --shadow-soft: 0 12px 34px rgba(69, 30, 28, .07);
+  --shadow-card: 0 5px 16px rgba(65, 34, 31, .06);
+  --ease-out: cubic-bezier(.2, .65, .25, 1);
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { background: var(--bg-page); }
+.bl-landing { color: var(--text-primary); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 17px; -webkit-font-smoothing: antialiased; }
+.bl-landing a { color: inherit; text-decoration: none; }
+.bl-landing button, .bl-landing input, .bl-landing select { font: inherit; }
+::selection { background: var(--brand-primary-light); color: var(--brand-primary-dark); }
+.container-xl { max-width: 1260px; }
+
+/* ---------- Site navbar: warm tint at the top, white once scrolled (.nav-scrolled comes from the layout).
+   The mobile slide-in menu keeps its crimson panel; only the bar itself changes. ---------- */
+#mainNav.bg-brand { background: rgba(250, 243, 241, .9) !important; border-bottom: 1px solid transparent; backdrop-filter: blur(10px); transition: background-color .24s ease, border-color .24s ease, box-shadow .24s ease; }
+#mainNav.bg-brand.nav-scrolled { background: #fff !important; border-bottom-color: var(--border-color); box-shadow: 0 5px 16px rgba(33,27,26,.07); }
+#mainNav > .container > .navbar-brand, #mainNav > .container > .navbar-brand:hover { color: var(--brand-primary) !important; }
+#mainNav > .container > .navbar-brand svg { color: var(--brand-primary) !important; }
+#mainNav .nav-burger { border-color: var(--border-color); }
+#mainNav .nav-burger:hover { background: var(--brand-primary-light); border-color: var(--brand-primary); }
+#mainNav .nav-burger:focus-visible { outline-color: var(--brand-primary); }
+#mainNav .nav-burger span { background: var(--brand-primary-dark); }
+@media (min-width: 992px) {
+  #mainNav .nav-link-x { color: var(--text-secondary); }
+  #mainNav .nav-link-x::after { background: var(--brand-primary); }
+  #mainNav .nav-link-x:hover, #mainNav .nav-link-x:focus-visible, #mainNav .nav-link-x.active { color: var(--brand-primary); }
+  #mainNav .btn-login { color: var(--brand-primary-dark); background: #fff; border-color: var(--border-color); }
+  #mainNav .btn-login:hover, #mainNav .btn-login[aria-expanded="true"] { color: var(--brand-primary); background: var(--brand-primary-light); border-color: var(--brand-primary-light); }
+  #mainNav .btn-cta { color: #fff; background: linear-gradient(130deg, var(--brand-primary), var(--brand-primary-dark)); border-color: var(--brand-primary); box-shadow: 0 8px 18px rgba(126, 38, 36, .16); }
+  #mainNav .btn-cta svg { fill: #fff; }
+  #mainNav .btn-cta:hover, #mainNav .btn-cta:focus-visible, #mainNav .btn-cta[aria-expanded="true"] { color: #fff; background: var(--brand-primary-dark); border-color: var(--brand-primary-dark); }
+}
+
+/* ---------- Site footer: dark, with room for the closing card that overlaps it ---------- */
+footer.bg-brand { background: var(--brand-sidebar) !important; padding-top: 104px !important; }
+
+/* ---------- Buttons ---------- */
+.btn-brand { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 11px 20px; border: 1px solid var(--brand-primary); border-radius: 10px; background: linear-gradient(130deg, var(--brand-primary), var(--brand-primary-dark)); color: #fff; box-shadow: 0 8px 18px rgba(126, 38, 36, .16); font-size: 15px; font-weight: 650; transition: transform .22s ease, box-shadow .22s ease, filter .22s ease; }
+body.marketing .bl-landing .btn-brand { box-shadow: 0 8px 18px rgba(126, 38, 36, .16); }
+.btn-brand:hover, .btn-brand:focus-visible, body.marketing .bl-landing .btn-brand:hover { border-color: var(--brand-primary-dark); color: #fff; box-shadow: 0 13px 25px rgba(126, 38, 36, .23); filter: saturate(1.08); transform: translateY(-2px); }
+.btn-soft { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 10px 18px; border: 1px solid rgba(126, 38, 36, .14); border-radius: 10px; background: rgba(255,255,255,.75); color: var(--brand-primary-dark); font-size: 15px; font-weight: 650; transition: background .2s ease, transform .2s ease; }
+.btn-soft:hover { background: #fff; color: var(--brand-primary); transform: translateY(-2px); }
+/* .bl-landing a { color: inherit } outranks the single-class button colours on links, so restate them at the same weight */
+.bl-landing .btn-brand, .bl-landing .btn-brand:hover, .bl-landing .btn-brand:focus-visible { color: #fff; }
+.bl-landing .btn-soft { color: var(--brand-primary-dark); }
+.bl-landing .btn-soft:hover { color: var(--brand-primary); }
+.bl-landing .btn:active { transform: scale(.97); }
+
+/* ---------- Section rhythm and type ---------- */
+.section-space { padding: 94px 0; }
+.content-section { padding-top: 110px; background: var(--bg-page); }
+.section-white { background: #fff; }
+.split-row { margin-bottom: 108px; }
+.split-row:last-child { margin-bottom: 0; }
+.section-title { margin: 13px 0 15px; color: var(--text-primary); font-size: clamp(32px, 3.7vw, 49.5px); font-weight: 680; letter-spacing: -.055em; line-height: 1.08; }
+.section-title span { color: inherit; }
+.section-copy { max-width: 520px; margin: 0; color: var(--text-secondary); font-size: 16px; line-height: 1.75; }
+.section-heading { max-width: 720px; margin: 0 auto 38px; }
+.section-heading .section-title { text-wrap: balance; }
+.section-heading .section-copy { max-width: 540px; }
+.check-list { margin: 24px 0 0; padding: 0; list-style: none; }
+.check-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 9px 4px 9px 0; border-bottom: 1px solid var(--border-color); color: var(--text-primary); font-size: 14.5px; font-weight: 550; }
+.check-list li span { display: inline-grid; flex: 0 0 19px; width: 19px; height: 19px; place-items: center; border-radius: 50%; background: var(--status-success-bg); color: var(--status-success-text); font-size: 12px; font-weight: 800; }
+
+/* Charcoal-to-crimson heading gradient; solid white over dark and photo surfaces */
+.bl-landing h1, .bl-landing h2, .bl-landing h3, .story-modal-content .modal-title { color: var(--brand-sidebar); background-image: linear-gradient(108deg, var(--brand-sidebar), var(--brand-primary-dark) 52%, var(--brand-primary)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .12em; }
+/* background-clip: text only paints inside the box; the padding above keeps descenders (y, g, p) from being cut off on tight line heights */
+.bl-landing .mosaic-photo h3, .bl-landing .on-dark h2, .bl-landing .on-dark h3 { background: none; color: #fff; -webkit-text-fill-color: #fff; }
+/* Headings that only wrap a control (accordion questions) keep normal text, or the button inherits the transparent fill */
+.bl-landing .accordion-header { background: none; -webkit-text-fill-color: currentColor; }
+.bl-landing .accordion-header .accordion-button { -webkit-text-fill-color: currentColor; }
+
+/* ---------- Page hero (find a drive, about, FAQ): light field, visible grid, crimson hill ---------- */
+.page-hero { position: relative; overflow: hidden; isolation: isolate; padding: 72px 0 150px; background: linear-gradient(145deg, #fff 3%, #FAF3F1 65%, #F6E4E3 100%); }
+.page-hero::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(126,38,36,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(126,38,36,.08) 1px, transparent 1px); background-size: 38px 38px; mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), rgba(0,0,0,.5) 70%, transparent 100%); }
+.page-hero::after { content: ""; position: absolute; z-index: -1; right: -5%; bottom: -1px; left: -5%; height: 120px; border-radius: 53% 47% 0 0 / 100% 100% 0 0; background: linear-gradient(110deg, rgba(126,38,36,.92), rgba(166,50,47,.96) 48%, rgba(166,50,47,.83)); pointer-events: none; }
+.page-hero-intro { max-width: 760px; margin: 0 auto; text-align: center; }
+.page-hero h1 { margin: 0 0 16px; font-size: clamp(40px, 5.2vw, 66px); font-weight: 750; letter-spacing: -.065em; line-height: 1.02; }
+.page-hero-lead { max-width: 600px; margin: 0 auto; color: var(--text-secondary); font-size: 17px; line-height: 1.7; }
+.page-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.page-kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 12px; border: 1px solid rgba(166,50,47,.16); border-radius: 99px; background: rgba(255,255,255,.8); color: var(--brand-primary-dark); font-size: 13.5px; font-weight: 650; }
+.page-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-primary); }
+/* A white panel that rides up over the hero's crimson hill */
+.hero-panel { position: relative; z-index: 3; margin-top: -96px; padding: 22px; border: 1px solid var(--border-color); border-radius: 18px; background: #fff; box-shadow: 0 14px 34px rgba(46, 24, 23, .12); }
+
+/* ---------- Cards ---------- */
+.info-card { position: relative; height: 100%; padding: 24px; border: 1px solid var(--border-color); border-radius: 16px; background: #fff; transition: transform .22s var(--ease-out), box-shadow .22s ease, border-color .22s ease; }
+.info-card:hover { transform: translateY(-3px); border-color: rgba(166,50,47,.28); box-shadow: var(--shadow-card); }
+.info-card h3 { margin: 14px 0 8px; font-size: 19px; font-weight: 680; letter-spacing: -.03em; line-height: 1.2; }
+.info-card p { margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.65; }
+.info-card-soft { background: var(--brand-primary-light); }
+.info-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: var(--brand-primary-light); color: var(--brand-primary); font-size: 15px; font-weight: 750; }
+.info-card-soft .info-icon { background: #fff; }
+.info-icon svg { width: 22px; height: 22px; }
+.info-step { position: absolute; top: 20px; right: 22px; color: var(--text-muted); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.image-panel { position: relative; min-height: 370px; overflow: hidden; border: 1px solid var(--border-color); border-radius: 18px; background: var(--brand-primary-light); box-shadow: var(--shadow-card); transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
+.image-panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease-out); }
+.image-panel:hover { transform: translateY(-3px); border-color: rgba(166,50,47,.28); box-shadow: var(--shadow-card); }
+.image-panel:hover img { transform: scale(1.035); }
+.image-shade { position: absolute; inset: 36% 0 0; background: linear-gradient(0deg, rgba(33, 27, 26, .5), transparent); pointer-events: none; }
+.image-caption { position: absolute; right: 22px; bottom: 19px; left: 22px; color: #fff; font-size: 15px; font-weight: 600; }
+.floating-note { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; max-width: 280px; padding: 12px 15px; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; box-shadow: var(--shadow-card); }
+.note-light { top: 22px; left: 20px; }
+.note-metric { right: 18px; bottom: 19px; }
+.note-icon { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--brand-primary-light); color: var(--brand-primary); font-size: 16px; }
+.note-icon-solid { background: var(--brand-primary); color: #fff; }
+.floating-note strong, .floating-note small { display: block; }
+.floating-note strong { color: var(--text-primary); font-size: 13.5px; }
+.floating-note small { margin-top: 3px; color: var(--text-secondary); font-size: 12.5px; }
+.service-links { margin-top: 22px; border-top: 1px solid var(--border-color); }
+.service-link { display: grid; grid-template-columns: 34px 1fr 28px; align-items: center; gap: 12px; min-height: 70px; border-bottom: 1px solid var(--border-color); transition: padding .2s ease; }
+a.service-link:hover { padding-right: 3px; padding-left: 3px; }
+.service-link-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: var(--brand-sidebar); color: #fff; font-size: 12px; font-weight: 700; }
+.service-link strong, .service-link small { display: block; }
+.service-link strong { color: var(--text-primary); font-size: 15px; font-weight: 650; }
+.service-link small { margin-top: 3px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; }
+.arrow-circle { display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid var(--border-color); border-radius: 50%; color: var(--brand-primary); font-size: 14px; transition: background .2s ease, color .2s ease; }
+a.service-link:hover .arrow-circle { background: var(--brand-primary); color: #fff; }
+
+/* Accordions (FAQ page and the finder's questions) */
+.bl-accordion { --bs-accordion-border-color: var(--border-color); --bs-accordion-border-radius: 14px; --bs-accordion-inner-border-radius: 14px; --bs-accordion-btn-focus-box-shadow: 0 0 0 3px rgba(166,50,47,.2); --bs-accordion-active-bg: var(--brand-primary-light); --bs-accordion-active-color: var(--brand-primary-dark); }
+.bl-accordion .accordion-item { overflow: hidden; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 14px !important; background: #fff; transition: border-color .2s ease, box-shadow .2s ease; }
+.bl-accordion .accordion-item:hover { border-color: rgba(166,50,47,.28); box-shadow: var(--shadow-card); }
+.bl-accordion .accordion-button { gap: 12px; padding: 17px 20px; color: var(--text-primary); font-size: 16px; font-weight: 650; line-height: 1.4; }
+.bl-accordion .accordion-button:not(.collapsed) { box-shadow: none; }
+.bl-accordion .accordion-body { padding: 4px 20px 20px; color: var(--text-secondary); font-size: 15.5px; line-height: 1.75; }
+.bl-accordion .q-index { flex: 0 0 auto; color: var(--brand-primary); font-size: 13px; font-weight: 750; }
+
+/* Chips and inline links */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 13px; border: 1px solid var(--border-color); border-radius: 99px; background: #fff; color: var(--text-primary); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease; }
+.chip:hover, .chip.is-active { border-color: var(--brand-primary); background: var(--brand-primary-light); color: var(--brand-primary-dark); transform: translateY(-1px); }
+.text-arrow { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--brand-primary); font-size: 14.5px; font-weight: 700; }
+.bl-landing .text-arrow { color: var(--brand-primary); }
+.bl-landing .text-arrow:hover { color: var(--brand-primary-dark); }
+.text-arrow span { transition: transform .2s ease; }
+.text-arrow:hover span { transform: translateX(4px); }
+
+/* ---------- Closing card (every public page ends with one; partial site.partials.closing) ----------
+   Left: the message. Right: the two actions. One bold element: the BloodLink mark, large and faint, cropped off the right edge. */
+.closing-section { position: relative; z-index: 2; margin-bottom: -56px; }
+.closing-card { position: relative; overflow: hidden; isolation: isolate; padding: 52px 56px; border-radius: 24px; background: linear-gradient(120deg, var(--brand-primary-dark) 0%, var(--brand-primary) 70%, #B8403A 100%); color: #fff; box-shadow: 0 24px 56px rgba(76, 27, 32, .22); }
+.closing-mark { position: absolute; z-index: -1; top: 50%; right: -70px; width: 340px; height: 340px; color: rgba(255,255,255,.08); transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
+.closing-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px 56px; }
+.bl-landing .closing-copy h2 { max-width: 680px; text-wrap: balance; margin: 0 0 12px; padding-bottom: .08em; background: none; color: #fff; -webkit-text-fill-color: #fff; font-size: clamp(30px, 3.6vw, 44px); font-weight: 720; letter-spacing: -.05em; line-height: 1.08; }
+.closing-copy p { max-width: 560px; text-wrap: pretty; margin: 0; color: rgba(255,255,255,.86); font-size: 17px; line-height: 1.65; }
+.closing-actions { display: flex; flex-direction: column; gap: 10px; min-width: 250px; }
+.closing-btn { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 12px 24px; border-radius: 14px; font-size: 16px; font-weight: 700; text-align: center; transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.bl-landing .closing-btn-primary { background: #fff; color: var(--brand-primary-dark); box-shadow: 0 10px 22px rgba(43, 12, 11, .25); }
+.bl-landing .closing-btn-primary:hover { background: var(--brand-primary-light); color: var(--brand-primary-dark); transform: translateY(-2px); }
+.bl-landing .closing-btn-secondary { border: 1.5px solid rgba(255,255,255,.55); color: #fff; }
+.bl-landing .closing-btn-secondary:hover { border-color: #fff; background: rgba(255,255,255,.1); color: #fff; }
+.bl-landing .closing-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Steps: a real sequence, so they are numbered; they sit along the bottom under a hairline */
+.closing-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 36px; margin: 36px 0 0; padding: 0; list-style: none; }
+.closing-step { position: relative; display: block; padding: 18px 34px 4px 0; border-top: 1px solid rgba(255,255,255,.28); transition: transform .25s cubic-bezier(.2,.65,.25,1); }
+.closing-step::before { content: ""; position: absolute; top: -1px; left: 0; width: 100%; height: 2px; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.65,.25,1); }
+.closing-step::after { content: "→"; position: absolute; top: 16px; right: 0; color: rgba(255,255,255,.6); font-size: 20px; transition: transform .25s ease, color .25s ease; }
+.bl-landing .closing-step, .bl-landing .closing-step:hover { color: #fff; }
+.closing-step:hover::before { transform: scaleX(1); }
+.closing-step:hover::after { color: #fff; transform: translateX(4px); }
+.closing-step-number { display: block; margin-bottom: 6px; color: rgba(255,255,255,.34); font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 46px; font-weight: 800; letter-spacing: -.05em; line-height: 1; transition: color .25s ease; }
+.closing-step:hover .closing-step-number { color: rgba(255,255,255,.8); }
+.closing-step strong, .closing-step small { display: block; }
+.closing-step strong { font-size: 17px; font-weight: 720; }
+.closing-step small { margin-top: 3px; color: rgba(255,255,255,.78); font-size: 14px; line-height: 1.45; }
+
+/* ---------- Back to top (site.js shows it after scrolling) ---------- */
+.to-top { position: fixed; z-index: 1010; right: 20px; bottom: 20px; display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--brand-primary); color: #fff; font-size: 18px; box-shadow: 0 10px 22px rgba(126,38,36,.28); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s, background .2s ease; }
+.to-top.is-shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.to-top:hover { background: var(--brand-primary-dark); }
+body.nav-locked .to-top { display: none; }
+
+/* ---------- Reveal on scroll (site.js adds .js-enabled and .is-visible) ---------- */
+.js-reveal { transition: opacity .7s ease, transform .7s var(--ease-out); transition-delay: var(--reveal-delay, 0ms); }
+.js-enabled .js-reveal { opacity: 0; transform: translateY(18px); }
+.js-enabled .js-reveal.is-visible { opacity: 1; transform: none; }
+
+/* ---------- Shared hover and focus feedback ---------- */
+.bl-landing a, .bl-landing button { -webkit-tap-highlight-color: transparent; }
+.bl-landing a:focus-visible, .bl-landing button:focus-visible, .bl-landing input:focus-visible, .bl-landing [tabindex]:focus-visible { outline: 3px solid rgba(166,50,47,.42); outline-offset: 3px; }
+.btn-close:hover { transform: rotate(90deg); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991.98px) {
+  .closing-main { grid-template-columns: 1fr; }
+  .closing-actions { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  .closing-btn { flex: 1 1 220px; }
+}
+@media (max-width: 767.98px) {
+  .closing-section { margin-bottom: -42px; }
+  .closing-card { padding: 34px 22px; border-radius: 20px; }
+  .closing-mark { top: auto; right: -90px; bottom: -110px; width: 260px; height: 260px; transform: rotate(-12deg); }
+  .closing-steps { grid-template-columns: 1fr; gap: 6px; margin-top: 26px; }
+  .closing-step { padding-top: 14px; }
+  .closing-step-number { display: inline-block; margin: 0 10px 0 0; font-size: 30px; vertical-align: -3px; }
+  .closing-step strong { display: inline; }
+  html { scroll-padding-top: 70px; }
+  .container-xl { padding-right: 18px; padding-left: 18px; }
+  .section-space { padding: 70px 0; }
+  .content-section { padding-top: 77px; }
+  .split-row { margin-bottom: 70px; }
+  .section-title { font-size: clamp(30px, 8.4vw, 42px); }
+  .section-copy { font-size: 15.5px; }
+  .page-hero { padding: 52px 0 130px; }
+  .page-hero::after { height: 90px; }
+  .page-hero-lead { font-size: 16px; }
+  .hero-panel { margin-top: -84px; padding: 16px; border-radius: 16px; }
+  .image-panel { min-height: 300px; border-radius: 17px; }
+  .btn-brand, .btn-soft { min-height: 44px; padding: 10px 14px; font-size: 14.5px; }
+  footer.bg-brand { padding-top: 82px !important; }
+}
+@media (max-width: 479.98px) {
+  .container-xl { padding-right: 14px; padding-left: 14px; }
+  .page-hero-actions { flex-direction: column; align-items: stretch; }
+}
+@media (hover: none) {
+  .info-card:hover, .image-panel:hover { transform: none; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .js-enabled .js-reveal { opacity: 1; transform: none; }
+}
+
+
+/* Buttons for dark crimson heroes (home, about) */
+.bl-landing .btn-light-fill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #fff; background: #fff; color: var(--brand-primary-dark); font-weight: 750; box-shadow: 0 14px 28px rgba(30,6,6,.3); transition: transform .22s ease, box-shadow .22s ease, background .2s ease; }
+.bl-landing .btn-light-fill:hover, .bl-landing .btn-light-fill:focus-visible { background: var(--brand-primary-light); color: var(--brand-primary-dark); box-shadow: 0 18px 34px rgba(30,6,6,.38); transform: translateY(-2px); }
+.bl-landing .btn-ghost-light { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid rgba(255,255,255,.6); background: rgba(255,255,255,.04); color: #fff; font-weight: 650; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+.bl-landing .btn-ghost-light:hover, .bl-landing .btn-ghost-light:focus-visible { border-color: #fff; background: rgba(255,255,255,.14); color: #fff; transform: translateY(-2px); }
+
+/* Outlined buttons on the crimson areas lose their border and behave like the navigation links:
+   slightly dimmed at rest, brighter on hover, with a line that draws underneath */
+.bl-landing .btn-ghost-light, .bl-landing .closing-btn-secondary { position: relative; border: 0; background: none; box-shadow: none; color: rgba(255,255,255,.82); transition: color .2s ease; }
+.bl-landing .btn-ghost-light::after, .bl-landing .closing-btn-secondary::after { content: ""; position: absolute; right: 26px; bottom: 12px; left: 26px; height: 2px; border-radius: 2px; background: #fff; transform: scaleX(0); transform-origin: left center; transition: transform .28s ease; }
+.bl-landing .btn-ghost-light:hover, .bl-landing .btn-ghost-light:focus-visible, .bl-landing .closing-btn-secondary:hover, .bl-landing .closing-btn-secondary:focus-visible { border: 0; background: none; color: #fff; transform: none; }
+.bl-landing .btn-ghost-light:hover::after, .bl-landing .btn-ghost-light:focus-visible::after, .bl-landing .closing-btn-secondary:hover::after, .bl-landing .closing-btn-secondary:focus-visible::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .bl-landing .btn-ghost-light::after, .bl-landing .closing-btn-secondary::after { transition: none; } }
+
+/* arrow on the left; it nudges forward on hover */
+.bl-landing .btn-ghost-light, .bl-landing .closing-btn-secondary { gap: 10px; }
+.bl-landing .btn-ghost-light::before, .bl-landing .closing-btn-secondary::before { content: "→"; display: inline-block; font-size: 1.1em; line-height: 1; transition: transform .25s ease; }
+.bl-landing .btn-ghost-light:hover::before, .bl-landing .btn-ghost-light:focus-visible::before, .bl-landing .closing-btn-secondary:hover::before, .bl-landing .closing-btn-secondary:focus-visible::before { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .bl-landing .btn-ghost-light::before, .bl-landing .closing-btn-secondary::before { transition: none; } }
+
+/* the arrow sits on the right of the text instead */
+.bl-landing .btn-ghost-light::before, .bl-landing .closing-btn-secondary::before { content: none; }
+.bl-landing .btn-ghost-light > .arrow, .bl-landing .closing-btn-secondary > .arrow { display: inline-block; font-size: 1.1em; line-height: 1; transition: transform .25s ease; }
+.bl-landing .btn-ghost-light:hover > .arrow, .bl-landing .btn-ghost-light:focus-visible > .arrow, .bl-landing .closing-btn-secondary:hover > .arrow, .bl-landing .closing-btn-secondary:focus-visible > .arrow { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .bl-landing .btn-ghost-light > .arrow, .bl-landing .closing-btn-secondary > .arrow { transition: none; } }
+
+/* ---------- Filled buttons: blood that rises and keeps flowing while you hover ----------
+   One block, nothing layered on top of it. No border (a border showed as a thin outline around the liquid);
+   the liquid is clipped cleanly to the rounded shape. */
+.bl-landing .btn-brand, .bl-landing .btn-light-fill, .bl-landing .closing-btn-primary, .bl-landing .finder-signup:not(.is-quiet) { position: relative; overflow: hidden; isolation: isolate; border: 0; outline: 0; -webkit-mask-image: -webkit-radial-gradient(#fff, #000); transition: color .5s ease .2s, transform .6s cubic-bezier(.22,.61,.36,1), box-shadow .6s ease; }
+.bl-landing .btn-brand, .bl-landing .finder-signup:not(.is-quiet) { --rise: #3B1513; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 18'%3E%3Cpath d='M0 10Q18 2 36 10T72 10V18H0Z' fill='%233B1513'/%3E%3C/svg%3E"); }
+.bl-landing .btn-light-fill, .bl-landing .closing-btn-primary { --rise: #A6322F; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 18'%3E%3Cpath d='M0 10Q18 2 36 10T72 10V18H0Z' fill='%23A6322F'/%3E%3C/svg%3E"); }
+.bl-landing .btn-brand::before, .bl-landing .btn-light-fill::before, .bl-landing .closing-btn-primary::before, .bl-landing .finder-signup:not(.is-quiet)::before { content: ""; display: block; position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 150%; background: var(--rise); -webkit-mask-image: var(--wave), linear-gradient(#000, #000); mask-image: var(--wave), linear-gradient(#000, #000); -webkit-mask-size: 72px 18px, 100% calc(100% - 17px); mask-size: 72px 18px, 100% calc(100% - 17px); -webkit-mask-position: 0 0, 0 17px; mask-position: 0 0, 0 17px; -webkit-mask-repeat: repeat-x, no-repeat; mask-repeat: repeat-x, no-repeat; transform: translateY(100%); transition: transform 1.2s cubic-bezier(.33,0,.2,1); pointer-events: none; }
+.bl-landing .btn-brand:hover::before, .bl-landing .btn-brand:focus-visible::before, .bl-landing .btn-light-fill:hover::before, .bl-landing .btn-light-fill:focus-visible::before, .bl-landing .closing-btn-primary:hover::before, .bl-landing .closing-btn-primary:focus-visible::before, .bl-landing .finder-signup:not(.is-quiet):hover::before, .bl-landing .finder-signup:not(.is-quiet):focus-visible::before { transform: translateY(8%); animation: blood-flow 3.2s linear infinite; }
+@keyframes blood-flow { from { -webkit-mask-position: 0 0, 0 17px; mask-position: 0 0, 0 17px; } to { -webkit-mask-position: 72px 0, 0 17px; mask-position: 72px 0, 0 17px; } }
+.bl-landing .btn-brand:hover, .bl-landing .btn-brand:focus-visible, .bl-landing .finder-signup:not(.is-quiet):hover, .bl-landing .finder-signup:not(.is-quiet):focus-visible { background: var(--brand-primary); color: #fff; }
+.bl-landing .btn-light-fill:hover, .bl-landing .btn-light-fill:focus-visible, .bl-landing .closing-btn-primary:hover, .bl-landing .closing-btn-primary:focus-visible { background: #fff; color: #fff; }
+.bl-landing .btn-brand:hover, .bl-landing .btn-light-fill:hover, .bl-landing .closing-btn-primary:hover, .bl-landing .finder-signup:not(.is-quiet):hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(60,10,8,.36); }
+.bl-landing .btn-brand:active, .bl-landing .btn-light-fill:active, .bl-landing .closing-btn-primary:active, .bl-landing .finder-signup:not(.is-quiet):active { transform: translateY(0); }
+.bl-landing .btn-brand:focus-visible, .bl-landing .btn-light-fill:focus-visible, .bl-landing .closing-btn-primary:focus-visible, .bl-landing .finder-signup:not(.is-quiet):focus-visible { outline: 3px solid rgba(166,50,47,.45); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .bl-landing .btn-brand::before, .bl-landing .btn-light-fill::before, .bl-landing .closing-btn-primary::before, .bl-landing .finder-signup:not(.is-quiet)::before { transition: none; animation: none !important; }
+}
+
+/* Phones: nothing may push the page wider than the screen (the off-canvas menu waits outside it) */
+body.marketing { overflow-x: clip; }
+html { overflow-x: clip; }
+
+/* Phone menu: a blur on the navbar would make the slide-out menu and its dark backdrop fixed to the 76px bar instead of the screen,
+   so below the menu breakpoint the navbar is plain (slightly more opaque) and the menu can fill the whole screen */
+@media (max-width: 991.98px) {
+  #mainNav.bg-brand { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(250, 243, 241, .97) !important; }
+}
+
+/* Get Involved in the navbar: a clear hover. Crimson at rest; on hover it turns white with a crimson outline and text, and lifts a little */
+@media (min-width: 992px) {
+  #mainNav .btn-cta { border: 1.5px solid var(--brand-primary); transition: background-color .22s ease, color .22s ease, border-color .22s ease, box-shadow .25s ease, transform .22s ease; }
+  #mainNav .btn-cta svg { transition: fill .22s ease, transform .22s ease; }
+  #mainNav .btn-cta:hover, #mainNav .btn-cta:focus-visible, #mainNav .btn-cta[aria-expanded="true"] { background: #fff; color: var(--brand-primary); border-color: var(--brand-primary); box-shadow: 0 10px 20px rgba(126,38,36,.22); transform: translateY(-2px); }
+  #mainNav .btn-cta:hover svg, #mainNav .btn-cta:focus-visible svg, #mainNav .btn-cta[aria-expanded="true"] svg { fill: var(--brand-primary); transform: scale(1.15); }
+  #mainNav .btn-cta:active { transform: translateY(0); box-shadow: none; }
+}

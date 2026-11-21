@@ -13,10 +13,30 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 {{-- The service worker never caches pages, only public files and the offline page (see public/sw.js). --}}
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
             navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        });
+    }
+
+    // Inside the installed app only (display-mode: standalone): signing out returns to the welcome screen
+    // (AuthenticatedSessionController::destroy reads `app=1`), and the sign-in form starts with
+    // "Remember me" ticked, so the phone stays signed in; the person can untick it. On the website
+    // nothing changes.
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('form[action$="/logout"]').forEach(function (form) {
+                var flag = document.createElement('input');
+                flag.type = 'hidden';
+                flag.name = 'app';
+                flag.value = '1';
+                form.appendChild(flag);
+            });
+            var remember = document.getElementById('login-remember');
+            if (remember && remember.dataset.appDefault === '1') {
+                remember.checked = true;
+            }
         });
     }
 

@@ -1,120 +1,153 @@
 <x-layouts.site>
-  <main class="about-original">
-    <!-- PAGE INTRO -->
-    <section class="about-original__intro container text-center" aria-labelledby="aboutTitle">
-      <div class="about-original__story-card">
-        <div class="about-original__story-orbit about-original__story-orbit--one" aria-hidden="true"></div>
-        <div class="about-original__story-orbit about-original__story-orbit--two" aria-hidden="true"></div>
-        <span class="about-original__story-drop about-original__story-drop--one" aria-hidden="true"></span>
-        <span class="about-original__story-drop about-original__story-drop--two" aria-hidden="true"></span>
-        <span class="about-original__story-drop about-original__story-drop--three" aria-hidden="true"></span>
-        <div class="about-original__story-content">
-          <p class="faq-category-label justify-content-center mb-3 reveal">OUR STORY</p>
-          <h1 id="aboutTitle" class="about-original__title fw-bold reveal" data-split>Built by people who believe every donor counts.</h1>
-          <p class="about-original__lead mx-auto reveal">BloodLink started as a simple idea: make it easier for the right donor to find the right patient, at the right time. Today we connect thousands of donors with hospitals across the region.</p>
-          <a class="about-original__anchor reveal" href="#mission">Scroll to explore <span aria-hidden="true">↓</span></a>
+  @push('styles')
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/about.css') }}">
+  @endpush
+
+  @php
+    $orgRoute = Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : route('register');
+    $months = config('blood.donation_interval_months');
+    // The path of one bag, as BloodLink records it. Each stop says who does it.
+    $journey = [
+      ['Donor', 'Signs up for a drive', 'A member finds a drive near them and signs up. BloodLink reminds them the day before.'],
+      ['Donor', 'Checks in and gives', 'Staff scan the donor’s QR code, the health check is done, and one bag is collected.'],
+      ['Blood bank', 'The bag gets its number', 'Every bag is recorded on its own, with where it came from and the day it expires.'],
+      ['Blood bank', 'Kept and watched', 'Stock is counted by blood type. Low stock and bags close to expiry raise an alert.'],
+      ['Patient', 'Released to a patient', 'A family’s request is confirmed by the blood bank, and the bag is released to it.'],
+    ];
+    // Illustrations in the same chunky outlined style as the journey sprites: dark outline, flat fills, a soft shadow underneath
+    // What each figure says when you hover over it (the same facts as the step text, in a few words)
+    $says = ['Found a drive near me. Signing up!', 'Scan the code, and one bag is collected.', 'Bag 003. Logged with its expiry date.', 'Counting by type. I’ll flag low stock.', 'Released to the patient’s request.'];
+    $principles = [
+      ['Safety first', 'Blood banks check every donor. BloodLink never replaces that.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M36 8 58 16v19c0 14-9.5 23-22 29C23.5 58 14 49 14 35V16Z" fill="#6FA3D4"/><path d="M36 8 14 16v19c0 14 9.500 23 22 29Z" fill="#92BEE6"/><path d="M36 8 58 16v19c0 14-9.5 23-22 29C23.5 58 14 49 14 35V16Z" fill="none" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 37 8 8 14-16" fill="none" stroke="#2B1B1A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="m25 37 8 8 14-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+      ['Every bag traced', 'Each bag has its own number, from donor to patient.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M42 13c11-3 17 2 16 14v14" fill="none" stroke="#2B1B1A" stroke-width="6.5" stroke-linecap="round"/><path d="M42 13c11-3 17 2 16 14v14" fill="none" stroke="#D9534F" stroke-width="3" stroke-linecap="round"/><rect x="30" y="8" width="12" height="11" rx="3" fill="#E9ECF2" stroke="#2B1B1A" stroke-width="2.5"/><rect x="19" y="17" width="34" height="46" rx="9" fill="#C94A44" stroke="#2B1B1A" stroke-width="2.5"/><path d="M25 26v20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><rect x="25" y="36" width="22" height="14" rx="3" fill="#fff" stroke="#2B1B1A" stroke-width="2"/><text x="36" y="46.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2B1B1A" font-family="ui-sans-serif,system-ui,sans-serif">003</text></svg>'],
+      ['Private by default', 'Blood banks never see your email or phone number.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M24 33V26a12 12 0 0 1 24 0v7" fill="none" stroke="#2B1B1A" stroke-width="10" stroke-linecap="round"/><path d="M24 33V26a12 12 0 0 1 24 0v7" fill="none" stroke="#C7D0DA" stroke-width="5" stroke-linecap="round"/><rect x="15" y="31" width="42" height="31" rx="8" fill="#F3C25B" stroke="#2B1B1A" stroke-width="2.5"/><path d="M21 40v14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/><circle cx="36" cy="43.5" r="4.5" fill="#2B1B1A"/><rect x="34" y="45" width="4" height="9" rx="2" fill="#2B1B1A"/></svg>'],
+      ['Verified partners', 'Only organizations an administrator has approved.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="69" rx="17" ry="2.5" fill="#7E2624" opacity=".14"/><path d="m27 46-6 19 9-5 5 7 4-21Z" fill="#C94A44" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="m45 46 6 19-9-5-5 7-4-21Z" fill="#E36B64" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="30" r="21" fill="#6DBE98" stroke="#2B1B1A" stroke-width="2.5"/><circle cx="36" cy="30" r="14.5" fill="#8ED3B0" stroke="#2B1B1A" stroke-width="2"/><path d="m28.5 30.5 5.5 5.5 10-11" fill="none" stroke="#2B1B1A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="m28.5 30.5 5.5 5.5 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+    ];
+    $heroLead = 'BloodLink connects donors, patients and verified blood banks, so the right blood reaches the right patient in time. It started in Davao, with a team that saw how hard it was to find a donor in an emergency.';
+    $team = [['Mike Chester Dumail', 'Founder & CEO'], ['Jeric Semillano', 'Medical Director'], ['Shaniah Tiffany Painaga', 'Head of Partnerships'], ['Zhea Confesor', 'Donor Experience Lead']];
+    $initials = fn ($name) => collect(explode(' ', $name))->filter()->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
+  @endphp
+
+  <main id="main" class="bl-landing about-page" tabindex="-1">
+    {{-- Hero: the statement on the left, a short text on the right --}}
+    <section class="about-hero" aria-labelledby="about-title">
+      <img class="about-hero-photo" src="{{ asset('imgs/about-hero.jpg') }}" alt="Two open hands holding a light blue ribbon with a red blood drop" width="2400" height="1384" fetchpriority="high">
+      <div class="container-xl about-hero-inner">
+        <div class="about-hero-copy">
+          <h1 id="about-title">Blood can’t be made. It can only be given.</h1>
+          <p class="about-lead">{{ $heroLead }}</p>
         </div>
       </div>
+
+      {{-- Numbered row along the foot of the hero: what the BloodLink team holds to (plain text, hover effect only) --}}
+      <nav class="container-xl about-tabs" aria-label="What the BloodLink team values">
+        <ul>
+          @foreach (['Safety first', 'Every bag traced', 'Private by default', 'Verified partners'] as $i => $value)
+            <li class="about-tab"><span class="about-tab-idx">{{ sprintf('%02d', $i + 1) }}.</span>{{ $value }}</li>
+          @endforeach
+        </ul>
+      </nav>
     </section>
 
-    <!-- OUR MISSION -->
-    <section id="mission" class="about-original__mission about-v3 container" aria-labelledby="missionTitle">
-      <div class="row g-5 align-items-center">
-        <div class="col-md-6 reveal">
-          <div class="about-original__photo img-placeholder has-photo">
-            <img src="{{ asset('imgs/lets-give-blood-together.webp') }}" alt="People coming together to support blood donation" width="900" height="700" loading="lazy">
-            <span class="about-original__photo-label">Together, we make care possible</span>
+    {{-- Story --}}
+    <section class="about-story section-space" aria-labelledby="story-title">
+      <div class="container-xl">
+        <div class="about-story-grid">
+          <figure class="about-photo">
+            <img src="{{ asset('imgs/lets-give-blood-together.webp') }}" alt="Two donors smiling and holding hands while giving blood" width="612" height="395" loading="lazy" decoding="async">
+            <figcaption>None of it works without the people who show up.</figcaption>
+          </figure>
+          <div class="about-story-copy">
+            <h2 class="section-title" id="story-title">Why we built BloodLink</h2>
+            <p>When a patient needs blood, the hard part is rarely willingness. It is knowing who has the right type, where it is, and who can give in time. Families make call after call, blood banks keep lists by hand, and donors who want to help don’t know when they are needed.</p>
+            <p>We built BloodLink to put those pieces in one place. Blood banks see what is running low and can ask matching donors in their city. Donors see drives near them and know when they can give again. Families can follow their request from the moment it is sent.</p>
+            <ul class="about-facts">
+              <li><strong>Started in Davao</strong> by a small team frustrated by how hard it was to find donors in an emergency.</li>
+              <li><strong>Shaped with blood banks</strong> that use it for stock, drives and requests every day.</li>
+              <li><strong>Built for donors first:</strong> a quick sign-up, a clear next step, and a reminder every {{ $months }} months.</li>
+            </ul>
           </div>
         </div>
-        <div class="col-md-6 reveal">
-          <p class="faq-category-label mb-2"><span class="about-original__section-number">01</span> Our mission</p>
-          <h2 id="missionTitle" class="about-original__mission-title fw-bold">Closing the gap between donors and the patients who need them.</h2>
-          <p class="text-secondary mb-4">Blood can't be manufactured — it only comes from generous donors. We built BloodLink so hospitals never have to scramble for supply, and so donors always know exactly where their gift is needed most.</p>
-          <div class="about-original__features">
-            <div class="about-v3__feature"><span class="about-v3__feature-number">01</span><div><h3 class="h6 fw-bold mb-1">Founded in Davao</h3><p class="text-secondary small mb-0">Started by a small team frustrated by how hard it was to find donors during an emergency.</p></div></div>
-            <div class="about-v3__feature"><span class="about-v3__feature-number">02</span><div><h3 class="h6 fw-bold mb-1">Grown with hospitals</h3><p class="text-secondary small mb-0">Every feature is shaped by feedback from the clinics and blood banks that use it daily.</p></div></div>
-            <div class="about-v3__feature"><span class="about-v3__feature-number">03</span><div><h3 class="h6 fw-bold mb-1">Powered by donors</h3><p class="text-secondary small mb-0">None of it works without people willing to show up and give. That's who we build for first.</p></div></div>
+      </div>
+    </section>
+
+    {{-- The journey of one bag: the page's one bold moment --}}
+    <section id="journey" class="about-journey" aria-labelledby="journey-title">
+      <div class="container-xl">
+        <div class="about-journey-head on-dark">
+          <h2 id="journey-title">The journey of one bag</h2>
+          <p>From the moment someone signs up to the moment a patient receives it, BloodLink records each step.</p>
+        </div>
+        <ol class="about-path" data-path>
+          @foreach ($journey as $i => [$who, $title, $text])
+            <li class="about-stop">
+              <figure class="about-scene"><img src="{{ asset('imgs/journey/step-'.($i + 1).'.png') }}" alt="" width="{{ [302, 410, 360, 395, 324][$i] }}" height="340" loading="lazy" decoding="async"><span class="about-say" aria-hidden="true">{{ $says[$i] }}</span></figure>
+              <div class="about-stop-rail" aria-hidden="true"><span class="about-stop-dot">{{ $i + 1 }}</span></div>
+              <span class="about-who about-who-{{ Str::slug($who) }}">{{ $who }}</span>
+              <h3>{{ $title }}</h3>
+              <p>{{ $text }}</p>
+            </li>
+          @endforeach
+        </ol>
+      </div>
+    </section>
+
+    {{-- Principles: four short promises, one line each --}}
+    <section class="section-space section-white" aria-labelledby="principles-title">
+      <div class="container-xl">
+        <div class="about-values">
+          <div class="about-values-head js-reveal">
+            <h2 class="section-title about-principles-title" id="principles-title">What we hold ourselves to</h2>
+            <p>Four promises behind every request, drive and bag.</p>
           </div>
+          <ul class="about-principles js-reveal">
+            @foreach ($principles as $i => [$title, $text, $icon])
+              <li class="about-principle about-principle-{{ $i + 1 }}" tabindex="0">
+                <span class="about-principle-no" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                <span class="about-principle-icon">{!! $icon !!}</span>
+                <h3>{{ $title }}</h3>
+                <p>{{ $text }}</p>
+              </li>
+            @endforeach
+          </ul>
         </div>
       </div>
     </section>
 
-    <!-- OUR VALUES -->
-    <section class="about-original__values container" aria-labelledby="valuesTitle">
-      <div class="about-original__section-head text-center reveal"><p class="faq-category-label justify-content-center mb-2"><span class="about-original__section-number">02</span> Our values</p><h2 id="valuesTitle" class="fw-bold mb-2">What we stand for</h2><p class="text-secondary mb-0">The principles behind every connection we help make.</p></div>
-      <div class="row g-4 text-center mt-2">
-        <div class="col-md-3 col-6 reveal"><article class="about-original__value-card"><div class="process-icon about-original__value-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3 class="h6 fw-bold mb-2">Safety first</h3><p class="text-secondary small mb-0">Every donation follows strict screening and handling standards.</p></article></div>
-        <div class="col-md-3 col-6 reveal"><article class="about-original__value-card"><div class="process-icon about-original__value-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2M7.5 7.5l1.4 1.4M15.1 15.1l1.4 1.4M16.5 7.5l-1.4 1.4M8.9 15.1l-1.4 1.4"/></svg></div><h3 class="h6 fw-bold mb-2">Radical transparency</h3><p class="text-secondary small mb-0">You always know where your donation goes and why it's needed.</p></article></div>
-        <div class="col-md-3 col-6 reveal"><article class="about-original__value-card"><div class="process-icon about-original__value-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="9" r="2.4"/><circle cx="16" cy="9" r="2.4"/><path d="M12 9c-4 0-7 3-7 7v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1c0-4-3-7-7-7z"/></svg></div><h3 class="h6 fw-bold mb-2">Community powered</h3><p class="text-secondary small mb-0">Built alongside the donors, hospitals, and volunteers who use it.</p></article></div>
-        <div class="col-md-3 col-6 reveal"><article class="about-original__value-card"><div class="process-icon about-original__value-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 12l4-2M3 12l3 3"/></svg></div><h3 class="h6 fw-bold mb-2">Always improving</h3><p class="text-secondary small mb-0">We ship small improvements constantly based on real feedback.</p></article></div>
+    {{-- Team --}}
+    <section class="section-space about-team" aria-labelledby="team-title">
+      <div class="container-xl">
+        <div class="about-team-head">
+          <h2 class="section-title" id="team-title">The people behind BloodLink</h2>
+          <p class="section-copy">BloodLink supports UN Sustainable Development Goal 3: good health and well-being for everyone.</p>
+        </div>
+        <ul class="about-people">
+          @foreach ($team as $i => [$name, $role])
+            <li class="about-person about-person-{{ $i + 1 }}">
+              <span class="about-person-pin" aria-hidden="true"></span>
+              <span class="about-person-meta" aria-hidden="true"><span>BLOODLINK TEAM</span><span>#{{ sprintf('%02d', $i + 1) }}</span></span>
+              <span class="about-person-mark" aria-hidden="true">{{ $initials($name) }}</span>
+              <strong>{{ $name }}</strong>
+              <span class="about-person-role">{{ $role }}</span>
+              <span class="about-person-foot" aria-hidden="true"><i></i></span>
+            </li>
+          @endforeach
+        </ul>
       </div>
     </section>
 
-    <!-- IMPACT STATS -->
-    <section id="impact" class="about-original__impact" aria-labelledby="impactTitle">
-      <div class="container"><div class="row text-center text-white"><div class="col-12 mb-3 reveal"><p class="faq-category-label justify-content-center text-white-50 mb-2"><span class="about-original__section-number">03</span> Our impact</p><h2 id="impactTitle" class="h3 fw-bold mb-0">The network is growing.</h2></div>
-        <div class="col-6 col-md-3 hero-stat-col py-3 reveal"><h3 class="fw-bold hero-stat-number" data-count="{{ $stats['organizations'] }}">0</h3><p class="text-white-50 small mb-0">Verified Organizations</p></div>
-        <div class="col-6 col-md-3 hero-stat-col py-3 reveal"><h3 class="fw-bold hero-stat-number" data-count="{{ $stats['donors'] }}">0</h3><p class="text-white-50 small mb-0">Registered Donors</p></div>
-        <div class="col-6 col-md-3 hero-stat-col py-3 reveal"><h3 class="fw-bold hero-stat-number" data-count="{{ $stats['cities'] }}">0</h3><p class="text-white-50 small mb-0">Cities Served</p></div>
-        <div class="col-6 col-md-3 hero-stat-col py-3 reveal"><h3 class="fw-bold hero-stat-number" data-count="{{ $stats['drives'] }}">0</h3><p class="text-white-50 small mb-0">Blood Drives</p></div>
-      </div></div>
-    </section>
-
-    <!-- TEAM -->
-    <section class="about-original__team container" aria-labelledby="teamTitle">
-      <div class="about-original__section-head text-center reveal"><p class="faq-category-label justify-content-center mb-2"><span class="about-original__section-number">04</span> Meet the team</p><h2 id="teamTitle" class="fw-bold mb-2">The people behind BloodLink</h2></div>
-      <div class="row g-4 text-center mt-2">
-        @foreach ([['Mike Chester Dumail','Founder & CEO'],['Jeric Semillano','Medical Director'],['Shaniah Tiffany Painaga','Head of Partnerships'],['Zhea Confesor','Donor Experience Lead']] as $member)
-          <div class="col-md-3 col-6 reveal"><article class="about-original__team-card content-card"><div class="img-placeholder rounded-circle avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center about-original__avatar"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></svg></div><h3 class="h6 fw-bold mb-1">{{ $member[0] }}</h3><p class="text-brand small fw-semibold mb-0">{{ $member[1] }}</p></article></div>
-        @endforeach
-      </div>
-    </section>
-
-    <!-- BE A HERO CTA -->
-    <section class="about-original__cta container pb-5" aria-labelledby="ctaTitle"><div class="bg-brand rounded-4 p-4 p-md-5 d-flex align-items-center justify-content-between flex-wrap gap-4 content-card reveal"><div class="d-flex align-items-center gap-3"><div class="about-original__cta-icon">+</div><div><h2 id="ctaTitle" class="h4 fw-bold text-white mb-1">Want to join the mission?</h2><p class="text-white-50 small mb-0">Become a donor or partner with us to save more lives.</p></div></div><a href="{{ route('register') }}" class="btn btn-light fw-bold rounded-3 px-4 py-2 d-inline-flex align-items-center gap-2 text-brand">Become a donor <span aria-hidden="true">↗</span></a></div></section>
+    @include('site.partials.closing', [
+      'title' => 'Want to join the mission?',
+      'text' => "Become a donor and give every {$months} months, or bring your hospital or blood bank onto BloodLink.",
+      'steps' => [],
+      'primary' => [route('register'), 'Become a donor'],
+      'secondary' => [$orgRoute, 'Register a blood bank'],
+    ])
   </main>
 
-  <button id="backToTop" type="button" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
-
-  <script>
-    const nav = document.getElementById('mainNav');
-    const backToTop = document.getElementById('backToTop');
-    window.addEventListener('scroll', () => { nav?.classList.toggle('nav-scrolled', window.scrollY > 24); backToTop?.classList.toggle('show', window.scrollY > 500); }, { passive: true });
-    backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-    const revealEls = document.querySelectorAll('.reveal');
-    const revealObserver = new IntersectionObserver((entries) => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('in-view'); revealObserver.unobserve(entry.target); } }), { threshold: 0.15 });
-    revealEls.forEach(el => revealObserver.observe(el));
-    const statEls = document.querySelectorAll('.hero-stat-number');
-    const animateCount = (el) => { const target = parseInt(el.dataset.count, 10) || 0; const start = performance.now(); const step = now => { const progress = Math.min((now - start) / 1400, 1); el.textContent = Math.round((1 - Math.pow(1 - progress, 3)) * target).toLocaleString(); if (progress < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-    const statObserver = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { animateCount(entry.target); statObserver.unobserve(entry.target); } }), { threshold: 0.4 });
-    statEls.forEach(el => statObserver.observe(el));
-  </script>
-  <script>
-    // Motion polish: stagger sibling reveals + word-by-word titles
-    (() => {
-      document.querySelectorAll('.row, .about-original__story-content, .faq-modern__hero .col-lg-7').forEach(group => {
-        [...group.children].filter(c => c.classList.contains('reveal'))
-          .forEach((c, i) => c.style.setProperty('--fd-delay', Math.min(i, 5) * 100 + 'ms'));
-      });
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      document.querySelectorAll('[data-split]').forEach(el => {
-        let w = 0;
-        el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach(n => {
-          if (!n.textContent.trim()) return;
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach(part => {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.append(' '); return; }
-            const s = document.createElement('span');
-            s.className = 'fd-word'; s.setAttribute('aria-hidden', 'true');
-            s.style.setProperty('--w', w++); s.textContent = part; frag.append(s);
-          });
-          n.replaceWith(frag);
-        });
-      });
-    })();
-  </script>
+  @push('scripts')
+    <script src="{{ asset('js/site.js') }}"></script>
+    <script src="{{ asset('js/about.js') }}"></script>
+  @endpush
 </x-layouts.site>
