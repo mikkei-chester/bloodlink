@@ -9,6 +9,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['admin_id', 'by_system', 'action', 'description'])]
 class AuditLog extends Model
 {
+    /**
+     * Entries written while a simulation runs carry its id, so removing the simulated world can remove
+     * exactly its entries and no others (even the ones the scheduled commands write as "System").
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (AuditLog $log) {
+            if (SimulationRun::activeId() !== null) {
+                $log->simulation_run_id = SimulationRun::activeId();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['by_system' => 'boolean'];

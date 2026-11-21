@@ -1,0 +1,221 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AuditLog;
+use App\Models\BloodRequest;
+use App\Models\BloodStock;
+use App\Models\BloodUnit;
+use App\Models\DonorProfile;
+use App\Models\DriveDonation;
+use App\Models\Organization;
+use App\Models\SimulationRun;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Support\DemandForecast;
+use App\Support\Simulation\Simulator;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
+
+/**
+ * bloodlink:simulate plays a made-up blood bank forward through the real code. These tests check that the
+ * ledger still balances afterwards, that nothing real is touched, and that the world can be removed.
+ */
+class SimulationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function simulate(int $days = 30, int $seed = 7): void
+    {
+        $this->artisan('bloodlink:simulate', ['--days' => $days, '--seed' => $seed, '--force' => true])->assertSuccessful();
+    }
+
+    private function simBank(): Organization
+    {
+        return Organization::where('org_name', Simulator::ORG_NAME)->firstOrFail();
+    }
+
+    /** What a thirty-day run produces, as numbers that can be compared between two runs. */
+    private function fingerprint(): array
+    {
+        return [
+            'requests' => BloodRequest::orderBy('id')->get(['blood_type_needed', 'units_needed', 'status', 'priority_confirmed'])->toArray(),
+            'bags' => BloodUnit::orderBy('id')->get(['blood_type', 'source', 'status', 'expires_at'])->toArray(),
+            'movements' => StockMovement::orderBy('id')->get(['blood_type', 'type', 'change'])->toArray(),
+        ];
+    }
+
+    public function test_a_run_builds_a_bank_with_history_and_the_ledger_balances(): void
+    {
+        $this->simulate();
+
+        $org = $this->simBank();
+        $this->assertSame('approved', $org->verification_status);
+        $this->assertNull($org->latitude, 'a simulated bank stays off the maps');
+        $this->assertSame(Simulator::CITY, $org->city);
+
+        $this->assertGreaterThan(0, BloodRequest::where('organization_id', $org->id)->count());
+        $this->assertGreaterThan(0, BloodUnit::where('organization_id', $org->id)->count());
+        $this->assertGreaterThan(0, DriveDonation::count());
+        $this->assertGreaterThan(0, BloodRequest::where('status', 'fulfilled')->count(), 'some requests were issued bags');
+
+        // The counter equals the available bags, and the movements add up to the counter: every bag came
+        // in through an INTAKE and left through a DISPATCH, DISCARD or ADJUST.
+        foreach (BloodStock::where('organization_id', $org->id)->get() as $stock) {
+            $available = BloodUnit::where('organization_id', $org->id)->where('blood_type', $stock->blood_type)->where('status', 'available')->count();
+            $moved = (int) StockMovement::where('organization_id', $org->id)->where('blood_type', $stock->blood_type)->sum('change');
+
+            $this->assertSame($available, $stock->units_available, "{$stock->blood_type} counter equals available bags");
+            $this->assertSame($available, $moved, "{$stock->blood_type} movements add up to the bags on hand");
+        }
+
+        // Bag numbers are never reused, and nothing available is past its date once the jobs have run.
+        $this->assertSame(BloodUnit::count(), BloodUnit::distinct()->count('unit_number'));
+        $this->assertSame(0, BloodUnit::where('status', 'available')->whereDate('expires_at', '<', now()->localDate()->toDateString())->count());
+
+        // Every bag issued to a request is linked to it, and a fulfilled request has its bags.
+        foreach (BloodRequest::where('status', 'fulfilled')->get() as $request) {
+            $this->assertSame($request->units_needed, BloodUnit::where('dispatched_request_id', $request->id)->count());
+        }
+
+        $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
+    }
+
+    public function test_the_run_covers_the_requested_days_and_restores_the_clock(): void
+    {
+        $this->simulate(30);
+
+        $run = SimulationRun::firstOrFail();
+        $this->assertSame('completed', $run->status);
+        $this->assertSame(30, $run->days);
+        $this->assertSame(now()->localDate()->subDay()->toDateString(), $run->ends_on->toDateString());
+        $this->assertSame(29, (int) $run->starts_on->diffInDays($run->ends_on));
+
+        $this->assertFalse(Carbon::hasTestNow(), 'the real clock is back');
+        $this->assertNull(auth()->user(), 'nobody is left signed in');
+
+        // History is dated in the simulated past, not today.
+        $this->assertTrue(BloodRequest::min('created_at') < now()->subDays(20));
+        $this->assertTrue(BloodRequest::max('created_at') < now());
+    }
+
+    public function test_a_second_run_is_refused_until_the_first_is_removed(): void
+    {
+        $this->simulate();
+
+        $this->artisan('bloodlink:simulate', ['--days' => 10, '--force' => true])->assertFailed();
+        $this->assertSame(1, SimulationRun::count());
+    }
+
+    public function test_the_same_seed_gives_the_same_world(): void
+    {
+        $this->simulate(20, 11);
+        $first = $this->fingerprint();
+
+        $this->artisan('bloodlink:simulate', ['--remove' => true, '--force' => true])->assertSuccessful();
+
+        $this->simulate(20, 11);
+        $this->assertEquals($first, $this->fingerprint());
+    }
+
+    public function test_it_touches_nothing_real_and_sends_nothing_out(): void
+    {
+        // A real administrator, member and organization in the same database.
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'real.admin@example.com']);
+        // A real donor in the demo city, so a bank or donor matched by city would be noticed.
+        $member = User::factory()->create(['city' => 'Davao City', 'email' => 'real.member@example.com']);
+        DonorProfile::create(['user_id' => $member->id, 'blood_type' => 'O+', 'is_available' => true, 'verification_status' => 'approved']);
+        $realOrgUser = User::factory()->create();
+        $realOrg = Organization::create(['user_id' => $realOrgUser->id, 'org_name' => 'Real Hospital', 'org_type' => 'hospital', 'verification_status' => 'approved', 'city' => 'Davao City']);
+
+        $before = [
+            'users' => User::count(),
+            'audit' => AuditLog::count(),
+            'notifications' => DB::table('notifications')->count(),
+        ];
+
+        $sent = 0;
+        Event::listen(MessageSent::class, function () use (&$sent) {
+            $sent++;
+        });
+        $this->simulate();
+
+        // Nobody real was notified or emailed, and the real bank has no stock or requests from the run.
+        $this->assertSame(0, DB::table('notifications')->whereIn('notifiable_id', [$admin->id, $member->id, $realOrgUser->id])->count());
+        $this->assertSame(0, $sent, 'no email was sent');
+        $this->assertSame(0, BloodUnit::where('organization_id', $realOrg->id)->count());
+        $this->assertSame(0, BloodRequest::where('organization_id', $realOrg->id)->count());
+
+        // Every account the run made is marked, and none of them is one of the real ones.
+        $run = SimulationRun::firstOrFail();
+        $this->assertSame(User::count() - $before['users'], User::where('simulation_run_id', $run->id)->count());
+        $this->assertSame(0, User::whereIn('id', [$admin->id, $member->id, $realOrgUser->id])->whereNotNull('simulation_run_id')->count());
+
+        // Simulated accounts never receive email, and the demand panel treats their requests as demo.
+        $this->assertSame(0, User::where('simulation_run_id', $run->id)->where('email_notifications', true)->count());
+        $this->assertSame(BloodRequest::count(), DemandForecast::demoRequests($this->simBank()));
+    }
+
+    public function test_remove_deletes_the_simulated_world_and_only_that(): void
+    {
+        $realUser = User::factory()->create(['email' => 'real.person@example.com']);
+        $realOrgUser = User::factory()->create();
+        $realOrg = Organization::create(['user_id' => $realOrgUser->id, 'org_name' => 'Real Hospital', 'org_type' => 'hospital', 'verification_status' => 'approved', 'city' => 'Davao City']);
+        $realRequest = BloodRequest::create(['requester_id' => $realUser->id, 'organization_id' => $realOrg->id, 'blood_type_needed' => 'A+', 'units_needed' => 1, 'hospital_location' => 'Somewhere', 'city' => 'Davao City', 'status' => 'open', 'priority_confirmed' => false]);
+        AuditLog::create(['admin_id' => $realUser->id, 'action' => 'Real action', 'description' => 'Real entry']);
+
+        $before = [
+            'users' => User::count(),
+            'organizations' => Organization::count(),
+            'requests' => BloodRequest::count(),
+            'audit' => AuditLog::count(),
+            'notifications' => DB::table('notifications')->count(),
+        ];
+
+        $this->simulate();
+        $this->assertGreaterThan($before['users'], User::count());
+        $this->assertGreaterThan($before['audit'], AuditLog::count());
+
+        $this->artisan('bloodlink:simulate', ['--remove' => true, '--force' => true])->assertSuccessful();
+
+        $this->assertSame($before['users'], User::count());
+        $this->assertSame($before['organizations'], Organization::count());
+        $this->assertSame($before['requests'], BloodRequest::count());
+        $this->assertSame($before['audit'], AuditLog::count());
+        $this->assertSame($before['notifications'], DB::table('notifications')->count());
+        $this->assertSame(0, SimulationRun::count());
+        foreach (['blood_units', 'stock_movements', 'blood_stock', 'donation_drives', 'drive_donations', 'drive_signups', 'donations', 'donor_profiles', 'stock_alerts'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), "{$table} is empty again");
+        }
+        $this->assertTrue(BloodRequest::whereKey($realRequest->id)->exists());
+    }
+
+    public function test_the_simulation_runs_every_scheduled_command_and_nothing_the_server_does_not(): void
+    {
+        $scheduled = collect(app(Schedule::class)->events())
+            ->map(fn ($event) => preg_match('/(bloodlink:[a-z-]+)/', $event->command, $m) ? $m[1] : null)
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $simulated = array_keys(Simulator::JOBS);
+        sort($simulated);
+
+        $this->assertSame($scheduled, $simulated, 'Simulator::JOBS must match the scheduled commands in routes/console.php');
+    }
+
+    public function test_it_refuses_to_run_in_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->artisan('bloodlink:simulate', ['--days' => 5, '--force' => true])->assertFailed();
+        $this->assertSame(0, SimulationRun::count());
+    }
+}
