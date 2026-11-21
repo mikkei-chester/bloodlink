@@ -71,7 +71,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const tabs = document.querySelectorAll('#uaTabs .mb-tab');
             const groups = Array.from(document.querySelectorAll('#uaList .ua-group'));

@@ -123,12 +123,11 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
-            // Counter fixes: confirm, then show the button as working so it is not pressed twice.
+            // Counter fixes: once confirmed (app.js asks first), show the button as working so it is not pressed twice.
             document.querySelectorAll('form[data-confirm]').forEach((form) => {
-                form.addEventListener('submit', (e) => {
-                    if (!confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+                form.addEventListener('submit', () => {
                     form.querySelector('button[type="submit"]').disabled = true;
                 });
             });

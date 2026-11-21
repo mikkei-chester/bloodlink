@@ -196,7 +196,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const requests = @json($requests);
             const statusMeta = @json($statusMeta);

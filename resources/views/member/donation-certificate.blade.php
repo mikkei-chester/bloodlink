@@ -69,7 +69,7 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         document.getElementById('printCertificate').addEventListener('click', () => window.print());
     </script>
 </body>

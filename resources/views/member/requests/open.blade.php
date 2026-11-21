@@ -160,7 +160,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const tabs = document.querySelectorAll('#hrTabs .mb-tab');
             const cards = Array.from(document.querySelectorAll('#hrList > [data-urgency]'));

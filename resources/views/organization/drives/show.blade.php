@@ -72,7 +72,7 @@
                         <button type="button" class="ob-btn ob-btn-primary" data-bs-toggle="modal" data-bs-target="#logModal" id="openLogModal"><i class="ph ph-plus"></i> Log donation</button>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="mt-2" onsubmit="return confirm('Delete this drive? This cannot be undone. Drives with donations or sign-ups cannot be deleted.');">
+                <form method="POST" action="{{ route('organization.drives.destroy', $drive) }}" class="mt-2" data-confirm="Delete this drive? This cannot be undone. Drives with donations or sign-ups cannot be deleted.">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="ds-delete"><i class="ph ph-trash"></i> Delete drive</button>
@@ -274,7 +274,7 @@
                                 </td>
                                 <td class="ob-muted">{{ $donation->created_at->toDisplay()->format('M j, g:i A') }}</td>
                                 <td class="text-end">
-                                    <form method="POST" action="{{ route('organization.drives.donations.destroy', [$drive, $donation]) }}" class="d-inline" onsubmit="return confirm('Remove this donation record? Stock will be adjusted if it was attended.');">
+                                    <form method="POST" action="{{ route('organization.drives.donations.destroy', [$drive, $donation]) }}" class="d-inline" data-confirm="Remove this donation record? Stock will be adjusted if it was attended.">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="ds-row-link" title="Remove this donation record">Remove</button>
@@ -345,7 +345,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         document.addEventListener('DOMContentLoaded', function () {
             const input = document.getElementById('donorSearchInput');
             if (!input) return; // cancelled drives have no log form

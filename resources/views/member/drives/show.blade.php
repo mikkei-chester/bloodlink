@@ -263,10 +263,10 @@
                 <!-- Eligibility / What to bring -->
                 <div class="fdd-panel">
                     <div class="fdd-panel-tabs">
-                        <button type="button" class="fdd-tab-btn active" data-tab="elig" onclick="switchReqTab('elig')">
+                        <button type="button" class="fdd-tab-btn active" data-tab="elig">
                             <i class="ph ph-clipboard-text"></i> Eligibility
                         </button>
-                        <button type="button" class="fdd-tab-btn" data-tab="bring" onclick="switchReqTab('bring')">
+                        <button type="button" class="fdd-tab-btn" data-tab="bring">
                             <i class="ph ph-bag"></i> What to Bring
                         </button>
                     </div>
@@ -294,14 +294,16 @@
 
     @push('scripts')
     <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-    <script>
-        window.switchReqTab = function (tab) {
+    <script nonce="{{ Vite::cspNonce() }}">
+        // Eligibility / What to bring tabs (wired here, since the Content-Security-Policy blocks inline handlers).
+        const switchReqTab = function (tab) {
             document.getElementById('fddReqElig').style.display = tab === 'elig' ? '' : 'none';
             document.getElementById('fddReqBring').style.display = tab === 'bring' ? '' : 'none';
             document.querySelectorAll('.fdd-tab-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.tab === tab);
             });
         };
+        document.querySelectorAll('.fdd-tab-btn').forEach(btn => btn.addEventListener('click', () => switchReqTab(btn.dataset.tab)));
 
         (function () {
             const lat = {{ $drive['lat'] }};

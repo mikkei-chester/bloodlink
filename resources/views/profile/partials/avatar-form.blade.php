@@ -38,7 +38,7 @@
 
 @once
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         // Choosing a file uploads it straight away.
         document.querySelectorAll('[data-avatar-form] input[type=file]').forEach((input) => {
             input.addEventListener('change', () => { if (input.files.length) input.form.submit(); });

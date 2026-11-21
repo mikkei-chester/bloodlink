@@ -176,7 +176,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const cards = Array.from(document.querySelectorAll('#fdList .fd-card'));
             const search = document.getElementById('fdSearch');
