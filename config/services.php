@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    // Where the FAQ's "Contact us" links point. Empty hides those links.
+    'support_email' => env('SUPPORT_EMAIL'),
+
+    // BloodLink's public social pages, linked from the site footer. An empty value hides that icon.
+    'social' => [
+        'facebook' => env('SOCIAL_FACEBOOK_URL'),
+        'twitter' => env('SOCIAL_TWITTER_URL'),
+        'instagram' => env('SOCIAL_INSTAGRAM_URL'),
+    ],
+
 ];

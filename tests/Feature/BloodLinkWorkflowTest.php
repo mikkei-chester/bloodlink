@@ -3484,4 +3484,43 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(['O-', 'O+', 'A-', 'A+'], \App\Support\BloodCompatibility::donorsFor('A+'));
         $this->assertSame(['O-'], \App\Support\BloodCompatibility::donorsFor('O-'));
     }
+
+    public function test_the_public_pages_load_and_the_finder_links_each_drive_to_its_sign_up_page(): void
+    {
+        $drive = $this->drive($this->organization(), ['max_signups' => 20, 'address' => 'Covered Court, Purok 3']);
+        $drive->setBloodTypes(['O-']);
+
+        foreach (['/', '/about', '/faq'] as $page) {
+            $this->get($page)->assertOk()->assertSee('css/site.css', false);
+        }
+
+        $this->get('/find-drive')->assertOk()
+            ->assertSee('Barangay Drive')
+            ->assertSee('Covered Court, Purok 3')
+            ->assertSee('"types":["O-"]', false)
+            ->assertSee('"spots":20', false)
+            ->assertSee(str_replace('/', '\/', route('ui.donationDriveDetails', ['drive' => '__ID__'])), false);
+        $this->assertTrue(str_ends_with(route('ui.donationDriveDetails', $drive), '/drives/'.$drive->id));
+    }
+
+    public function test_a_guest_who_picks_a_drive_returns_to_it_after_logging_in(): void
+    {
+        $drive = $this->drive($this->organization());
+        $member = User::factory()->create(['password' => bcrypt('Password123')]);
+
+        $this->get(route('ui.donationDriveDetails', $drive))->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'Password123'])
+            ->assertRedirect(route('ui.donationDriveDetails', $drive));
+    }
+
+    public function test_login_ignores_a_saved_address_that_belongs_to_another_portal(): void
+    {
+        // Any page asked for before signing in is opened afterwards (see the drive test above), except
+        // one under /admin or /organization when the account belongs to another portal.
+        $member = User::factory()->create(['password' => bcrypt('Password123')]);
+
+        $this->get('/organization/dashboard')->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'Password123'])
+            ->assertRedirect(route('dashboard', absolute: false));
+    }
 }

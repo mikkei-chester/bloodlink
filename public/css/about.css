@@ -1,0 +1,129 @@
+/* About (resources/views/site/about.blade.php). Loaded after site.css.
+   One bold moment, the journey of one bag on a dark band; the rest is quiet, left-aligned and editorial. */
+
+/* ---------- Hero ---------- */
+.about-hero { position: relative; isolation: isolate; padding: 72px 0 80px; background: linear-gradient(160deg, #fff 0%, #FAF3F1 55%, #F6E4E3 100%); }
+.about-hero::before { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(126,38,36,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(126,38,36,.07) 1px, transparent 1px); background-size: 38px 38px; mask-image: linear-gradient(to bottom, #000 30%, transparent 100%); }
+.about-hero-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .85fr); align-items: center; gap: 64px; }
+.about-hero h1 { max-width: 640px; margin: 0 0 22px; font-size: clamp(42px, 5.6vw, 76px); font-weight: 760; letter-spacing: -.06em; line-height: 1; }
+.about-lead { max-width: 560px; margin: 0; color: var(--text-secondary); font-size: 18px; line-height: 1.7; }
+.about-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+
+.about-numbers { padding: 26px 28px 20px; border: 1px solid var(--border-color); border-radius: 20px; background: #fff; box-shadow: 0 18px 40px rgba(69, 30, 28, .08); }
+.bl-landing .about-numbers-title { margin: 0 0 6px; padding-bottom: 0; background: none; color: var(--text-primary); -webkit-text-fill-color: currentColor; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.about-numbers dl { margin: 0; }
+.about-number { padding: 14px 0; border-bottom: 1px solid var(--border-color); }
+.about-number:last-child { border-bottom: 0; }
+.about-number dt { color: var(--text-primary); font-size: 16px; font-weight: 600; }
+.about-number dt strong { margin-right: 4px; color: var(--brand-primary); font-size: 30px; font-weight: 760; letter-spacing: -.04em; font-variant-numeric: tabular-nums; vertical-align: -2px; }
+.about-number dd { margin: 2px 0 0; color: var(--text-secondary); font-size: 14px; }
+.about-numbers-foot { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--text-secondary); font-size: 13.5px; }
+.about-numbers-foot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--status-success-text); box-shadow: 0 0 0 4px var(--status-success-bg); }
+
+/* ---------- Story ---------- */
+.about-story-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 64px; }
+.about-photo { position: relative; margin: 0; }
+.about-photo img { display: block; width: 100%; height: 480px; object-fit: cover; border-radius: 22px; box-shadow: var(--shadow-card); }
+.about-photo::after { content: ""; position: absolute; z-index: -1; inset: 22px -22px -22px 22px; border: 2px solid rgba(166,50,47,.22); border-radius: 22px; }
+.about-photo figcaption { position: absolute; left: 20px; right: 20px; bottom: 20px; padding: 12px 16px; border-radius: 12px; background: rgba(255,255,255,.95); color: var(--text-primary); font-size: 15px; font-weight: 600; box-shadow: var(--shadow-card); }
+.about-story-copy .section-title { margin-top: 0; }
+.about-story-copy > p { max-width: 560px; margin: 0 0 16px; color: var(--text-secondary); font-size: 16.5px; line-height: 1.75; }
+.about-facts { display: grid; gap: 12px; margin: 26px 0 0; padding: 22px 0 0; border-top: 1px solid var(--border-color); list-style: none; }
+.about-facts li { position: relative; padding-left: 22px; color: var(--text-secondary); font-size: 15.5px; line-height: 1.6; }
+.about-facts li::before { content: ""; position: absolute; top: .55em; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--brand-primary); }
+.about-facts strong { color: var(--text-primary); }
+
+/* ---------- The journey of one bag ---------- */
+.about-journey { position: relative; overflow: hidden; padding: 96px 0 104px; background: radial-gradient(60rem 30rem at 85% 0%, rgba(166,50,47,.35), transparent 60%), linear-gradient(160deg, #1C1C1E 0%, #2A1716 60%, #3B1513 100%); color: #fff; }
+.about-journey-head { max-width: 620px; margin-bottom: 56px; }
+.about-journey-head h2 { margin: 0 0 12px; font-size: clamp(32px, 3.8vw, 48px); font-weight: 720; letter-spacing: -.05em; line-height: 1.08; }
+.about-journey-head p { margin: 0; color: rgba(255,255,255,.74); font-size: 17px; line-height: 1.7; }
+.about-path { --step: .65s; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.about-stop { position: relative; }
+/* The scene for each step: a transparent sprite. Every scene is the same height and anchored bottom-left,
+   so the figures share a baseline and start on the same edge as the dot and text below them. */
+.about-scene { display: flex; align-items: flex-end; height: 170px; margin: 0 0 18px; transition: opacity var(--step) ease, transform var(--step) cubic-bezier(.2, .7, .2, 1); }
+.about-scene img { display: block; width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 10px 16px rgba(0,0,0,.35)); }
+/* The rail: this step's dot, and the segment of line running on to the next step's dot */
+.about-stop-rail { position: relative; height: 44px; margin-bottom: 18px; }
+.about-stop:not(:last-child) .about-stop-rail::before, .about-stop:not(:last-child) .about-stop-rail::after { content: ""; position: absolute; top: 21px; left: 44px; width: calc(100% - 20px); height: 2px; border-radius: 2px; }
+.about-stop-rail::before { background: rgba(255,255,255,.14); }
+.about-stop-rail::after { background: linear-gradient(90deg, var(--brand-primary), #E05A55); transform-origin: left center; transition: transform var(--step) linear; }
+.about-stop-dot { position: relative; z-index: 1; display: grid; width: 44px; height: 44px; place-items: center; border: 2px solid var(--brand-primary); border-radius: 50%; background: var(--brand-primary); color: #fff; font-size: 16px; font-weight: 750; transition: background .3s ease, border-color .3s ease, transform .3s ease; }
+/* While animating (about.js adds data-animate), everything waits until its step is reached */
+.about-path[data-animate] .about-scene { opacity: 0; transform: translateY(16px) scale(.96); }
+.about-path[data-animate] .about-stop-dot { border-color: rgba(255,255,255,.18); background: #241615; }
+.about-path[data-animate] .about-stop-rail::after { transform: scaleX(0); }
+.about-path[data-animate] .about-stop.is-reached .about-stop-dot { border-color: var(--brand-primary); background: var(--brand-primary); transform: scale(1.08); }
+.about-path[data-animate] .about-stop.is-shown .about-scene { opacity: 1; transform: none; }
+.about-path[data-animate] .about-stop.is-passed .about-stop-rail::after { transform: none; }
+.about-path.is-arming .about-scene, .about-path.is-arming .about-stop-dot, .about-path.is-arming .about-stop-rail::after { transition: none; }
+.about-who { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.about-who-donor { background: rgba(246,228,227,.14); color: #F6C9C6; }
+.about-who-blood-bank { background: rgba(255,255,255,.1); color: #fff; }
+.about-who-patient { background: rgba(228,243,231,.14); color: #BFE3C8; }
+.bl-landing .about-stop h3 { margin: 0 0 8px; padding-bottom: 0; background: none; color: #fff; -webkit-text-fill-color: #fff; font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.about-stop p { margin: 0; color: rgba(255,255,255,.72); font-size: 15px; line-height: 1.6; }
+
+/* ---------- Principles ---------- */
+.about-principles { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 64px; align-items: start; }
+.about-principles-head { position: sticky; top: 110px; }
+.about-principles-head .section-title { margin-top: 0; }
+.about-principle-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--border-color); }
+.about-principle { padding: 26px 26px 28px 0; border-bottom: 1px solid var(--border-color); }
+.about-principle:nth-child(even) { padding: 26px 0 28px 26px; border-left: 1px solid var(--border-color); }
+.about-principle dt { position: relative; margin-bottom: 8px; padding-top: 18px; color: var(--text-primary); font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.about-principle dt::before { content: ""; position: absolute; top: 0; left: 0; width: 28px; height: 3px; border-radius: 3px; background: var(--brand-primary); }
+.about-principle dd { margin: 0; color: var(--text-secondary); font-size: 15.5px; line-height: 1.65; }
+
+/* ---------- Team ---------- */
+.about-team-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; margin-bottom: 30px; }
+.about-team-head .section-title { margin: 0; }
+.about-team-head .section-copy { max-width: 420px; }
+.about-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.about-person { display: flex; flex-direction: column; padding: 22px 22px 24px; border: 1px solid var(--border-color); border-radius: 18px; background: #fff; }
+.about-person-mark { display: grid; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 18px; place-items: center; border-radius: 12px; color: #fff; font-size: clamp(34px, 3.4vw, 46px); font-weight: 750; letter-spacing: -.04em; }
+.about-person-1 .about-person-mark { background: linear-gradient(150deg, var(--brand-primary), var(--brand-primary-dark)); }
+.about-person-2 .about-person-mark { background: linear-gradient(150deg, #3B1513, var(--brand-sidebar)); }
+.about-person-3 .about-person-mark { background: linear-gradient(150deg, #C2564F, var(--brand-primary)); }
+.about-person-4 .about-person-mark { background: linear-gradient(150deg, var(--brand-primary-dark), #3B1513); }
+.about-person strong { color: var(--text-primary); font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; }
+.about-person > span:last-child { margin-top: 4px; color: var(--brand-primary); font-size: 14.5px; font-weight: 600; }
+.about-team + .closing-section { margin-top: 0; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991.98px) {
+  .about-hero { padding: 56px 0 64px; }
+  .about-hero-grid, .about-story-grid, .about-principles { grid-template-columns: 1fr; gap: 40px; }
+  .about-principles-head { position: static; }
+  .about-photo img { height: 380px; }
+  .about-photo::after { inset: 16px -12px -14px 16px; }
+  .about-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The journey runs top to bottom: the rail is a column on the left, its segment drops to the next dot */
+  .about-path { grid-template-columns: 1fr; gap: 0; }
+  .about-stop { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 18px; padding-bottom: 34px; }
+  .about-stop:last-child { padding-bottom: 0; }
+  .about-stop-rail { grid-column: 1; grid-row: 1 / span 4; height: auto; margin: 0; }
+  .about-stop > :not(.about-stop-rail) { grid-column: 2; }
+  .about-scene { height: 150px; margin-bottom: 14px; }
+  .about-stop:not(:last-child) .about-stop-rail::before, .about-stop:not(:last-child) .about-stop-rail::after { top: 44px; left: 21px; width: 2px; height: calc(100% - 44px + 34px); }
+  .about-stop-rail::after { transform-origin: center top; }
+  .about-path[data-animate] .about-stop-rail::after { transform: scaleY(0); }
+  .about-who { justify-self: start; }
+}
+@media (max-width: 575.98px) {
+  .about-hero h1 { font-size: 42px; }
+  .about-lead { font-size: 16.5px; }
+  .about-numbers { padding: 20px 20px 16px; }
+  .about-journey { padding: 72px 0 76px; }
+  .about-journey-head { margin-bottom: 40px; }
+  .about-principle-list { grid-template-columns: 1fr; }
+  .about-principle, .about-principle:nth-child(even) { padding: 22px 0 24px; border-left: 0; }
+  .about-photo img { height: 300px; }
+  .about-people { gap: 10px; }
+  .about-person { padding: 14px 14px 16px; }
+  .about-person strong { font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-scene, .about-stop-rail::after, .about-stop-dot { transition: none; }
+}
