@@ -17,7 +17,7 @@
  * and deploy; every browser drops the worker on its next visit.
  */
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `bloodlink-shell-${VERSION}`;
 const BUILD = `bloodlink-build-${VERSION}`;
 const STATIC = `bloodlink-static-${VERSION}`;
