@@ -99,30 +99,36 @@
             <nav class="sidebar-nav">
                 <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                     <span><i class="ph ph-squares-four"></i> Dashboard</span>
+                    <small class="nav-hint">Reviews, stock alerts and system health</small>
                 </a>
                 <a href="{{ route('admin.notifications.index') }}" class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}">
                     <span><i class="ph ph-bell"></i> Notifications</span>
+                    <small class="nav-hint">Alerts sent to administrators</small>
                     @if(($unreadNotificationCount ?? 0) > 0)
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('admin.organizations.index') }}" class="{{ request()->routeIs('admin.organizations.*') ? 'active' : '' }}">
                     <span><i class="ph ph-buildings"></i> Organizations</span>
+                    <small class="nav-hint">Approve hospitals and blood banks</small>
                     @if(($pendingOrgCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingOrgCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('admin.donors.index') }}" class="{{ request()->routeIs('admin.donors.*') ? 'active' : '' }}">
                     <span><i class="ph ph-user-check"></i> Donors</span>
+                    <small class="nav-hint">Check and approve donor cards</small>
                     @if(($pendingDonorCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingDonorCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <span><i class="ph ph-users"></i> Users</span>
+                    <small class="nav-hint">Find any account</small>
                 </a>
                 <a href="{{ route('admin.audit.index') }}" class="{{ request()->routeIs('admin.audit.*') ? 'active' : '' }}">
                     <span><i class="ph ph-notebook"></i> Audit Log</span>
+                    <small class="nav-hint">Every change made on BloodLink</small>
                 </a>
 
             </nav>
@@ -142,6 +148,7 @@
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                     <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
+                    <a href="#" class="d-md-none" data-app-welcome-open><span class="menu-icon"><i class="ph ph-question"></i></span> How the app works</a>
                 </div>
             </div>
 
@@ -163,8 +170,10 @@
                 @include('partials.verify-email-banner')
                 {{ $slot }}
             </main>
+            @include('partials.app-tabbar', ['portal' => 'admin'])
         </div>
     </div>
+    @include('partials.app-welcome', ['portal' => 'admin'])
 
     <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
     <script>

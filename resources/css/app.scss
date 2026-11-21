@@ -103,7 +103,7 @@ $success: #3FA34D;
         width: var(--bs-offcanvas-width);
         height: 100dvh; // not hidden behind the phone browser's bars
     }
-    .app-main .page-content { padding: 1rem; }
+    .app-main .page-content { padding: .75rem; }
 
     // Close button in the drawer's top corner, padded out to a 44px target.
     .sidebar-close {
@@ -176,6 +176,197 @@ $success: #3FA34D;
     justify-content: center;
 }
 
+// ===== Phones: tab bar along the bottom (partials.app-tabbar) =====
+// The four places each portal uses most, plus "More" for the full menu. White, so it never competes
+// with the coloured top bar; the current tab is a crimson pill, counts are crimson badges.
+.app-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: flex;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: #fff;
+    border-top: 1px solid var(--bl-border-strong);
+    box-shadow: 0 -6px 18px rgba(28, 28, 30, .06);
+}
+.app-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: .3rem .1rem;
+    border: 0;
+    background: none;
+    color: var(--bl-muted);
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+.app-tab:hover { color: var(--bl-text); }
+.app-tab.active { color: var(--bl-crimson); font-weight: 700; }
+.app-tab:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: -4px; border-radius: 12px; }
+.app-tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 1.3rem;
+    transition: background-color .15s ease, transform .12s ease;
+}
+.app-tab.active .app-tab-icon { background: var(--bl-crimson-tint); }
+.app-tab:active .app-tab-icon { transform: scale(.92); }
+.app-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-tab-badge {
+    position: absolute;
+    top: -6px;
+    left: calc(50% + 5px); // off the glyph's top-right corner, so the icon stays readable
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--bl-crimson);
+    color: #fff;
+    font-size: .625rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: content-box;
+}
+
+// ===== Phones: "How the app works" sheet (partials.app-welcome) =====
+.app-welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(28, 28, 30, .45);
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+.app-welcome[hidden] { display: none; }
+.app-welcome.show { opacity: 1; }
+.app-welcome-sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 1.25rem max(1.25rem, env(safe-area-inset-right)) calc(1.1rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    color: var(--bl-text);
+    transform: translateY(24px);
+    transition: transform .26s cubic-bezier(.23, 1, .32, 1);
+}
+.app-welcome.show .app-welcome-sheet { transform: none; }
+.app-welcome-title { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+.app-welcome-lead { margin: .2rem 0 .75rem; font-size: .9rem; color: var(--bl-text-2); }
+.app-welcome-steps { list-style: none; margin: 0; padding: 0; }
+.app-welcome-steps li { display: flex; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--bl-divider); font-size: .875rem; line-height: 1.4; color: var(--bl-text-2); }
+.app-welcome-steps li:last-child { border-bottom: 0; }
+.app-welcome-steps strong { display: block; font-size: .9375rem; color: var(--bl-text); }
+.app-welcome-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; background: var(--bl-crimson-tint); color: var(--bl-crimson); font-size: 1.1rem; }
+.app-welcome-tip { margin: .6rem 0 1rem; padding: .6rem .75rem; border-radius: 10px; background: var(--bl-inset); font-size: .8125rem; color: var(--bl-text-2); }
+.app-welcome-done { min-height: 48px; border-radius: 12px; font-weight: 700; }
+
+// ===== Phones: what each menu item is for =====
+// The sidebars carry a short line under each item (.nav-hint). The desktop sidebar stays one line per
+// item; the phone drawer shows the lines, since a phone menu is often the first map people get.
+.sidebar-nav .nav-hint { display: none; }
+@media (max-width: 767.98px) {
+    .app-shell .sidebar-nav a { flex-wrap: wrap; row-gap: 0; padding-top: .5rem; padding-bottom: .5rem; }
+    .app-shell .sidebar-nav .nav-hint {
+        display: block;
+        order: 3;
+        flex-basis: 100%;
+        padding-left: 1.8rem;
+        font-size: .75rem;
+        font-weight: 400;
+        line-height: 1.3;
+        color: var(--sb-muted);
+    }
+    .app-shell .sidebar-nav a.active .nav-hint { color: var(--bl-text-2); }
+}
+
+// ===== Phones: compact pages =====
+// One place that tightens the shared page pieces (organization.partials.ui, partials.dashboard-ui,
+// member.partials.ui) below 768px. Prefixed with .app-main so it outranks those partials' own rules.
+@media (max-width: 767.98px) {
+    // iPhones zoom the whole page into any form field under 16px and leave it zoomed.
+    .app-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) { font-size: 16px; }
+
+    // Headers, panels and gaps
+    .app-main .ob-head,
+    .app-main .db .ob-head { gap: .6rem; margin-bottom: .85rem; }
+    .app-main .ob-head h1 { font-size: 1.3rem; }
+    .app-main .ob-panel { padding: .9rem 1rem; border-radius: 12px; }
+    .app-main .ob-panel-head { margin-bottom: .6rem; }
+    .app-main .row.g-3 { --bs-gutter-x: .75rem; --bs-gutter-y: .75rem; }
+
+    // Number tiles two to a row: the label and the number matter, the decorative icon does not.
+    .app-main .row > .col-sm-6:has(> .ob-kpi) { flex: 0 0 auto; width: 50%; }
+    .app-main .row > .col-sm-6:has(> .ob-kpi):last-child:nth-child(odd) { width: 100%; }
+    .app-main .ob-kpi { padding: .75rem .85rem; gap: .5rem; border-radius: 12px; }
+    .app-main a.ob-kpi, .app-main button.ob-kpi { padding-right: 1.6rem; }
+    .app-main a.ob-kpi::after, .app-main button.ob-kpi::after { top: .85rem; right: .65rem; }
+    .app-main .ob-kpi-icon { display: none; }
+    .app-main .ob-kpi-label { font-size: .65rem; }
+    .app-main .ob-kpi-value { font-size: 1.4rem; }
+    .app-main .ob-kpi-caption { font-size: .75rem; line-height: 1.35; }
+
+    // "What to do next" card: icon beside the words, not above them
+    .app-main .db-next { padding: 1rem; gap: .75rem .85rem; margin-bottom: .75rem; }
+    .app-main .db-next-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 1.1rem; }
+    .app-main .db-next-body { flex: 1 1 0; }
+    .app-main .db-next-title { font-size: 1.05rem; }
+    .app-main .db-next-text { font-size: .875rem; }
+    .app-main .db-next-actions { flex-basis: 100%; }
+    .app-main .db-strip { margin-bottom: .75rem; }
+    .app-main .db-stat { padding: .75rem .9rem; }
+    .app-main .db-stat-value { font-size: 1.3rem; }
+
+    // To-do rows: the words take the room beside the icon instead of dropping below it
+    .app-main .ob-item > .db-todo-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 1rem; }
+    .app-main .ob-item > .db-todo-icon + div { flex: 1 1 0; }
+
+    // Folded sections (trends, forecast, system health)
+    .app-main .db-fold { margin-bottom: .75rem; }
+    .app-main .db-fold > summary { padding: .75rem 1rem; gap: .65rem; min-height: 52px; }
+    .app-main .db-fold-icon { display: none; }
+    .app-main .db-fold > summary:has(.ob-badge) { flex-wrap: wrap; row-gap: .35rem; }
+    .app-main .db-fold > summary:has(.ob-badge) > span:not([class]) { flex: 1 1 100%; }
+
+    // Maps: enough to see where things are, without filling the screen
+    .app-main .md-map { height: 210px; }
+
+    // Search and filters: search on its own line, the dropdowns sharing the next
+    .app-main .mb-toolbar .search { flex: 1 1 100%; }
+    .app-main .mb-toolbar > select { flex: 1 1 0; min-width: 0; }
+}
+// A table wider than the phone scrolls sideways inside its box: resources/js/app.js adds the "swipe" line
+// above it and fades the edge that still hides columns.
+.app-scroll-hint { display: flex; align-items: center; gap: .35rem; margin: 0 0 .4rem; font-size: .8125rem; color: var(--bl-muted); }
+.app-scroll-hint[hidden] { display: none; }
+.table-responsive.is-scrollable:not(.at-end) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
 // ===== Notches and home indicators (installed app, landscape phones) =====
 // The signed-in layouts use viewport-fit=cover, so the page reaches the screen edges and these keep
 // the top bar, the sidebar and the content clear of them. env() is 0 on screens without a notch.
@@ -186,9 +377,10 @@ $success: #3FA34D;
         padding-right: max(.5rem, env(safe-area-inset-right));
     }
     .app-main .page-content {
-        padding-left: max(1rem, env(safe-area-inset-left));
-        padding-right: max(1rem, env(safe-area-inset-right));
-        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        padding-left: max(.75rem, env(safe-area-inset-left));
+        padding-right: max(.75rem, env(safe-area-inset-right));
+        // Clear of the tab bar (56px) and the home indicator below it.
+        padding-bottom: calc(56px + 1.25rem + env(safe-area-inset-bottom));
     }
     .app-shell .sidebar {
         padding-top: env(safe-area-inset-top);

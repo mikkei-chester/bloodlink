@@ -1,16 +1,24 @@
 {{--
     Top bar for phones (hidden from 768px up, where the sidebar is always shown).
-    The menu button opens the layout's sidebar (#appSidebar) as a drawer; the bell leads to the
-    portal's notifications page. Each signed-in layout includes it:
+    On the home page it shows the logo; on every other page a Back button leads the way out, because the
+    installed app has no browser Back button on iPhones (resources/js/app.js goes back through the
+    history when there is one, otherwise the link opens the home page). The bell leads to the portal's
+    notifications page. The full menu opens from "More" in the tab bar (partials.app-tabbar).
+    Each signed-in layout includes it:
 
     @include('partials.app-topbar', ['homeUrl' => route('dashboard'), 'notificationsUrl' => route('ui.activity-log')])
 --}}
-@php $unread = $unreadNotificationCount ?? 0; @endphp
+@php
+    $unread = $unreadNotificationCount ?? 0;
+    $onHome = url()->current() === $homeUrl;
+@endphp
 <header class="app-topbar d-md-none">
-    <button type="button" class="app-topbar-btn" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open menu">
-        <i class="ph ph-list" aria-hidden="true"></i>
-    </button>
-    <a href="{{ $homeUrl }}" class="app-topbar-brand">
+    @unless ($onHome)
+        <a href="{{ $homeUrl }}" class="app-topbar-btn" data-app-back aria-label="Back">
+            <i class="ph ph-caret-left" aria-hidden="true"></i>
+        </a>
+    @endunless
+    <a href="{{ $homeUrl }}" class="app-topbar-brand {{ $onHome ? 'ps-2' : '' }}">
         <x-brand-mark size="26" /> BLOODLINK
     </a>
     <a href="{{ $notificationsUrl }}" class="app-topbar-btn" aria-label="Notifications{{ $unread > 0 ? ', ' . $unread . ' unread' : '' }}">
