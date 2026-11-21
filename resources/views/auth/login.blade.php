@@ -181,7 +181,7 @@
     </div>
 
     @push('scripts')
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function () {
                 const portals = @json($portals);
                 const card = document.querySelector('.auth-login');

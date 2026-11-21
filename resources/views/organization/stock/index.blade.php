@@ -205,7 +205,7 @@
                                             <i class="ph-fill ph-check-circle" aria-hidden="true"></i> Called {{ $call->created_at->diffForHumans(null, true, true) }} ago
                                         </span>
                                     @else
-                                        <form method="POST" action="{{ route('organization.stock.call-donors') }}" onsubmit="return confirm('Tell matching {{ $type }} donors in {{ addslashes($org->city ?: 'your city') }} that you need them?');">
+                                        <form method="POST" action="{{ route('organization.stock.call-donors') }}" data-confirm="Tell matching {{ $type }} donors in {{ $org->city ?: 'your city' }} that you need them?">
                                             @csrf
                                             <input type="hidden" name="blood_type" value="{{ $type }}">
                                             {{-- Solid crimson where the type is out or critical, so the most urgent calls stand out; low stays softer. --}}
@@ -527,12 +527,12 @@
                             <span class="ob-badge {{ $daysLeft < 0 ? 'ob-badge-red' : 'ob-badge-amber' }}">{{ $daysLabel }}</span>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
-                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Discard bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
+                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" data-confirm="Discard bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?">
                                 @csrf
                                 <input type="hidden" name="action" value="discard">
                                 <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-trash"></i> Discard</button>
                             </form>
-                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" onsubmit="return confirm('Priority dispatch bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?');">
+                            <form method="POST" action="{{ route('organization.stock.unit-action', $unit) }}" data-confirm="Priority dispatch bag {{ $unit->unit_number }} ({{ $unit->blood_type }})?">
                                 @csrf
                                 <input type="hidden" name="action" value="priority_dispatch">
                                 <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-lightning"></i> Priority dispatch</button>
@@ -548,7 +548,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             // Intake: show only the fields for the chosen source.
             const sourceSelect = document.getElementById('stockIntakeSource');

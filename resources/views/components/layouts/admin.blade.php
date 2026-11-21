@@ -167,7 +167,7 @@
     </div>
 
     <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const footer = document.getElementById('sidebarFooter');
             const toggle = document.getElementById('sidebarFooterToggle');

@@ -121,7 +121,7 @@
                     @if ($type === 'admin')
                         <p class="ob-muted mb-3">This account is an administrator: it can verify organizations and donor cards and manage accounts.</p>
                         @unless ($isSelf)
-                            <form method="POST" action="{{ route('admin.users.role', $user) }}" onsubmit="return confirm('Remove administrator access from {{ addslashes($user->name) }}?');">
+                            <form method="POST" action="{{ route('admin.users.role', $user) }}" data-confirm="Remove administrator access from {{ $user->name }}?">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="role" value="requester">
@@ -134,7 +134,7 @@
                         <p class="ob-muted mb-0">This member holds a donor card, so it cannot be made an administrator. Administrators use a separate account.</p>
                     @else
                         <p class="ob-muted mb-3">Administrators can verify organizations and donor cards and manage accounts. An administrator cannot donate or request blood with the same account.</p>
-                        <form method="POST" action="{{ route('admin.users.role', $user) }}" onsubmit="return confirm('Make {{ addslashes($user->name) }} an administrator?');">
+                        <form method="POST" action="{{ route('admin.users.role', $user) }}" data-confirm="Make {{ $user->name }} an administrator?">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="role" value="admin">
@@ -147,7 +147,7 @@
                     <div class="us-danger">
                         <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="ph-fill ph-warning"></i> Delete account</p>
                         <p class="ob-muted mb-3">Removes the account{{ $user->donorProfile ? ' and its donor card' : '' }}{{ $user->organization ? ' and its organization' : '' }} for good. Requests and donations are kept without the name.</p>
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Delete {{ addslashes($user->name) }} permanently? This cannot be undone.');">
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Delete {{ $user->name }} permanently? This cannot be undone.">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="us-danger-btn"><i class="ph ph-trash"></i> Delete this account</button>

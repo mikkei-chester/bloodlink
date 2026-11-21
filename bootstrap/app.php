@@ -1,9 +1,16 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureMemberAccount;
+use App\Http\Middleware\EnsureOrganizationApproved;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,16 +20,26 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'org.approved' => \App\Http\Middleware\EnsureOrganizationApproved::class,
-            'member' => \App\Http\Middleware\EnsureMemberAccount::class,
-            'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'org.approved' => EnsureOrganizationApproved::class,
+            'member' => EnsureMemberAccount::class,
+            'admin' => EnsureAdmin::class,
         ]);
 
         $middleware->web(append: [
-            \App\Http\Middleware\SecurityHeaders::class,
+            SecurityHeaders::class,
             // Signs a session out when its account's password was changed elsewhere (logoutOtherDevices).
-            \Illuminate\Session\Middleware\AuthenticateSession::class,
+            AuthenticateSession::class,
+            // A ceiling on requests per account or IP (AppServiceProvider::configureRateLimits).
+            // After SecurityHeaders, so a 429 page still carries the headers.
+            ThrottleRequests::class.':global',
         ]);
+
+        // Laravel sorts known middleware (sessions, auth, throttles) by a priority list; without
+        // this, every throttle would run outside SecurityHeaders and its 429 page would go out bare.
+        $middleware->prependToPriorityList(
+            before: ThrottleRequests::class,
+            prepend: SecurityHeaders::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -31,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Two identical submissions can pass validation together; the database's unique keys
         // then refuse the second. Answer that with a message, not an error page.
-        $exceptions->render(function (\Illuminate\Database\UniqueConstraintViolationException $e, Request $request) {
+        $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
             return $request->expectsJson()
                 ? response()->json(['message' => 'That was already recorded.'], 409)
                 : back()->withInput()->with('error', 'That was already recorded. Nothing was saved twice.');

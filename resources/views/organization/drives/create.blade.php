@@ -124,7 +124,7 @@
 
     @push('scripts')
     <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const orgPoint = [{{ (float) ($org->latitude ?? 10.3157) }}, {{ (float) ($org->longitude ?? 123.8854) }}];
             const hasOrgPoint = @json($org->latitude !== null && $org->longitude !== null);
