@@ -19,7 +19,7 @@
     <div class="legal-wrap">
       <div class="legal-eyebrow">BloodLink</div>
       <h1>Privacy Policy</h1>
-      <p class="legal-updated">Last updated: October 14, 2026</p>
+      <p class="legal-updated">Last updated: November 20, 2026</p>
 
       <div class="legal-note">
         BloodLink is a student capstone project. This policy describes how the system handles information as it is built today. It follows the principles of the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).
@@ -37,11 +37,11 @@
         <table>
           <thead><tr><th>When you</th><th>We collect</th></tr></thead>
           <tbody>
-            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read. We also note the date and time you agreed to the Terms of Service and this Privacy Policy.</td></tr>
+            <tr><td>Create an account</td><td>Your name, email address, city, an optional phone number, an optional profile picture, and your password. The password is stored in a scrambled (hashed) form that nobody, including us, can read. We also note the date and time you agreed to the Terms of Service and this Privacy Policy. We email you a link to confirm that the address is yours and note when you used it; until then BloodLink sends you no other email.</td></tr>
             <tr><td>Appearance settings</td><td>The text size, sidebar colour, reduce motion and high contrast choices you make under Account Settings. They only change how BloodLink looks for you.</td></tr>
             <tr><td>Submit a donor card</td><td>Your blood type and the photo or file of your ID or donor card.</td></tr>
             <tr><td>Request blood</td><td>The blood type and number of bags needed, the hospital and city, the reason, the date it is needed by, and the doctor's request or other proof document you upload.</td></tr>
-            <tr><td>Donate</td><td>The blood bank records the date and blood type of your donation (one bag), the bag's number, and the drive or request it was for.</td></tr>
+            <tr><td>Donate</td><td>The blood bank records the date and blood type of your donation (one bag), the bag's number, and the drive or request it was for, or the blood bank where you gave it.</td></tr>
             <tr><td>Use your check-in code</td><td>A random code, made the first time your donor card or a drive you signed up for is shown. Its QR code lets blood bank staff find your account at a drive. The code says nothing about you by itself, and only blood bank staff can open the page it leads to.</td></tr>
             <tr><td>Sign up for a drive or offer to help a request</td><td>That you did so, and when.</td></tr>
             <tr><td>Register an organization</td><td>The organization's name, type, city, contact number, representative, storage facility details, map location and its verification document.</td></tr>
@@ -61,6 +61,9 @@
           <li>To notify you when something changes, such as a request being fulfilled, in BloodLink and by email unless you turn email off in Account Settings.</li>
           <li>If you have a donor card and are marked available, to tell you once after each donation when the waiting time is over and you can donate again. Press "Pause for now" on your donor card to stop these and the blood-needed messages below.</li>
           <li>If you have a donor card, are marked available and can give again, to tell you when a blood bank in your city needs blood your type can give. We use your city, blood type and last donation date for this; the person who needs the blood is never named.</li>
+          <li>On the same terms, to tell you once when a blood bank posts a donation drive in your city that you could give at by its date. You can turn these off under "Tell me about new drives in my city" in Account Settings.</li>
+          <li>If you sign up for a drive, to remind you the day before and again on the morning of the drive.</li>
+          <li>If you post a blood request that has not been filled, to warn you the day before its need-by date, so you still have time to ask another facility.</li>
           <li>To let administrators verify organizations and donor cards and keep the platform safe.</li>
         </ul>
         <p>We do not sell your information, and we do not use it for advertising.</p>
@@ -86,10 +89,11 @@
         <h2 id="others">5. Other services the site relies on</h2>
         <ul>
           <li><strong>Maps.</strong> Map images come from OpenStreetMap. When a map loads, their servers receive your device's internet address, as with any website. When you type a city or address on Find a Drive, or an organization searches for a place while posting a drive, the words typed are sent to OpenStreetMap's search service.</li>
-          <li><strong>Fonts, icons and scripts.</strong> Some of these are loaded from public content networks, which also receive your device's internet address.</li>
+          <li><strong>Fonts, icons and scripts.</strong> BloodLink serves these itself; no outside content network is contacted for them.</li>
           <li><strong>Email.</strong> Notification emails are sent through the mail service the site is set up with, which receives your email address and the message.</li>
           <li><strong>Google Calendar.</strong> Only if you click "Google Calendar" on a drive: your browser opens Google with that drive's public details (name, date, place). BloodLink sends nothing about you. The ".ics" calendar file is made by BloodLink and goes only to your device.</li>
           <li><strong>Cookies.</strong> BloodLink uses only essential cookies, to keep you signed in and to protect forms. It does not use advertising or tracking cookies.</li>
+          <li><strong>Files saved on your device.</strong> Your browser keeps copies of BloodLink's public files (styles, scripts, icons, pictures from these pages) and a "You're offline" page, so the site opens faster and can tell you when the connection drops. Pages with your information are never kept this way, and signing out tells your browser to clear the BloodLink pages it has saved. You can also install BloodLink on your home screen; it is the same website and collects nothing more.</li>
         </ul>
 
         <h2 id="keep">6. Storage and deletion</h2>

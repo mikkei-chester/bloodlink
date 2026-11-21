@@ -35,6 +35,16 @@
         .ap-toggle.form-switch { padding-left: 0; min-height: 0; }
         .ap-toggle .form-check-input { float: none; width: 2.6em; height: 1.4em; margin: 0; flex-shrink: 0; cursor: pointer; }
         .ap-toggle .form-check-input:checked { background-color: var(--bl-crimson); border-color: var(--bl-crimson); }
+        /* Install BloodLink (profile.partials.install-app): only the message for the current state shows */
+        #installApp .in-state { display: none; }
+        #installApp[data-install-state="installable"] [data-for="installable"],
+        #installApp[data-install-state="ios"] [data-for="ios"],
+        #installApp[data-install-state="installed"] [data-for="installed"],
+        #installApp[data-install-state="done"] [data-for="done"],
+        #installApp[data-install-state="other"] [data-for="other"] { display: flex; }
+        #installApp .in-note { align-items: flex-start; gap: .55rem; margin: 0; font-size: .86rem; color: var(--bl-text-2); }
+        #installApp .in-note i { margin-top: .15rem; color: var(--bl-muted); }
+        #installApp .in-ok i { color: #2E7D42; }
     </style>
 
     <div style="max-width: 68rem; margin: 0 auto;">
@@ -138,18 +148,28 @@
 
         <!-- Notifications -->
         <div class="fda-panel mb-3" style="height:auto;">
-            <form method="POST" action="{{ route('profile.notifications.update') }}" class="ap-toggle form-switch" style="border-top:0; padding:0;">
+            <form method="POST" action="{{ route('profile.notifications.update') }}">
                 @csrf
                 @method('PATCH')
-                <label for="ntEmail">
-                    <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="ph ph-envelope-simple" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
-                    <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
-                </label>
-                <div class="d-flex align-items-center gap-2">
+                <div class="ap-toggle form-switch" style="border-top:0; padding-top:0;">
+                    <label for="ntEmail">
+                        <span class="d-flex align-items-center gap-2" style="font-size:1rem; font-weight:800; color:var(--bl-text);"><i class="ph ph-envelope-simple" style="color:var(--bl-crimson-accent);"></i> Email me notifications</span>
+                        <span class="d d-block">Request updates, drive reminders and calls for donors also go to {{ $user->email }}, not only to the bell in BloodLink.</span>
+                    </label>
                     <input type="hidden" name="email_notifications" value="0">
                     <input class="form-check-input" type="checkbox" role="switch" id="ntEmail" name="email_notifications" value="1" @checked($user->email_notifications ?? true)>
-                    <button type="submit" class="fda-btn" style="padding:.4rem .8rem;">Save</button>
                 </div>
+                @if ($user->isMember())
+                    <div class="ap-toggle form-switch">
+                        <label for="ntDrives">
+                            <span class="t d-block">Tell me about new drives in my city</span>
+                            <span class="d d-block">When a blood bank posts a donation drive in {{ $user->city ?: 'your city' }} and your donor card's blood type can give, BloodLink lets you know once. Reminders for drives you signed up for still come.</span>
+                        </label>
+                        <input type="hidden" name="drive_announcements" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="ntDrives" name="drive_announcements" value="1" @checked($user->drive_announcements ?? true)>
+                    </div>
+                @endif
+                <button type="submit" class="fda-btn mt-2" style="padding:.4rem .8rem;">Save</button>
             </form>
         </div>
 
@@ -185,7 +205,7 @@
                             <div class="ap-choices">
                                 @foreach (\App\Support\Appearance::SIDEBAR_THEMES as $value => [$label, $swatch])
                                     <label class="ap-choice">
-                                        <input type="radio" name="sidebar_theme" value="{{ $value }}" @checked(old('sidebar_theme', $user->sidebar_theme ?? 'dark_crimson') === $value)>
+                                        <input type="radio" name="sidebar_theme" value="{{ $value }}" data-swatch="{{ $swatch }}" @checked(old('sidebar_theme', $user->sidebar_theme ?? 'dark_crimson') === $value)>
                                         <span class="face">
                                             <span class="ap-swatch" style="background: {{ $swatch }};" aria-hidden="true"></span>
                                             {{ $label }}
@@ -223,9 +243,11 @@
             </form>
         </div>
 
+        @include('profile.partials.install-app')
+
         <!-- Delete account -->
         <div class="fda-danger">
-            <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+            <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" data-confirm="Delete your account permanently? This cannot be undone.">
                 @csrf
                 @method('DELETE')
 
@@ -245,7 +267,7 @@
 
     </div>
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         // Preview each choice on this page as soon as it is picked; saving keeps it.
         (function () {
             const form = document.getElementById('appearanceForm');
@@ -255,7 +277,11 @@
 
             const apply = () => {
                 root.dataset.textSize = form.querySelector('input[name="text_size"]:checked')?.value || 'normal';
-                root.dataset.sidebar = form.querySelector('input[name="sidebar_theme"]:checked')?.value || 'dark_crimson';
+                const sidebar = form.querySelector('input[name="sidebar_theme"]:checked');
+                root.dataset.sidebar = sidebar?.value || 'dark_crimson';
+                // The phone's status bar follows the sidebar colour too (partials.pwa-head).
+                const themeColor = document.querySelector('meta[name="theme-color"]');
+                if (themeColor && sidebar?.dataset.swatch) themeColor.content = sidebar.dataset.swatch;
                 root.dataset.motion = document.getElementById('apMotion').checked ? 'reduce' : 'full';
                 root.dataset.contrast = document.getElementById('apContrast').checked ? 'high' : 'normal';
                 note.hidden = false;

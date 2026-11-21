@@ -364,7 +364,7 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const ink = '#6B6862';
             const grid = '#F1EDE9';

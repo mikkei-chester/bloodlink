@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Third-party files kept exactly as published (their hashes were checked against the old SRI pins).
+public/vendor/** -text

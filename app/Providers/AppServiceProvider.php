@@ -5,9 +5,14 @@ namespace App\Providers;
 use App\View\Composers\AdminSidebarComposer;
 use App\View\Composers\MemberSidebarComposer;
 use App\View\Composers\OrgSidebarComposer;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -33,6 +38,16 @@ class AppServiceProvider extends ServiceProvider
         // Every password in the app (registration, reset, change): at least 8 characters,
         // with upper and lower case letters and a number.
         Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers());
+
+        $this->configureRateLimits();
+
+        // Behind a tunnel or proxy, take the visitor's IP and https from X-Forwarded-* (config/app.php).
+        if (filled($proxies = config('app.trusted_proxies'))) {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+        if (config('app.force_https')) {
+            URL::forceScheme('https');
+        }
 
         // Dates are stored in UTC; ->toDisplay() converts one to the timezone users see.
         Carbon::macro('toDisplay', function () {
@@ -60,5 +75,30 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layouts.organization', OrgSidebarComposer::class);
         View::composer('components.layouts.admin', AdminSidebarComposer::class);
         View::composer('components.layouts.member', MemberSidebarComposer::class);
+    }
+
+    /**
+     * Limits in config/security.php. Routes may add stricter ones of their own (throttle:6,1 and so on);
+     * each limit is counted separately, and the first one reached answers 429.
+     */
+    private function configureRateLimits(): void
+    {
+        // Every web request (bootstrap/app.php): a ceiling per account, or per IP for visitors,
+        // so one client cannot tie up the server, plus a lower one for form submissions.
+        RateLimiter::for('global', function (Request $request) {
+            $who = $request->user() ? 'user:'.$request->user()->getAuthIdentifier() : 'ip:'.$request->ip();
+
+            $limits = [Limit::perMinute(config('security.rate_limits.per_minute'))->by('all|'.$who)];
+
+            if (! $request->isMethodSafe()) {
+                $limits[] = Limit::perMinute(config('security.rate_limits.writes_per_minute'))->by('write|'.$who);
+            }
+
+            return $limits;
+        });
+
+        // Sign-in attempts per IP, whatever emails are tried. LoginRequest separately limits
+        // failures per email+IP (Breeze) and per email from any IP.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(config('security.rate_limits.login_per_minute'))->by($request->ip()));
     }
 }

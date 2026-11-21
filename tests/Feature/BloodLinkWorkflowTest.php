@@ -10,6 +10,7 @@ use App\Models\Donation;
 use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\DriveDonation;
+use App\Models\DriveSignup;
 use App\Models\Organization;
 use App\Models\Response;
 use App\Models\StockAlert;
@@ -20,8 +21,11 @@ use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
+use App\Notifications\NewDriveNearby;
+use App\Notifications\RequestClosingSoon;
 use App\Notifications\UnitsExpiringSoon;
 use App\Support\DemandForecast;
+use App\Support\DonorAlerts;
 use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
 use App\Support\NearbyFacilities;
 use App\Support\StockStatus;
@@ -183,18 +187,65 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseCount('donor_profiles', 0);
     }
 
-    public function test_the_donor_login_tab_turns_away_admin_and_organization_accounts(): void
+    public function test_signing_in_on_the_wrong_tab_opens_the_accounts_own_portal_with_a_note(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $org = $this->organization();
+        $pending = $this->organization('pending');
+        $member = User::factory()->create();
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
+        $signIn = function (User $user, ?string $portal) {
+            auth()->logout();
+            $this->flushSession();
+
+            return $this->post('/login', array_filter(['email' => $user->email, 'password' => 'password', 'portal' => $portal]));
+        };
+
+        // The right tab: straight to the portal, no note.
+        $signIn($admin, 'admin')->assertRedirect(route('admin.dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($org->user, 'organization')->assertRedirect(route('organization.dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($member, 'donor')->assertRedirect(route('dashboard'))->assertSessionMissing('portal_notice');
+        $signIn($member, null)->assertRedirect(route('dashboard'))->assertSessionMissing('portal_notice');
+
+        // The wrong tab: the account's own portal, with a note saying so.
+        $signIn($admin, 'donor')->assertRedirect(route('admin.dashboard'))->assertSessionHas('portal_notice');
+        $this->assertAuthenticatedAs($admin);
+        $signIn($admin, 'organization')->assertRedirect(route('admin.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($org->user, 'donor')->assertRedirect(route('organization.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($org->user, 'admin')->assertRedirect(route('organization.dashboard'))->assertSessionHas('portal_notice');
+        $signIn($pending->user, 'donor')->assertRedirect(route('organizations.show', $pending))->assertSessionHas('portal_notice');
+        $signIn($member, 'organization')->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $signIn($member, 'admin')->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $this->assertAuthenticatedAs($member);
+        $this->get(route('dashboard'))->assertSee('signed in to the donor and requester side');
+
+        // A wrong password is still refused on any tab.
+        auth()->logout();
+        $this->post('/login', ['email' => $admin->email, 'password' => 'wrong', 'portal' => 'admin'])->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
 
-        $this->post('/login', ['email' => $org->user->email, 'password' => 'password', 'portal' => 'donor'])->assertSessionHasErrors('email');
-        $this->assertGuest();
+    public function test_sign_in_returns_to_the_page_asked_for_when_it_belongs_to_the_accounts_portal(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
 
-        $this->post('/login', ['email' => $admin->email, 'password' => 'password', 'portal' => 'admin'])->assertRedirect(route('admin.dashboard'));
+        // A signed-out staff member scans a donor's check-in QR code, signs in, and lands on the check-in page.
+        $checkIn = route('organization.checkin', 'ABC123');
+        $this->get($checkIn)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $org->user->email, 'password' => 'password', 'portal' => 'organization'])->assertRedirect($checkIn);
+
+        // A member following a link to an organization page is sent to their own dashboard instead.
+        auth()->logout();
+        $this->flushSession();
+        $this->get($checkIn)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'password', 'portal' => 'donor'])->assertRedirect(route('dashboard'));
+
+        // A member page still opens for a member.
+        auth()->logout();
+        $this->flushSession();
+        $this->get(route('ui.my-requests'))->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $member->email, 'password' => 'password', 'portal' => 'donor'])->assertRedirect(route('ui.my-requests'));
     }
 
     public function test_the_users_page_lists_account_types_not_the_stored_donor_or_requester_role(): void
@@ -2406,6 +2457,124 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $member->notifications()->where('type', DriveReminder::class)->count());
     }
 
+    public function test_signed_up_members_are_reminded_on_the_morning_of_the_drive_once(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $at = fn (string $time) => $this->travelTo(CarbonImmutable::parse($time, 'Asia/Manila'));
+
+        $at('2026-11-15 18:00');
+        $drive = $this->drive($org, ['date' => '2026-11-16', 'start_time' => '08:00:00', 'end_time' => '12:00:00']);
+        $early = $this->drive($org, ['title' => 'Dawn Drive', 'date' => '2026-11-16', 'start_time' => '05:00:00', 'end_time' => '06:30:00']);
+        $member = User::factory()->create();
+        $this->actingAs($member)->post("/drives/{$drive->id}/signup");
+        $dawn = User::factory()->create();
+        $this->actingAs($dawn)->post("/drives/{$early->id}/signup");
+
+        // Signed up on the morning itself: no reminder needed.
+        $at('2026-11-16 05:00');
+        $lastMinute = User::factory()->create();
+        $this->actingAs($lastMinute)->post("/drives/{$drive->id}/signup");
+        $this->assertSame(2, $drive->activeSignups()->count());
+
+        // Too early in the morning.
+        $at('2026-11-16 05:30');
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $at('2026-11-16 07:05');
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+        $this->artisan('bloodlink:update-drives')->assertSuccessful();
+
+        $today = fn ($n) => $n->toArray($member)['when'] === 'today';
+        Notification::assertSentToTimes($member, DriveReminder::class, 1);
+        Notification::assertSentTo($member, DriveReminder::class, $today);
+        Notification::assertNotSentTo($lastMinute, DriveReminder::class);
+        Notification::assertNotSentTo($dawn, DriveReminder::class);   // that drive was already over
+        $this->assertNotNull(DriveSignup::where('user_id', $member->id)->value('day_of_reminded_at'));
+    }
+
+    public function test_a_new_drive_is_announced_once_to_donors_in_its_city_who_can_give_by_its_date(): void
+    {
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $org = $this->organization();
+
+        $match = $this->cityDonor('O+');
+        $readyByThen = $this->cityDonor('A+', profile: ['last_donation_date' => '2026-08-25']);   // waiting today, free by Nov 30
+        $tooSoon = $this->cityDonor('B+', profile: ['last_donation_date' => '2026-10-01']);
+        $elsewhere = $this->cityDonor('O+', 'Davao City');
+        $unavailable = $this->cityDonor('O+', profile: ['is_available' => false]);
+        $optedOut = $this->cityDonor('O+');
+        $optedOut->update(['drive_announcements' => false]);
+        $noCard = User::factory()->create(['city' => 'Panabo City']);
+
+        $this->actingAs($org->user)->post(route('organization.drives.store'), [
+            'title' => 'Panabo Drive', 'city' => 'Panabo City', 'date' => '2026-11-30',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success', 'Donation drive posted. 2 donors in Panabo City were told about it.');
+
+        $drive = DonationDrive::where('title', 'Panabo Drive')->sole();
+        Notification::assertSentTo([$match, $readyByThen], NewDriveNearby::class);
+        foreach ([$tooSoon, $elsewhere, $unavailable, $optedOut, $noCard, $org->user] as $user) {
+            Notification::assertNotSentTo($user, NewDriveNearby::class);
+        }
+        $this->assertNotNull($drive->donors_announced_at);
+        $this->assertTrue(AuditLog::where('action', 'Drive Announced')->exists());
+
+        // Once per drive.
+        $this->assertSame(0, DonorAlerts::forDrive($drive->fresh()));
+
+        // A drive asking for chosen types only reaches donors of those types.
+        $bNeg = $this->cityDonor('B-');
+        $this->actingAs($org->user)->post(route('organization.drives.store'), [
+            'title' => 'B- Drive', 'city' => 'Panabo City', 'date' => '2026-11-30', 'blood_types' => ['B-'],
+        ])->assertSessionHas('success', 'Donation drive posted. 1 donor in Panabo City was told about it.');
+        Notification::assertSentToTimes($bNeg, NewDriveNearby::class, 1);
+        Notification::assertSentToTimes($match, NewDriveNearby::class, 1);
+    }
+
+    public function test_members_can_turn_drive_announcements_off_in_account_settings(): void
+    {
+        $member = User::factory()->create();
+        $this->actingAs($member)->get(route('profile.edit'))->assertOk()->assertSee('Tell me about new drives in my city');
+
+        $this->actingAs($member)->patch(route('profile.notifications.update'), ['email_notifications' => '1', 'drive_announcements' => '0']);
+        $this->assertFalse($member->fresh()->drive_announcements);
+        $this->assertTrue($member->fresh()->email_notifications);
+
+        // An organization account has no such switch, and cannot set it.
+        $org = $this->organization();
+        $this->actingAs($org->user)->get(route('profile.edit'))->assertOk()->assertDontSee('Tell me about new drives in my city');
+        $this->actingAs($org->user)->patch(route('profile.notifications.update'), ['email_notifications' => '1', 'drive_announcements' => '0']);
+        $this->assertTrue($org->user->fresh()->drive_announcements);
+    }
+
+    public function test_requesters_are_warned_once_the_day_before_an_unfilled_request_closes(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00', 'Asia/Manila'));
+        $closing = $this->bloodRequest($org, ['status' => 'awaiting_stock', 'expires_at' => '2026-11-17']);
+        $fulfilled = $this->bloodRequest($org, ['status' => 'fulfilled', 'expires_at' => '2026-11-17']);
+        $later = $this->bloodRequest($org, ['expires_at' => '2026-11-18']);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-16 09:00', 'Asia/Manila'));
+        $justPosted = $this->bloodRequest($org, ['expires_at' => '2026-11-17']);
+
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+        $this->artisan('bloodlink:expire-requests')->assertSuccessful();
+
+        Notification::assertSentToTimes($closing->requester, RequestClosingSoon::class, 1);
+        Notification::assertSentTo($closing->requester, RequestClosingSoon::class,
+            fn ($n) => str_contains($n->toArray($closing->requester)['subtitle'], 'other facilities'));
+        foreach ([$fulfilled, $later, $justPosted] as $request) {
+            Notification::assertNotSentTo($request->requester, RequestClosingSoon::class);
+        }
+        $this->assertNotNull($closing->fresh()->closing_warned_at);
+        $this->assertSame('awaiting_stock', $closing->fresh()->status);
+    }
+
     // ---- Organization portal pages ----
 
     public function test_the_organization_pages_render_and_lead_with_the_organization_name(): void
@@ -2963,6 +3132,46 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame($collected, $gave->donorProfile->fresh()->last_donation_date->toDateString());
     }
 
+    public function test_record_intake_from_a_member_is_a_donation_in_their_history(): void
+    {
+        $org = $this->organization();
+        $donor = $this->cityDonor('B-');
+        $collected = now()->localDate()->subDays(3)->toDateString();
+
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 1, 'source' => 'drive', 'reference_id' => $donor->id, 'collected_on' => $collected,
+        ])->assertSessionHasNoErrors();
+
+        // One donation row, tied to the organization rather than a request, and the bag points to it.
+        $donation = \App\Models\Donation::where('donor_id', $donor->id)->sole();
+        $this->assertNull($donation->blood_request_id);
+        $this->assertSame($org->id, $donation->organization_id);
+        $this->assertSame($collected, $donation->donation_date->toDateString());
+        $this->assertSame(1, (int) $donation->units);
+        $bag = BloodUnit::where('donor_id', $donor->id)->sole();
+        $this->assertSame($donation->id, $bag->donation_id);
+        $this->assertSame('Given by a registered member', \App\Http\Controllers\Organization\TraceController::history($bag)[0]['title']);
+
+        // The donor's history, dashboard count and certificate all include it.
+        $row = \App\Support\UserDonationHistory::forUser($donor)->sole();
+        $this->assertSame('At a facility', $row['kind']);
+        $this->assertSame($org->org_name, $row['org']);
+        $this->actingAs($donor)->get(route('ui.donation-history'))->assertOk()->assertSee($org->org_name);
+        $this->actingAs($donor)->get(route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]))->assertOk();
+
+        // They are thanked, and the notice opens their history.
+        $notice = $donor->notifications()->where('type', \App\Notifications\DonationRecorded::class)->sole();
+        $this->assertSame(route('ui.donation-history'), \App\Support\MemberNotificationLink::for($notice));
+
+        // A member gives one bag per donation; walk-ins and transfers are not anyone's donation.
+        $this->actingAs($org->user)->post('/organization/stock/intake', [
+            'blood_type' => 'B-', 'units' => 2, 'source' => 'drive', 'reference_id' => $donor->id,
+        ])->assertSessionHasErrors('units');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 3, 'source' => 'walk_in'])->assertSessionHasNoErrors();
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 2, 'source' => 'transfer', 'transfer_from' => 'City Hospital'])->assertSessionHasNoErrors();
+        $this->assertSame(1, \App\Models\Donation::count());
+    }
+
     public function test_notifications_are_emailed_unless_the_person_turns_it_off(): void
     {
         $org = $this->organization();
@@ -3285,12 +3494,6 @@ class BloodLinkWorkflowTest extends TestCase
             $this->get($page)->assertOk()->assertSee('css/site.css', false);
         }
 
-        // The home hero's blood bags only show stock (they are not links), and the strip counts the upcoming drive
-        $this->get('/')
-            ->assertDontSee(route('find-drive', ['type' => 'O+']), false)
-            ->assertDontSee(route('find-drive', ['type' => 'AB-']), false)
-            ->assertViewHas('stats', fn ($stats) => $stats['upcomingDrives'] === 1);
-
         $this->get('/find-drive')->assertOk()
             ->assertSee('Barangay Drive')
             ->assertSee('Covered Court, Purok 3')
@@ -3310,11 +3513,13 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertRedirect(route('ui.donationDriveDetails', $drive));
     }
 
-    public function test_login_ignores_a_saved_address_that_is_not_a_drive_page(): void
+    public function test_login_ignores_a_saved_address_that_belongs_to_another_portal(): void
     {
+        // Any page asked for before signing in is opened afterwards (see the drive test above), except
+        // one under /admin or /organization when the account belongs to another portal.
         $member = User::factory()->create(['password' => bcrypt('Password123')]);
 
-        $this->get('/profile')->assertRedirect(route('login'));
+        $this->get('/organization/dashboard')->assertRedirect(route('login'));
         $this->post('/login', ['email' => $member->email, 'password' => 'Password123'])
             ->assertRedirect(route('dashboard', absolute: false));
     }

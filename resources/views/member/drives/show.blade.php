@@ -18,8 +18,7 @@
     @endphp
 
     
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="{{ asset('vendor/leaflet-1.9.4/leaflet.css') }}">
 
     <style>
         .fdd { color: var(--bl-text); }
@@ -205,7 +204,7 @@
                             @elseif ($drive['status'] === 'completed')
                                 This drive has ended. {{ $drive['donations_logged'] }} donation(s) were logged.
                             @elseif ($drive['signed_up'])
-                                See you on {{ $drive['date'] }}. We'll remind you the day before.
+                                See you on {{ $drive['date'] }}. We'll remind you the day before and that morning.
                             @else
                                 Sign up so the organizer knows to expect you. Walk-ins are welcome too.
                             @endif
@@ -264,10 +263,10 @@
                 <!-- Eligibility / What to bring -->
                 <div class="fdd-panel">
                     <div class="fdd-panel-tabs">
-                        <button type="button" class="fdd-tab-btn active" data-tab="elig" onclick="switchReqTab('elig')">
+                        <button type="button" class="fdd-tab-btn active" data-tab="elig">
                             <i class="ph ph-clipboard-text"></i> Eligibility
                         </button>
-                        <button type="button" class="fdd-tab-btn" data-tab="bring" onclick="switchReqTab('bring')">
+                        <button type="button" class="fdd-tab-btn" data-tab="bring">
                             <i class="ph ph-bag"></i> What to Bring
                         </button>
                     </div>
@@ -294,16 +293,17 @@
     </div>
 
     @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script>
-        window.switchReqTab = function (tab) {
+    <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
+    <script nonce="{{ Vite::cspNonce() }}">
+        // Eligibility / What to bring tabs (wired here, since the Content-Security-Policy blocks inline handlers).
+        const switchReqTab = function (tab) {
             document.getElementById('fddReqElig').style.display = tab === 'elig' ? '' : 'none';
             document.getElementById('fddReqBring').style.display = tab === 'bring' ? '' : 'none';
             document.querySelectorAll('.fdd-tab-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.tab === tab);
             });
         };
+        document.querySelectorAll('.fdd-tab-btn').forEach(btn => btn.addEventListener('click', () => switchReqTab(btn.dataset.tab)));
 
         (function () {
             const lat = {{ $drive['lat'] }};

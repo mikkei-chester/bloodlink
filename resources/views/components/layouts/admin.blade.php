@@ -2,14 +2,15 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" {!! \App\Support\Appearance::attributes(auth()->user()) !!}>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @include('partials.pwa-head')
     <title>{{ $title ?? 'BLOODLINK Admin' }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/fill/style.css') }}">
 
     <style>
         :root { --sidebar-bg: var(--sb-bg); --sidebar-hover: var(--sb-hover); }
@@ -140,6 +141,7 @@
                 <div class="sidebar-footer-menu" id="sidebarFooterMenu">
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
+                    <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
                 </div>
             </div>
 
@@ -157,13 +159,15 @@
             @include('partials.app-topbar', ['homeUrl' => route('admin.dashboard'), 'notificationsUrl' => route('admin.notifications.index')])
 
             <main class="page-content">
+                @include('partials.portal-notice')
+                @include('partials.verify-email-banner')
                 {{ $slot }}
             </main>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
-    <script>
+    <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const footer = document.getElementById('sidebarFooter');
             const toggle = document.getElementById('sidebarFooterToggle');

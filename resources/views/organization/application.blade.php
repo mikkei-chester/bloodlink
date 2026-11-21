@@ -89,6 +89,10 @@
 
     <main class="oa-wrap">
 
+        @include('partials.verify-email-banner')
+        @if (session('portal_notice'))
+            <div class="oa-alert ok" role="status"><i class="ph-fill ph-info"></i> <span>{{ session('portal_notice') }}</span></div>
+        @endif
         @if (session('success'))
             <div class="oa-alert ok"><i class="ph-fill ph-check-circle"></i> <span>{{ session('success') }}</span></div>
         @endif

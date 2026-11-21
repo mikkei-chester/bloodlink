@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,9 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'phone', 'city', 'province', 'avatar_path', 'text_size', 'sidebar_theme', 'reduce_motion', 'high_contrast', 'email_notifications', 'terms_accepted_at'])]
+#[Fillable(['name', 'email', 'password', 'role', 'phone', 'city', 'province', 'avatar_path', 'text_size', 'sidebar_theme', 'reduce_motion', 'high_contrast', 'email_notifications', 'drive_announcements', 'terms_accepted_at'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -33,6 +33,7 @@ class User extends Authenticatable
             'reduce_motion' => 'boolean',
             'high_contrast' => 'boolean',
             'email_notifications' => 'boolean',
+            'drive_announcements' => 'boolean',
         ];
     }
 
@@ -67,6 +68,38 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
+
+    /**
+     * The "confirm your email" message in BloodLink's words. A mail server that is down must not break
+     * signing up, so a failure is logged and the person asks for another link from the banner.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            $this->notify(new \App\Notifications\VerifyEmailNotification);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Where this account lands after signing in or confirming its email: its own portal's home, or
+     * an organization's application page until the organization is approved.
+     */
+    public function homeUrl(): string
+    {
+        if ($this->isAdmin()) {
+            return route('admin.dashboard');
+        }
+
+        if ($this->isOrganizationAccount() && ($organization = $this->organization)) {
+            return $organization->verification_status === 'approved'
+                ? route('organization.dashboard')
+                : route('organizations.show', $organization);
+        }
+
+        return route('dashboard');
     }
 
     /**

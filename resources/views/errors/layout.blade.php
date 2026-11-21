@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex">
     <title>@yield('title') · BloodLink</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @include('partials.pwa-head')
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body {
@@ -46,7 +47,7 @@
                 @yield('actions')
             @else
                 <a class="btn btn-primary" href="{{ url('/') }}">Go to the home page</a>
-                <a class="btn" href="javascript:history.back()">Go back</a>
+                <a class="btn" href="{{ url()->previous(url('/')) }}">Go back</a>
             @endif
         </div>
     </main>

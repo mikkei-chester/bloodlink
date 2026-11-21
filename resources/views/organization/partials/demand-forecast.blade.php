@@ -113,7 +113,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (function () {
         const canvas = document.getElementById('demandChart');
         if (!canvas || typeof Chart === 'undefined') return;

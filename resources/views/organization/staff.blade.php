@@ -125,14 +125,11 @@
     </div>
 
     @push('scripts')
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
-            // A role change applies as soon as it is picked; removing someone asks first.
+            // A role change applies as soon as it is picked; removing someone asks first (data-confirm, app.js).
             document.querySelectorAll('select[data-autosubmit]').forEach((select) => {
                 select.addEventListener('change', () => select.form.submit());
-            });
-            document.querySelectorAll('form[data-confirm]').forEach((form) => {
-                form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); });
             });
         })();
     </script>

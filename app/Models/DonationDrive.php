@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['organization_id', 'title', 'description', 'donor_notes', 'latitude', 'longitude', 'city', 'address', 'contact_name', 'contact_phone', 'date', 'start_time', 'end_time', 'status', 'max_signups'])]
+#[Fillable(['organization_id', 'title', 'description', 'donor_notes', 'latitude', 'longitude', 'city', 'address', 'contact_name', 'contact_phone', 'date', 'start_time', 'end_time', 'status', 'max_signups', 'donors_announced_at'])]
 class DonationDrive extends Model
 {
     /**
@@ -20,6 +20,7 @@ class DonationDrive extends Model
     {
         return [
             'date' => 'date',
+            'donors_announced_at' => 'datetime',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];

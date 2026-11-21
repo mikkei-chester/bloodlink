@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The installable app (Phase 1 of the PWA plan): the manifest, its icons, the head tags on every
+ * layout, and /start, where the installed app opens.
+ */
+class PwaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function manifest(): array
+    {
+        return json_decode(file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function test_the_manifest_opens_at_start_and_its_icons_exist(): void
+    {
+        $manifest = $this->manifest();
+
+        $this->assertSame('BloodLink', $manifest['name']);
+        $this->assertSame('standalone', $manifest['display']);
+        $this->assertSame('/', $manifest['scope']);
+        $this->assertStringStartsWith('/start', $manifest['start_url']);
+
+        $purposes = [];
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertFileExists(public_path(ltrim($icon['src'], '/')));
+            $purposes[$icon['purpose'] ?? 'any'][] = $icon['sizes'];
+
+            if ($icon['type'] === 'image/png') {
+                [$width, $height] = getimagesize(public_path(ltrim($icon['src'], '/')));
+                $this->assertSame($icon['sizes'], "{$width}x{$height}", $icon['src']);
+            }
+        }
+
+        // Chrome needs a 192 and a 512 to offer installation; Android needs a maskable one for its shapes.
+        $this->assertContains('192x192', $purposes['any']);
+        $this->assertContains('512x512', $purposes['any']);
+        $this->assertContains('512x512', $purposes['maskable']);
+        $this->assertFileExists(public_path('apple-touch-icon.png'));
+    }
+
+    public function test_a_guest_is_sent_to_sign_in(): void
+    {
+        $this->get('/start?source=pwa')->assertRedirect(route('login'));
+    }
+
+    public function test_each_account_type_is_sent_to_its_own_portal(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/start')->assertRedirect(route('dashboard'));
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get('/start')->assertRedirect(route('admin.dashboard'));
+
+        $organization = Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => 'approved',
+            'city' => 'Panabo City',
+        ]);
+
+        $this->actingAs($organization->user)
+            ->get('/start')->assertRedirect(route('organization.dashboard'));
+    }
+
+    public function test_every_layout_links_the_manifest_with_the_right_theme_colour(): void
+    {
+        // Public site: its navbar red.
+        $this->get('/')->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('<meta name="theme-color" content="#A6322F">', false);
+
+        // Sign-in page: dark crimson.
+        $this->get(route('login'))->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('<meta name="theme-color" content="#7A231D">', false);
+
+        // Signed in: the person's own sidebar colour, so the status bar matches the top bar.
+        $member = User::factory()->create(['sidebar_theme' => 'charcoal']);
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('<meta name="theme-color" content="#1F1B1B">', false);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee("navigator.serviceWorker.register('/sw.js'", false);
+    }
+
+    public function test_the_offline_page_stands_alone(): void
+    {
+        $html = $this->get('/offline')->assertOk()->assertSee("You're offline", false)->getContent();
+
+        // It is opened from the device's cache with no connection, so it may load nothing else.
+        $this->assertDoesNotMatchRegularExpression('/<link[^>]+rel="stylesheet"/i', $html);
+        $this->assertDoesNotMatchRegularExpression('/<(script|img)[^>]+src=/i', $html);
+        $this->assertStringNotContainsString('@vite', $html);
+        $this->assertStringNotContainsString('/build/', $html);
+    }
+
+    public function test_the_service_worker_never_caches_pages(): void
+    {
+        $worker = file_get_contents(public_path('sw.js'));
+
+        // Pages go to the network and fall back only to the offline page.
+        $this->assertStringContainsString("request.mode === 'navigate'", $worker);
+        $this->assertMatchesRegularExpression('/fetch\\(request\\)\\.catch\\(\\(\\) => caches\\.match\\(OFFLINE_URL/', $worker);
+        $this->assertStringContainsString("const OFFLINE_URL = '/offline'", $worker);
+
+        // Writes are never intercepted, and nothing private is in the cached paths.
+        $this->assertStringContainsString("if (request.method !== 'GET') return;", $worker);
+        foreach (['/avatars', '/organization', '/admin', '/storage', 'export'] as $private) {
+            $this->assertStringNotContainsString("startsWith('{$private}", $worker);
+        }
+    }
+
+    public function test_account_settings_offers_to_install_the_app(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('id="installApp"', false)
+            ->assertSee('Install BloodLink')
+            ->assertSee('Add to Home Screen');
+    }
+
+    public function test_the_get_the_app_page_gives_the_link_and_the_steps(): void
+    {
+        $this->get('/app')->assertOk()
+            ->assertSee(url('/app'))
+            ->assertSee('data-app-qr="'.url('/app').'"', false)
+            ->assertSee('data-install-button', false)
+            ->assertSee('Add to Home Screen')
+            ->assertSee('vendor/qrcode-generator-1.4.4/qrcode.min.js', false);
+    }
+
+    public function test_every_portal_links_to_the_app(): void
+    {
+        // Public site: navbar and footer.
+        $this->get('/')->assertOk()->assertSee('href="'.route('app').'"', false);
+
+        // Signed in: the account menu opens the install panel in Account Settings.
+        $menuLink = 'href="'.route('profile.edit').'#installApp"';
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+
+        $organization = Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => 'approved',
+            'city' => 'Panabo City',
+        ]);
+        $this->actingAs($organization->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee($menuLink, false);
+    }
+
+    public function test_signed_in_pages_reach_the_screen_edges_on_notched_phones(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSee('viewport-fit=cover', false);
+
+        // The safe-area padding that makes that safe lives in app.scss.
+        $this->assertStringContainsString('env(safe-area-inset-top)', file_get_contents(resource_path('css/app.scss')));
+    }
+
+    public function test_no_page_loads_files_from_an_outside_content_network(): void
+    {
+        // Phase 2b: icons, fonts, charts, maps code, Bootstrap and the QR library live in public/vendor.
+        // Map tiles still come from OpenStreetMap; that is data, not a library.
+        $outside = '/https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/';
+        $vendor = [];
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $file) {
+            if (! $file->isFile()) {
+                continue;
+            }
+
+            $source = file_get_contents($file->getPathname());
+            $this->assertDoesNotMatchRegularExpression($outside, $source, $file->getPathname());
+
+            preg_match_all("/asset\\('(vendor\\/[^']+)'\\)/", $source, $matches);
+            array_push($vendor, ...$matches[1]);
+        }
+
+        $this->assertNotEmpty($vendor);
+        foreach (array_unique($vendor) as $path) {
+            $this->assertFileExists(public_path($path));
+        }
+    }
+
+    public function test_signing_out_clears_the_browsers_saved_pages(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post(route('logout'))
+            ->assertRedirect('/')
+            ->assertHeader('Clear-Site-Data', '"cache"');
+    }
+}

@@ -3,13 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\BloodRequest;
+use App\Models\BloodUnit;
 use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\Organization;
 use App\Models\Response;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -98,7 +103,7 @@ class SecurityTest extends TestCase
         $user->refresh();
         $this->assertSame('requester', $user->role);
         $this->assertNull($user->avatar_path);
-        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Hacked123', $user->password));
+        $this->assertFalse(Hash::check('Hacked123', $user->password));
 
         auth()->logout();
         $this->post('/register', [
@@ -204,14 +209,14 @@ class SecurityTest extends TestCase
         $before = User::count();
 
         $hostile = "%' OR '1'='1'; DROP TABLE users; -- \\ \" <b>";
-        $this->actingAs($admin)->get('/admin/users?q=' . urlencode($hostile))->assertOk();
-        $this->actingAs($admin)->get('/admin/donors?q=' . urlencode($hostile) . '&status=' . urlencode($hostile))->assertOk();
-        $this->actingAs($admin)->get('/admin/audit-log?q=' . urlencode($hostile) . '&action=' . urlencode($hostile))->assertOk();
-        $this->actingAs($admin)->get('/admin/organizations?status=' . urlencode($hostile))->assertOk();
-        $this->actingAs($org->user)->get('/organization/requests?search=' . urlencode($hostile) . '&status=' . urlencode($hostile))->assertOk();
-        $this->actingAs($org->user)->get('/organization/stock/movements?type=' . urlencode($hostile))->assertOk();
-        $this->actingAs($org->user)->get('/organization/activity?q=' . urlencode($hostile))->assertOk();
-        $this->actingAs($org->user)->getJson('/organization/donors/search?q=' . urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/users?q='.urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/donors?q='.urlencode($hostile).'&status='.urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/audit-log?q='.urlencode($hostile).'&action='.urlencode($hostile))->assertOk();
+        $this->actingAs($admin)->get('/admin/organizations?status='.urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/requests?search='.urlencode($hostile).'&status='.urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/stock/movements?type='.urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->get('/organization/activity?q='.urlencode($hostile))->assertOk();
+        $this->actingAs($org->user)->getJson('/organization/donors/search?q='.urlencode($hostile))->assertOk();
         $this->assertSame($before, User::count());
 
         // Numbers outside what makes sense are refused, never stored.
@@ -233,8 +238,8 @@ class SecurityTest extends TestCase
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $org->user_id])->assertSessionHasErrors('reference_id');
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'source' => 'drive', 'reference_id' => $member->id]);
 
-        $this->assertSame(0, \App\Models\BloodUnit::whereIn('donor_id', [$admin->id, $org->user_id])->count());
-        $this->assertSame(1, \App\Models\BloodUnit::where('donor_id', $member->id)->count());
+        $this->assertSame(0, BloodUnit::whereIn('donor_id', [$admin->id, $org->user_id])->count());
+        $this->assertSame(1, BloodUnit::where('donor_id', $member->id)->count());
     }
 
     public function test_pages_carry_the_security_headers(): void
@@ -305,7 +310,7 @@ class SecurityTest extends TestCase
         $this->expectNotToPerformAssertions();
         try {
             Response::create(['blood_request_id' => $request->id, 'donor_id' => $donor->id, 'status' => 'interested']);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException $e) {
             // The database refuses the second row; bootstrap/app.php turns this into a flash message.
         }
     }
@@ -355,5 +360,176 @@ class SecurityTest extends TestCase
             ->get('/admin')
             ->assertForbidden()
             ->assertSee("You can't open this page");
+    }
+
+    public function test_forwarded_headers_count_only_behind_a_configured_tunnel_or_proxy(): void
+    {
+        Route::get('/_test/visitor', fn () => request()->ip().' '.request()->getScheme());
+        $forged = ['X-Forwarded-For' => '203.0.113.9', 'X-Forwarded-Proto' => 'https'];
+
+        // By default nobody can pretend to be another IP (and dodge the login rate limit) with a header.
+        $this->withHeaders($forged)->get('/_test/visitor')->assertSee('127.0.0.1 http');
+
+        // With TRUSTED_PROXIES set (a Cloudflare Tunnel on this machine), the visitor's own IP and https are used.
+        TrustProxies::at('*');
+        try {
+            $this->withHeaders($forged)->get('/_test/visitor')->assertSee('203.0.113.9 https');
+        } finally {
+            TrustProxies::flushState();
+        }
+    }
+
+    public function test_pages_carry_a_content_security_policy_that_their_own_scripts_satisfy(): void
+    {
+        $member = User::factory()->create();
+
+        foreach ([[null, '/login'], [null, '/'], [$member, '/dashboard'], [$member, '/drives']] as [$user, $page]) {
+            $response = $user ? $this->actingAs($user)->get($page) : $this->get($page);
+            $response->assertOk();
+
+            $policy = (string) $response->headers->get('Content-Security-Policy');
+            $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9]+'/", $policy, $page);
+            $this->assertStringContainsString("object-src 'none'", $policy);
+            $this->assertStringContainsString("frame-ancestors 'self'", $policy);
+            $this->assertStringNotContainsString('unsafe-eval', $policy);
+            preg_match("/'nonce-([A-Za-z0-9]+)'/", $policy, $nonce);
+
+            // Every inline script on the page carries this request's nonce, or the browser would refuse it.
+            preg_match_all('/<script(?![^>]*\bsrc=)([^>]*)>/i', $response->getContent(), $inline);
+            $this->assertNotEmpty($inline[1], $page);
+            foreach ($inline[1] as $attributes) {
+                $this->assertStringContainsString('nonce="'.$nonce[1].'"', $attributes, "{$page}: an inline script without the nonce");
+            }
+        }
+
+        // Signed-in pages are not kept in any cache; HTTPS pages pin HTTPS.
+        $this->actingAs($member)->get('/dashboard')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/login')->assertHeaderMissing('Strict-Transport-Security');
+        $this->get('https://localhost/login')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+
+        // A file is not a page: no policy, which would stop Chrome's PDF viewer.
+        Storage::fake('local');
+        $this->actingAs($member)->post('/profile/avatar', ['avatar' => UploadedFile::fake()->image('me.png', 200, 200)]);
+        $this->actingAs($member)->get("/avatars/{$member->id}")->assertOk()->assertHeaderMissing('Content-Security-Policy');
+
+        config(['security.csp' => 'report']);
+        $this->get('/login')->assertHeaderMissing('Content-Security-Policy')->assertHeader('Content-Security-Policy-Report-Only');
+        config(['security.csp' => 'off']);
+        $this->get('/login')->assertHeaderMissing('Content-Security-Policy')->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    public function test_no_view_relies_on_inline_handlers_the_policy_would_block(): void
+    {
+        $offending = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views')));
+
+        foreach ($files as $file) {
+            if (! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            foreach (file($file->getPathname()) as $number => $line) {
+                if (preg_match('/\son(click|submit|change|input|load|error|key\w+|focus|blur|mouse\w+)\s*=\s*["\']|javascript:|<script>/i', $line)) {
+                    $offending[] = str_replace(resource_path('views'), '', $file->getPathname()).':'.($number + 1);
+                }
+            }
+        }
+
+        $this->assertSame([], $offending, 'Use data-confirm or addEventListener, and <script nonce="{{ Vite::cspNonce() }}">.');
+    }
+
+    public function test_every_client_is_held_to_a_request_ceiling(): void
+    {
+        config(['security.rate_limits.per_minute' => 5, 'security.rate_limits.writes_per_minute' => 2]);
+
+        // Visitors, counted per IP.
+        foreach (range(1, 5) as $i) {
+            $this->get('/login')->assertOk();
+        }
+        $this->get('/login')->assertStatus(429)->assertHeader('Retry-After')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->get('/login')->assertOk();
+
+        // Signed-in accounts, counted per account, with a lower ceiling on form submissions.
+        $member = User::factory()->create();
+        $this->actingAs($member)->delete('/profile/avatar')->assertRedirect();
+        $this->actingAs($member)->delete('/profile/avatar')->assertRedirect();
+        $this->actingAs($member)->delete('/profile/avatar')->assertStatus(429);
+        $this->actingAs(User::factory()->create())->delete('/profile/avatar')->assertRedirect();
+    }
+
+    public function test_password_guessing_is_capped_per_ip_and_per_email_across_ips(): void
+    {
+        $member = User::factory()->create();
+
+        // One email tried from many addresses: locked for the window even with the right password.
+        config(['security.rate_limits.login_failures_per_email' => 3]);
+        foreach (range(1, 3) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$i}"])
+                ->post('/login', ['email' => $member->email, 'password' => 'Wrong12345']);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.50'])
+            ->post('/login', ['email' => $member->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Too many login attempts', session('errors')->first('email'));
+        $this->assertGuest();
+
+        // Many emails from one address: 429 once past the per-IP limit.
+        config(['security.rate_limits.login_per_minute' => 2]);
+        $ip = ['REMOTE_ADDR' => '192.0.2.44'];
+        $this->withServerVariables($ip)->post('/login', ['email' => 'a@example.test', 'password' => 'x'])->assertStatus(302);
+        $this->withServerVariables($ip)->post('/login', ['email' => 'b@example.test', 'password' => 'x'])->assertStatus(302);
+        $this->withServerVariables($ip)->post('/login', ['email' => 'c@example.test', 'password' => 'x'])->assertStatus(429);
+    }
+
+    public function test_private_files_have_no_public_address(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('org-documents/license.pdf', '%PDF-1.4 test');
+
+        // Laravel's signed /storage route for the local disk is off; files go through authorized routes only.
+        $this->get('/storage/org-documents/license.pdf')->assertNotFound();
+        $this->put('/storage/org-documents/new.pdf', ['x' => 'y'])->assertNotFound();
+    }
+
+    public function test_profile_pictures_are_redrawn_without_hidden_data_and_stay_upright(): void
+    {
+        Storage::fake('local');
+        $member = User::factory()->create();
+
+        // A real PNG with text appended after its end, the classic way to smuggle something in a picture.
+        $image = imagecreatetruecolor(800, 600);
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean().'HIDDEN-PAYLOAD-MARKER';
+        $path = tempnam(sys_get_temp_dir(), 'avt');
+        file_put_contents($path, $png);
+
+        $this->actingAs($member)->post('/profile/avatar', ['avatar' => new UploadedFile($path, 'me.png', null, null, true)])
+            ->assertSessionHas('status', 'avatar-updated');
+
+        $stored = Storage::disk('local')->get($member->fresh()->avatar_path);
+        $this->assertStringNotContainsString('HIDDEN-PAYLOAD-MARKER', $stored);
+        $this->assertStringStartsWith('RIFF', $stored);
+        $this->assertSame([512, 384], array_slice(getimagesizefromstring($stored), 0, 2));
+
+        // A phone photo stored sideways (EXIF orientation 6, "turn 90 degrees clockwise") comes out upright.
+        $image = imagecreatetruecolor(300, 150);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = ob_get_clean();
+        $tiff = "MM\x00\x2A\x00\x00\x00\x08"."\x00\x01"."\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00"."\x00\x00\x00\x00";
+        $app1 = "\xFF\xE1".pack('n', 2 + 6 + strlen($tiff))."Exif\x00\x00".$tiff;
+        file_put_contents($path, substr($jpeg, 0, 2).$app1.substr($jpeg, 2));
+
+        $this->actingAs($member)->post('/profile/avatar', ['avatar' => new UploadedFile($path, 'phone.jpg', null, null, true)]);
+        $stored = Storage::disk('local')->get($member->fresh()->avatar_path);
+        $this->assertSame([150, 300], array_slice(getimagesizefromstring($stored), 0, 2));
+
+        // Too large to re-draw safely: refused.
+        $image = imagecreatetruecolor(4200, 100);
+        ob_start();
+        imagepng($image);
+        file_put_contents($path, ob_get_clean());
+        $this->actingAs($member)->post('/profile/avatar', ['avatar' => new UploadedFile($path, 'wide.png', null, null, true)])
+            ->assertSessionHasErrors('avatar');
     }
 }

@@ -32,8 +32,8 @@ class UserDonationHistory
     }
 
     /**
-     * Every donation recorded for a user, newest first: attended drive donations
-     * and donations made for a blood request.
+     * Every donation recorded for a user, newest first: attended drive donations, donations
+     * made for a blood request, and donations recorded at a facility through Record intake.
      */
     public static function forUser(User $user): Collection
     {
@@ -66,14 +66,18 @@ class UserDonationHistory
             ]);
         }
 
-        foreach ($user->donations()->with('bloodRequest.organization')->get() as $donation) {
-            $org = $donation->bloodRequest?->organization;
+        // Rows in `donations`: given for a blood request, or given at an organization's facility and
+        // recorded through Record intake (no request; the organization is on the row itself).
+        foreach ($user->donations()->with('organization', 'bloodRequest.organization')->get() as $donation) {
+            $org = $donation->takenBy();
+            $forRequest = $donation->blood_request_id !== null;
+            $number = str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT);
 
             $rows->push([
-                'id' => 'REQ-' . str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT),
+                'id' => ($forRequest ? 'REQ-' : 'DON-') . $number,
                 'certificate' => route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]),
-                'drive' => 'Donation for a blood request',
-                'kind' => 'Blood request',
+                'drive' => $forRequest ? 'Donation for a blood request' : 'Donation at ' . ($org->org_name ?? 'a blood bank'),
+                'kind' => $forRequest ? 'Blood request' : 'At a facility',
                 'org' => $org->org_name ?? 'Unknown organization',
                 'city' => $org->city ?? '—',
                 'address' => $donation->location,

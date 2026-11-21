@@ -7,66 +7,99 @@
   @php
     $orgRoute = Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : route('register');
     $months = config('blood.donation_interval_months');
+    $supplyRows = collect($supply);
+    $totalUnits = $supplyRows->sum(3);
+    $statusCounts = $supplyRows->countBy(1);
+    $statusRows = [['Stable', 'Stable'], ['Low', 'Low'], ['Critical', 'Out of stock']];
+    $legendClass = ['A+' => 'stock-a-pos', 'A-' => 'stock-a-neg', 'B+' => 'stock-b-pos', 'B-' => 'stock-b-neg', 'AB+' => 'stock-ab-pos', 'AB-' => 'stock-ab-neg', 'O+' => 'stock-o-pos', 'O-' => 'stock-o-neg'];
     $plural = fn ($n, $one, $many) => number_format($n).' '.($n === 1 ? $one : $many);
-    // Without any recorded stock the board still works as a type picker, but shows no levels
-    $hasStock = collect($supply)->sum(3) > 0;
-    // Bag fill is stock against the fullest type, with a floor so a tiny stockpile never looks full
-    $bagScale = max(collect($supply)->max(3), config('blood.stock.low_units') * 4);
   @endphp
 
   <main id="main" class="bl-landing" tabindex="-1">
     <section class="hero-section" id="home" aria-labelledby="hero-title">
       <div class="hero-shell">
-        {{-- A calm donor in a clinic, faded into a crimson wash so the type stays readable --}}
-        <img class="hero-photo" src="{{ asset('imgs/hero-donor.jpg') }}" alt="A nurse in white gloves preparing a donor's arm at a blood drive" width="5484" height="3237" fetchpriority="high">
-
-        <div class="container-xl hero-inner">
-          <div class="hero-copy">
-            <h1 id="hero-title">Give blood.<br>Give tomorrow.</h1>
-            <p>One small act can bring comfort, strength and hope to someone who needs it. Find a drive near you and give.</p>
-            <div class="hero-actions">
-              <a class="btn btn-ghost-light" href="#mission">See how it works <span class="arrow" aria-hidden="true">→</span></a>
-              <a class="btn btn-light-fill" href="{{ route('find-drive') }}">Find a blood drive</a>
-            </div>
+        <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-landscape hero-landscape-back" aria-hidden="true"></div>
+        <div class="hero-landscape hero-landscape-front" aria-hidden="true"></div>
+        <div class="hero-intro js-reveal">
+          <h1 id="hero-title">Give blood.<br><span>Give tomorrow.</span></h1>
+          <p>One small act can bring comfort, strength and hope to someone who needs it. Find a drive near you and give.</p>
+          <div class="hero-actions">
+            <a class="btn btn-brand" href="{{ route('find-drive') }}">Find a blood drive <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-soft" href="#mission">See how it works <span aria-hidden="true">↓</span></a>
           </div>
         </div>
+        <aside class="hero-quote-deck" aria-label="Three BloodLink reflections on giving blood">
+          <blockquote class="hero-quote-card quote-card-one">
+            <p class="hero-quote-text">One generous visit can mean more tomorrows.</p>
+            <cite class="hero-quote-credit">BloodLink</cite>
+          </blockquote>
+          <blockquote class="hero-quote-card quote-card-two">
+            <p class="hero-quote-text">A small act today can carry hope much further.</p>
+            <cite class="hero-quote-credit">BloodLink</cite>
+          </blockquote>
+          <blockquote class="hero-quote-card quote-card-three">
+            <p class="hero-quote-text">Kindness can reach someone you may never meet.</p>
+            <cite class="hero-quote-credit">BloodLink</cite>
+          </blockquote>
+        </aside>
+      </div>
 
-        {{-- Frosted dock: your blood type opens Find a Drive for it; three numbers say the platform is alive --}}
-        <div class="container-xl hero-dock-wrap">
-          <div class="hero-dock">
-            <section class="dock-types" aria-labelledby="dock-types-title">
-              <h2 id="dock-types-title">What’s your blood type?</h2>
-              {{-- One shared outline; each bag below is clipped to it and filled in proportion to its stock --}}
-              <svg class="bag-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><clipPath id="bagShape" clipPathUnits="objectBoundingBox"><path d="M0.15 0 L0.85 0 Q0.95 0 0.95 0.08 L1 0.86 Q1 1 0.88 1 L0.12 1 Q0 1 0 0.86 L0.05 0.08 Q0.05 0 0.15 0 Z"/></clipPath></defs></svg>
-              <ul class="bag-row">
-                @foreach ($supply as $i => [$t, $st, $lv, $u])
-                  @php
-                    $tone = ! $hasStock ? 'nodata' : ($st === 'Stable' ? 'ok' : ($st === 'Low' ? 'low' : 'out'));
-                    $word = $tone === 'ok' ? 'in stock' : ($tone === 'low' ? 'low' : 'needed');
-                    $name = str_replace(['+', '-'], [' positive', ' negative'], $t);
-                    $fill = $hasStock && $u > 0 ? min(97, max(11, (int) round(10 + 87 * $u / $bagScale))) : 0;
-                  @endphp
-                  <li>
-                    <div class="bag bag-{{ $tone }}" style="--fill: {{ $fill }}%; --i: {{ $i }}" role="img"
-                       aria-label="{{ $name }}{{ $hasStock ? ': '.$word.', '.$plural($u, 'bag', 'bags').' in stock' : '' }}">
-                      <span class="bag-art" aria-hidden="true">
-                        <span class="bag-body"><span class="bag-fill"></span></span>
-                        <svg class="bag-line" viewBox="0 0 100 140" preserveAspectRatio="none" focusable="false"><path d="M15 0 L85 0 Q95 0 95 11.2 L100 120.4 Q100 140 88 140 L12 140 Q0 140 0 120.4 L5 11.2 Q5 0 15 0 Z" fill="none" stroke="currentColor" stroke-width="2.2" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="15" rx="10" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
-                        <b class="bag-type">{{ str_replace('-', '−', $t) }}</b>
-                      </span>
-                      @if ($hasStock)
-                        <small class="bag-n" aria-hidden="true">{{ $tone === 'out' ? 'Needed' : number_format($u) }}</small>
-                      @endif
-                    </div>
-                  </li>
-                @endforeach
-              </ul>
-            </section>
-            <dl class="dock-numbers" aria-label="BloodLink at a glance">
-              <div><dd>{{ number_format($stats['unitsDonated']) }}</dd><dt>{{ $stats['unitsDonated'] === 1 ? 'bag donated' : 'bags donated' }}</dt></div>
-              <div><dd>{{ number_format($stats['upcomingDrives']) }}</dd><dt>{{ $stats['upcomingDrives'] === 1 ? 'drive coming up' : 'drives coming up' }}</dt></div>
-              <div><dd>{{ number_format($stats['organizations']) }}</dd><dt>{{ $stats['organizations'] === 1 ? 'verified blood bank' : 'verified blood banks' }}</dt></div>
-            </dl>
+      <div class="hero-dashboard-wrap">
+        <img class="hero-blood-art" src="{{ asset('imgs/blood-bag-tubing.png') }}" alt="" aria-hidden="true" fetchpriority="high">
+        <div class="impact-dashboard js-reveal" aria-label="BloodLink totals and blood supply from verified blood banks">
+          <div class="dashboard-sample-note" role="note"><span class="sample-label live-label">Live</span><span>Totals and stock from verified blood banks on BloodLink.</span></div>
+          <div class="dashboard-top row g-0">
+            <div class="dashboard-stat col-md-4">
+              <span class="stat-label">Blood donated</span>
+              <div class="stat-main"><strong>{{ number_format($stats['unitsDonated']) }}</strong><span class="stat-note">{{ $stats['unitsDonated'] === 1 ? 'bag' : 'bags' }}</span></div>
+              <div class="stat-foot"><span class="mini-dot dot-green"></span> Whole blood, one bag per donation</div>
+            </div>
+            <div class="dashboard-stat col-md-4">
+              <span class="stat-label">Donation drives</span>
+              <div class="stat-main"><strong>{{ number_format($stats['drives']) }}</strong><span class="stat-note">{{ $stats['drives'] === 1 ? 'drive' : 'drives' }}</span></div>
+              <div class="stat-foot"><span class="mini-dot dot-red"></span> {{ number_format($stats['upcomingDrives']) }} coming up</div>
+            </div>
+            <div class="dashboard-stat col-md-4">
+              <span class="stat-label">Donors</span>
+              <div class="stat-main"><strong>{{ number_format($stats['donors']) }}</strong><span class="stat-note">{{ $stats['donors'] === 1 ? 'donor' : 'donors' }}</span></div>
+              <div class="stat-foot"><span class="mini-dot dot-blue"></span> With a BloodLink donor card</div>
+            </div>
+          </div>
+          <div class="dashboard-bottom row g-0">
+            <aside class="dashboard-side col-lg-3">
+              <span class="stat-label">Next drives</span>
+              <h2>{{ $plural($stats['upcomingDrives'], 'drive', 'drives') }} coming up</h2>
+              <p>Sign up in a few taps and check in on the day with your QR code.</p>
+              <a href="{{ route('find-drive') }}" class="dashboard-link">Find a drive <span aria-hidden="true">→</span></a>
+            </aside>
+            <div class="dashboard-chart col-lg-6">
+              <div class="chart-heading"><div><span class="stat-label">Blood supply</span><h2>Bags in stock by blood type</h2></div><span class="chart-period">{{ $plural($totalUnits, 'bag', 'bags') }}</span></div>
+              <div class="chart-area" role="img" aria-label="Bags in stock by blood type: @foreach ($supply as [$t, $st, $lv, $u]){{ $t }} {{ $u }}{{ $loop->last ? '' : ', ' }}@endforeach">
+                <div class="chart-grid-line line-one"></div><div class="chart-grid-line line-two"></div><div class="chart-grid-line line-three"></div>
+                <div class="chart-bars" aria-hidden="true">
+                  @foreach ($supply as [$t, $st, $lv, $u])<span style="--bar: {{ max(4, $lv) }}%" title="{{ $t }}: {{ $u }}"></span>@endforeach
+                </div>
+              </div>
+              <div class="chart-type-labels" aria-hidden="true">@foreach ($supply as [$t])<span>{{ $t }}</span>@endforeach</div>
+            </div>
+            <aside class="dashboard-progress col-lg-3">
+              <span class="stat-label">Stock status</span>
+              @foreach ($statusRows as [$key, $label])
+                @php $n = $statusCounts[$key] ?? 0; @endphp
+                <div class="progress-item progress-{{ strtolower($key) }}"><span>{{ $label }}</span><i><b style="width: {{ round($n / 8 * 100) }}%"></b></i><small>{{ $n }} of 8 types</small></div>
+              @endforeach
+            </aside>
+          </div>
+          <div class="dashboard-stock-row">
+            <div class="chart-heading"><div><span class="stat-label">Blood inventory</span><h2>Stock trend by blood type</h2></div><span class="chart-period">Last 7 days</span></div>
+            <p class="stock-chart-subtitle">Bags in stock at the end of each day · {{ implode('–', [Arr::first($trend['labels']), Arr::last($trend['labels'])]) }}</p>
+            <canvas id="bloodStockChart" class="blood-stock-chart" data-trend='@json($trend)' role="img" aria-label="Line chart of bags in stock at the end of each of the last 7 days for the eight blood types, across verified blood banks.">Bags in stock per blood type over the last 7 days.</canvas>
+            <ul class="stock-legend" id="bloodStockLegend" aria-label="Blood types shown in the chart">
+              @foreach (array_keys($trend['series']) as $t)<li class="{{ $legendClass[$t] }}">{{ $t }}</li>@endforeach
+            </ul>
           </div>
         </div>
       </div>
@@ -117,26 +150,59 @@
       </div>
     </section>
 
-    
-
-    {{-- A story of a patient's family. Imagined from how the platform works, not a real person. --}}
-    <section class="help-story section-space" id="story" aria-labelledby="story-title">
+    <section class="features-section section-space" id="features" aria-labelledby="features-title">
       <div class="container-xl">
-        <div class="help-story-head js-reveal">
-          <h2 id="story-title">They were not alone.</h2>
-          <p>How BloodLink helps a family.</p>
+        <div class="section-heading text-center js-reveal">
+          <h2 class="section-title" id="features-title">Small steps. <span>Meaningful impact.</span></h2>
+          <p class="section-copy mx-auto">A thoughtful experience helps more people feel ready to give.</p>
         </div>
-
-        <div class="help-story-card js-reveal">
-          <span class="help-story-back" aria-hidden="true"></span>
-          <img class="help-story-photo" src="{{ asset('imgs/story-donor.jpg') }}" alt="A donor resting in a chair while giving blood at a blood drive" width="1100" height="733" loading="lazy" decoding="async">
-          <figure class="help-story-quote">
-            <figcaption>Maria’s story</figcaption>
-            <blockquote>“By the next day, it felt like the whole city was helping us.”</blockquote>
-            <p>Her father needed O-negative blood for surgery. She posted a request, donors were told, and the blood arrived in time.</p>
-          </figure>
+        <div class="feature-mosaic">
+          <article class="mosaic-card mosaic-photo js-reveal">
+            <img src="{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}" alt="A donor squeezing a red stress ball while giving blood" width="600" height="400" loading="lazy" decoding="async">
+            <div class="mosaic-photo-content"><h3>Every donor deserves a warm welcome.</h3><p>Clear guidance. Thoughtful care. A better first step.</p></div>
+          </article>
+          <article class="mosaic-card mosaic-info js-reveal">
+            <h3>Feel ready for your first donation.</h3>
+            <p>Read who can give, how long it takes and what happens on the day. The blood bank makes the final check before you donate.</p>
+            <a class="pill-link" href="{{ route('faq') }}">Read the FAQ</a>
+            <ol class="mini-process" aria-label="Your visit">
+              <li><span aria-hidden="true">1</span>Prepare</li>
+              <li><span aria-hidden="true">2</span>Donate</li>
+              <li><span aria-hidden="true">3</span>Recover</li>
+            </ol>
+          </article>
+          <article class="mosaic-card mosaic-soft has-cover js-reveal">
+            <figure class="mosaic-cover"><img src="{{ asset('imgs/positivity-puts-you-in-a-position-of-power.webp') }}" alt="A smiling woman" width="612" height="396" loading="lazy" decoding="async"></figure>
+            <div class="mosaic-body">
+              <div class="mosaic-icon" aria-hidden="true">♥</div>
+              <h3>Support that puts people first.</h3>
+              <p>Blood banks never see your email or phone number. BloodLink sends every message.</p>
+              <a class="text-arrow" href="{{ route('about') }}">About BloodLink <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="mosaic-card mosaic-integration js-reveal">
+            <img src="{{ asset('imgs/volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp') }}" alt="Volunteers holding a Donate Blood banner at a community drive" width="800" height="534" loading="lazy" decoding="async">
+            <div class="integration-copy">
+              <h3>Give together, close to home.</h3>
+              <p>Community drives bring donation to schools, offices and neighborhoods.</p>
+              <a class="pill-link" href="{{ route('find-drive') }}">Find a drive near you</a>
+            </div>
+          </article>
+          <article class="mosaic-card mosaic-stat has-cover js-reveal">
+            <figure class="mosaic-cover"><img src="{{ asset('imgs/hands-of-the-giver-and-the-recipient-to-donate-blood-blood-donation-concept-heart-medical-sign-give-blood-save-life-world-blood-donor-day-june-14-3d-eps10-illustration-vector.webp') }}" alt="Illustration of a donor’s arm joined to a patient’s arm by a heart-shaped blood line" width="607" height="350" loading="lazy" decoding="async"></figure>
+            <div class="mosaic-body">
+            <div class="stat-orbit" aria-hidden="true"><span>{{ str_pad($months, 2, '0', STR_PAD_LEFT) }}</span><small>months</small></div>
+            <div class="stat-body">
+              <h3>Give again every {{ $months }} months.</h3>
+              <p>Each donation is one bag of whole blood. Your donor card shows the date you can next give, and BloodLink reminds you.</p>
+              <div class="stat-months" aria-hidden="true">
+                @for ($m = 1; $m <= $months; $m++)<span>Month {{ $m }}</span>@endfor
+                <strong>Give again</strong>
+              </div>
+            </div>
+            </div>
+          </article>
         </div>
-
       </div>
     </section>
 
@@ -172,64 +238,59 @@
       </div>
     </section>
 
-    {{-- A second story, from a donor's side. Imagined, not a real person. --}}
-    <section class="help-story help-story-donor section-space" id="story-donor" aria-labelledby="story-donor-title">
-      <div class="container-xl">
-        <div class="help-story-head js-reveal">
-          <h2 id="story-donor-title">Giving started with one sign-up.</h2>
-          <p>How a first-time donor got started.</p>
-        </div>
-
-        <div class="help-story-card js-reveal">
-          <span class="help-story-back" aria-hidden="true"></span>
-          <img class="help-story-photo" src="{{ asset('imgs/story-first-gift.jpg') }}" alt="A donor’s arm during a donation, with the blood bag beside it" width="1100" height="733" loading="lazy" decoding="async">
-          <figure class="help-story-quote">
-            <figcaption>Daniel’s story</figcaption>
-            <blockquote>“I never knew where to start. Now I know exactly when I can give again.”</blockquote>
-            <p>He signed up for a drive near him, checked in with his QR code, and got a reminder when his {{ $months }}-month wait was over.</p>
-          </figure>
-        </div>
-
-      </div>
-    </section>
-
-    <section class="features-section section-space" id="features" aria-labelledby="features-title">
+    <section class="stories-section section-space" id="stories" aria-labelledby="stories-title">
       <div class="container-xl">
         <div class="section-heading text-center js-reveal">
-          <h2 class="section-title" id="features-title">Small steps. <span>Meaningful impact.</span></h2>
+          <h2 class="section-title" id="stories-title">Made possible by <span>people like you.</span></h2>
+          <p class="stories-intro">Short reflections from the BloodLink team on giving, guidance and community.</p>
         </div>
-        {{-- Three cards, one idea each; the whole card is the link --}}
-        <div class="impact-grid">
-          <article class="impact-card impact-lead js-reveal">
-            <img src="{{ asset('imgs/depositphotos_74090765-stock-photo-blood-donation-performed-outdoor.webp') }}" alt="A donor squeezing a red stress ball while giving blood" width="600" height="400" loading="lazy" decoding="async">
-            <div class="impact-body">
-              <h3>Your first donation, step by step.</h3>
-              <p>Who can give, how long it takes, and what happens on the day.</p>
-              <a class="impact-link" href="{{ route('faq') }}">Read the FAQ <span aria-hidden="true">→</span></a>
+        <div class="testimonial-layout js-reveal">
+          <button class="story-image" type="button" data-bs-toggle="modal" data-bs-target="#storyModal" aria-label="Open donor stories">
+            <img src="{{ asset('imgs/Gemini_Generated_Image_xjclghxjclghxjcl.jpg') }}" alt="" loading="lazy" decoding="async">
+            <span class="story-image-overlay"><span class="play-mark" aria-hidden="true">▶</span><span>Donor stories<br><small data-story-count>01 / 03</small></span></span>
+          </button>
+          <div class="testimonial-card story-carousel" data-story-carousel role="region" aria-roledescription="carousel" aria-label="Stories from the BloodLink team">
+            <div class="story-viewport">
+              <div class="story-track" data-story-track aria-live="polite">
+                @foreach ([
+                  ['Giving blood is a simple act of care. We’re here to make every step feel clearer, kinder and closer to home.', 'Our community promise'],
+                  ['A thoughtful first step starts with clear information: what to expect, where to go, and when you can give again.', 'Guidance for every first visit'],
+                  ['Every person who learns, shares or shows up helps bring a little more care into their community.', 'A shared commitment to care'],
+                ] as $i => [$quote, $note])
+                  <article class="story-slide" role="group" aria-roledescription="slide" aria-label="Story {{ $i + 1 }} of 3">
+                    <div class="story-slide-copy">
+                      <span class="quote-mark" aria-hidden="true">“</span>
+                      <blockquote>{{ $quote }}</blockquote>
+                    </div>
+                    <div class="testimonial-bottom"><div class="testimonial-person"><span class="avatar-mark" aria-hidden="true"><x-brand-mark size="18" /></span><div><strong>The BloodLink team</strong><small>{{ $note }}</small></div></div></div>
+                  </article>
+                @endforeach
+              </div>
             </div>
-          </article>
-
-          <article class="impact-card impact-drives js-reveal">
-            <div class="impact-body">
-              <h3>Give close to home.</h3>
-              <p>Find a blood drive in your city.</p>
-              <a class="impact-link" href="{{ route('find-drive') }}">Find a drive <span aria-hidden="true">→</span></a>
+            <div class="story-carousel-controls">
+              <button class="story-control" type="button" data-story-prev aria-label="Previous story">←</button>
+              <div class="story-indicators" role="group" aria-label="Choose a story">
+                <button class="story-dot is-active" type="button" data-story-to="0" aria-label="Show story 1" aria-current="true"></button>
+                <button class="story-dot" type="button" data-story-to="1" aria-label="Show story 2" aria-current="false"></button>
+                <button class="story-dot" type="button" data-story-to="2" aria-label="Show story 3" aria-current="false"></button>
+              </div>
+              <button class="story-control" type="button" data-story-next aria-label="Next story">→</button>
+              <button class="story-control story-rotation-toggle" type="button" data-story-toggle aria-label="Pause automatic story rotation" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
             </div>
-            <img src="{{ asset('imgs/volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp') }}" alt="Volunteers holding a Donate Blood banner at a community drive" width="800" height="534" loading="lazy" decoding="async">
-          </article>
-
-          <article class="impact-card impact-again js-reveal">
-            <div class="impact-body">
-              <h3>Give again every {{ $months }} months.</h3>
-              <p>BloodLink reminds you when you can.</p>
-              <a class="impact-link" href="{{ route('faq') }}#how-often">How reminders work <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="impact-num" aria-hidden="true"><b>{{ str_pad($months, 2, '0', STR_PAD_LEFT) }}</b><small>months</small></div>
-          </article>
+          </div>
+        </div>
+        <div class="impact-strip js-reveal">
+          <div class="impact-tile impact-tile-warm">
+            <div class="impact-avatars" aria-hidden="true"><i>B</i><i>L</i><i>+</i></div>
+            <strong>Small acts bring care closer.</strong>
+            <a href="{{ route('about') }}">See what guides us <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="impact-tile impact-tile-red"><strong>{{ number_format($stats['organizations']) }}</strong><span>verified {{ $stats['organizations'] === 1 ? 'blood bank' : 'blood banks' }}</span><small>Each one approved by an administrator</small></div>
+          <div class="impact-tile impact-tile-dark"><strong>8</strong><span>blood types matched</span><small>A, B, AB and O, positive and negative</small></div>
         </div>
       </div>
     </section>
-    
+
     @include('site.partials.closing', [
       'title' => 'Make your next step a caring one.',
       'text' => 'Create your account, find a drive near you and give at your own pace. Hospitals and blood banks can join too, once an administrator verifies them.',
@@ -242,6 +303,10 @@
       'secondary' => [$orgRoute, 'Register a blood bank'],
     ])
   </main>
+
+  <div class="modal fade" id="storyModal" tabindex="-1" aria-labelledby="storyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content story-modal-content"><div class="modal-header border-0"><h2 class="modal-title fs-5" id="storyModalLabel">Donor stories</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><p>We’re gathering stories from people who make their communities stronger. In the meantime, read what to expect before you give.</p><a class="btn btn-brand" href="{{ route('faq') }}">Read the FAQ <span aria-hidden="true">↗</span></a></div></div></div>
+  </div>
 
   @push('scripts')
     <script src="{{ asset('js/site.js') }}"></script>

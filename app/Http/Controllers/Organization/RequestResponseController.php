@@ -74,6 +74,7 @@ class RequestResponseController extends Controller
             $donation = Donation::create([
                 'donor_id'         => $response->donor_id,
                 'blood_request_id' => $bloodRequest->id,
+                'organization_id'  => $org->id,
                 'blood_type'       => $data['blood_type'],
                 'units'            => $data['units'],
                 'donation_date'    => now()->localDate()->toDateString(),

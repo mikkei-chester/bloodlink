@@ -11,6 +11,7 @@
   const isNarrow = () => window.matchMedia('(max-width: 991.98px)').matches;
   const typeLabel = (t) => t.replace('-', '−');
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const DAYS_SHOWN = 14;
 
   /* ---------- Dates (date-only strings, compared as YYYY-MM-DD) ---------- */
   const parse = (d) => { const [y, m, day] = d.split('-').map(Number); return new Date(y, m - 1, day); };
@@ -19,6 +20,7 @@
   const daysFrom = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
   const fmt = (d, o) => parse(d).toLocaleDateString('en-PH', o);
   const today = data.today;
+  const lastRibbonDay = addDays(today, DAYS_SHOWN - 1);
   const relative = (d, ongoing) => {
     const n = daysFrom(today, d);
     if (ongoing || n === 0) return ['Today', 'is-soon'];
@@ -47,8 +49,7 @@
   const state = {
     q: params.get('q') || '',
     type: params.get('type') || '',
-    day: /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? params.get('day') : '',   // '' any day, or YYYY-MM-DD
-    month: /^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : '',   // '' any month, or YYYY-MM
+    day: params.get('day') || '',          // '' any day, 'later', or YYYY-MM-DD
     radius: [10, 25, 50, 100].includes(+params.get('km')) ? +params.get('km') : 25,
     origin: null,
     originLabel: '',
@@ -59,7 +60,6 @@
     const p = new URLSearchParams();
     if (state.q && state.origin) p.set('q', state.q);
     if (state.type) p.set('type', state.type);
-    if (state.month) p.set('month', state.month);
     if (state.day) p.set('day', state.day);
     if (state.origin && state.radius !== 25) p.set('km', state.radius);
     const qs = p.toString();
@@ -76,10 +76,10 @@
   const baseMatches = () => withDistance().filter((d) =>
     (!state.origin || (d.dist !== null && d.dist <= state.radius)) &&
     (!state.type || d.types.length === 0 || d.types.includes(state.type)));
-  const dayMatches = (d) => (!state.day || d.date === state.day) && (!state.month || d.date.startsWith(state.month));
+  const dayMatches = (d) => !state.day || (state.day === 'later' ? d.date > lastRibbonDay : d.date === state.day);
 
   /* ---------- Map ---------- */
-  let map = null, layer = null, meMarker = null, ring = null, markers = {};
+  let map = null, layer = null, meMarker = null, markers = {};
   if (window.L) {
     map = L.map('driveMap', { scrollWheelZoom: false, zoomControl: true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -93,96 +93,32 @@
   }
   const pinIcon = (d, active) => L.divIcon({
     className: '',
-    html: `<div class="fpin${active ? ' is-active' : ''}"></div>`,
+    html: `<div class="fpin${active ? ' is-active' : ''}"><span>${parse(d.date).getDate()}</span></div>`,
     iconSize: [38, 38], iconAnchor: [19, 40], popupAnchor: [0, -38],
   });
   const popup = (d) => `<div class="fpop"><strong>${esc(d.name)}</strong><span>${esc(fmt(d.date, { weekday: 'short', month: 'short', day: 'numeric' }))}, ${esc(d.time)}<br>${esc(d.address)}</span><a href="${detailUrl(d.id)}">${d.spots === 0 ? 'View drive' : 'Sign up'}</a></div>`;
 
   /* ---------- Rendering ---------- */
   const ribbon = $('#fDays');
-  // Month tabs with how many drives each has, and "Jump to Calendar" to pick one exact day.
-  let calOpen = false;
-  let view = null; // { y, m }: the month shown in the calendar
-  let lastBase = [];
-  let lastHtml = null;
-  const isoDay = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const monthOf = (d) => { const t = parse(d); return { y: t.getFullYear(), m: t.getMonth() }; };
-  const monthIdx = (v) => v.y * 12 + v.m;
   const renderRibbon = (base) => {
-    lastBase = base;
-    $('#fWhen').hidden = base.length === 0;
-    const perDay = new Map();
-    const perMonth = new Map();
-    base.forEach((d) => {
-      perDay.set(d.date, (perDay.get(d.date) || 0) + 1);
-      perMonth.set(d.date.slice(0, 7), (perMonth.get(d.date.slice(0, 7)) || 0) + 1);
-    });
-    const days = [...perDay.keys()].sort();
-    if (!days.length) { ribbon.innerHTML = ''; lastHtml = ''; return; }
-    const months = [...perMonth.keys()].sort();
-    const first = monthOf(days[0]);
-    const last = monthOf(days[days.length - 1]);
-    if (!view || monthIdx(view) < monthIdx(first) || monthIdx(view) > monthIdx(last)) view = monthOf(state.day || days[0]);
-
-    const allOn = !state.month && !state.day;
-    let tabs = `<button type="button" class="when-tab" data-month="" aria-pressed="${allOn}">All <span class="when-n">${base.length}</span></button>`;
-    months.forEach((m) => {
-      tabs += `<button type="button" class="when-tab" data-month="${m}" aria-pressed="${state.month === m}">${esc(fmt(m + '-01', { month: 'short', year: 'numeric' }))} <span class="when-n">${perMonth.get(m)}</span></button>`;
-    });
-
-    const picked = state.day ? `<button type="button" class="when-picked" data-cal="clear" aria-label="Clear the chosen date">${esc(fmt(state.day, { weekday: 'short', month: 'short', day: 'numeric' }))} <span aria-hidden="true">✕</span></button>` : '';
-    const jump = `<button type="button" class="when-jump" data-cal="toggle" aria-haspopup="dialog" aria-expanded="${calOpen}">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Jump to Calendar</button>`;
-
-    let pop = '';
-    if (calOpen) {
-      const lead = new Date(view.y, view.m, 1).getDay();
-      const count = new Date(view.y, view.m + 1, 0).getDate();
-      let cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((c) => `<span class="when-dow" aria-hidden="true">${c}</span>`).join('') + '<span></span>'.repeat(lead);
-      for (let n = 1; n <= count; n++) {
-        const d = isoDay(view.y, view.m, n);
-        const c = perDay.get(d);
-        const cls = d === today ? ' is-today' : '';
-        cells += c
-          ? `<button type="button" class="when-day has${cls}" data-day="${d}" aria-pressed="${state.day === d}" aria-label="${esc(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}: ${plural(c, 'drive', 'drives')}">${n}${c > 1 ? `<small aria-hidden="true">${c}</small>` : ''}</button>`
-          : `<span class="when-day${cls}">${n}</span>`;
-      }
-      pop = `<div class="when-pop" role="dialog" aria-label="Choose a day">
-          <div class="when-head">
-            <button type="button" class="when-nav" data-cal="prev" aria-label="Previous month"${monthIdx(view) <= monthIdx(first) ? ' disabled' : ''}>‹</button>
-            <b>${esc(new Date(view.y, view.m, 1).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }))}</b>
-            <button type="button" class="when-nav" data-cal="next" aria-label="Next month"${monthIdx(view) >= monthIdx(last) ? ' disabled' : ''}>›</button>
-          </div>
-          <div class="when-grid">${cells}</div>
-          <div class="when-foot"><span>Shaded days have drives</span></div>
-        </div>`;
+    const counts = {};
+    let later = 0;
+    base.forEach((d) => { if (d.date > lastRibbonDay) later++; else counts[d.date] = (counts[d.date] || 0) + 1; });
+    let html = '';
+    for (let i = 0; i < DAYS_SHOWN; i++) {
+      const d = addDays(today, i);
+      const n = counts[d] || 0;
+      const dt = parse(d);
+      const month = i === 0 || dt.getDate() === 1 ? `<span class="d-month">${esc(fmt(d, { month: 'short' }))}</span>` : '';
+      const dots = n === 0 ? '' : n <= 3 ? '<i></i>'.repeat(n) : '<i></i><i></i><b>+' + (n - 2) + '</b>';
+      const label = `${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}: ${n ? plural(n, 'drive', 'drives') : 'no drives'}`;
+      html += `<button type="button" class="finder-day-cell${i === 0 ? ' is-today' : ''}" data-day="${d}" aria-pressed="${state.day === d}" aria-label="${esc(label)}"${n ? '' : ' disabled'}>
+          ${month}<span class="d-wk">${i === 0 ? 'Today' : esc(fmt(d, { weekday: 'short' }))}</span><span class="d-num">${dt.getDate()}</span><span class="d-dots" aria-hidden="true">${dots}</span></button>`;
     }
-
-    // Redraw only when something changed, keeping the tabs' scroll position and keyboard focus
-    const html = `<div class="when-tabs">${tabs}</div><div class="when-side">${picked}${jump}${pop}</div>`;
-    if (html === lastHtml) return;
-    lastHtml = html;
-    const t = ribbon.querySelector('.when-tabs');
-    const left = t ? t.scrollLeft : 0;
-    const act = document.activeElement;
-    let again = null;
-    if (act && ribbon.contains(act)) {
-      if (act.dataset.cal) again = `[data-cal="${act.dataset.cal}"]`;
-      else if (act.dataset.month !== undefined) again = `.when-tab[data-month="${act.dataset.month}"]`;
-      else if (act.dataset.day) again = `.when-day[data-day="${act.dataset.day}"]`;
-    }
+    html += `<button type="button" class="finder-day-cell is-later" data-day="later" aria-pressed="${state.day === 'later'}" aria-label="Later: ${plural(later, 'drive', 'drives')}"${later ? '' : ' disabled'}>
+        <span class="d-wk">After</span><span class="d-num">${esc(fmt(lastRibbonDay, { month: 'short', day: 'numeric' }))}</span><span class="d-dots" aria-hidden="true">${later ? (later <= 3 ? '<i></i>'.repeat(later) : '<i></i><i></i><b>+' + (later - 2) + '</b>') : ''}</span></button>`;
     ribbon.innerHTML = html;
-    const nt = ribbon.querySelector('.when-tabs');
-    if (nt) {
-      nt.scrollLeft = left;
-      const on = nt.querySelector('.when-tab[aria-pressed="true"]');
-      if (on) {
-        const r = on.getBoundingClientRect(), box = nt.getBoundingClientRect();
-        if (r.left < box.left) nt.scrollLeft -= box.left - r.left + 24;
-        else if (r.right > box.right - 24) nt.scrollLeft += r.right - box.right + 48;
-      }
-    }
-    if (again) ribbon.querySelector(again)?.focus({ preventScroll: true });
+    $('#fAnyDay').hidden = !state.day;
   };
 
   const renderCities = () => {
@@ -204,7 +140,7 @@
     }
     const actions = [];
     if (state.origin && state.radius < 100) actions.push('<button type="button" class="finder-signup is-quiet" data-act="wider">Search 100 km</button>');
-    if (state.day || state.month) actions.push('<button type="button" class="finder-signup is-quiet" data-act="anyday">Any day</button>');
+    if (state.day) actions.push('<button type="button" class="finder-signup is-quiet" data-act="anyday">Any day</button>');
     actions.push('<button type="button" class="finder-signup" data-act="clear">Clear all filters</button>');
     return `<div class="finder-empty"><h3>No drives match these filters</h3><p>Try a wider distance, another day, or any blood type.</p><div class="finder-empty-actions">${actions.join('')}</div></div>`;
   };
@@ -240,8 +176,8 @@
     const parts = [];
     if (state.origin) parts.push(`within ${state.radius} km of ${esc(state.originLabel)}`);
     if (state.type) parts.push(`welcoming ${esc(typeLabel(state.type))}`);
-    if (state.day) parts.push(`on ${esc(fmt(state.day, { weekday: 'long', month: 'long', day: 'numeric' }))}`);
-    else if (state.month) parts.push(`in ${esc(fmt(state.month + '-01', { month: 'long', year: 'numeric' }))}`);
+    if (state.day === 'later') parts.push(`after ${esc(fmt(lastRibbonDay, { month: 'long', day: 'numeric' }))}`);
+    else if (state.day) parts.push(`on ${esc(fmt(state.day, { weekday: 'long', month: 'long', day: 'numeric' }))}`);
     const order = state.origin ? 'closest first' : 'soonest first';
     return `<strong>${plural(n, 'drive', 'drives')}</strong>${parts.length ? ' ' + parts.join(', ') : ''}${n > 1 ? `, ${order}` : ''}`;
   };
@@ -250,8 +186,7 @@
   const render = ({ fit = true } = {}) => {
     const base = baseMatches();
     // A chosen day that no longer has drives (after a filter change) falls back to every day.
-    if (state.month && !base.some((d) => d.date.startsWith(state.month))) state.month = '';
-    if (state.day && !base.some((d) => d.date === state.day)) state.day = '';
+    if (state.day && !base.some(dayMatches)) state.day = '';
     found = base.filter(dayMatches).sort((a, b) => (state.origin ? a.dist - b.dist : (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
     if (!found.some((d) => d.id === state.selected)) state.selected = null;
 
@@ -270,9 +205,6 @@
       note.textContent = offMap ? `${plural(offMap, 'drive has', 'drives have')} no map pin yet; ${offMap === 1 ? 'it is' : 'they are'} in the list.` : '';
       layer.clearLayers();
       markers = {};
-      // The search radius is drawn around the chosen place, so the controls and the map show the same area
-      if (ring) { map.removeLayer(ring); ring = null; }
-      if (state.origin) ring = L.circle(state.origin, { radius: state.radius * 1000, color: '#A6322F', weight: 1.5, dashArray: '6 6', fillColor: '#A6322F', fillOpacity: .07, interactive: false }).addTo(map);
       found.forEach((d) => {
         if (d.lat === null) return;
         const m = L.marker([d.lat, d.lng], { icon: pinIcon(d, d.id === state.selected), title: d.name, riseOnHover: true }).bindPopup(popup(d), { maxWidth: 260 }).addTo(layer);
@@ -281,8 +213,8 @@
       });
       if (fit) {
         const pts = found.filter((d) => d.lat !== null).map((d) => [d.lat, d.lng]);
-        if (ring) map.fitBounds(ring.getBounds(), { padding: [24, 24], maxZoom: 13 });
-        else if (pts.length > 1) map.fitBounds(pts, { padding: [48, 48], maxZoom: 13 });
+        if (state.origin) pts.push(state.origin);
+        if (pts.length > 1) map.fitBounds(pts, { padding: [48, 48], maxZoom: 13 });
         else if (pts.length) map.setView(pts[0], 13);
       }
     }
@@ -368,50 +300,25 @@
   });
   $('#fType').addEventListener('change', (e) => { state.type = e.target.value; render({ fit: false }); });
   $('#fClearPlace').addEventListener('click', clearOrigin);
+  $('#fAnyDay').addEventListener('click', () => { state.day = ''; render(); });
   document.querySelectorAll('[data-radius]').forEach((b) => b.addEventListener('click', () => { state.radius = +b.dataset.radius; render(); }));
   $('#fCities').addEventListener('click', (e) => {
     const b = e.target.closest('.js-city');
     if (b) { $('#fQuery').value = b.dataset.city; search(b.dataset.city); }
   });
   ribbon.addEventListener('click', (e) => {
-    const tab = e.target.closest('.when-tab');
-    if (tab) { state.month = tab.dataset.month; state.day = ''; calOpen = false; render(); return; }
-    const cell = e.target.closest('.when-day.has');
-    if (cell) {
-      state.day = state.day === cell.dataset.day ? '' : cell.dataset.day;
-      state.month = state.day ? state.day.slice(0, 7) : '';
-      calOpen = false;
-      render();
-      ribbon.querySelector('.when-jump')?.focus();
-      return;
-    }
-    const act = e.target.closest('[data-cal]');
-    if (!act) return;
-    const what = act.dataset.cal;
-    if (what === 'clear') { state.day = ''; state.month = ''; calOpen = false; render(); return; }
-    if (what === 'prev' || what === 'next') {
-      const t = new Date(view.y, view.m + (what === 'next' ? 1 : -1), 1);
-      view = { y: t.getFullYear(), m: t.getMonth() };
-      renderRibbon(lastBase);
-      return;
-    }
-    if (what === 'toggle') {
-      calOpen = !calOpen;
-      if (calOpen) view = monthOf(state.day || (state.month ? state.month + '-01' : '') || today);
-      renderRibbon(lastBase);
-      if (calOpen) ribbon.querySelector('.when-day.has[aria-pressed="true"], .when-day.has')?.focus();
-    }
+    const b = e.target.closest('.finder-day-cell');
+    if (!b || b.disabled) return;
+    state.day = state.day === b.dataset.day ? '' : b.dataset.day;
+    render();
+    document.querySelector(`.finder-day-cell[data-day="${CSS.escape(b.dataset.day)}"]`)?.focus();
   });
-  const closeCal = () => { if (calOpen) { calOpen = false; renderRibbon(lastBase); } };
-  document.addEventListener('click', (e) => { if (calOpen && !e.composedPath().includes(ribbon)) closeCal(); });
-  document.addEventListener('focusin', (e) => { if (calOpen && !ribbon.contains(e.target)) closeCal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && calOpen) { closeCal(); ribbon.querySelector('.when-jump')?.focus(); } });
   $('#driveList').addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]');
     if (act) {
       if (act.dataset.act === 'wider') state.radius = 100;
-      if (act.dataset.act === 'anyday') { state.day = ''; state.month = ''; }
-      if (act.dataset.act === 'clear') { state.type = ''; $('#fType').value = ''; state.day = ''; state.month = ''; if (state.origin) { clearOrigin(); return; } }
+      if (act.dataset.act === 'anyday') state.day = '';
+      if (act.dataset.act === 'clear') { state.type = ''; $('#fType').value = ''; state.day = ''; if (state.origin) { clearOrigin(); return; } }
       render();
       return;
     }

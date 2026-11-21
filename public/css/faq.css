@@ -102,17 +102,3 @@
 @media (prefers-reduced-motion: reduce) {
   .faq-a { animation: none; }
 }
-
-/* A photo behind the header, under a red fade that melts into the page below */
-.faq-head { padding: 84px 0 72px; border-bottom: 0; background: #2C1110; }
-.faq-head::before { z-index: -1; background-image: linear-gradient(0deg, rgba(104,20,17,.96) 0%, rgba(128,30,26,.78) 34%, rgba(128,30,26,.3) 64%, rgba(128,30,26,0) 88%), linear-gradient(90deg, rgba(34,10,10,.62) 0%, rgba(34,10,10,0) 70%), url("../imgs/faq-bg.jpg"); background-size: auto, auto, cover; background-position: 0 0, 0 0, 50% 35%; -webkit-mask-image: none; mask-image: none; }
-.bl-landing .faq-head h1 { background: none; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 2px 24px rgba(40,6,6,.35); }
-.bl-landing .faq-head .faq-lead { color: rgba(255,255,255,.9); }
-.faq-head .faq-search { border-color: transparent; box-shadow: 0 22px 44px rgba(40,6,6,.35); }
-.faq-head .faq-popular > span { color: rgba(255,255,255,.85); }
-.bl-landing .faq-head .faq-popular-link { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.bl-landing .faq-head .faq-popular-link:hover { border-color: #fff; background: rgba(255,255,255,.28); color: #fff; }
-@media (max-width: 575.98px) { .faq-head { padding: 56px 0 56px; } }
-
-/* Phones: keep the person in the photo in view */
-@media (max-width: 575.98px) { .faq-head::before { background-position: 0 0, 0 0, 22% 30%; } }

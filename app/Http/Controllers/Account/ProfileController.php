@@ -38,11 +38,18 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        $emailChanged = $request->user()->isDirty('email');
+
+        if ($emailChanged) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        // A new address has to be confirmed like the first one; the banner offers another link.
+        if ($emailChanged) {
+            $request->user()->sendEmailVerificationNotification();
+        }
 
         // Return to the page the form was on (the donor profile or the account page).
         return Redirect::to(url()->previous(route('profile.edit')))->with('status', 'profile-updated');
@@ -72,13 +79,16 @@ class ProfileController extends Controller
     }
 
     /**
-     * Whether notifications are also sent by email. The dashboard bell always gets them.
+     * Whether notifications are also sent by email (the dashboard bell always gets them), and, for members,
+     * whether they hear about new drives in their city. A form without the drive switch leaves it alone.
      */
     public function updateNotifications(Request $request): RedirectResponse
     {
-        $request->validate(['email_notifications' => ['boolean']]);
+        $request->validate(['email_notifications' => ['boolean'], 'drive_announcements' => ['sometimes', 'boolean']]);
 
-        $request->user()->update(['email_notifications' => $request->boolean('email_notifications')]);
+        $user = $request->user();
+        $user->update(['email_notifications' => $request->boolean('email_notifications')]
+            + ($user->isMember() && $request->has('drive_announcements') ? ['drive_announcements' => $request->boolean('drive_announcements')] : []));
 
         return Redirect::route('profile.edit')->with('status', 'notifications-updated');
     }

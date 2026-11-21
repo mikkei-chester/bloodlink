@@ -48,6 +48,12 @@ class OrganizationController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
+        // Approving gives the account an organization portal and the right to receive blood requests,
+        // so its email must be shown to belong to the applicant first.
+        if ($organization->verification_status !== 'approved' && ! $organization->user?->hasVerifiedEmail()) {
+            return back()->with('error', "{$organization->org_name} cannot be approved yet: the applicant has not confirmed their email address. BloodLink sent them a link when they registered.");
+        }
+
         // A repeated or double-clicked Approve changes nothing, so it tells nobody again.
         $changed = $organization->verification_status !== 'approved';
 

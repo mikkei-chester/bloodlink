@@ -81,6 +81,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Set only when visitors reach the app through a proxy or tunnel
+    | (Cloudflare Tunnel, a load balancer): "*" or a comma-separated list of
+    | proxy addresses. The app then reads the visitor's real IP and https
+    | from the X-Forwarded-* headers, so each visitor gets their own rate
+    | limit. Leave it empty when nginx talks to visitors directly, or anyone
+    | could fake their IP with those headers.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    // Make every generated link https, whatever the proxy reports. Set by composer public; on a
+    // server, nginx and certbot already make requests https, so it is not needed there.
+    'force_https' => (bool) env('APP_FORCE_HTTPS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |
