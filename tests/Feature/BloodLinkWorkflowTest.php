@@ -3494,6 +3494,12 @@ class BloodLinkWorkflowTest extends TestCase
             $this->get($page)->assertOk()->assertSee('css/site.css', false);
         }
 
+        // The home hero's blood bags only show stock (they are not links), and the strip counts the upcoming drive
+        $this->get('/')
+            ->assertDontSee(route('find-drive', ['type' => 'O+']), false)
+            ->assertDontSee(route('find-drive', ['type' => 'AB-']), false)
+            ->assertViewHas('stats', fn ($stats) => $stats['upcomingDrives'] === 1);
+
         $this->get('/find-drive')->assertOk()
             ->assertSee('Barangay Drive')
             ->assertSee('Covered Court, Purok 3')

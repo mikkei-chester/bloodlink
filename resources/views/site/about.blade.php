@@ -7,12 +7,6 @@
   @php
     $orgRoute = Route::has('auth.registerOrganization') ? route('auth.registerOrganization') : route('register');
     $months = config('blood.donation_interval_months');
-    $numbers = [
-      [$stats['organizations'], $stats['organizations'] === 1 ? 'verified blood bank' : 'verified blood banks', 'Each one approved by an administrator'],
-      [$stats['donors'], $stats['donors'] === 1 ? 'registered donor' : 'registered donors', 'With a BloodLink donor card'],
-      [$stats['drives'], $stats['drives'] === 1 ? 'blood drive' : 'blood drives', 'Posted by verified blood banks'],
-      [$stats['cities'], $stats['cities'] === 1 ? 'city' : 'cities', 'With a verified blood bank'],
-    ];
     // The path of one bag, as BloodLink records it. Each stop says who does it.
     $journey = [
       ['Donor', 'Signs up for a drive', 'A member finds a drive near them and signs up. BloodLink reminds them the day before.'],
@@ -21,44 +15,39 @@
       ['Blood bank', 'Kept and watched', 'Stock is counted by blood type. Low stock and bags close to expiry raise an alert.'],
       ['Patient', 'Released to a patient', 'A family’s request is confirmed by the blood bank, and the bag is released to it.'],
     ];
+    // Illustrations in the same chunky outlined style as the journey sprites: dark outline, flat fills, a soft shadow underneath
+    // What each figure says when you hover over it (the same facts as the step text, in a few words)
+    $says = ['Found a drive near me. Signing up!', 'Scan the code, and one bag is collected.', 'Bag 003. Logged with its expiry date.', 'Counting by type. I’ll flag low stock.', 'Released to the patient’s request.'];
     $principles = [
-      ['Safety first', 'Blood banks screen every donor on the day and make the final call. BloodLink never replaces that check.'],
-      ['Every bag accounted for', 'Each bag has its own number, and every intake, release and discard is recorded, so it can be traced both ways.'],
-      ['Privacy by default', 'Blood banks never see a member’s email or phone number, and donors never see who asked for blood. BloodLink sends every message.'],
-      ['Verified partners only', 'An organization appears on BloodLink only after an administrator has checked its documents.'],
+      ['Safety first', 'Blood banks check every donor. BloodLink never replaces that.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M36 8 58 16v19c0 14-9.5 23-22 29C23.5 58 14 49 14 35V16Z" fill="#6FA3D4"/><path d="M36 8 14 16v19c0 14 9.500 23 22 29Z" fill="#92BEE6"/><path d="M36 8 58 16v19c0 14-9.5 23-22 29C23.5 58 14 49 14 35V16Z" fill="none" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 37 8 8 14-16" fill="none" stroke="#2B1B1A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="m25 37 8 8 14-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+      ['Every bag traced', 'Each bag has its own number, from donor to patient.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M42 13c11-3 17 2 16 14v14" fill="none" stroke="#2B1B1A" stroke-width="6.5" stroke-linecap="round"/><path d="M42 13c11-3 17 2 16 14v14" fill="none" stroke="#D9534F" stroke-width="3" stroke-linecap="round"/><rect x="30" y="8" width="12" height="11" rx="3" fill="#E9ECF2" stroke="#2B1B1A" stroke-width="2.5"/><rect x="19" y="17" width="34" height="46" rx="9" fill="#C94A44" stroke="#2B1B1A" stroke-width="2.5"/><path d="M25 26v20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/><rect x="25" y="36" width="22" height="14" rx="3" fill="#fff" stroke="#2B1B1A" stroke-width="2"/><text x="36" y="46.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2B1B1A" font-family="ui-sans-serif,system-ui,sans-serif">003</text></svg>'],
+      ['Private by default', 'Blood banks never see your email or phone number.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="17" ry="3" fill="#7E2624" opacity=".14"/><path d="M24 33V26a12 12 0 0 1 24 0v7" fill="none" stroke="#2B1B1A" stroke-width="10" stroke-linecap="round"/><path d="M24 33V26a12 12 0 0 1 24 0v7" fill="none" stroke="#C7D0DA" stroke-width="5" stroke-linecap="round"/><rect x="15" y="31" width="42" height="31" rx="8" fill="#F3C25B" stroke="#2B1B1A" stroke-width="2.5"/><path d="M21 40v14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/><circle cx="36" cy="43.5" r="4.5" fill="#2B1B1A"/><rect x="34" y="45" width="4" height="9" rx="2" fill="#2B1B1A"/></svg>'],
+      ['Verified partners', 'Only organizations an administrator has approved.', '<svg class="about-principle-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="69" rx="17" ry="2.5" fill="#7E2624" opacity=".14"/><path d="m27 46-6 19 9-5 5 7 4-21Z" fill="#C94A44" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="m45 46 6 19-9-5-5 7-4-21Z" fill="#E36B64" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="30" r="21" fill="#6DBE98" stroke="#2B1B1A" stroke-width="2.5"/><circle cx="36" cy="30" r="14.5" fill="#8ED3B0" stroke="#2B1B1A" stroke-width="2"/><path d="m28.5 30.5 5.5 5.5 10-11" fill="none" stroke="#2B1B1A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="m28.5 30.5 5.5 5.5 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
     ];
+    $heroLead = 'BloodLink connects donors, patients and verified blood banks, so the right blood reaches the right patient in time. It started in Davao, with a team that saw how hard it was to find a donor in an emergency.';
     $team = [['Mike Chester Dumail', 'Founder & CEO'], ['Jeric Semillano', 'Medical Director'], ['Shaniah Tiffany Painaga', 'Head of Partnerships'], ['Zhea Confesor', 'Donor Experience Lead']];
     $initials = fn ($name) => collect(explode(' ', $name))->filter()->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
   @endphp
 
   <main id="main" class="bl-landing about-page" tabindex="-1">
-    {{-- Hero: the statement on the left, live numbers on the right --}}
+    {{-- Hero: the statement on the left, a short text on the right --}}
     <section class="about-hero" aria-labelledby="about-title">
-      <div class="container-xl">
-        <div class="about-hero-grid">
-          <div class="about-hero-copy">
-            <h1 id="about-title">Blood can’t be made. It can only be given.</h1>
-            <p class="about-lead">BloodLink connects donors, patients and verified blood banks, so the right blood reaches the right patient in time. It started in Davao, with a team that saw how hard it was to find a donor in an emergency.</p>
-            <div class="about-actions">
-              <a class="btn btn-brand" href="{{ route('register') }}">Become a donor</a>
-              <a class="btn btn-soft" href="#journey">See how it works</a>
-            </div>
-          </div>
-
-          <aside class="about-numbers" aria-labelledby="numbers-title">
-            <h2 id="numbers-title" class="about-numbers-title">BloodLink today</h2>
-            <dl>
-              @foreach ($numbers as [$value, $label, $note])
-                <div class="about-number">
-                  <dt><strong data-count="{{ $value }}">{{ number_format($value) }}</strong> {{ $label }}</dt>
-                  <dd>{{ $note }}</dd>
-                </div>
-              @endforeach
-            </dl>
-            <p class="about-numbers-foot">Counted live from the platform.</p>
-          </aside>
+      <img class="about-hero-photo" src="{{ asset('imgs/about-hero.jpg') }}" alt="Two open hands holding a light blue ribbon with a red blood drop" width="2400" height="1384" fetchpriority="high">
+      <div class="container-xl about-hero-inner">
+        <div class="about-hero-copy">
+          <h1 id="about-title">Blood can’t be made. It can only be given.</h1>
+          <p class="about-lead">{{ $heroLead }}</p>
         </div>
       </div>
+
+      {{-- Numbered row along the foot of the hero: what the BloodLink team holds to (plain text, hover effect only) --}}
+      <nav class="container-xl about-tabs" aria-label="What the BloodLink team values">
+        <ul>
+          @foreach (['Safety first', 'Every bag traced', 'Private by default', 'Verified partners'] as $i => $value)
+            <li class="about-tab"><span class="about-tab-idx">{{ sprintf('%02d', $i + 1) }}.</span>{{ $value }}</li>
+          @endforeach
+        </ul>
+      </nav>
     </section>
 
     {{-- Story --}}
@@ -93,7 +82,7 @@
         <ol class="about-path" data-path>
           @foreach ($journey as $i => [$who, $title, $text])
             <li class="about-stop">
-              <figure class="about-scene"><img src="{{ asset('imgs/journey/step-'.($i + 1).'.png') }}" alt="" width="{{ [302, 410, 360, 395, 324][$i] }}" height="340" loading="lazy" decoding="async"></figure>
+              <figure class="about-scene"><img src="{{ asset('imgs/journey/step-'.($i + 1).'.png') }}" alt="" width="{{ [302, 410, 360, 395, 324][$i] }}" height="340" loading="lazy" decoding="async"><span class="about-say" aria-hidden="true">{{ $says[$i] }}</span></figure>
               <div class="about-stop-rail" aria-hidden="true"><span class="about-stop-dot">{{ $i + 1 }}</span></div>
               <span class="about-who about-who-{{ Str::slug($who) }}">{{ $who }}</span>
               <h3>{{ $title }}</h3>
@@ -104,22 +93,24 @@
       </div>
     </section>
 
-    {{-- Principles --}}
+    {{-- Principles: four short promises, one line each --}}
     <section class="section-space section-white" aria-labelledby="principles-title">
       <div class="container-xl">
-        <div class="about-principles">
-          <div class="about-principles-head">
-            <h2 class="section-title" id="principles-title">What we hold ourselves to</h2>
-            <p class="section-copy">Four rules the platform is built around, and what each one means in practice.</p>
+        <div class="about-values">
+          <div class="about-values-head js-reveal">
+            <h2 class="section-title about-principles-title" id="principles-title">What we hold ourselves to</h2>
+            <p>Four promises behind every request, drive and bag.</p>
           </div>
-          <dl class="about-principle-list">
-            @foreach ($principles as [$title, $text])
-              <div class="about-principle">
-                <dt>{{ $title }}</dt>
-                <dd>{{ $text }}</dd>
-              </div>
+          <ul class="about-principles js-reveal">
+            @foreach ($principles as $i => [$title, $text, $icon])
+              <li class="about-principle about-principle-{{ $i + 1 }}" tabindex="0">
+                <span class="about-principle-no" aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                <span class="about-principle-icon">{!! $icon !!}</span>
+                <h3>{{ $title }}</h3>
+                <p>{{ $text }}</p>
+              </li>
             @endforeach
-          </dl>
+          </ul>
         </div>
       </div>
     </section>
@@ -134,9 +125,12 @@
         <ul class="about-people">
           @foreach ($team as $i => [$name, $role])
             <li class="about-person about-person-{{ $i + 1 }}">
+              <span class="about-person-pin" aria-hidden="true"></span>
+              <span class="about-person-meta" aria-hidden="true"><span>BLOODLINK TEAM</span><span>#{{ sprintf('%02d', $i + 1) }}</span></span>
               <span class="about-person-mark" aria-hidden="true">{{ $initials($name) }}</span>
               <strong>{{ $name }}</strong>
-              <span>{{ $role }}</span>
+              <span class="about-person-role">{{ $role }}</span>
+              <span class="about-person-foot" aria-hidden="true"><i></i></span>
             </li>
           @endforeach
         </ul>

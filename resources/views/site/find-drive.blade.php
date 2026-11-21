@@ -20,9 +20,9 @@
     ];
     // [heading, icon, items, tone]; the eligibility panel is tinted because it is a requirement, not a tip
     $ready = [
-      ['The day before', '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>', ['Sleep at least 6 hours', 'Drink extra water', 'Skip alcohol for 24 hours'], ''],
-      ['On the day', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', ['Eat a proper meal first', 'Bring a valid government ID', 'Wear sleeves that roll above the elbow'], ''],
-      ['You can usually give if you', '<path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>', ['Are 16 to 65 (16 and 17 with a guardian’s consent)', 'Weigh at least 50 kg and feel well', "Haven’t given whole blood in the last {$months} months"], 'is-rule'],
+      ['The day before', '<svg class="ready-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="16" ry="3" fill="#7E2624" opacity=".14"/><path d="M50 52A24 24 0 1 1 30 10 19 19 0 0 0 50 52Z" fill="#F6C453" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 34q3 3 6 0" fill="none" stroke="#2B1B1A" stroke-width="2" stroke-linecap="round"/><path d="M20 44q4 3 8 0" fill="none" stroke="#2B1B1A" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="40" r="3" fill="#F28B82" opacity=".6"/><path d="M57 14l1.9 4.5 4.5 1.9-4.5 1.9L57 26.800l-1.9-4.500-4.500-1.900 4.500-1.900Z" fill="#fff" stroke="#2B1B1A" stroke-width="2" stroke-linejoin="round"/></svg>', [["<span class=\"ready-num\">6h</span>", 'of sleep'], ["<svg class=\"ready-glyph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6h16l-2 20a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2L8 6Z\"/><path d=\"M9.2 14c2.2 1.6 4.4 1.6 6.8 0s4.6-1.6 6.8 0\"/></svg>", 'extra water'], ["<span class=\"ready-num\">24h</span>", 'no alcohol']], ''],
+      ['On the day', '<svg class="ready-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="16" ry="3" fill="#7E2624" opacity=".14"/><g fill="none" stroke-linecap="round"><path d="M36 7v7M36 58v7M7 36h7M58 36h7M15.500 15.500l5 5M51.500 51.500l5 5M15.500 56.500l5-5M51.500 20.500l5-5" stroke="#2B1B1A" stroke-width="7"/><path d="M36 7v7M36 58v7M7 36h7M58 36h7M15.500 15.500l5 5M51.500 51.500l5 5M15.500 56.500l5-5M51.500 20.500l5-5" stroke="#F6C453" stroke-width="3"/></g><circle cx="36" cy="36" r="17" fill="#F6C453" stroke="#2B1B1A" stroke-width="2.5"/><path d="M29 33q3-3.500 6 0M37 33q3-3.500 6 0M31 40q5 5 10 0" fill="none" stroke="#2B1B1A" stroke-width="2" stroke-linecap="round"/><circle cx="27.500" cy="39" r="3" fill="#F28B82" opacity=".6"/><circle cx="44.500" cy="39" r="3" fill="#F28B82" opacity=".6"/></svg>', [["<svg class=\"ready-glyph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"17\" r=\"9\"/><circle cx=\"16\" cy=\"17\" r=\"4.5\"/><path d=\"M4 5v7a2.5 2.5 0 0 0 5 0V5M6.5 5v22M28 5c-2.5 2-3.5 5-3.5 8h3.5v14\"/></svg>", 'eat first'], ["<svg class=\"ready-glyph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3.5\" y=\"7\" width=\"25\" height=\"18\" rx=\"3\"/><circle cx=\"11.5\" cy=\"15\" r=\"3\"/><path d=\"M6.5 22c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6M20 13h6M20 17.5h6\"/></svg>", 'bring a valid ID'], ["<svg class=\"ready-glyph\" viewBox=\"0 0 32 32\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 5 4 9l3 7 3-1.5V27h12V14.5l3 1.5 3-7-7-4c-.6 2.4-2.6 3.6-5 3.6S11.6 7.4 11 5Z\"/></svg>", 'sleeves up']], ''],
+      ['You can usually give if you', '<svg class="ready-art" viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse cx="36" cy="67" rx="16" ry="3" fill="#7E2624" opacity=".14"/><path d="M36 7C36 7 16 29 16 43a20 20 0 0 0 40 0C56 29 36 7 36 7Z" fill="#C94A44" stroke="#2B1B1A" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 42c0 6 3.500 10.500 8 12.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".4"/><path d="m28 43 6 6 11-12" fill="none" stroke="#2B1B1A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="m28 43 6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>', [["<span class=\"ready-num\">16–65</span>", 'years old'], ["<span class=\"ready-num\">50 kg</span>", 'and feeling well'], ['<span class="ready-num">' . $months . '<small>mo</small></span>', 'since your last gift']], 'is-rule'],
     ];
     $questions = [
       ['Do I need an account to look?', 'No. Anyone can browse drives. You need a free account only to sign up, so the blood bank knows to expect you and BloodLink can remind you the day before.'],
@@ -41,15 +41,10 @@
             <h1 id="find-drive-title">Find a blood drive</h1>
             <p>Pick a day, or search your city to see the closest drives first.</p>
           </div>
-          <p class="finder-total">
-            @if ($total)
-              <strong>{{ $total }}</strong> upcoming {{ $total === 1 ? 'drive' : 'drives' }} in {{ $cityCount }} {{ $cityCount === 1 ? 'city' : 'cities' }}
-            @else
-              No drives scheduled yet
-            @endif
-          </p>
         </div>
 
+        {{-- One panel: where, which blood type, which city, and when --}}
+        <div class="finder-panel">
         <form id="finderForm" class="finder-bar" role="search" autocomplete="off">
           <div class="finder-field finder-field-place">
             <label for="fQuery">Where</label>
@@ -81,18 +76,19 @@
             <button type="button" id="fClearPlace" class="finder-link">Clear place</button>
           </div>
           <div id="fCities" class="finder-cities"></div>
+          <p class="finder-total">
+            @if ($total)
+            <strong>{{ $total }}</strong> upcoming {{ $total === 1 ? 'drive' : 'drives' }} in {{ $cityCount }} {{ $cityCount === 1 ? 'city' : 'cities' }}
+            @else
+            No drives scheduled yet
+            @endif
+            </p>
         </div>
-      </div>
-    </section>
-
-    {{-- The day ribbon: the next two weeks, a dot for each drive --}}
-    <section class="finder-days-wrap" aria-labelledby="days-title">
-      <div class="container-xl">
-        <div class="finder-days-head">
-          <h2 id="days-title">When can you go?</h2>
-          <button type="button" id="fAnyDay" class="finder-link" hidden>Show every day</button>
+          <div class="finder-when-row" id="fWhen" aria-labelledby="days-title">
+            <h2 id="days-title" class="finder-row-label">When</h2>
+            <div id="fDays" class="when-cal" role="group" aria-labelledby="days-title"></div>
+          </div>
         </div>
-        <div id="fDays" class="finder-days" role="group" aria-labelledby="days-title"></div>
       </div>
     </section>
 
@@ -121,21 +117,23 @@
       <div class="container-xl">
         <div class="finder-ready-head">
           <h2 class="section-title" id="ready-title">Before you go</h2>
-          <p class="section-copy">A little preparation makes the visit easier. The blood bank checks your health on the day and makes the final call.</p>
+          <p class="section-copy">A little preparation makes the visit easier. The blood bank checks you on the day and makes the final call.</p>
         </div>
 
         <div class="finder-ready-grid">
           @foreach ($ready as [$heading, $icon, $items, $tone])
             <article class="finder-ready-card {{ $tone }}">
               <div class="finder-ready-title">
-                <span class="finder-ready-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{!! $icon !!}</svg></span>
+                <span class="finder-ready-icon">{!! $icon !!}</span>
                 <h3>{{ $heading }}</h3>
               </div>
-              <ul>
-                @foreach ($items as $item)<li>{{ $item }}</li>@endforeach
+              <ul class="ready-tiles">
+                @foreach ($items as [$visual, $label])
+                  <li class="ready-tile">{!! $visual !!}<span class="ready-label">{{ $label }}</span></li>
+                @endforeach
               </ul>
               @if ($tone)
-                <p class="finder-ready-note">Not sure? Ask the staff at the health check.</p>
+                <p class="finder-ready-note">At 16 or 17, a guardian must consent. Not sure? Ask the staff at the health check.</p>
               @endif
             </article>
           @endforeach

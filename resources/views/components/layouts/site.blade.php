@@ -11,11 +11,64 @@
 <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.3/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
 <link rel="stylesheet" href="{{ asset('css/landingPage.css') }}">
+{{-- Loading screen: shown once per visit. It lives inline so it paints before anything else, and hides itself even if scripts fail. --}}
+<script nonce="{{ Vite::cspNonce() }}">try { if (sessionStorage.getItem('bl-seen')) document.documentElement.classList.add('bl-seen'); } catch (e) {}</script>
+<style>
+.bl-loader { position: fixed; z-index: 3000; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 38%, #8A2723 0%, #5C1512 55%, #3A0B0A 100%); color: #fff; opacity: 1; visibility: visible; transition: opacity .6s ease, visibility 0s linear .6s; animation: bl-loader-failsafe .01s linear 6s forwards; }
+.bl-loader.is-done { opacity: 0; visibility: hidden; }
+.bl-seen .bl-loader { display: none; }
+@keyframes bl-loader-failsafe { to { opacity: 0; visibility: hidden; } }
+.bl-loader-box { display: grid; justify-items: center; gap: 22px; padding: 24px; text-align: center; }
+.bl-loader-bag { position: relative; width: 92px; height: 128px; }
+.bl-loader-bag svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bl-loader-liquid { transform: translateY(100%); animation: bl-rise 2.4s cubic-bezier(.45,.05,.3,1) infinite; }
+.bl-loader-wave { animation: bl-wave 1.4s linear infinite; }
+@keyframes bl-rise { 0% { transform: translateY(100%); } 55%, 70% { transform: translateY(8%); } 100% { transform: translateY(100%); } }
+@keyframes bl-wave { to { transform: translateX(-60px); } }
+.bl-loader-name { display: flex; align-items: center; gap: 10px; font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: .02em; }
+.bl-loader-hint { margin: -10px 0 0; color: rgba(255,255,255,.72); font-size: 14px; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { .bl-loader-liquid { animation: none; transform: translateY(30%); } .bl-loader-wave { animation: none; } }
+</style>
 @stack('styles')
 <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 
 </head>
 <body class="marketing">
+
+  <div class="bl-loader" id="blLoader" role="status" aria-live="polite" aria-label="Loading BloodLink">
+    <div class="bl-loader-box">
+      <div class="bl-loader-bag" aria-hidden="true">
+        <svg viewBox="0 0 100 140" focusable="false">
+          <defs><clipPath id="blBagClip"><path d="M15 0 L85 0 Q95 0 95 11.2 L100 120.4 Q100 140 88 140 L12 140 Q0 140 0 120.4 L5 11.2 Q5 0 15 0 Z"/></clipPath></defs>
+          <g clip-path="url(#blBagClip)">
+            <rect width="100" height="140" fill="rgba(255,255,255,.1)"/>
+            <g class="bl-loader-liquid">
+              <g class="bl-loader-wave"><path d="M-60 12 Q-45 2 -30 12 T0 12 T30 12 T60 12 T90 12 T120 12 T150 12 V200 H-60Z" fill="#E8605A"/></g>
+            </g>
+          </g>
+          <path d="M15 0 L85 0 Q95 0 95 11.2 L100 120.4 Q100 140 88 140 L12 140 Q0 140 0 120.4 L5 11.2 Q5 0 15 0 Z" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
+          <ellipse cx="50" cy="15" rx="10" ry="4.6" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+      <div class="bl-loader-name"><x-brand-mark size="30" />BloodLink</div>
+      <p class="bl-loader-hint">Getting things ready…</p>
+    </div>
+  </div>
+  <script nonce="{{ Vite::cspNonce() }}">
+    (function () {
+      var el = document.getElementById('blLoader'), start = Date.now(), done = false;
+      function hide() {
+        if (done) return; done = true;
+        el.classList.add('is-done');
+        try { sessionStorage.setItem('bl-seen', '1'); } catch (e) {}
+      }
+      // show it for at least one full fill (about 1.6s), then leave as soon as the page has loaded
+      function ready() { setTimeout(hide, Math.max(0, 1600 - (Date.now() - start))); }
+      if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
+      setTimeout(hide, 5000);
+    })();
+  </script>
+
 
   <!-- NAVBAR -->
   <nav id="mainNav" class="navbar bg-brand py-3 sticky-top" aria-label="Main navigation">
