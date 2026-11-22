@@ -88,6 +88,24 @@
         .db .db-act .ob-item > .ob-muted { margin-left: calc(40px + .75rem); }
     }
 
+    /* Phones: the page header continues the top bar. One band in the person's sidebar colour (so Crimson, Dark crimson and
+       Charcoal all hold), the name and date in white, the buttons restyled for a dark ground. Nothing is added; this is the
+       header that was already there. Inner pages keep their plain header. White text uses the --sb-* tokens, which hold 4.5:1. */
+    @media (max-width: 767.98px) {
+        .db .ob-head { margin: -.75rem -.75rem 1rem; padding: .35rem 1rem 1.35rem; background: var(--sb-bg); border-radius: 0 0 22px 22px; }
+        .db .ob-head h1 { color: var(--sb-text-strong); }
+        .db .ob-head-sub { color: var(--sb-muted); }
+        .db .ob-head .ob-avatar,
+        .db .ob-head .md-avatar { background: var(--sb-line); color: var(--sb-text-strong); }
+        .db .ob-head .ob-btn { background: transparent; border-color: rgba(255, 255, 255, .6); color: var(--sb-text-strong); }
+        .db .ob-head .ob-btn:hover,
+        .db .ob-head .ob-btn:active { background: var(--sb-hover); color: var(--sb-text-strong); }
+        /* The one filled button on the band is white, so it still stands out on the colour */
+        .db .ob-head .ob-btn-primary { background: var(--sb-badge-bg); border-color: var(--sb-badge-bg); color: var(--sb-active-text); }
+        .db .ob-head .ob-btn-primary:hover,
+        .db .ob-head .ob-btn-primary:active { background: var(--sb-active-bg); color: var(--sb-active-text); }
+    }
+
     /* One line of context under the lead band */
     .db-line { margin: 0 0 1rem; font-size: .9rem; }
 
