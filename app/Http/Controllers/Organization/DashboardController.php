@@ -20,8 +20,11 @@ class DashboardController extends OrganizationController
     {
         $org = auth()->user()->organization;
 
+        // Requests still being worked on come first, then the newest of the rest: a list of mostly
+        // fulfilled history says nothing about what is happening now.
         $requests = BloodRequest::with('requester')
             ->where('organization_id', $org->id)
+            ->orderByRaw("status in ('open', 'awaiting_stock') desc")
             ->latest()->limit(4)->get();
 
         $requestCounts = BloodRequest::where('organization_id', $org->id)

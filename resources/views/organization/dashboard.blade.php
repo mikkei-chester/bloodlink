@@ -21,6 +21,15 @@
         $bags = fn (int $n) => $n . ' bag' . ($n === 1 ? '' : 's');
         $nextDrive = $drives->first();
         $row = 0; // stagger index for the attention items
+
+        // One or two short types each get their own row with a one-tap "Call donors". From three up they
+        // become a single row (a line per status, a chip per type) and the calling happens on the stock
+        // page, so a bank that is short on many types is not shown the same row and button over and over.
+        $groupAlerts = $attention['alerts']->count() > 2;
+        $alertsByStatus = $attention['alerts']->groupBy('status');
+        $fillableShown = $attention['fillable']->take(3);
+        $moreFillable = $attention['fillable']->count() - $fillableShown->count();
+        $typesShort = $attention['alerts']->count();
     @endphp
 
     <style>
@@ -88,7 +97,7 @@
                     <div class="ob-item" style="--i: {{ $row++ }};"><a href="{{ route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset']) }}" class="ob-link">{{ $morePriority }} more waiting for a priority</a></div>
                 @endif
 
-                @foreach ($attention['fillable'] as $req)
+                @foreach ($fillableShown as $req)
                     <div class="ob-item" style="--i: {{ $row++ }};">
                         <span class="db-todo-icon" style="background:#DCEEE0; color:#2E7D42;"><i class="ph ph-package" aria-hidden="true"></i></span>
                         <div class="me-auto" style="min-width:0;">
@@ -98,8 +107,36 @@
                         <a href="{{ route('organization.requests.show', $req) }}" class="ob-btn ob-btn-sm">Review</a>
                     </div>
                 @endforeach
+                @if ($moreFillable > 0)
+                    <div class="ob-item" style="--i: {{ $row++ }};"><a href="{{ route('organization.requests.index', ['status' => 'awaiting_stock']) }}" class="ob-link">{{ $moreFillable }} more waiting for stock that you can now release</a></div>
+                @endif
 
-                @foreach ($attention['alerts'] as $alert)
+                @if ($groupAlerts)
+                    {{-- Three or more short types: one row. Each line is a status, each chip a type (the words carry the meaning, the colour backs them up). --}}
+                    <div class="ob-item db-group" style="--i: {{ $row++ }};">
+                        <span class="db-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-drop-half" aria-hidden="true"></i></span>
+                        <div class="me-auto" style="min-width:0;">
+                            <div class="db-todo-title">{{ $typesShort }} blood types are short</div>
+                            @foreach (['out_of_stock', 'critical', 'low'] as $status)
+                                @if (isset($alertsByStatus[$status]))
+                                    @php [$groupLabel, $groupClass] = \App\Support\StockStatus::META[$status]; @endphp
+                                    <div class="db-group-line">
+                                        <span class="ob-badge {{ $groupClass }}">{{ $groupLabel }}</span>
+                                        <span class="db-group-chips">
+                                            @foreach ($alertsByStatus[$status] as $alert)
+                                                <span class="ob-bt" title="{{ $alert->blood_type }}: {{ $bags($alert->units_on_hand) }} on hand, since {{ $alert->created_at->toDisplay()->format('M j, Y') }}">{{ $alert->blood_type }}</span>
+                                            @endforeach
+                                        </span>
+                                    </div>
+                                @endif
+                            @endforeach
+                            <div class="ob-muted mt-2">Call donors for each type from the stock page.</div>
+                        </div>
+                        <a href="{{ route('organization.stock.index') }}" class="ob-btn ob-btn-sm">Open stock</a>
+                    </div>
+                @endif
+
+                @foreach ($groupAlerts ? collect() : $attention['alerts'] as $alert)
                     @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
                     <div class="ob-item" style="--i: {{ $row++ }};">
                         <span class="db-todo-icon" style="background:var(--bl-crimson-tint); color:var(--bl-crimson-accent);"><i class="ph ph-drop-half" aria-hidden="true"></i></span>
@@ -144,12 +181,8 @@
         @endif
 
         {{-- Layer 2: today at a glance --}}
-        <div class="db-strip" style="--db-cols: 4;">
-            <a href="{{ route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset']) }}" class="db-stat">
-                <div class="db-stat-label">Awaiting priority</div>
-                <div class="db-stat-value">{{ number_format($stats['pendingRequests']) }}</div>
-                <div class="db-stat-caption">{{ $stats['pendingRequests'] > 0 ? 'Requests that need your confirmation' : 'Nothing waiting on you' }}</div>
-            </a>
+        {{-- Three numbers. What waits on staff is in the panel above, so it is not counted again here. --}}
+        <div class="db-strip" style="--db-cols: 3;">
             <a href="{{ route('organization.stock.index') }}" class="db-stat">
                 <div class="db-stat-label">Units in stock</div>
                 <div class="db-stat-value">{{ number_format($stats['totalStock']) }}</div>
@@ -157,7 +190,7 @@
                     @if ($lowTypes->isEmpty())
                         Every blood type at a normal level
                     @else
-                        Low or out: {{ $lowTypes->join(', ') }}
+                        {{ $lowTypes->count() }} of {{ count($bloodTypes) }} types low or out
                     @endif
                 </div>
             </a>
@@ -178,7 +211,7 @@
             <div class="col-xl-7">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-clipboard-text" aria-hidden="true"></i> Latest blood requests</h2>
+                        <h2 class="ob-panel-title"><i class="ph ph-clipboard-text" aria-hidden="true"></i> Blood requests</h2>
                         <a href="{{ route('organization.requests.index') }}" class="ob-link">View all {{ $requestTotal }}</a>
                     </div>
                     <div class="table-responsive">
@@ -187,8 +220,8 @@
                                 <tr>
                                     <th>Requester</th>
                                     <th>Type</th>
-                                    <th>Units</th>
-                                    <th>Urgency</th>
+                                    <th class="od-hide-sm">Units</th>
+                                    <th class="od-hide-sm">Urgency</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
@@ -202,10 +235,12 @@
                                         <td>
                                             <a href="{{ route('organization.requests.show', $req) }}" class="od-item-title stretched-link">{{ $req->requester->name ?? 'Deleted account' }}</a>
                                             <div class="ob-muted">{{ $req->created_at->toDisplay()->format('M j, g:i A') }}</div>
+                                            {{-- Phones hide the Units and Urgency columns; their values read here instead. --}}
+                                            <div class="ob-muted od-show-sm">{{ $bags($req->units_needed) }} &middot; {{ $urgency ? ucfirst($urgency) : 'Priority not set' }}</div>
                                         </td>
                                         <td><span class="ob-bt">{{ $req->blood_type_needed }}</span></td>
-                                        <td class="od-num">{{ $req->units_needed }}</td>
-                                        <td>
+                                        <td class="od-num od-hide-sm">{{ $req->units_needed }}</td>
+                                        <td class="od-hide-sm">
                                             @if ($urgency)
                                                 {{ ucfirst($urgency) }}
                                             @else
@@ -244,38 +279,50 @@
                             <span class="ob-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
-                    <p class="ob-muted od-stock-note">Units available now. Status compares them with how many you dispatched a day over the last {{ config('blood.stock.usage_window_days') }} days.</p>
+                    <p class="ob-muted od-stock-note">Bags on hand now. Status compares them with the last {{ config('blood.stock.usage_window_days') }} days of dispatches.</p>
                 </div>
             </div>
         </div>
 
-        <div class="row g-3 mb-3">
-            <!-- Upcoming drives -->
-            <div class="col-lg-5">
-                <div class="ob-panel h-100">
-                    <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-megaphone" aria-hidden="true"></i> Upcoming drives</h2>
-                        <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
-                    </div>
-                    @forelse ($drives as $drive)
-                        <div class="ob-item">
-                            <div class="od-date">
-                                <span class="m">{{ $drive->date->format('M') }}</span>
-                                <span class="d">{{ $drive->date->format('j') }}</span>
-                            </div>
-                            <div style="min-width:0;">
-                                <a href="{{ route('organization.drives.show', $drive) }}" class="od-item-title">{{ $drive->title }}</a>
-                                <div class="ob-muted">{{ $drive->city }} &middot; {{ $drive->active_signups_count }} signed up</div>
-                            </div>
-                        </div>
-                    @empty
-                        @include('partials.empty-state', ['icon' => 'calendar-x', 'title' => 'No drives scheduled', 'text' => 'Drives you post appear here with their sign-ups.', 'action' => ['url' => route('organization.drives.create'), 'label' => 'Post a drive']])
-                    @endforelse
+        {{-- No drives: one slim line with the way to post one, and the movements below get the full width. --}}
+        @if ($drives->isEmpty())
+            <div class="db-slim">
+                <i class="ph ph-calendar-x" aria-hidden="true"></i>
+                <div class="db-slim-text">
+                    <strong>No drives scheduled</strong>
+                    <span class="ob-muted">Drives you post appear here with their sign-ups.</span>
                 </div>
+                <a href="{{ route('organization.drives.create') }}" class="ob-btn ob-btn-sm">Post a drive</a>
             </div>
+        @endif
+
+        <div class="row g-3 mb-3">
+            @if ($drives->isNotEmpty())
+                <!-- Upcoming drives -->
+                <div class="col-lg-5">
+                    <div class="ob-panel h-100">
+                        <div class="ob-panel-head">
+                            <h2 class="ob-panel-title"><i class="ph ph-megaphone" aria-hidden="true"></i> Upcoming drives</h2>
+                            <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
+                        </div>
+                        @foreach ($drives as $drive)
+                            <div class="ob-item">
+                                <div class="od-date">
+                                    <span class="m">{{ $drive->date->format('M') }}</span>
+                                    <span class="d">{{ $drive->date->format('j') }}</span>
+                                </div>
+                                <div style="min-width:0;">
+                                    <a href="{{ route('organization.drives.show', $drive) }}" class="od-item-title">{{ $drive->title }}</a>
+                                    <div class="ob-muted">{{ $drive->city }} &middot; {{ $drive->active_signups_count }} signed up</div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- Latest stock movements -->
-            <div class="col-lg-7">
+            <div class="{{ $drives->isNotEmpty() ? 'col-lg-7' : 'col-12' }}">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Latest stock movements</h2>

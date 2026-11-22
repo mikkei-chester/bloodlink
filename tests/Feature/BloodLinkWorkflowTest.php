@@ -2315,8 +2315,14 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_dashboard_shortcuts_lead_to_the_items_that_need_action(): void
     {
+        // The panel lists the first three requests waiting for a priority; the rest are one link to the
+        // filtered list (the summary tile that used to carry this link was removed as a repeat).
         $org = $this->organization();
+        foreach (range(1, 4) as $i) {
+            $this->bloodRequest($org);
+        }
         $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee('1 more waiting for a priority')
             ->assertSee(e(route('organization.requests.index', ['status' => 'open', 'urgency' => 'unset'])), false);
 
         $pendingOrg = $this->organization('pending');

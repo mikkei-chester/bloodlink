@@ -76,8 +76,10 @@
                 <p class="ob-head-sub">{{ now()->toDisplay()->format('l, F j') }}</p>
             </div>
 
-            {{-- One header action; drives are one tap away in the sidebar and the drives panel below (Hick's Law). --}}
-            <a href="{{ route('ui.request-donation') }}" class="ob-btn ob-btn-primary"><i class="ph ph-drop" aria-hidden="true"></i> Request blood</a>
+            {{-- One header action; drives are one tap away in the sidebar and the drives panel below (Hick's Law).
+                 Only one crimson button per screen: the next-step card below owns it, except for someone who is
+                 already waiting on a request, whose next step is a plain "See progress". --}}
+            <a href="{{ route('ui.request-donation') }}" class="ob-btn {{ $next === 'request' ? 'ob-btn-primary' : '' }}"><i class="ph ph-drop" aria-hidden="true"></i> Request blood</a>
 
             {{-- Phones use the bell in the top bar instead. --}}
             <div class="dropdown d-none d-md-block">
@@ -212,10 +214,14 @@
             } elseif ($next === 'request') {
                 $stripItems[] = 'become';
             }
-            $stripItems[] = 'requests';
+            // A tile of zeros says nothing: requests appear once there is one to count.
+            if ($requestStats['total'] > 0) {
+                $stripItems[] = 'requests';
+            }
         @endphp
 
-        <!-- Your numbers, in one strip -->
+        <!-- Your numbers, in one strip (none at all for a new member with nothing to count) -->
+        @if ($stripItems)
         <div class="db-strip" style="--db-cols: {{ count($stripItems) }};">
             @foreach ($stripItems as $item)
                 @if ($item === 'donations')
@@ -225,6 +231,9 @@
                         <div class="db-stat-caption">
                             @if ($stats['total_donations'] > 0)
                                 {{ number_format($unitsDonated) }} bag{{ $unitsDonated === 1 ? '' : 's' }} given &middot; up to {{ number_format($livesSaved) }} people helped
+                            @elseif ($lastDonationDate)
+                                {{-- The card can carry a last-donation date the member entered; none has been recorded here yet. --}}
+                                None recorded on BloodLink yet
                             @else
                                 Your first donation will show here
                             @endif
@@ -267,19 +276,27 @@
                     <a href="{{ route('ui.my-requests') }}" class="db-stat">
                         <div class="db-stat-label">Your open requests</div>
                         <div class="db-stat-value">{{ number_format($openRequests) }}</div>
-                        <div class="db-stat-caption">
-                            @if ($requestStats['total'] > 0)
-                                {{ $requestStats['pending'] }} pending &middot; {{ $requestStats['awaiting_stock'] }} awaiting stock &middot; {{ $requestStats['fulfilled'] }} fulfilled
-                            @else
-                                You have not requested blood
-                            @endif
-                        </div>
+                        <div class="db-stat-caption">{{ $requestStats['pending'] }} pending &middot; {{ $requestStats['awaiting_stock'] }} awaiting stock &middot; {{ $requestStats['fulfilled'] }} fulfilled</div>
                     </a>
                 @endif
             @endforeach
         </div>
+        @endif
+
+        {{-- No drives: one slim line, and the activity below gets the full width. With drives: the map and list. --}}
+        @if ($nearbyDrives->isEmpty())
+            <div class="db-slim">
+                <i class="ph ph-calendar-x" aria-hidden="true"></i>
+                <div class="db-slim-text">
+                    <strong>No drives scheduled right now</strong>
+                    <span class="ob-muted">New drives appear here as blood banks post them.</span>
+                </div>
+                <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">See all drives</a>
+            </div>
+        @endif
 
         <div class="row g-3">
+            @if ($nearbyDrives->isNotEmpty())
             <!-- Drives -->
             <div class="col-xl-8">
                 <div class="ob-panel h-100">
@@ -315,14 +332,13 @@
                                 @endforeach
                             </div>
                         </div>
-                    @else
-                        @include('partials.empty-state', ['icon' => 'calendar-x', 'title' => 'No drives scheduled right now', 'text' => 'New drives appear here as blood banks post them.'])
                     @endif
                 </div>
             </div>
+            @endif
 
             <!-- Activity -->
-            <div class="col-xl-4">
+            <div class="{{ $nearbyDrives->isNotEmpty() ? 'col-xl-4' : 'col-12' }}">
                 <div class="ob-panel h-100">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> Recent activity</h2>

@@ -35,8 +35,6 @@
         .da-spare li { display: flex; align-items: center; gap: .3rem .6rem; flex-wrap: wrap; padding: .25rem 0; }
         .da-spare strong { color: var(--bl-text); }
         .da-sub { font-size: .8125rem; font-weight: 700; color: var(--bl-muted); margin-bottom: .2rem; }
-        .da-queue-empty { display: flex; align-items: center; gap: .6rem; color: var(--bl-muted); font-size: .9rem; }
-        .da-queue-empty .ph-fill { font-size: 1.35rem; color: #2E7D42; }
         .da-action-title { font-weight: 700; font-size: .9rem; }
         .da-when { white-space: nowrap; }
         .da-big { font-size: 1.45rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -77,15 +75,24 @@
         @endif
 
         {{-- Layer 1: act now. Verifying registrations is the admin's main job; stock alerts are where to suggest help. --}}
+        {{-- Nothing to review: one calm line, and the stock alerts below get the whole width. --}}
+        @if ($waiting === 0)
+            <div class="db-clear" id="reviewQueue" role="status">
+                <i class="ph-fill ph-check-circle" aria-hidden="true"></i>
+                <div>
+                    <strong>Nothing is waiting for review</strong>
+                    <span class="ob-muted">New organizations and donor cards appear here when they are submitted.</span>
+                </div>
+            </div>
+        @endif
+
         <div class="row g-3 mb-3">
+            @if ($waiting > 0)
             <div class="col-xl-6">
                 <div class="ob-panel h-100 db-attn" id="reviewQueue">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-tray" aria-hidden="true"></i> Waiting for review @if ($waiting > 0)<span class="db-count" aria-label="{{ $waiting }} waiting">{{ $waiting }}</span>@endif</h2>
+                        <h2 class="ob-panel-title"><i class="ph ph-tray" aria-hidden="true"></i> Waiting for review <span class="db-count" aria-label="{{ $waiting }} waiting">{{ $waiting }}</span></h2>
                     </div>
-                    @if ($waiting === 0)
-                        <p class="da-queue-empty mb-0"><i class="ph-fill ph-check-circle" aria-hidden="true"></i> Nothing is waiting. New organizations and donor cards appear here when they are submitted.</p>
-                    @else
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <div class="da-sub">Organizations</div>
@@ -122,34 +129,49 @@
                                 @endif
                             </div>
                         </div>
-                    @endif
                 </div>
             </div>
+            @endif
 
             <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
-            <div class="col-xl-6">
+            <div class="{{ $waiting > 0 ? 'col-xl-6' : 'col-12' }}">
                 <div class="ob-panel h-100" id="stockAlertsPanel">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-bell" aria-hidden="true"></i> Open stock alerts @if ($stockAlertCount > 0)<span class="db-count" aria-label="{{ $stockAlertCount }} open">{{ $stockAlertCount }}</span>@endif</h2>
                         @if ($stockAlertCount > $stockAlerts->count())<span class="ob-muted">worst {{ $stockAlerts->count() }} shown</span>@endif
                     </div>
-                    @forelse ($stockAlerts as $alert)
-                        @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$alert->status]; @endphp
-                        <div class="da-alert">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="ob-bt">{{ $alert->blood_type }}</span>
-                                <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
-                                <span class="da-alert-org">{{ $alert->organization->org_name ?? 'Deleted organization' }}</span>
-                                <span class="ob-muted">{{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }}</span>
-                                <span class="ob-muted ms-auto" title="{{ $alert->created_at->toDisplay()->format('M j, Y g:i A') }}">since {{ $alert->created_at->diffForHumans() }}</span>
+                    {{-- One block per organization: a line per status, a chip per type. A suggestion is shown only
+                         where a facility can actually help; the types with none share one sentence. --}}
+                    @forelse ($stockAlerts->groupBy('organization_id') as $group)
+                        @php
+                            $byStatus = $group->groupBy('status');
+                            $helped = $group->filter(fn ($a) => ! empty($stockAlertSpare[$a->id] ?? []));
+                            $unhelped = $group->reject(fn ($a) => ! empty($stockAlertSpare[$a->id] ?? []))->pluck('blood_type');
+                        @endphp
+                        <div class="da-alert db-group" style="--i: {{ $loop->index }};">
+                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                <span class="da-alert-org">{{ $group->first()->organization->org_name ?? 'Deleted organization' }}</span>
+                                <span class="ob-muted ms-auto" title="{{ $group->min('created_at')->toDisplay()->format('M j, Y g:i A') }}">since {{ $group->min('created_at')->diffForHumans() }}</span>
                             </div>
-                            @php $spare = $stockAlertSpare[$alert->id] ?? []; @endphp
+                            @foreach (['out_of_stock', 'critical', 'low'] as $status)
+                                @if (isset($byStatus[$status]))
+                                    @php [$alertLabel, $alertClass] = \App\Support\StockStatus::META[$status]; @endphp
+                                    <div class="db-group-line">
+                                        <span class="ob-badge {{ $alertClass }}">{{ $alertLabel }}</span>
+                                        <span class="db-group-chips">
+                                            @foreach ($byStatus[$status] as $alert)
+                                                <span class="ob-bt" title="{{ $alert->blood_type }}: {{ $alert->units_on_hand }} bag{{ $alert->units_on_hand === 1 ? '' : 's' }} on hand">{{ $alert->blood_type }}</span>
+                                            @endforeach
+                                        </span>
+                                    </div>
+                                @endif
+                            @endforeach
                             {{-- One facility per line, so names, distances and numbers can be scanned and tapped (chunking, Fitts's Law). --}}
-                            <div class="ob-muted ps-1 pt-1">
-                                @if ($spare)
+                            @foreach ($helped as $alert)
+                                <div class="ob-muted ps-1 pt-2">
                                     Nearest with {{ $alert->blood_type }} to spare:
                                     <ul class="da-spare">
-                                        @foreach ($spare as $f)
+                                        @foreach ($stockAlertSpare[$alert->id] as $f)
                                             <li>
                                                 <strong>{{ $f['name'] }}</strong>
                                                 <span class="ob-badge ob-badge-grey">{{ $f['bags'] }} bag{{ $f['bags'] === 1 ? '' : 's' }}</span>
@@ -164,10 +186,11 @@
                                             </li>
                                         @endforeach
                                     </ul>
-                                @else
-                                    No other verified facility has {{ $alert->blood_type }} to spare right now.
-                                @endif
-                            </div>
+                                </div>
+                            @endforeach
+                            @if ($unhelped->isNotEmpty())
+                                <div class="ob-muted ps-1 pt-2">No other verified facility has {{ $unhelped->join(', ', ' or ') }} to spare right now.</div>
+                            @endif
                         </div>
                     @empty
                         @include('partials.empty-state', ['icon' => 'check-circle', 'title' => 'No stock alerts', 'text' => 'No organization is low, critical or out of any blood type right now.'])
@@ -176,13 +199,8 @@
             </div>
         </div>
 
-        {{-- Layer 2: the platform today --}}
-        <div class="db-strip" style="--db-cols: 4;">
-            <a href="#reviewQueue" class="db-stat">
-                <div class="db-stat-label">Waiting for review</div>
-                <div class="db-stat-value">{{ number_format($waiting) }}</div>
-                <div class="db-stat-caption">{{ $stats['pendingOrganizations'] }} organization{{ $stats['pendingOrganizations'] === 1 ? '' : 's' }} &middot; {{ $stats['pendingDonors'] }} donor card{{ $stats['pendingDonors'] === 1 ? '' : 's' }}</div>
-            </a>
+        {{-- Layer 2: the platform today. The review queue is the panel above, so it is not counted again here. --}}
+        <div class="db-strip" style="--db-cols: 3;">
             <a href="{{ route('admin.users.index') }}" class="db-stat">
                 <div class="db-stat-label">Accounts</div>
                 <div class="db-stat-value">{{ number_format($stats['totalUsers']) }}</div>

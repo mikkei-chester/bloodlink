@@ -101,6 +101,32 @@
     .db-clear strong { display: block; font-size: .95rem; }
     @keyframes dbPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 
+    /* A panel with nothing in it is one slim line, not a tall box: the same weight as the fact it states.
+       Used when a panel is empty, so an empty one never takes the room a full one needs. */
+    .db-slim { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1rem; padding: .8rem 1.25rem; background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; }
+    .db-slim > .ph { font-size: 1.35rem; color: var(--bl-faint); flex-shrink: 0; }
+    .db-slim-text { flex: 1 1 14rem; min-width: 0; }
+    .db-slim-text strong { display: block; font-size: .95rem; }
+    .db-slim .ob-btn { min-height: 40px; }
+
+    /* Several things of one kind become one row: a label for the kind, then a chip for each */
+    .db-group-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }
+    .db-group-chips .ob-bt { height: 28px; }
+    .db-group-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+    .db-group-line + .db-group-line { margin-top: .5rem; }
+    /* The status is a plain word, so only the blood types read as chips (a pink badge beside pink chips looked like one kind of thing) */
+    .db-group-line .ob-badge { min-width: 6rem; padding: 0; justify-content: flex-start; background: transparent; color: var(--bl-text-2); font-size: .8125rem; }
+    .db-group { animation: dbRise 240ms var(--db-ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+
+    /* Phones: the header's avatar stays beside the name (the buttons wrap under both), and a wide table
+       gives up its quieter columns (their values move under the name) instead of scrolling sideways
+       past the status */
+    @media (max-width: 575.98px) {
+        .db .ob-head > .me-auto { flex: 1 1 calc(100% - 4.5rem); min-width: 0; }
+        .db .od-hide-sm { display: none; }
+    }
+    @media (min-width: 576px) { .db .od-show-sm { display: none; } }
+
     /* A button that sends something real shows it is working until the page answers */
     .db-busy { pointer-events: none; opacity: .8; }
     .db-busy .ph { display: none; }
