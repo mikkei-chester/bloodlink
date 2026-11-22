@@ -18,7 +18,7 @@
         $today = now()->localDate()->toDateString();
         $yesterday = now()->localDate()->subDay()->toDateString();
         $byDay = $logs->getCollection()->groupBy(fn ($log) => $log->created_at->toDisplay()->toDateString());
-        $isFiltered = request()->anyFilled(['q', 'action']);
+        $isFiltered = request()->anyFilled(['q', 'action', 'category']);
     @endphp
 
     <style>
@@ -46,7 +46,10 @@
         @include('admin.partials.ui')
 
         <div class="ob-panel">
+            @include('partials.audit-categories', ['route' => 'admin.audit.index', 'signInsRoute' => 'admin.sign-ins.index', 'keep' => request()->only(['q', 'action'])])
+
             <form method="GET" action="{{ route('admin.audit.index') }}" class="ad-toolbar mt-0">
+                @if ($category)<input type="hidden" name="category" value="{{ $category }}">@endif
                 <input type="search" name="q" class="ob-input form-control search" placeholder="Search actions or descriptions..." value="{{ request('q') }}" aria-label="Search the audit log">
                 <select name="action" class="ob-input form-select" style="width:auto; max-width: 16rem;" aria-label="Action">
                     <option value="">All actions</option>

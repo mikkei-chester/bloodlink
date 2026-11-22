@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\ProfileAvatarController;
+use App\Http\Controllers\Account\SignInHistoryController;
+use App\Http\Controllers\Admin\InsightsController as AdminInsightsController;
+use App\Http\Controllers\Admin\SignInController as AdminSignInController;
+use App\Http\Controllers\Organization\InsightsController as OrgInsightsController;
+use App\Http\Controllers\Organization\SignInController as OrgSignInController;
 use App\Http\Controllers\Member\BloodRequestController;
 use App\Http\Controllers\Organization\ApplicationController as OrgApplicationController;
 use App\Http\Controllers\Admin\OrganizationController as AdminOrganizationController;
@@ -83,6 +88,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::patch('/profile/appearance', [ProfileController::class, 'updateAppearance'])->middleware('throttle:20,1')->name('profile.appearance.update');
     Route::patch('/profile/notifications', [ProfileController::class, 'updateNotifications'])->middleware('throttle:20,1')->name('profile.notifications.update');
+    Route::get('/profile/sign-ins', [SignInHistoryController::class, 'index'])->name('profile.sign-ins');
 
     // Profile picture: a private file, served only to the owner, organizations and admins.
     Route::post('/profile/avatar', [ProfileAvatarController::class, 'update'])->middleware('throttle:10,1')->name('profile.avatar.update');
@@ -178,6 +184,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/sign-ins', [AdminSignInController::class, 'index'])->name('sign-ins.index');
+        Route::get('/insights', [AdminInsightsController::class, 'index'])->name('insights.index');
         Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('notifications.index');
         Route::get('/exports/organizations.csv', [AdminExportController::class, 'organizations'])->middleware('throttle:10,1')->name('exports.organizations');
         Route::get('/exports/requests.csv', [AdminExportController::class, 'requests'])->middleware('throttle:10,1')->name('exports.requests');
@@ -296,6 +304,8 @@ Route::middleware(['auth', 'org.approved'])->prefix('organization')->name('organ
         // --------------------
 
         Route::get('/activity', [OrgActivityLogController::class, 'auditLog'])->name('audit.index');
+        Route::get('/sign-ins', [OrgSignInController::class, 'index'])->name('sign-ins.index');
+        Route::get('/insights', [OrgInsightsController::class, 'index'])->name('insights.index');
         Route::get('/notifications', [OrgNotificationController::class, 'index'])->name('notifications.index');
 
         // --------------------

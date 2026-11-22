@@ -121,8 +121,14 @@
                 <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <span><i class="ph ph-users"></i> Users</span>
                 </a>
+                <a href="{{ route('admin.insights.index') }}" class="{{ request()->routeIs('admin.insights.*') ? 'active' : '' }}">
+                    <span><i class="ph ph-chart-line-up"></i> Insights</span>
+                </a>
                 <a href="{{ route('admin.audit.index') }}" class="{{ request()->routeIs('admin.audit.*') ? 'active' : '' }}">
                     <span><i class="ph ph-notebook"></i> Audit Log</span>
+                </a>
+                <a href="{{ route('admin.sign-ins.index') }}" class="{{ request()->routeIs('admin.sign-ins.*') ? 'active' : '' }}">
+                    <span><i class="ph ph-sign-in"></i> Sign-ins</span>
                 </a>
 
             </nav>

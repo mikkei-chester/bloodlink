@@ -39,6 +39,7 @@
             </div>
 
             <form method="GET" action="{{ route('organization.audit.index') }}" class="d-flex gap-2">
+                @if ($category)<input type="hidden" name="category" value="{{ $category }}">@endif
                 <input type="search" name="q" value="{{ $search }}" class="ob-input form-control" style="width: 16rem;" placeholder="Search actions..." aria-label="Search the activity log">
                 <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-magnifying-glass"></i> Search</button>
                 @if ($search !== '')
@@ -50,6 +51,8 @@
         @include('organization.partials.ui')
 
         <div class="ob-panel">
+            @include('partials.audit-categories', ['route' => 'organization.audit.index', 'keep' => request()->only(['q']), 'signInsRoute' => auth()->user()->canManageOrganization() ? 'organization.sign-ins.index' : null])
+
             @forelse ($byDay as $day => $entries)
                 <div class="al-day">
                     {{ $day === $today ? 'Today' : ($day === $yesterday ? 'Yesterday' : \Carbon\Carbon::parse($day)->format('l, F j, Y')) }}
@@ -67,7 +70,7 @@
                     </div>
                 @endforeach
             @empty
-                <p class="ob-muted text-center py-4 mb-0">{{ $search !== '' ? 'Nothing matches that search.' : 'No activity logged yet.' }}</p>
+                <p class="ob-muted text-center py-4 mb-0">{{ $search !== '' || $category ? 'Nothing matches these filters.' : 'No activity logged yet.' }}</p>
             @endforelse
         </div>
 

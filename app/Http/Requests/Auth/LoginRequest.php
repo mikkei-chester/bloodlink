@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\LoginEvent;
+use App\Support\LoginHistory;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -47,6 +49,8 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
             RateLimiter::hit($this->emailThrottleKey(), 60 * config('security.rate_limits.login_failures_window_minutes'));
 
+            LoginHistory::record($this, LoginEvent::FAILED);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
@@ -75,6 +79,7 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
+        LoginHistory::record($this, LoginEvent::LOCKED);
 
         $seconds = RateLimiter::availableIn($key);
 

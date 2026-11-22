@@ -36,6 +36,9 @@ return [
         'login_failures_window_minutes' => (int) env('RATE_LIMIT_LOGIN_FAILURES_WINDOW', 15),
     ],
 
+    // Sign-in history (table login_events) is kept this many days, then cleared as new attempts arrive.
+    'login_history_days' => (int) env('LOGIN_HISTORY_DAYS', 180),
+
     // Profile pictures are re-drawn on upload, which drops anything hidden in the file and its
     // camera data (including GPS location). Larger pictures are refused to keep memory use bounded.
     'avatar' => [

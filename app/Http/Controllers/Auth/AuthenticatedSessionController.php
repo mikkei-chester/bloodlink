@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\LoginEvent;
+use App\Support\LoginHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +35,8 @@ class AuthenticatedSessionController extends Controller
         // Staff whose organization removed them keep their account (so the audit log keeps their name)
         // but can no longer sign in anywhere.
         if ($user->isRemovedStaff()) {
+            LoginHistory::record($request, LoginEvent::REMOVED_STAFF, $user);
+
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -46,6 +50,8 @@ class AuthenticatedSessionController extends Controller
         // right, so someone on the wrong tab is signed in to their own portal with a note, not refused.
         $portal = $user->isAdmin() ? 'admin' : ($user->isOrganizationAccount() ? 'organization' : 'donor');
         $home = $user->homeUrl();
+
+        LoginHistory::record($request, LoginEvent::SUCCESS, $user, $portal);
 
         // A page asked for before signing in (a check-in QR code, a link in an email) is opened
         // after sign-in, unless it belongs to a portal this account cannot use.

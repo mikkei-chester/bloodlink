@@ -97,6 +97,9 @@
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
                     <span><i class="ph ph-clipboard-text"></i> Reports</span>
                 </a>
+                <a href="{{ route('organization.insights.index') }}" class="{{ request()->routeIs('organization.insights.*') ? 'active' : '' }}">
+                    <span><i class="ph ph-chart-line-up"></i> Insights</span>
+                </a>
                 <a href="{{ route('organization.audit.index') }}" class="{{ request()->routeIs('organization.audit.*') ? 'active' : '' }}">
                     <span><i class="ph ph-notebook"></i> Activity Log</span>
                 </a>
@@ -118,6 +121,9 @@
                     <div class="sidebar-footer-menu-label">Account</div>
                     <a href="{{ route('organization.settings.edit') }}"><span class="menu-icon"><i class="ph ph-buildings"></i></span> Organization Settings</a>
                     <a href="{{ route('organization.staff.index') }}"><span class="menu-icon"><i class="ph ph-users"></i></span> Staff</a>
+                    @if (auth()->user()->canManageOrganization())
+                        <a href="{{ route('organization.sign-ins.index') }}"><span class="menu-icon"><i class="ph ph-sign-in"></i></span> Team Sign-ins</a>
+                    @endif
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                     <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
                 </div>

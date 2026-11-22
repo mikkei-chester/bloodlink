@@ -146,6 +146,15 @@
             </div>
         </div>
 
+        <!-- Sign-in history -->
+        <div class="fda-panel mb-3 d-flex align-items-center justify-content-between gap-3 flex-wrap" style="height:auto;">
+            <div>
+                <h2><i class="ph ph-sign-in"></i> Sign-in history</h2>
+                <p class="hint mb-0">See when your account was signed in to, from which device, and whether anyone entered the wrong password.</p>
+            </div>
+            <a href="{{ route('profile.sign-ins') }}" class="fda-btn text-decoration-none">View history</a>
+        </div>
+
         <!-- Notifications -->
         <div class="fda-panel mb-3" style="height:auto;">
             <form method="POST" action="{{ route('profile.notifications.update') }}">
