@@ -88,6 +88,9 @@
         .db .db-act .ob-item > .ob-muted { margin-left: calc(40px + .75rem); }
     }
 
+    /* One line of context under the lead band */
+    .db-line { margin: 0 0 1rem; font-size: .9rem; }
+
     /* A date block: month over day */
     .db-date { align-self: flex-start; flex-shrink: 0; width: 48px; padding: .35rem 0; text-align: center; line-height: 1.1; background: var(--bl-hover); border-radius: 10px; }
     .db-date .m { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--bl-crimson-accent); }
@@ -129,7 +132,7 @@
     }
 
     /* ---------- Attention list (things to act on) ---------- */
-    .db-attn .ob-panel-title .db-count {
+    .db .db-count {
         display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .45rem;
         font-size: .8125rem; font-weight: 800; color: #fff; background: var(--bl-crimson); border-radius: 999px; font-variant-numeric: tabular-nums;
     }
@@ -169,12 +172,6 @@
         .db .od-hide-sm { display: none; }
     }
     @media (min-width: 576px) { .db .od-show-sm { display: none; } }
-
-    /* A button that sends something real shows it is working until the page answers */
-    .db-busy { pointer-events: none; opacity: .8; }
-    .db-busy .ph { display: none; }
-    .db-busy::before { content: ""; width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dbSpin 650ms linear infinite; }
-    @keyframes dbSpin { to { transform: rotate(360deg); } }
 
     /* Bars by blood type grow in once, one after another */
     .db-grow .ob-bar-fill { transform-origin: left center; animation: dbGrow 560ms var(--db-ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
@@ -222,15 +219,5 @@
         });
     });
 
-    // Buttons that send something real (data-busy) show they are working. A data-confirm question
-    // is asked first by app.js, which stops this from running when the answer is Cancel.
-    document.querySelectorAll('form[data-busy]').forEach((form) => {
-        form.addEventListener('submit', () => {
-            const button = form.querySelector('[type="submit"]');
-            if (!button) return;
-            button.classList.add('db-busy');
-            button.lastChild.textContent = ' ' + (form.dataset.busy || 'Working…');
-        });
-    });
 </script>
 @endPushOnce

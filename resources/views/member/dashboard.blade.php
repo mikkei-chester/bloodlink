@@ -24,8 +24,6 @@
         };
     @endphp
 
-    <link rel="stylesheet" href="{{ asset('vendor/leaflet-1.9.4/leaflet.css') }}">
-
     <style>
         .md-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: var(--bl-crimson); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
 
@@ -40,35 +38,18 @@
         .md-bell-title { font-weight: 700; font-size: .875rem; }
         .md-bell-when { font-size: .8125rem; color: var(--bl-faint); }
 
-        /* Map + drive list */
-        .md-map { position: relative; height: clamp(220px, calc(100vh - 28rem), 320px); border-radius: 12px; overflow: hidden; border: 1px solid var(--bl-border); background: var(--bl-track); }
-        #drivesMap { height: 100%; width: 100%; }
-        /* Placeholder while the map tiles download, so the panel never looks broken on slow data */
-        .md-map.is-loading::after { content: ""; position: absolute; inset: 0; z-index: 450; pointer-events: none; background: linear-gradient(100deg, var(--bl-track) 30%, var(--bl-hover) 50%, var(--bl-track) 70%); background-size: 200% 100%; animation: mdShimmer 1.3s linear infinite; }
-        @keyframes mdShimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-        .md-map-legend { position: absolute; bottom: 10px; left: 10px; z-index: 500; background: #fff; border-radius: 8px; padding: .35rem .6rem; font-size: .8125rem; display: flex; gap: .8rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
-        .md-map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .3rem; }
-        .md-locate { position: absolute; top: 10px; right: 10px; z-index: 500; display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; border: 0; border-radius: 8px; background: #fff; color: var(--bl-text-2); font-size: .8125rem; font-weight: 600; padding: .35rem .75rem; box-shadow: 0 2px 8px rgba(28,28,30,.12); }
-        .md-locate:hover { color: var(--bl-text); }
-        .md-locate:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
-        .md-locate[disabled] { cursor: default; opacity: .85; }
-        .you-pin-marker { background: #2C6BA6; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(44,107,166,.35); }
-        .md-drive { display: flex; gap: .7rem; padding: .65rem .5rem; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease; }
-        .md-drive:hover { background: var(--bl-hover); }
-        .md-drive.is-active { background: var(--bl-crimson-tint); }
+        /* Drive rows: the whole row opens the drive */
+        .md-drive { display: flex; align-items: center; gap: .85rem; padding: .75rem .75rem; border-radius: 10px; color: inherit; text-decoration: none; transition: background-color 150ms ease; }
+        .md-drive:hover { background: var(--bl-hover); color: inherit; }
+        .md-drive:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; }
         /* The drive to look at first, for someone who can give now */
         .md-drive.is-lead { background: var(--bl-crimson-tint); }
         .md-drive.is-lead .db-date { background: #fff; }
         .md-drive .mb-row-title { font-size: 1rem; }
-        .md-act-title { min-width: 0; }
-        .md-drive-focus { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-        .md-drive-focus:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; border-radius: 4px; }
-        .leaflet-popup-content .popup-title { font-weight: 700; font-size: .875rem; }
-        .leaflet-popup-content .popup-meta { color: var(--bl-muted); font-size: .8125rem; }
-        .leaflet-container a.popup-btn { display: inline-block; margin-top: .4rem; background: var(--bl-crimson); color: #fff; border-radius: 6px; padding: .3rem .65rem; font-size: .8125rem; font-weight: 600; text-decoration: none; }
+        .md-drive-go { margin-left: auto; white-space: nowrap; font-size: .875rem; font-weight: 700; color: var(--bl-crimson); }
 
         /* Activity feed */
-        .md-act-title { font-weight: 700; font-size: .9rem; }
+        .md-act-title { min-width: 0; font-weight: 700; font-size: .9rem; }
         .md-act-when { white-space: nowrap; }
     </style>
 
@@ -314,42 +295,25 @@
             <div class="col-xl-8">
                 <div class="ob-panel h-100 {{ $canDonate ? '' : 'db-ref' }}">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-map-pin" aria-hidden="true"></i> Upcoming donation drives</h2>
+                        <h2 class="ob-panel-title"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Upcoming donation drives</h2>
                         <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">See all drives</a>
                     </div>
 
-                    @if ($nearbyDrives->isNotEmpty())
-                        <div class="row g-3">
-                            <div class="col-lg-7">
-                                @foreach ($nearbyDrives as $i => $drive)
-                                    <div class="md-drive {{ $canDonate && $loop->first ? 'is-lead' : '' }}" data-drive="{{ $i }}">
-                                        {{-- The date leads: when is the first thing anyone asks about a drive. --}}
-                                        <div class="db-date" aria-hidden="true">
-                                            <span class="m">{{ substr($drive['date'], 0, 3) }}</span>
-                                            <span class="d">{{ (int) substr($drive['date'], 4, 2) }}</span>
-                                        </div>
-                                        <div style="min-width:0;">
-                                            <button type="button" class="md-drive-focus mb-row-title" title="Show on the map">{{ $drive['name'] }}</button>
-                                            <div class="ob-muted">{{ $drive['org'] }}</div>
-                                            <div class="ob-muted"><span class="visually-hidden">{{ $drive['date'] }} &middot; </span>{{ $drive['time'] }}</div>
-                                            <a href="{{ $drive['url'] }}" class="ob-link">Details and sign-up</a>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                            <div class="col-lg-5">
-                                <div class="md-map is-loading" id="mdMap">
-                                    <div id="drivesMap"></div>
-                                    {{-- Location is asked for only when the member wants it; it stays in the browser. --}}
-                                    <button type="button" class="md-locate" id="mdLocate"><i class="ph ph-crosshair" aria-hidden="true"></i> <span>Show me on the map</span></button>
-                                    <div class="md-map-legend">
-                                        <span id="mdYouLegend" hidden><span class="sw" style="background:#2C6BA6;"></span>You</span>
-                                        <span><span class="sw" style="background:#A6322F;"></span>Donation drive</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
+                    @foreach ($nearbyDrives as $drive)
+                        <a href="{{ $drive['url'] }}" class="md-drive {{ $canDonate && $loop->first ? 'is-lead' : '' }}">
+                            {{-- The date leads: when is the first thing anyone asks about a drive. --}}
+                            <span class="db-date" aria-hidden="true">
+                                <span class="m">{{ substr($drive['date'], 0, 3) }}</span>
+                                <span class="d">{{ (int) substr($drive['date'], 4, 2) }}</span>
+                            </span>
+                            <span style="min-width:0;">
+                                <span class="mb-row-title d-block">{{ $drive['name'] }}</span>
+                                @if ($drive['org'])<span class="ob-muted d-block">{{ $drive['org'] }}</span>@endif
+                                <span class="ob-muted d-block"><span class="visually-hidden">{{ $drive['date'] }}, </span>{{ $drive['time'] }}</span>
+                            </span>
+                            <span class="md-drive-go"><span class="d-none d-sm-inline">Details and sign-up</span> <i class="ph ph-caret-right" aria-hidden="true"></i></span>
+                        </a>
+                    @endforeach
                 </div>
             </div>
             @endif
@@ -382,96 +346,4 @@
 
     </div>
 
-    @push('scripts')
-    @if ($nearbyDrives->isNotEmpty())
-    <script src="{{ asset('vendor/leaflet-1.9.4/leaflet.js') }}"></script>
-    <script nonce="{{ Vite::cspNonce() }}">
-        const drives = @json($nearbyDrives);
-
-        // Open on the drives themselves.
-        const map = L.map('drivesMap', { zoomControl: true }).setView([drives[0].lat, drives[0].lng], 13);
-
-        // The shimmer placeholder stays until the first tiles arrive (or gives up after a few seconds).
-        const mapBox = document.getElementById('mdMap');
-        const mapReady = () => mapBox.classList.remove('is-loading');
-        setTimeout(mapReady, 6000);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }).once('load', mapReady).addTo(map);
-
-        const driveIcon = L.divIcon({
-            className: '',
-            html: `<svg width="26" height="26" viewBox="0 0 24 24" fill="#A6322F"><path d="M12 2C7.6 2 4 5.6 4 10c0 6 8 12 8 12s8-6 8-12c0-4.4-3.6-8-8-8z"/></svg>`,
-            iconSize: [26, 26],
-            iconAnchor: [13, 26],
-            popupAnchor: [0, -24],
-        });
-
-        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const driveMarkers = drives.map((drive) => {
-            const marker = L.marker([drive.lat, drive.lng], { icon: driveIcon }).addTo(map);
-            marker.bindPopup(`
-                <div class="popup-title">${esc(drive.name)}</div>
-                ${drive.org ? `<div class="popup-meta">${esc(drive.org)}</div>` : ''}
-                <div class="popup-meta">${esc(drive.date)} &middot; ${esc(drive.time)}</div>
-                <a href="${esc(drive.url)}" class="popup-btn">Details and sign-up</a>
-            `);
-            return marker;
-        });
-
-        if (drives.length > 1) {
-            map.fitBounds(L.latLngBounds(drives.map((d) => [d.lat, d.lng])).pad(0.25), { maxZoom: 14 });
-        }
-
-        window.addEventListener('load', () => map.invalidateSize());
-
-        // Clicking a drive in the list (or its name button, by keyboard) pans to it, opens its popup
-        // and marks the row, so the list and the map clearly point at the same drive.
-        // The "Details and sign-up" link is left to do its own job.
-        const rows = document.querySelectorAll('.md-drive');
-        const still = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-        rows.forEach((row) => {
-            row.addEventListener('click', (e) => {
-                if (e.target.closest('a')) return;
-                const marker = driveMarkers[Number(row.dataset.drive)];
-                rows.forEach((r) => r.classList.toggle('is-active', r === row));
-                if (still) {
-                    map.setView(marker.getLatLng(), 15);
-                } else {
-                    map.flyTo(marker.getLatLng(), 15, { duration: 0.6 });
-                }
-                marker.openPopup();
-            });
-        });
-
-        // Pin "You" only when the member asks: no permission prompt on page load (user control).
-        const locate = document.getElementById('mdLocate');
-        const locateText = locate.querySelector('span');
-        if (!navigator.geolocation) {
-            locate.hidden = true;
-        }
-        locate.addEventListener('click', () => {
-            locate.disabled = true;
-            locateText.textContent = 'Finding you…';
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    const here = [pos.coords.latitude, pos.coords.longitude];
-                    const youIcon = L.divIcon({ className: 'you-pin-marker', iconSize: [16, 16] });
-                    L.marker(here, { icon: youIcon }).addTo(map);
-                    map.fitBounds(L.latLngBounds(drives.map((d) => [d.lat, d.lng]).concat([here])).pad(0.2), { maxZoom: 14 });
-                    document.getElementById('mdYouLegend').hidden = false;
-                    locateText.textContent = 'Showing you';
-                },
-                () => {
-                    locate.disabled = false;
-                    locateText.textContent = 'Location not available. Try again';
-                },
-                { timeout: 8000 }
-            );
-        });
-    </script>
-    @endif
-    @endpush
 </x-layouts.member>

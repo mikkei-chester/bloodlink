@@ -2486,11 +2486,12 @@ class BloodLinkWorkflowTest extends TestCase
         StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => 2, 'reference' => 'Walk-in: Juan']);
         StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISCARD', 'change' => -1, 'reference' => 'spoiled']);
 
+        // The dashboard only counts the week's intake; the movements themselves are read on their own page.
         $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
-            ->assertSee('Received')->assertSee('Discarded')
-            ->assertSee('Walk-in: Juan')
-            ->assertSee('+2')->assertSee('−1');
+            ->assertSee('received in the last 7 days')
+            ->assertDontSee('Walk-in: Juan');
         $this->actingAs($org->user)->get(route('organization.stock.movements'))->assertOk()
+            ->assertSee('Walk-in: Juan')
             ->assertSee('<td>Received</td>', false)
             ->assertSee('<option value="DISCARD" >Discarded</option>', false);
 

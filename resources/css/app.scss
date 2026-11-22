@@ -303,6 +303,36 @@ $success: #3FA34D;
     .app-shell .sidebar-nav a.active .nav-hint { color: var(--bl-text-2); }
 }
 
+// ===== Pressed button =====
+// app.js adds .is-busy to the button of a form that was just sent (and removes it when the page comes
+// back from the cache). The spinner replaces the button's icon; the label stays so people can see
+// what they pressed. With reduced motion a frozen ring says nothing, so three dots are added instead.
+.is-busy {
+    pointer-events: none;
+    opacity: .75;
+    cursor: progress;
+    .ph, .ph-fill { display: none; }
+    &::before {
+        content: "";
+        display: inline-block;
+        width: .9em;
+        height: .9em;
+        margin-right: .45em;
+        vertical-align: -.1em;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: bl-spin 650ms linear infinite;
+    }
+}
+@keyframes bl-spin { to { transform: rotate(360deg); } }
+html[data-motion="reduce"] .is-busy::before { display: none; }
+html[data-motion="reduce"] .is-busy::after { content: "…"; }
+@media (prefers-reduced-motion: reduce) {
+    html .is-busy::before { display: none; }
+    html .is-busy::after { content: "…"; }
+}
+
 // ===== Phones: compact pages =====
 // One place that tightens the shared page pieces (organization.partials.ui, partials.dashboard-ui,
 // member.partials.ui) below 768px. Prefixed with .app-main so it outranks those partials' own rules.

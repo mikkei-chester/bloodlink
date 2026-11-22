@@ -122,3 +122,64 @@ document.addEventListener('submit', (event) => {
         event.stopImmediatePropagation();
     }
 }, true);
+
+// ===== Pressed state for every form that sends something (POST, PUT, PATCH, DELETE) =====
+// The button shows it was pressed (a spinner, or the <form data-busy="Sending…"> wording) and a
+// second click or Enter cannot send the same form twice. The button is NOT disabled, because a
+// disabled submit button drops its own name/value from the request; pointer-events are switched off
+// in CSS (.is-busy) instead. Skipped when another listener already cancelled the submit (a failed
+// check), when the form opts out (data-no-busy) or opens in a new tab, and when the page already
+// disabled the button itself (the sign-up forms). It gives up after 30 s so a form whose answer is a
+// file download, or a request that never comes back, is not left looking stuck.
+(() => {
+    const BUSY_MS = 30000;
+    const busyForms = new Set();
+
+    const release = (form) => {
+        const state = form.__blBusy;
+        if (!state) return;
+        clearTimeout(state.timer);
+        state.button.classList.remove('is-busy');
+        state.button.removeAttribute('aria-busy');
+        if (state.html !== null) state.button.innerHTML = state.html;
+        delete form.__blBusy;
+        busyForms.delete(form);
+    };
+
+    // A second submit of a form that is already on its way: stop it before anything else hears it.
+    // Registered after the data-confirm listener above, so a Cancel never gets this far.
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (form instanceof HTMLFormElement && form.__blBusy) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+        if (form.method.toLowerCase() === 'get' || form.hasAttribute('data-no-busy')) return;
+        if (form.target && form.target !== '_self') return;
+
+        const button = event.submitter || form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+        if (!button || button.disabled || button.tagName === 'INPUT') return;
+
+        const label = form.dataset.busy || button.dataset.busy || null;
+        button.classList.add('is-busy');
+        button.setAttribute('aria-busy', 'true');
+
+        const state = { button, html: null, timer: setTimeout(() => release(form), BUSY_MS) };
+        if (label) {
+            state.html = button.innerHTML;
+            const text = document.createElement('span');
+            text.textContent = label;
+            button.replaceChildren(text);
+        }
+        form.__blBusy = state;
+        busyForms.add(form);
+    });
+
+    // Back to this page from the browser's cache (the Back button or a swipe): nothing is on its way.
+    window.addEventListener('pageshow', () => busyForms.forEach(release));
+})();

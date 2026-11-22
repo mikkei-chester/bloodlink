@@ -41,7 +41,6 @@ class DashboardController extends OrganizationController
             ->withCount(['driveDonations', 'activeSignups'])
             ->orderBy('date')->limit(4)->get();
 
-        $movements = StockMovement::with('drive')->where('organization_id', $org->id)->latest()->limit(5)->get();
 
         // "Needs your attention": what staff can act on now. It only lists; it never ranks or holds a request.
         $today = now()->localDate();
@@ -89,7 +88,6 @@ class DashboardController extends OrganizationController
             'requestCounts' => $requestCounts,
             'stock' => $stock,
             'drives' => $drives,
-            'movements' => $movements,
             'stats' => $stats,
             'attention' => $attention,
             // Donor calls still inside the cooldown, so an alert can say it was already called.

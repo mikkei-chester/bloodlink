@@ -3,7 +3,6 @@
     @php
         $units = $stockStatus->map(fn ($s) => $s['units']);
         $maxStock = max(1, $units->max());
-        $lowTypes = $stockStatus->filter(fn ($s) => \App\Support\StockStatus::needsAttention($s['status']))->keys();
 
         $statusBar = \App\Support\RequestStatuses::segments($requestCounts);
         $requestTotal = collect($statusBar)->sum(fn ($s) => $s[1]);
@@ -19,7 +18,7 @@
         $attentionCount = $stats['pendingRequests'] + $attention['fillable']->count()
             + $attention['alerts']->count() + ($attention['expiring'] > 0 ? 1 : 0);
         $bags = fn (int $n) => $n . ' bag' . ($n === 1 ? '' : 's');
-        $nextDrive = $drives->first();
+        $alertedTypes = $attention['alerts']->pluck('blood_type');   // already listed above, so the bars do not say it again
         $row = 0; // stagger index for the attention items
 
         // One or two short types each get their own row with a one-tap "Call donors". From three up they
@@ -180,31 +179,9 @@
             </div>
         @endif
 
-        {{-- Layer 2: today at a glance --}}
-        {{-- Three numbers. What waits on staff is in the panel above, so it is not counted again here. --}}
-        <div class="db-strip" style="--db-cols: 3;">
-            <a href="{{ route('organization.stock.index') }}" class="db-stat">
-                <div class="db-stat-label">Units in stock</div>
-                <div class="db-stat-value">{{ number_format($stats['totalStock']) }}</div>
-                <div class="db-stat-caption">
-                    @if ($lowTypes->isEmpty())
-                        Every blood type at a normal level
-                    @else
-                        {{ $lowTypes->count() }} of {{ count($bloodTypes) }} types low or out
-                    @endif
-                </div>
-            </a>
-            <a href="{{ route('organization.drives.index') }}" class="db-stat">
-                <div class="db-stat-label">Upcoming drives</div>
-                <div class="db-stat-value">{{ number_format($stats['upcomingDrives']) }}</div>
-                <div class="db-stat-caption">{{ $nextDrive ? 'Next: ' . $nextDrive->date->format('M j') . ', ' . $nextDrive->active_signups_count . ' signed up' : 'None scheduled' }}</div>
-            </a>
-            <a href="{{ route('organization.stock.movements') }}" class="db-stat">
-                <div class="db-stat-label">Received, last 7 days</div>
-                <div class="db-stat-value">{{ number_format($stats['receivedThisWeek']) }}</div>
-                <div class="db-stat-caption">Bags from drives, walk-ins, donors and transfers</div>
-            </a>
-        </div>
+        {{-- Layer 2. What waits on staff is in the panel above, and stock and drives have their own panels below,
+             so the only number shown nowhere else is the week's intake: one line, not three tiles. --}}
+        <p class="db-line ob-muted">{{ $bags($stats['receivedThisWeek']) }} received in the last 7 days. <a href="{{ route('organization.stock.movements') }}" class="ob-link">See all stock movements</a></p>
 
         <div class="row g-3 mb-3">
             <!-- Latest requests -->
@@ -276,10 +253,10 @@
                                 @endif
                             </div>
                             <span class="ob-bar-num">{{ $units[$type] }}</span>
-                            <span class="ob-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
+                            <span class="ob-bar-flag">@if ($st['status'] !== 'normal' && ! $alertedTypes->contains($type))<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
-                    <p class="ob-muted od-stock-note">Bags on hand now. Status compares them with the last {{ config('blood.stock.usage_window_days') }} days of dispatches.</p>
+                    <p class="ob-muted od-stock-note">Bags on hand now.</p>
                 </div>
             </div>
         </div>
@@ -296,57 +273,27 @@
             </div>
         @endif
 
-        {{-- Layer 3: reference. Quieter panels that keep their own height. --}}
-        <div class="row g-3 mb-3 db-top">
-            @if ($drives->isNotEmpty())
-                <!-- Upcoming drives -->
-                <div class="col-lg-5">
-                    <div class="ob-panel db-ref">
-                        <div class="ob-panel-head">
-                            <h2 class="ob-panel-title"><i class="ph ph-megaphone" aria-hidden="true"></i> Upcoming drives</h2>
-                            <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
-                        </div>
-                        @foreach ($drives as $drive)
-                            <div class="ob-item">
-                                <div class="db-date">
-                                    <span class="m">{{ $drive->date->format('M') }}</span>
-                                    <span class="d">{{ $drive->date->format('j') }}</span>
-                                </div>
-                                <div style="min-width:0;">
-                                    <a href="{{ route('organization.drives.show', $drive) }}" class="od-item-title">{{ $drive->title }}</a>
-                                    <div class="ob-muted">{{ $drive->city }} &middot; {{ $drive->active_signups_count }} signed up</div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
+        {{-- Layer 3: reference. Latest stock movements have their own page, linked above, so they are not repeated here. --}}
+        @if ($drives->isNotEmpty())
+            <div class="ob-panel db-ref mb-3">
+                <div class="ob-panel-head">
+                    <h2 class="ob-panel-title"><i class="ph ph-megaphone" aria-hidden="true"></i> Upcoming drives</h2>
+                    <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
                 </div>
-            @endif
-
-            <!-- Latest stock movements -->
-            <div class="{{ $drives->isNotEmpty() ? 'col-lg-7' : 'col-12' }}">
-                <div class="ob-panel db-ref">
-                    <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Latest stock movements</h2>
-                        <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all</a>
-                    </div>
-                    @forelse ($movements as $mv)
-                        <div class="ob-item">
-                            <span class="ob-bt">{{ $mv->blood_type }}</span>
-                            <div style="min-width:0;" class="me-auto">
-                                <div class="od-move-label">{{ $mv->label }}</div>
-                                <div class="ob-muted text-truncate">
-                                    {{ $mv->context ? $mv->context . ' · ' : '' }}<span title="{{ $mv->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $mv->created_at->diffForHumans() }}</span>
-                                </div>
-                            </div>
-                            {{-- The sign carries the meaning; the colour only backs it up. --}}
-                            <span class="od-change {{ $mv->change > 0 ? 'in' : ($mv->change < 0 ? 'out' : '') }}">{{ $mv->change > 0 ? '+' . $mv->change : ($mv->change < 0 ? '−' . abs($mv->change) : '0') }}</span>
+                @foreach ($drives as $drive)
+                    <div class="ob-item">
+                        <div class="db-date">
+                            <span class="m">{{ $drive->date->format('M') }}</span>
+                            <span class="d">{{ $drive->date->format('j') }}</span>
                         </div>
-                    @empty
-                        @include('partials.empty-state', ['icon' => 'arrow-left-right', 'title' => 'No stock movements yet', 'text' => 'Bags received, issued and discarded appear here.', 'action' => ['url' => route('organization.stock.index'), 'label' => 'Record intake']])
-                    @endforelse
-                </div>
+                        <div style="min-width:0;">
+                            <a href="{{ route('organization.drives.show', $drive) }}" class="od-item-title">{{ $drive->title }}</a>
+                            <div class="ob-muted">{{ $drive->city }} &middot; {{ $drive->active_signups_count }} signed up</div>
+                        </div>
+                    </div>
+                @endforeach
             </div>
-        </div>
+        @endif
 
         {{-- Layer 3: trends. Advisory and read now and then, so it waits behind one tap (progressive disclosure). --}}
         <details class="db-fold" id="trendsFold" data-remember="org-trends">

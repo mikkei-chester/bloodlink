@@ -92,17 +92,34 @@ class DashboardDeclutterTest extends TestCase
         $this->assertLessThan(strpos($html, 'Critical</span>'), strpos($html, 'Out of stock</span>'));
     }
 
-    public function test_the_summary_strip_does_not_count_what_the_attention_panel_already_lists(): void
+    public function test_the_organization_has_no_tiles_repeating_its_panels_only_a_line_for_the_weeks_intake(): void
     {
         $org = $this->organization();
         $this->bloodRequest($org);
 
-        $this->dashboardAs($org)
+        $html = $this->dashboardAs($org)
             ->assertSee('Set the priority')
             ->assertDontSee('Awaiting priority')
-            ->assertSee('Units in stock')
-            ->assertSee('Upcoming drives')
-            ->assertSee('Received, last 7 days');
+            ->assertSee('received in the last 7 days')
+            ->assertSee(route('organization.stock.movements'), false)
+            ->getContent();
+
+        // Stock and drives have panels of their own, and the movements their own page, so none of them is repeated.
+        $this->assertStringNotContainsString('class="db-strip"', $html);
+        $this->assertStringNotContainsString('Latest stock movements', $html);
+    }
+
+    public function test_the_stock_bars_do_not_repeat_a_status_the_attention_band_already_lists(): void
+    {
+        $org = $this->organization();
+        $this->alert($org, 'O-');
+
+        $html = $this->dashboardAs($org)->assertSee('Needs your attention')->getContent();
+
+        // O- is short and has an open alert, which the band lists, so its bar row carries no flag. A type that is
+        // short with no alert yet (the check is queued) still gets its flag, so nothing short goes unmarked.
+        $this->assertMatchesRegularExpression('/title="O-: 0 units"[^>]*>(?:(?!ob-bar-row).)*?<span class="ob-bar-flag"><\/span>/s', $html);
+        $this->assertMatchesRegularExpression('/title="A\+: 0 units"[^>]*>(?:(?!ob-bar-row).)*?<span class="ob-bar-flag"><span class="ob-badge/s', $html);
     }
 
     public function test_an_organization_with_no_drives_gets_a_slim_line_and_one_with_drives_gets_the_panel(): void
@@ -192,7 +209,42 @@ class DashboardDeclutterTest extends TestCase
         $this->assertMatchesRegularExpression('/No other verified facility has (A\+, B\+|B\+, A\+) or O- to spare right now\./', $html);
     }
 
+    public function test_the_admin_stock_alerts_are_a_closed_fold_and_no_tiles_repeat_the_table(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->alert($this->organization(), 'O+');
+
+        $html = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->getContent();
+
+        // A fold that stays closed until opened, with the count on its bar; the alerts themselves are inside it.
+        $this->assertMatchesRegularExpression('/<details class="db-fold" id="stockAlertsPanel"(?![^>]*\sopen)/', $html);
+        $this->assertStringContainsString('class="da-alert db-group"', $html);
+        // Accounts and units in stock were tiles the page repeated or could not act on; open requests are in the subtitle.
+        $this->assertStringNotContainsString('class="db-strip"', $html);
+        $this->assertStringContainsString('open request', $html);
+    }
+
     // ---------- Member ----------
+
+    public function test_the_member_sees_upcoming_drives_as_rows_even_without_map_coordinates_and_no_map(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Unmapped Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(4)->toDateString(), 'status' => 'upcoming',
+        ]);
+
+        $html = $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('Unmapped Drive')
+            ->assertSee('Upcoming donation drives')
+            ->getContent();
+
+        // The map (and its library) live on Find a Drive.
+        $this->assertStringNotContainsString('drivesMap', $html);
+        $this->assertStringNotContainsString('leaflet', $html);
+        $this->assertStringContainsString('href="'.route('ui.donationDriveDetails', DonationDrive::first()).'" class="md-drive', $html);
+    }
 
     public function test_a_new_member_sees_no_tiles_of_zeros_and_only_one_crimson_button(): void
     {

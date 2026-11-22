@@ -59,6 +59,7 @@
                     @else
                         nothing is waiting for your review
                     @endif
+                    &middot; {{ $stats['openRequests'] }} open request{{ $stats['openRequests'] === 1 ? '' : 's' }}
                 </p>
             </div>
             {{-- One primary action, the admin's main job; exports live with the data they export (Hick's Law, Von Restorff). --}}
@@ -94,7 +95,7 @@
 
         <div class="row g-3 mb-3 db-top">
             @if ($waiting > 0)
-            <div class="col-xl-6">
+            <div class="col-12">
                 <div class="ob-panel db-attn db-act" id="reviewQueue">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-tray" aria-hidden="true"></i> Waiting for review <span class="db-count" aria-label="{{ $waiting }} waiting">{{ $waiting }}</span></h2>
@@ -146,12 +147,26 @@
             @endif
 
             <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
-            <div class="{{ $waiting > 0 ? 'col-xl-6' : 'col-12' }}">
-                <div class="ob-panel" id="stockAlertsPanel">
-                    <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-bell" aria-hidden="true"></i> Open stock alerts @if ($stockAlertCount > 0)<span class="db-count" aria-label="{{ $stockAlertCount }} open">{{ $stockAlertCount }}</span>@endif</h2>
-                        @if ($stockAlertCount > $stockAlerts->count())<span class="ob-muted">worst {{ $stockAlerts->count() }} shown</span>@endif
-                    </div>
+            <div class="col-12">
+                {{-- Admins only suggest help and never move stock, so the alerts are not an action list: closed until opened,
+                     with the count on the bar. --}}
+                <details class="db-fold" id="stockAlertsPanel" data-remember="admin-alerts">
+                    <summary>
+                        <span class="db-fold-icon" aria-hidden="true"><i class="ph ph-bell"></i></span>
+                        <span>
+                            <span class="db-fold-title">Open stock alerts</span>
+                            <span class="db-fold-hint">Organizations low or out of a blood type, and who nearby could help</span>
+                        </span>
+                        @if ($stockAlertCount > 0)
+                            <span class="db-count ms-auto" aria-label="{{ $stockAlertCount }} open">{{ $stockAlertCount }}</span>
+                        @else
+                            <span class="ob-badge ob-badge-green ms-auto">None open</span>
+                        @endif
+                        <span class="db-fold-toggle ms-0" aria-hidden="true"><span class="when-closed">Show</span><span class="when-open">Hide</span> <i class="ph ph-caret-down"></i></span>
+                    </summary>
+                    <div class="db-fold-body">
+                <div class="ob-panel">
+                    @if ($stockAlertCount > $stockAlerts->count())<p class="ob-muted mb-2">Worst {{ $stockAlerts->count() }} shown.</p>@endif
                     {{-- One block per organization: a line per status, a chip per type. A suggestion is shown only
                          where a facility can actually help; the types with none share one sentence. --}}
                     @forelse ($stockAlerts->groupBy('organization_id') as $group)
@@ -214,27 +229,13 @@
                         @include('partials.empty-state', ['icon' => 'check-circle', 'title' => 'No stock alerts', 'text' => 'No organization is low, critical or out of any blood type right now.'])
                     @endforelse
                 </div>
+                    </div>
+                </details>
             </div>
         </div>
 
-        {{-- Layer 2: the platform today. The review queue is the panel above, so it is not counted again here. --}}
-        <div class="db-strip" style="--db-cols: 3;">
-            <a href="{{ route('admin.users.index') }}" class="db-stat">
-                <div class="db-stat-label">Accounts</div>
-                <div class="db-stat-value">{{ number_format($stats['totalUsers']) }}</div>
-                <div class="db-stat-caption">{{ $stats['members'] }} members &middot; {{ $stats['orgAccounts'] }} organizations &middot; {{ $stats['admins'] }} admin{{ $stats['admins'] === 1 ? '' : 's' }}</div>
-            </a>
-            <div class="db-stat">
-                <div class="db-stat-label">Open requests</div>
-                <div class="db-stat-value">{{ number_format($stats['openRequests']) }}</div>
-                <div class="db-stat-caption">{{ $charts['requestsByStatus']['open'] }} pending &middot; {{ $charts['requestsByStatus']['awaiting_stock'] }} awaiting stock</div>
-            </div>
-            <div class="db-stat">
-                <div class="db-stat-label">Units in stock</div>
-                <div class="db-stat-value">{{ number_format($stats['unitsInStock']) }}</div>
-                <div class="db-stat-caption">Held by {{ $stats['orgsWithStock'] }} organization{{ $stats['orgsWithStock'] === 1 ? '' : 's' }}</div>
-            </div>
-        </div>
+        {{-- Layer 2: the blood-type table below is the platform today. The review queue is the band above, open requests are in the
+             subtitle and the unit total is in the table's header, so no tiles repeat them. --}}
 
         <div class="row g-3 mb-3">
             {{-- Stock and donor cards share one table: the same eight blood types were drawn as two bar charts side by side. --}}

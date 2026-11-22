@@ -107,7 +107,7 @@
           <li><a href="{{ route('faq') }}" class="nav-link-x {{ request()->routeIs('faq') ? 'active' : '' }}">FAQ</a></li>
           <li class="bl-get-app"><a href="{{ route('app') }}" class="nav-link-x {{ request()->routeIs('app') ? 'active' : '' }}">Get the App</a></li>
 
-          {{-- ===== LOG IN dropdown: Donor/Requester, Organization, Admin ===== --}}
+          {{-- ===== LOG IN dropdown: Donor/Requester, Organization (no public Admin entry; admins use the same form) ===== --}}
           <li class="dropdown auth-dd">
             <button type="button" class="btn btn-login btn-sm fw-semibold rounded-2 px-3 dropdown-toggle" data-dd-toggle aria-expanded="false" aria-haspopup="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 12c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5Z"/></svg>
@@ -122,11 +122,6 @@
               <li><a class="dropdown-item" href="{{ route('login', ['portal' => 'organization']) }}">
                 <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21V8l7-5 7 5v2h4v11h-6v-5h-4v5H3Zm4-9h2v2H7v-2Zm6 0h2v2h-2v-2Z"/></svg></span>
                 <span>Organization<span class="d-block dd-sub">Hospitals, blood banks &amp; drives</span></span>
-              </a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="{{ route('login', ['portal' => 'admin']) }}">
-                <span class="dd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13.5c-1.9 0-3.6-.9-4.8-2.3.9-1.6 2.7-2.7 4.8-2.7s3.9 1.1 4.8 2.7A6.6 6.6 0 0 1 12 19.5Z"/></svg></span>
-                <span>Admin<span class="d-block dd-sub">Platform management</span></span>
               </a></li>
             </ul>
           </li>
@@ -192,7 +187,6 @@
           <ul class="list-unstyled d-flex flex-column gap-2">
             <li><a href="{{ route('login') }}" class="footer-link small">Donor / Requester</a></li>
             <li><a href="{{ route('login', ['portal' => 'organization']) }}" class="footer-link small">Organization</a></li>
-            <li><a href="{{ route('login', ['portal' => 'admin']) }}" class="footer-link small">Admin</a></li>
           </ul>
         </div>
 

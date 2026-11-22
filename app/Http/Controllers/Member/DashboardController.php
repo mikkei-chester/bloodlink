@@ -91,12 +91,10 @@ class DashboardController extends Controller
             }
         }
 
-        // FIX 1: Get nearby donation drives - real query, no fallback
+        // The next three upcoming drives. Drives with no map position still count, now that no map is drawn here (Find a Drive has it).
         $nearbyDrives = DonationDrive::with('organization')
             ->whereIn('status', ['upcoming', 'ongoing'])
             ->whereDate('date', '>=', now()->localDate()->toDateString())
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
             ->orderBy('date')
             ->limit(3)
             ->get()
@@ -105,8 +103,6 @@ class DashboardController extends Controller
                     'name' => $drive->title,
                     'org' => $drive->organization->org_name ?? null,
                     'url' => route('ui.donationDriveDetails', $drive),
-                    'lat' => (float) $drive->latitude,
-                    'lng' => (float) $drive->longitude,
                     'date' => $drive->date->format('M d, Y'),
                     'time' => $drive->timeRange(),
                 ];

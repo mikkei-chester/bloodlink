@@ -11,6 +11,7 @@
             'subtitle' => 'Enter your details to continue saving lives.',
             'emailLabel' => 'Email address',
             'placeholder' => 'you@example.com',
+            'helper' => '',
             'headline' => 'Welcome back, hero.',
             'subtext' => 'Sign in to track your donations, manage appointments, and see the difference you\'re making across your community.',
         ],
@@ -19,6 +20,7 @@
             'subtitle' => 'Sign in to manage your facility\'s blood bank.',
             'emailLabel' => 'Work email',
             'placeholder' => 'name@hospital.ph',
+            'helper' => 'Use the email your facility registered with, or the one your staff invitation was sent to.',
             'headline' => 'Welcome back, partner.',
             'subtext' => 'Sign in to manage blood requests, monitor your stock, and coordinate with donors in your area.',
         ],
@@ -27,6 +29,7 @@
             'subtitle' => 'Restricted access for system administrators.',
             'emailLabel' => 'Admin email',
             'placeholder' => 'admin@example.com',
+            'helper' => 'Admin access is granted by an existing administrator. Ask your team if you need an account.',
             'headline' => 'Welcome back, admin.',
             'subtext' => 'Sign in to oversee the platform, manage accounts, and keep the network running smoothly.',
         ],
@@ -75,7 +78,7 @@
                     <span class="text-brand">{{ strtoupper(config('app.name', 'BloodLink')) }}</span>
                 </a>
 
-                <!-- Portal switcher: members and organizations. Administrators use the link under the form. -->
+                <!-- Portal switcher: members and organizations. Administrators use the same form; their account sends them to /admin. -->
                 <div class="auth-tabs" role="tablist" aria-label="Choose how you sign in">
                     <span class="auth-tabs__pill" aria-hidden="true"></span>
                     <button type="button" class="auth-tab" role="tab" id="tab-donor" data-portal="donor" aria-controls="loginForm"
@@ -108,8 +111,10 @@
                                    class="form-control @error('email') is-invalid @enderror"
                                    placeholder="{{ $current['placeholder'] }}"
                                    required autofocus autocomplete="username" inputmode="email"
-                                   @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror>
+                                   aria-describedby="emailHelp @error('email') login-email-error @enderror"
+                                   @error('email') aria-invalid="true" @enderror>
                         </div>
+                        <p class="auth-help" id="emailHelp">{{ $current['helper'] }}</p>
                         <x-input-error :messages="$errors->get('email')" class="mt-2" id="login-email-error" role="alert" />
                     </div>
 
@@ -151,27 +156,15 @@
                         Don't have an account? <a href="{{ route('register') }}" class="auth-link">Sign up</a>
                     </p>
 
-                    <div data-show-for="organization" @if($activePortal !== 'organization') hidden @endif>
-                        <div class="auth-note mb-3">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/><path d="M9 10h6M12 7v6"/></svg>
-                            <span>Use the email your facility registered with, or the one your staff invitation was sent to.</span>
-                        </div>
-                        <p class="auth-foot">
-                            Want to list your facility?
-                            <a href="{{ route('auth.registerOrganization') }}" class="auth-link">Register your organization</a>
-                        </p>
-                    </div>
-
-                    <div class="auth-note" data-show-for="admin" @if($activePortal !== 'admin') hidden @endif>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5l-8-3Z"/><rect x="9.5" y="11" width="5" height="4" rx="1"/><path d="M12 11V9.5"/></svg>
-                        <span>Admin access is granted by an existing system administrator. Contact your team if you need an account.</span>
-                    </div>
+                    <p class="auth-foot" data-show-for="organization" @if($activePortal !== 'organization') hidden @endif>
+                        Want to list your facility?
+                        <a href="{{ route('auth.registerOrganization') }}" class="auth-link">Register your organization</a>
+                    </p>
                 </form>
 
+                {{-- No public "Administrator? Sign in here" link (decided 2026-11-22). The account decides the portal,
+                     so administrators sign in on this same form; /login?portal=admin only swaps the wording. --}}
                 <div class="auth-switch">
-                    <p class="mb-0" data-show-for="donor organization" @if($activePortal === 'admin') hidden @endif>
-                        Administrator? <button type="button" class="auth-link auth-link--button" data-switch-portal="admin">Sign in here</button>
-                    </p>
                     <p class="mb-0" data-show-for="admin" @if($activePortal !== 'admin') hidden @endif>
                         <button type="button" class="auth-link auth-link--button" data-switch-portal="donor">&larr; Back to donor and organization login</button>
                     </p>
@@ -224,6 +217,7 @@
                     setText('authFormTitle', copy.title);
                     setText('authFormSubtitle', copy.subtitle);
                     setText('emailLabel', copy.emailLabel);
+                    setText('emailHelp', copy.helper);
                     email.placeholder = copy.placeholder;
                     showSections(portal);
 
