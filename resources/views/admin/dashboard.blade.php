@@ -390,7 +390,11 @@
             <div class="db-fold-body">
                 <div class="ob-panel">
                     @foreach ($health as $check)
-                        @php [$icon, $class, $word] = $healthMeta[$check['status']]; @endphp
+                        @php
+                            [$icon, $class, $word] = $healthMeta[$check['status']];
+                            // "Running" suits background work, not "stock counters match": a data check that passes says OK.
+                            if (str_starts_with($check['key'], 'data_') && $check['status'] === 'ok') { $word = 'OK'; }
+                        @endphp
                         <div class="ob-item" data-health="{{ $check['key'] }}">
                             <span class="ob-badge {{ $class }} da-health-badge"><i class="ph-fill {{ $icon }}" aria-hidden="true"></i> {{ $word }}</span>
                             <div style="min-width:0;">

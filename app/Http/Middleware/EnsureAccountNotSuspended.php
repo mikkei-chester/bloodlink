@@ -26,7 +26,7 @@ class EnsureAccountNotSuspended
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'This account is suspended.'.($reason ? " Reason: {$reason}." : '').' If you think this is a mistake, contact a BloodLink administrator.',
+                'email' => 'This account is suspended.'.($reason ? ' Reason: '.rtrim($reason, '. ').'.' : '').' If you think this is a mistake, contact a BloodLink administrator.',
             ]);
         }
 

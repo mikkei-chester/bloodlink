@@ -56,7 +56,7 @@ class AuthenticatedSessionController extends Controller
             $request->session()->regenerateToken();
 
             throw ValidationException::withMessages([
-                'email' => 'This account is suspended.'.($user->suspension_reason ? " Reason: {$user->suspension_reason}." : '').' If you think this is a mistake, contact a BloodLink administrator.',
+                'email' => 'This account is suspended.'.($user->suspension_reason ? ' Reason: '.rtrim($user->suspension_reason, '. ').'.' : '').' If you think this is a mistake, contact a BloodLink administrator.',
             ]);
         }
 

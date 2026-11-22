@@ -233,7 +233,7 @@
                     <div class="oa-kv"><span class="k">Stores blood</span><span class="v">{{ $organization->has_blood_storage ? 'Yes' . ($organization->facility_name ? ', ' . $organization->facility_name : '') : 'No' }}</span></div>
                     <div class="oa-kv"><span class="k">Map location</span><span class="v">{{ $organization->latitude !== null ? 'Pinned' : 'Not pinned' }}</span></div>
                     <div class="oa-kv"><span class="k">Verification document</span><span class="v">{{ $organization->document_path ? 'Uploaded' : 'Missing' }}</span></div>
-                    <p class="oa-muted mt-2 mb-0">Editable in Organization Settings once approved.</p>
+                    <p class="oa-muted mt-2 mb-0">Editable in Organization Settings {{ $status === 'suspended' ? 'once the portal is open again' : 'once approved' }}.</p>
                 </div>
             </div>
         </div>

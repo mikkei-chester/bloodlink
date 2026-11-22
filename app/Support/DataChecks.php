@@ -109,7 +109,7 @@ class DataChecks
         )->implode('; ');
         $more = count($rows) > self::EXAMPLES ? ' and '.(count($rows) - self::EXAMPLES).' more' : '';
 
-        return $check + ['status' => 'warn', 'detail' => count($rows).' counter'.(count($rows) === 1 ? '' : 's')." differ from the bags available ({$examples}{$more}). The organization can fix its own under Correct a count on its stock page, or run php artisan bloodlink:reconcile-stock."];
+        return $check + ['status' => 'warn', 'detail' => count($rows).(count($rows) === 1 ? ' counter differs' : ' counters differ')." from the bags available ({$examples}{$more}). The organization can fix its own under Correct a count on its stock page, or run php artisan bloodlink:reconcile-stock."];
     }
 
     private static function expiredBags(): array
