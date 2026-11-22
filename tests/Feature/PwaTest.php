@@ -74,10 +74,10 @@ class PwaTest extends TestCase
 
     public function test_every_layout_links_the_manifest_with_the_right_theme_colour(): void
     {
-        // Public site: its navbar red.
+        // Public site: its navbar's warm tint.
         $this->get('/')->assertOk()
             ->assertSee('rel="manifest"', false)
-            ->assertSee('<meta name="theme-color" content="#A6322F">', false);
+            ->assertSee('<meta name="theme-color" content="#FAF3F1">', false);
 
         // Sign-in page: dark crimson.
         $this->get(route('login'))->assertOk()

@@ -1,4 +1,11 @@
-{{-- Shared layout for the Terms of Service and Privacy Policy pages. --}}
+{{-- Shared layout for the Terms of Service and Privacy Policy pages. site.css gives them the same navbar and footer as the marketing pages. --}}
+@push('styles')
+  <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+  <style>
+    /* no closing card overlaps the footer here, so drop the room site.css leaves for it */
+    footer.bg-brand { padding-top: 48px !important; }
+  </style>
+@endpush
 <style>
     .legal { background: #FAF3F1; padding: 3rem 0 4rem; color: #1C1C1E; }
     .legal-wrap { max-width: 52rem; margin: 0 auto; padding: 0 1rem; }

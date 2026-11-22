@@ -6,7 +6,7 @@
 <meta name="description" content="BloodLink connects generous blood donors with hospitals in need — register, donate, and help save lives.">
 <title>BloodLink — Donate Blood, Save Lives</title>
 <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-@include('partials.pwa-head', ['themeColor' => '#A6322F'])
+@include('partials.pwa-head', ['themeColor' => '#FAF3F1'])
 
 <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.3/bootstrap.min.css') }}">
 <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">

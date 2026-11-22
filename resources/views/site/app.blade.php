@@ -7,6 +7,13 @@
 @php $appLink = url('/app'); @endphp
 
 <x-layouts.site>
+  @push('styles')
+    <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+    <style>
+      /* no closing card overlaps the footer here, so drop the room site.css leaves for it */
+      footer.bg-brand { padding-top: 48px !important; }
+    </style>
+  @endpush
   <style>
     .ga { padding: 3rem 0 4rem; color: #1C1C1E; }
     .ga-eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A6322F; margin-bottom: .5rem; }
