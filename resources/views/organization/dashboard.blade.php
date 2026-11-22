@@ -74,7 +74,7 @@
 
         {{-- Layer 1: act now. What staff can act on, first on the page (serial position). It lists; it never ranks or holds a request. --}}
         @if ($attentionCount > 0)
-            <div class="ob-panel db-attn mb-3" id="attentionPanel">
+            <div class="ob-panel db-attn db-act mb-3" id="attentionPanel">
                 <div class="ob-panel-head">
                     <h2 class="ob-panel-title"><i class="ph ph-flag" aria-hidden="true"></i> Needs your attention <span class="db-count" aria-label="{{ $attentionCount }} items">{{ $attentionCount }}</span></h2>
                 </div>
@@ -296,18 +296,19 @@
             </div>
         @endif
 
-        <div class="row g-3 mb-3">
+        {{-- Layer 3: reference. Quieter panels that keep their own height. --}}
+        <div class="row g-3 mb-3 db-top">
             @if ($drives->isNotEmpty())
                 <!-- Upcoming drives -->
                 <div class="col-lg-5">
-                    <div class="ob-panel h-100">
+                    <div class="ob-panel db-ref">
                         <div class="ob-panel-head">
                             <h2 class="ob-panel-title"><i class="ph ph-megaphone" aria-hidden="true"></i> Upcoming drives</h2>
                             <a href="{{ route('organization.drives.index') }}" class="ob-link">All drives</a>
                         </div>
                         @foreach ($drives as $drive)
                             <div class="ob-item">
-                                <div class="od-date">
+                                <div class="db-date">
                                     <span class="m">{{ $drive->date->format('M') }}</span>
                                     <span class="d">{{ $drive->date->format('j') }}</span>
                                 </div>
@@ -323,7 +324,7 @@
 
             <!-- Latest stock movements -->
             <div class="{{ $drives->isNotEmpty() ? 'col-lg-7' : 'col-12' }}">
-                <div class="ob-panel h-100">
+                <div class="ob-panel db-ref">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Latest stock movements</h2>
                         <a href="{{ route('organization.stock.movements') }}" class="ob-link">View all</a>

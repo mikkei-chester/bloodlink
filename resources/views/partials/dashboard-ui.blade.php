@@ -4,6 +4,8 @@
       .db-next   one "what to do next" card at the top (member)
       .db-strip  the day's numbers in one bar; a linked number is an <a class="db-stat"> and shows a chevron
       .db-fold   a <details> section that stays closed until opened (trends, forecast, system health)
+      .db-act    layer 1, "act now": a tinted band whose rows are white (add to an .ob-panel); .db-ref is layer 3, a quieter reference panel
+      .db-top    on a .row: panels keep their own height; .db-date is a month-over-day block
     Motion: press feedback and one short entrance. html[data-motion="reduce"] and the device setting stop it (app.scss).
 --}}
 <style>
@@ -57,6 +59,47 @@
     .db-next-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .db-next .ob-btn { min-height: 44px; padding-inline: 1.1rem; font-size: .9rem; }
     @keyframes dbRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Layers (redesign 2026-11-22) ----------
+       Layer 1 "act now" leads the page: a tinted band whose rows are white and carry their own button.
+       Layer 2 (strip, working panels) keeps the plain white card. Layer 3 "reference" steps back: a smaller
+       title with no icon, a lighter border, so panels read at three weights instead of one. */
+    .db .db-act { background: var(--bl-crimson-tint); border-color: rgba(166, 50, 47, .3); padding: 1.15rem 1.25rem 1.25rem; box-shadow: 0 16px 28px -24px rgba(122, 35, 29, .6); }
+    .db .db-act .ob-panel-title { font-size: 1.2rem; font-weight: 800; }
+    .db .db-act .ob-item { margin-bottom: .5rem; padding: .8rem 1rem; background: #fff; border: 1px solid rgba(166, 50, 47, .14); border-radius: 12px; }
+    .db .db-act .ob-item:last-child { margin-bottom: 0; }
+    .db .db-act .da-sub { color: var(--bl-text-2); }
+    .db .db-ref { padding: .95rem 1.1rem; border-color: var(--bl-divider); }
+    .db .db-ref .ob-panel-title { font-size: .9rem; font-weight: 700; color: var(--bl-text-2); }
+    .db .db-ref .ob-panel-title .ph { display: none; }
+    .db .db-ref .ob-panel-head { margin-bottom: .4rem; }
+    /* A short panel keeps its own height instead of stretching to its neighbour and showing empty white */
+    .db .row.db-top { align-items: flex-start; }
+    /* Stock states in a list read as a plain word; the pink pill repeated on every out-of-stock row shouted */
+    .db .ob-bar-flag .ob-badge { padding: 0; background: transparent; font-size: .8125rem; font-weight: 700; }
+    .db .ob-bar-flag { width: 6.25rem; }
+
+    /* Phones: a row's button drops under its text (aligned with it) instead of squeezing the words into a narrow column */
+    @media (max-width: 575.98px) {
+        .db .db-act .ob-item { flex-wrap: wrap; }
+        .db .db-act .ob-item > .me-auto { flex: 1 1 calc(100% - 3.5rem); }
+        .db .db-act .ob-item > .ob-btn,
+        .db .db-act .ob-item > form,
+        .db .db-act .ob-item > .ob-muted { margin-left: calc(40px + .75rem); }
+    }
+
+    /* A date block: month over day */
+    .db-date { align-self: flex-start; flex-shrink: 0; width: 48px; padding: .35rem 0; text-align: center; line-height: 1.1; background: var(--bl-hover); border-radius: 10px; }
+    .db-date .m { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; color: var(--bl-crimson-accent); }
+    .db-date .d { display: block; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* The member's lead card: tinted, a larger title; a calm one (waiting period) keeps the white card */
+    .db-next.is-lead { padding: 1.5rem 1.75rem; background: var(--bl-crimson-tint); border-color: rgba(166, 50, 47, .3); box-shadow: 0 16px 28px -24px rgba(122, 35, 29, .6); }
+    .db-next.is-lead .db-next-icon { background: #fff; }
+    .db-next.is-lead .db-next-icon.is-ready { color: #2E7D42; }
+    .db-next.is-lead .db-next-title,
+    .db-next.is-calm .db-next-title { font-size: 1.5rem; }
+    .db-next .db-meter { width: 12rem; margin-top: 0; }
 
     /* ---------- Summary strip ---------- */
     .db-strip {

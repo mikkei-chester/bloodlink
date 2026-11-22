@@ -41,7 +41,7 @@
         .md-bell-when { font-size: .8125rem; color: var(--bl-faint); }
 
         /* Map + drive list */
-        .md-map { position: relative; height: clamp(250px, calc(100vh - 24rem), 420px); border-radius: 12px; overflow: hidden; border: 1px solid var(--bl-border); background: var(--bl-track); }
+        .md-map { position: relative; height: clamp(220px, calc(100vh - 28rem), 320px); border-radius: 12px; overflow: hidden; border: 1px solid var(--bl-border); background: var(--bl-track); }
         #drivesMap { height: 100%; width: 100%; }
         /* Placeholder while the map tiles download, so the panel never looks broken on slow data */
         .md-map.is-loading::after { content: ""; position: absolute; inset: 0; z-index: 450; pointer-events: none; background: linear-gradient(100deg, var(--bl-track) 30%, var(--bl-hover) 50%, var(--bl-track) 70%); background-size: 200% 100%; animation: mdShimmer 1.3s linear infinite; }
@@ -56,6 +56,11 @@
         .md-drive { display: flex; gap: .7rem; padding: .65rem .5rem; border-radius: 10px; cursor: pointer; transition: background-color 150ms ease; }
         .md-drive:hover { background: var(--bl-hover); }
         .md-drive.is-active { background: var(--bl-crimson-tint); }
+        /* The drive to look at first, for someone who can give now */
+        .md-drive.is-lead { background: var(--bl-crimson-tint); }
+        .md-drive.is-lead .db-date { background: #fff; }
+        .md-drive .mb-row-title { font-size: 1rem; }
+        .md-act-title { min-width: 0; }
         .md-drive-focus { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
         .md-drive-focus:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; border-radius: 4px; }
         .leaflet-popup-content .popup-title { font-weight: 700; font-size: .875rem; }
@@ -128,7 +133,7 @@
                 $bagText = $activeRequest->units_needed . ' bag' . ($activeRequest->units_needed === 1 ? '' : 's');
                 $place = $activeRequest->organization->org_name ?? 'the blood bank';
             @endphp
-            <a href="{{ route('ui.my-requests') }}" class="db-next" id="activeRequest"
+            <a href="{{ route('ui.my-requests') }}" class="db-next is-lead" id="activeRequest"
                aria-label="Your request for {{ $bagText }} of {{ $activeRequest->blood_type_needed }} at {{ $place }}: {{ $activeStep['label'] }}, step {{ $activeStep['done'] }} of {{ $activeStep['of'] }}. {{ $moreOpen > 0 ? 'See all '.($moreOpen + 1).' open requests.' : 'See progress.' }}">
                 <span class="db-next-icon" aria-hidden="true"><span class="ob-bt">{{ $activeRequest->blood_type_needed }}</span></span>
                 <span class="db-next-body">
@@ -149,7 +154,7 @@
                 <span class="ob-btn" aria-hidden="true">See progress <i class="ph ph-caret-right"></i></span>
             </a>
         @elseif ($next === 'become')
-            <div class="db-next">
+            <div class="db-next is-lead">
                 <span class="db-next-icon is-ready" aria-hidden="true"><i class="ph ph-user-plus"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">Become a donor</h2>
@@ -160,7 +165,7 @@
                 </div>
             </div>
         @elseif ($next === 'rejected')
-            <div class="db-next">
+            <div class="db-next is-lead">
                 <span class="db-next-icon is-wait" aria-hidden="true"><i class="ph ph-user-focus"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">Your donor card was not approved</h2>
@@ -171,7 +176,7 @@
                 </div>
             </div>
         @elseif ($next === 'donate')
-            <div class="db-next">
+            <div class="db-next is-lead">
                 <span class="db-next-icon is-ready" aria-hidden="true"><i class="ph ph-calendar-check"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">You can donate now</h2>
@@ -193,11 +198,19 @@
                 </div>
             </div>
         @else
-            <div class="db-next">
+            <div class="db-next is-calm">
                 <span class="db-next-icon is-wait" aria-hidden="true"><i class="ph ph-hourglass-medium"></i></span>
                 <div class="db-next-body">
                     <h2 class="db-next-title">You can donate again on {{ $nextEligible['date'] }}</h2>
                     <p class="db-next-text">In {{ $nextEligible['days'] }} day{{ $nextEligible['days'] === 1 ? '' : 's' }}. Your body needs {{ config('blood.donation_interval_months') }} months between donations; your last one was on {{ $lastDonationDate }}.</p>
+                    @php
+                        $waitDays = max(1, (int) config('blood.donation_interval_months') * 30);
+                        $waited = max(0, min(100, (int) round((1 - $nextEligible['days'] / $waitDays) * 100)));
+                    @endphp
+                    <div class="db-next-meta">
+                        <div class="db-meter" role="progressbar" aria-label="How much of the waiting period has passed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $waited }}"><span style="width: {{ $waited }}%;"></span></div>
+                        <span class="ob-muted">{{ $waited }}% of the wait is over</span>
+                    </div>
                 </div>
                 <div class="db-next-actions">
                     <a href="{{ route('ui.donation-history') }}" class="ob-btn">Your donations</a>
@@ -299,7 +312,7 @@
             @if ($nearbyDrives->isNotEmpty())
             <!-- Drives -->
             <div class="col-xl-8">
-                <div class="ob-panel h-100">
+                <div class="ob-panel h-100 {{ $canDonate ? '' : 'db-ref' }}">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-map-pin" aria-hidden="true"></i> Upcoming donation drives</h2>
                         <a href="{{ route('ui.findDonationDrive') }}" class="ob-link">See all drives</a>
@@ -307,7 +320,24 @@
 
                     @if ($nearbyDrives->isNotEmpty())
                         <div class="row g-3">
-                            <div class="col-md-7">
+                            <div class="col-lg-7">
+                                @foreach ($nearbyDrives as $i => $drive)
+                                    <div class="md-drive {{ $canDonate && $loop->first ? 'is-lead' : '' }}" data-drive="{{ $i }}">
+                                        {{-- The date leads: when is the first thing anyone asks about a drive. --}}
+                                        <div class="db-date" aria-hidden="true">
+                                            <span class="m">{{ substr($drive['date'], 0, 3) }}</span>
+                                            <span class="d">{{ (int) substr($drive['date'], 4, 2) }}</span>
+                                        </div>
+                                        <div style="min-width:0;">
+                                            <button type="button" class="md-drive-focus mb-row-title" title="Show on the map">{{ $drive['name'] }}</button>
+                                            <div class="ob-muted">{{ $drive['org'] }}</div>
+                                            <div class="ob-muted"><span class="visually-hidden">{{ $drive['date'] }} &middot; </span>{{ $drive['time'] }}</div>
+                                            <a href="{{ $drive['url'] }}" class="ob-link">Details and sign-up</a>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="col-lg-5">
                                 <div class="md-map is-loading" id="mdMap">
                                     <div id="drivesMap"></div>
                                     {{-- Location is asked for only when the member wants it; it stays in the browser. --}}
@@ -318,19 +348,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-5">
-                                @foreach ($nearbyDrives as $i => $drive)
-                                    <div class="md-drive" data-drive="{{ $i }}">
-                                        <span class="mb-icon"><i class="ph ph-calendar-heart" aria-hidden="true"></i></span>
-                                        <div style="min-width:0;">
-                                            <button type="button" class="md-drive-focus mb-row-title" title="Show on the map">{{ $drive['name'] }}</button>
-                                            <div class="ob-muted">{{ $drive['org'] }}</div>
-                                            <div class="ob-muted"><i class="ph ph-calendar-blank" aria-hidden="true"></i> {{ $drive['date'] }} &middot; {{ $drive['time'] }}</div>
-                                            <a href="{{ $drive['url'] }}" class="ob-link">Details and sign-up</a>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
                         </div>
                     @endif
                 </div>
@@ -339,7 +356,7 @@
 
             <!-- Activity -->
             <div class="{{ $nearbyDrives->isNotEmpty() ? 'col-xl-4' : 'col-12' }}">
-                <div class="ob-panel h-100">
+                <div class="ob-panel db-ref h-100">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> Recent activity</h2>
                         <a href="{{ route('ui.activity-log') }}" class="ob-link">View all</a>
@@ -350,7 +367,7 @@
                             <span class="mb-icon" style="background:{{ $iconBg }}; color:{{ $iconColor }};"><i class="{{ \App\Support\Icons::classes($activity['icon']) }}" aria-hidden="true"></i></span>
                             <div class="flex-grow-1" style="min-width:0;">
                                 <div class="d-flex justify-content-between gap-2">
-                                    <span class="md-act-title">{{ $activity['label'] }}</span>
+                                    <span class="md-act-title text-truncate" title="{{ $activity['label'] }}">{{ $activity['label'] }}</span>
                                     <span class="ob-muted md-act-when" title="{{ $activity['at']->toDisplay()->format('M j, Y g:i A') }}">{{ $activity['at']->diffForHumans(null, true, true) }}</span>
                                 </div>
                                 <div class="ob-muted text-truncate">{{ $activity['desc'] }}</div>

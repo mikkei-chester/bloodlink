@@ -33,6 +33,13 @@
         .da-spare { list-style: none; margin: .3rem 0 0; padding: 0; }
         .da-spare li { display: flex; align-items: center; gap: .3rem .6rem; flex-wrap: wrap; padding: .25rem 0; }
         .da-spare strong { color: var(--bl-text); }
+        .da-bar-cell { min-width: 9rem; }
+        @media (max-width: 575.98px) { .da-bar-cell { min-width: 3.75rem; } #typeTable td, #typeTable th { padding-inline: .35rem; } }
+        .da-help > summary { display: inline-flex; align-items: center; gap: .3rem; margin-top: .45rem; font-size: .875rem; font-weight: 700; color: var(--bl-crimson); cursor: pointer; list-style: none; }
+        .da-help > summary::-webkit-details-marker { display: none; }
+        .da-help > summary::after { content: "\e136"; font-family: "Phosphor"; font-size: .75rem; transition: transform 150ms ease; }
+        .da-help[open] > summary::after { transform: rotate(180deg); }
+        .da-help > summary:focus-visible { outline: 2px solid var(--bl-crimson); outline-offset: 2px; border-radius: 4px; }
         .da-sub { font-size: .8125rem; font-weight: 700; color: var(--bl-muted); margin-bottom: .2rem; }
         .da-action-title { font-weight: 700; font-size: .9rem; }
         .da-when { white-space: nowrap; }
@@ -85,15 +92,18 @@
             </div>
         @endif
 
-        <div class="row g-3 mb-3">
+        <div class="row g-3 mb-3 db-top">
             @if ($waiting > 0)
             <div class="col-xl-6">
-                <div class="ob-panel h-100 db-attn" id="reviewQueue">
+                <div class="ob-panel db-attn db-act" id="reviewQueue">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-tray" aria-hidden="true"></i> Waiting for review <span class="db-count" aria-label="{{ $waiting }} waiting">{{ $waiting }}</span></h2>
                     </div>
+                        @php $reviewCols = ($pendingOrganizations->isNotEmpty() ? 1 : 0) + ($pendingDonors->isNotEmpty() ? 1 : 0); @endphp
+                        {{-- Only the kinds that have something waiting; an empty column said "None waiting." in a tall box. --}}
                         <div class="row g-3">
-                            <div class="col-md-6">
+                            @if ($pendingOrganizations->isNotEmpty())
+                            <div class="{{ $reviewCols === 2 ? 'col-md-6' : 'col-12' }}">
                                 <div class="da-sub">Organizations</div>
                                 @forelse ($pendingOrganizations as $org)
                                     <div class="ob-item" style="--i: {{ $loop->index }};">
@@ -110,7 +120,9 @@
                                     <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}" class="ob-btn ob-btn-sm ob-btn-primary mt-2">Review organizations</a>
                                 @endif
                             </div>
-                            <div class="col-md-6">
+                            @endif
+                            @if ($pendingDonors->isNotEmpty())
+                            <div class="{{ $reviewCols === 2 ? 'col-md-6' : 'col-12' }}">
                                 <div class="da-sub">Donor cards</div>
                                 @forelse ($pendingDonors as $donor)
                                     <div class="ob-item" style="--i: {{ $loop->index }};">
@@ -127,6 +139,7 @@
                                     <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}" class="ob-btn ob-btn-sm ob-btn-primary mt-2">Review donor cards</a>
                                 @endif
                             </div>
+                            @endif
                         </div>
                 </div>
             </div>
@@ -134,7 +147,7 @@
 
             <!-- Open automatic stock alerts across every organization (App\Support\StockAlerts) -->
             <div class="{{ $waiting > 0 ? 'col-xl-6' : 'col-12' }}">
-                <div class="ob-panel h-100" id="stockAlertsPanel">
+                <div class="ob-panel" id="stockAlertsPanel">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-bell" aria-hidden="true"></i> Open stock alerts @if ($stockAlertCount > 0)<span class="db-count" aria-label="{{ $stockAlertCount }} open">{{ $stockAlertCount }}</span>@endif</h2>
                         @if ($stockAlertCount > $stockAlerts->count())<span class="ob-muted">worst {{ $stockAlerts->count() }} shown</span>@endif
@@ -165,6 +178,10 @@
                                     </div>
                                 @endif
                             @endforeach
+                            {{-- Who could help is one tap away (progressive disclosure): the chips above are the news, this is the follow-up. --}}
+                            @if ($helped->isNotEmpty() || $unhelped->isNotEmpty())
+                            <details class="da-help">
+                            <summary>Where to find stock</summary>
                             {{-- One facility per line, so names, distances and numbers can be scanned and tapped (chunking, Fitts's Law). --}}
                             @foreach ($helped as $alert)
                                 <div class="ob-muted ps-1 pt-2">
@@ -189,6 +206,8 @@
                             @endforeach
                             @if ($unhelped->isNotEmpty())
                                 <div class="ob-muted ps-1 pt-2">No other verified facility has {{ $unhelped->join(', ', ' or ') }} to spare right now.</div>
+                            @endif
+                            </details>
                             @endif
                         </div>
                     @empty
@@ -232,7 +251,7 @@
                                     <th scope="col">Type</th>
                                     <th scope="col">Units in stock</th>
                                     <th scope="col"><span class="visually-hidden">Stock status</span></th>
-                                    <th scope="col" class="text-end">Donor cards</th>
+                                    <th scope="col" class="text-end"><span class="d-none d-sm-inline">Donor </span>cards</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -240,7 +259,7 @@
                                     @php $n = $charts['stockByType'][$type]; $st = $charts['stockStatus'][$type]; $cards = $charts['donorsByType'][$type]; @endphp
                                     <tr @if ($st['days'] !== null) title="About {{ $st['days'] }} days of supply" @endif>
                                         <td><span class="ob-bt">{{ $type }}</span></td>
-                                        <td style="min-width: 9rem;">
+                                        <td class="da-bar-cell">
                                             <div class="ob-bar-row p-0">
                                                 <div class="ob-bar-track">@if ($n > 0)<div class="ob-bar-fill" style="width: {{ round($n / $maxStock * 100) }}%; --i: {{ $loop->index }};"></div>@endif</div>
                                                 <span class="ob-bar-num">{{ $n }}</span>
@@ -256,7 +275,7 @@
                 </div>
             </div>
             <div class="col-xl-4">
-                <div class="ob-panel h-100">
+                <div class="ob-panel db-ref h-100">
                     <div class="ob-panel-head">
                         <h2 class="ob-panel-title"><i class="ph ph-notebook" aria-hidden="true"></i> Latest actions</h2>
                         <a href="{{ route('admin.audit.index') }}" class="ob-link">Audit log</a>
