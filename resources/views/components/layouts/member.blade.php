@@ -142,7 +142,8 @@
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="ph ph-notebook"></i> Activity Log
                     <small class="nav-hint">Updates about your requests and drives</small>
-                    @if (($unreadNotificationCount ?? 0) > 0)
+                    {{-- The dashboard has its own bell with the count (and phones have the top bar's), so the badge would say it twice. --}}
+                    @if (($unreadNotificationCount ?? 0) > 0 && ! request()->routeIs('dashboard'))
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
                 </a>

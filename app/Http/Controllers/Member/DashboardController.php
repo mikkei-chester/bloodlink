@@ -113,7 +113,7 @@ class DashboardController extends Controller
             });
 
         // Recent activity: the user's own actions plus notifications sent to them
-        $recentActivity = UserActivityFeed::forUser($user, 4);
+        $recentActivity = UserActivityFeed::forUser($user, 4, onePerDrive: true);
 
         // Bell: latest notifications, with a badge for the unread ones
         $notifications = $user->notifications()->latest()->take(5)->get();

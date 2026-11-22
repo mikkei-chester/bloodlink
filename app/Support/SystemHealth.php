@@ -52,7 +52,11 @@ class SystemHealth
         $check = ['key' => 'scheduler', 'label' => 'Hourly jobs'];
 
         if (! $last) {
-            return $check + ['status' => 'warn', 'detail' => 'Have not run yet. They need the scheduler: composer dev starts it, a server runs php artisan schedule:run every minute.'];
+            // On a development machine the scheduler is only there when composer dev started it, so
+            // "not run yet" is expected; on a real server it means the cron entry is missing.
+            return $check + (app()->isProduction()
+                ? ['status' => 'warn', 'detail' => 'Have not run yet. They need the scheduler: a server runs php artisan schedule:run every minute.']
+                : ['status' => 'ok', 'detail' => 'Not started on this machine yet (composer dev starts it). A server runs php artisan schedule:run every minute.']);
         }
 
         $ago = Carbon::createFromTimestamp($last);
@@ -109,7 +113,10 @@ class SystemHealth
         $check = ['key' => 'mail', 'label' => 'Email delivery'];
 
         if (in_array(config('mail.default'), ['log', 'array'], true)) {
-            return $check + ['status' => 'warn', 'detail' => 'Emails are written to storage/logs/laravel.log, not sent (MAIL_MAILER='.config('mail.default').'). Fine for development; see README "Email".'];
+            $detail = 'Emails are written to storage/logs/laravel.log, not sent (MAIL_MAILER='.config('mail.default').'). See README "Email".';
+
+            // Only a problem where real people are meant to get the email.
+            return $check + ['status' => app()->isProduction() ? 'warn' : 'ok', 'detail' => $detail];
         }
 
         return $check + ['status' => 'ok', 'detail' => 'Sent through '.config('mail.default').'.'];

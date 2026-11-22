@@ -1232,7 +1232,10 @@ class BloodLinkWorkflowTest extends TestCase
         config(['queue.default' => 'database']);   // the app's queue; tests otherwise run jobs straight away
         \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::SCHEDULER_KEY);
 
-        // Never run yet: worth a look, not an emergency; no banner.
+        // Never run yet: on a development machine that is normal; on a server it is worth a look, but not
+        // an emergency, so there is no banner either way.
+        $this->assertSame('ok', $statuses()['scheduler']);
+        $this->app['env'] = 'production';
         $this->assertSame('warn', $statuses()['scheduler']);
         $this->actingAs($admin)->get('/admin')->assertOk()
             ->assertSee('System health')
@@ -1259,9 +1262,12 @@ class BloodLinkWorkflowTest extends TestCase
         DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->timestamp, 'created_at' => now()->timestamp]);
         $this->assertSame('ok', $statuses()['queue']);
 
-        // Mail on the log driver is flagged; a real mailer is not.
+        // Mail on the log driver is flagged on a server (still production from above); a real mailer is not,
+        // and on a development machine the log driver is the normal setup.
         config(['mail.default' => 'log']);
         $this->assertSame('warn', $statuses()['mail']);
+        $this->app['env'] = 'testing';
+        $this->assertSame('ok', $statuses()['mail']);
         config(['mail.default' => 'smtp']);
         $this->assertSame('ok', $statuses()['mail']);
     }
@@ -2340,6 +2346,27 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('id="donor-' . $card->id . '"', false);
     }
 
+    public function test_the_dashboard_feed_shows_one_entry_per_drive_and_the_activity_log_shows_all(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id,
+            'title' => 'Barangay Drive',
+            'city' => 'Panabo City',
+            'date' => now()->localDate()->addDay()->toDateString(),
+            'status' => 'upcoming',
+        ]);
+        DriveSignup::create(['drive_id' => $drive->id, 'user_id' => $member->id, 'status' => 'signed_up']);
+        foreach (['tomorrow', 'today'] as $when) {
+            $member->notify(new DriveReminder($drive, $when));
+        }
+
+        $about = fn ($entries) => $entries->where('drive_id', $drive->id)->count();
+        $this->assertSame(1, $about(\App\Support\UserActivityFeed::forUser($member, 4, onePerDrive: true)));
+        $this->assertSame(3, $about(\App\Support\UserActivityFeed::forUser($member)));
+    }
+
     public function test_every_portal_has_a_phone_menu_and_a_bell_with_the_unread_count(): void
     {
         $member = User::factory()->create();
@@ -2354,8 +2381,12 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('data-bs-target="#appSidebar"', false)
             ->assertSee('id="appSidebar"', false)
             ->assertSee('aria-label="Notifications, 1 unread"', false)
-            ->assertSee('<span class="nav-badge" aria-label="1 unread">1</span>', false)
+            ->assertDontSee('<span class="nav-badge" aria-label="1 unread">1</span>', false)   // the bell already says it
             ->assertSee('href="' . route('ui.my-requests') . '" class="md-bell-item"', false);
+
+        // Other pages have no bell on a computer, so the sidebar item carries the count there.
+        $this->actingAs($member)->get(route('ui.my-requests'))->assertOk()
+            ->assertSee('<span class="nav-badge" aria-label="1 unread">1</span>', false);
 
         // Opening the Activity Log marks it read, so the count goes away.
         $this->actingAs($member)->get(route('ui.activity-log'))->assertOk();

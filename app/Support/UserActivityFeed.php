@@ -13,10 +13,20 @@ class UserActivityFeed
      * A user's activity, newest first: what they did themselves (account, donor card,
      * blood requests, drive donations) plus the notifications sent to them.
      *
-     * Each entry: type (account|request|donation), icon, color, label, desc, at.
+     * Each entry: type (account|request|donation), icon, color, label, desc, at, and drive_id when it is
+     * about a drive.
+     *
+     * $onePerDrive is for the short feed on the dashboard: a drive a member signed up for also brings a
+     * reminder the day before and another on the day, which would fill the glance with one drive, so only
+     * the newest entry per drive is kept. The Activity Log keeps every one.
      */
-    public static function forUser(User $user, ?int $limit = null): Collection
+    public static function forUser(User $user, ?int $limit = null, bool $onePerDrive = false): Collection
     {
+        $fullLimit = $limit;
+        if ($onePerDrive && $limit) {
+            $limit *= 3;   // read further back, since some entries will fold into a neighbour
+        }
+
         $entries = collect();
 
         $entries->push([
@@ -66,6 +76,7 @@ class UserActivityFeed
                 'label' => 'Donation recorded',
                 'desc' => "{$donation->units_donated} unit(s) of {$donation->blood_type}".($donation->drive ? " at {$donation->drive->title}" : ''),
                 'at' => $donation->created_at,
+                'drive_id' => $donation->drive_id,
             ]);
         }
 
@@ -83,6 +94,7 @@ class UserActivityFeed
                 'label' => 'Signed up for a drive',
                 'desc' => $signup->drive ? "{$signup->drive->title} · {$signup->drive->date->format('M j, Y')}" : '',
                 'at' => $signup->updated_at,
+                'drive_id' => $signup->drive_id,
             ]);
         }
 
@@ -110,11 +122,24 @@ class UserActivityFeed
                 'label' => $notification->data['title'] ?? 'Notification',
                 'desc' => $notification->data['subtitle'] ?? $notification->data['message'] ?? '',
                 'at' => $notification->created_at,
+                'drive_id' => $notification->data['drive_id'] ?? null,
             ]);
         }
 
         $entries = $entries->sortByDesc('at')->values();
 
-        return $limit ? $entries->take($limit) : $entries;
+        if ($onePerDrive) {
+            $seen = [];
+            $entries = $entries->filter(function ($entry) use (&$seen) {
+                $driveId = $entry['drive_id'] ?? null;
+                if ($driveId === null) {
+                    return true;
+                }
+
+                return ! ($seen[$driveId] ?? false) && ($seen[$driveId] = true);
+            })->values();
+        }
+
+        return $fullLimit ? $entries->take($fullLimit) : $entries;
     }
 }
