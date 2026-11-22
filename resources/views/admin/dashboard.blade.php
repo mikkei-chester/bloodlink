@@ -15,7 +15,6 @@
         ];
         $orgTotal = collect($orgBar)->sum(fn ($s) => $s[1]);
 
-        $maxDonors = max(1, $charts['donorsByType']->max());
         $maxStock = max(1, $charts['stockByType']->max());
 
         $healthMeta = [
@@ -219,37 +218,41 @@
         </div>
 
         <div class="row g-3 mb-3">
-            <div class="col-md-6 col-xl-4">
-                <div class="ob-panel h-100 db-grow">
+            {{-- Stock and donor cards share one table: the same eight blood types were drawn as two bar charts side by side. --}}
+            <div class="col-xl-8">
+                <div class="ob-panel h-100">
                     <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-drop-half" aria-hidden="true"></i> Units in stock by blood type</h2>
-                        <span class="ob-muted">{{ number_format($stats['unitsInStock']) }} units</span>
+                        <h2 class="ob-panel-title"><i class="ph ph-drop-half" aria-hidden="true"></i> Blood types across the network</h2>
+                        <span class="ob-muted">{{ number_format($stats['unitsInStock']) }} units &middot; {{ number_format($stats['donorCards']) }} donor cards</span>
                     </div>
-                    @foreach ($charts['bloodTypes'] as $type)
-                        @php $n = $charts['stockByType'][$type]; $st = $charts['stockStatus'][$type]; @endphp
-                        <div class="ob-bar-row" title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
-                            <span class="ob-bt">{{ $type }}</span>
-                            <div class="ob-bar-track">@if ($n > 0)<div class="ob-bar-fill" style="width: {{ round($n / $maxStock * 100) }}%; --i: {{ $loop->index }};"></div>@endif</div>
-                            <span class="ob-bar-num">{{ $n }}</span>
-                            <span class="ob-bar-flag">@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-            <div class="col-md-6 col-xl-4">
-                <div class="ob-panel h-100 db-grow">
-                    <div class="ob-panel-head">
-                        <h2 class="ob-panel-title"><i class="ph ph-hand-heart" aria-hidden="true"></i> Donor cards by blood type</h2>
-                        <span class="ob-muted">{{ number_format($stats['donorCards']) }} cards</span>
+                    <div class="table-responsive">
+                        <table class="ob-table" id="typeTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Units in stock</th>
+                                    <th scope="col"><span class="visually-hidden">Stock status</span></th>
+                                    <th scope="col" class="text-end">Donor cards</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($charts['bloodTypes'] as $type)
+                                    @php $n = $charts['stockByType'][$type]; $st = $charts['stockStatus'][$type]; $cards = $charts['donorsByType'][$type]; @endphp
+                                    <tr title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}; {{ $cards }} donor card{{ $cards === 1 ? '' : 's' }}">
+                                        <td><span class="ob-bt">{{ $type }}</span></td>
+                                        <td style="min-width: 9rem;">
+                                            <div class="ob-bar-row p-0">
+                                                <div class="ob-bar-track">@if ($n > 0)<div class="ob-bar-fill" style="width: {{ round($n / $maxStock * 100) }}%; --i: {{ $loop->index }};"></div>@endif</div>
+                                                <span class="ob-bar-num">{{ $n }}</span>
+                                            </div>
+                                        </td>
+                                        <td>@if ($st['status'] !== 'normal')<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</td>
+                                        <td class="text-end fw-bold" style="font-variant-numeric: tabular-nums;">{{ $cards }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                    @foreach ($charts['bloodTypes'] as $type)
-                        @php $n = $charts['donorsByType'][$type]; @endphp
-                        <div class="ob-bar-row" title="{{ $type }}: {{ $n }} donor card{{ $n === 1 ? '' : 's' }}">
-                            <span class="ob-bt">{{ $type }}</span>
-                            <div class="ob-bar-track">@if ($n > 0)<div class="ob-bar-fill" style="width: {{ round($n / $maxDonors * 100) }}%; --i: {{ $loop->index }};"></div>@endif</div>
-                            <span class="ob-bar-num">{{ $n }}</span>
-                        </div>
-                    @endforeach
                 </div>
             </div>
             <div class="col-xl-4">

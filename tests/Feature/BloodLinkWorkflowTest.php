@@ -2773,7 +2773,8 @@ class BloodLinkWorkflowTest extends TestCase
     {
         $org = $this->organization();
         foreach (range(1, 9) as $i) {
-            StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'INTAKE', 'change' => 1, 'reference' => "batch-{$i}"]);
+            // Alternating types, so no two neighbours fold into one row.
+            StockMovement::create(['organization_id' => $org->id, 'blood_type' => $i % 2 ? 'O+' : 'A+', 'type' => 'INTAKE', 'change' => 1, 'reference' => "batch-{$i}"]);
         }
         StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'type' => 'DISCARD', 'change' => -1, 'reference' => 'spoiled']);
 
@@ -2783,6 +2784,26 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->actingAs($org->user)->get('/organization/stock/movements')->assertOk()->assertSee('batch-1')->assertSee('spoiled');
         $this->actingAs($org->user)->get('/organization/stock/movements?type=DISCARD')->assertOk()->assertSee('spoiled')->assertDontSee('batch-1');
+    }
+
+    public function test_a_run_of_the_same_movement_is_one_row_with_a_count_on_the_stock_page(): void
+    {
+        $org = $this->organization();
+        StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'type' => 'INTAKE', 'change' => 1, 'reference' => 'walk-in']);
+        foreach (range(1, 5) as $i) {
+            StockMovement::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'type' => 'DISCARD', 'change' => -1, 'reference' => "bag-{$i}"]);
+        }
+
+        $stock = $this->actingAs($org->user)->get('/organization/stock')->assertOk();
+        $rows = $stock->viewData('movements');
+        $this->assertCount(2, $rows);
+        $this->assertSame(5, $rows->first()->run_count);
+        $this->assertSame(-5, $rows->first()->change);
+        $stock->assertSee('&times; 5', false);
+
+        // The full history still lists every movement on its own.
+        $this->actingAs($org->user)->get('/organization/stock/movements')->assertOk()->assertSee('bag-1')->assertSee('bag-5');
+        $this->assertSame(6, $stock->viewData('movementTotal'));
     }
 
     // ---- Admin pages ----
@@ -2795,7 +2816,8 @@ class BloodLinkWorkflowTest extends TestCase
         $this->bloodRequest($this->organization());
         AuditLog::create(['admin_id' => $admin->id, 'action' => 'Organization Approved', 'description' => 'Sample entry.']);
 
-        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Platform overview')->assertSee('trendChart');
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Platform overview')->assertSee('trendChart')
+            ->assertSee('id="typeTable"', false)->assertDontSee('Donor cards by blood type');
         $this->actingAs($admin)->get('/admin/organizations?status=pending')->assertOk()->assertSee('Test Blood Bank')->assertSee('Approve');
         $this->actingAs($admin)->get('/admin/donors?status=pending')->assertOk()->assertSee($donor->name)->assertSee('AB-');
         $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee('Root Admin')->assertSee('Organization');

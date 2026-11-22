@@ -276,7 +276,7 @@
                         <div class="bs-mv">
                             <span class="ob-bt">{{ $mv->blood_type }}</span>
                             <div class="me-auto" style="min-width:0;">
-                                <div style="font-size:.86rem; font-weight:600;">{{ $mv->label }}</div>
+                                <div style="font-size:.86rem; font-weight:600;">{{ $mv->label }}@if ($mv->run_count > 1) <span class="ob-muted fw-normal">&times; {{ $mv->run_count }}</span>@endif</div>
                                 <div class="ob-muted text-truncate">{{ $mv->actor?->name ?? 'System' }} &middot; {{ $mv->created_at->diffForHumans() }}</div>
                             </div>
                             <span class="bs-mv-change">{{ $mv->change > 0 ? '+' : '' }}{{ $mv->change }}</span>

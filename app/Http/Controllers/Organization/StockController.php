@@ -28,12 +28,16 @@ class StockController extends OrganizationController
 
         $stock = BloodStock::where('organization_id', $org->id)->get()->keyBy('blood_type');
 
-        // Only the latest few are shown here; the full history has its own page.
-        $movements = StockMovement::with('actor')
-            ->where('organization_id', $org->id)
-            ->latest()
-            ->limit(6)
-            ->get();
+        // Only the latest few are shown here; the full history has its own page. Runs of the same thing
+        // (ten bags expiring on one morning, a day of intake) read as one row with a count, so the six
+        // rows show six different happenings. Read further back so grouping still leaves six.
+        $movements = $this->groupRuns(
+            StockMovement::with('actor')
+                ->where('organization_id', $org->id)
+                ->latest()->latest('id')
+                ->limit(60)
+                ->get()
+        )->take(6);
 
         $movementTotal = StockMovement::where('organization_id', $org->id)->count();
 
@@ -541,5 +545,37 @@ class StockController extends OrganizationController
         }
 
         return $mismatches;
+    }
+
+    /**
+     * Folds neighbouring movements of the same kind (same blood type, type and person, on the same day) into
+     * one row. The row is the newest movement of the run, with `change` summed and `run_count` set; nothing
+     * is saved. Only runs that sit next to each other fold, so the order of events is never rewritten.
+     *
+     * @param  \Illuminate\Support\Collection<int, StockMovement>  $movements  newest first
+     * @return \Illuminate\Support\Collection<int, StockMovement>
+     */
+    private function groupRuns($movements)
+    {
+        $rows = collect();
+        $lastKey = null;
+
+        foreach ($movements as $movement) {
+            $key = implode('|', [$movement->blood_type, $movement->type, $movement->user_id, $movement->created_at->toDisplay()->toDateString()]);
+
+            if ($key === $lastKey) {
+                $row = $rows->last();
+                $row->setAttribute('change', $row->change + $movement->change);
+                $row->setAttribute('run_count', $row->run_count + 1);
+
+                continue;
+            }
+
+            $movement->setAttribute('run_count', 1);
+            $rows->push($movement);
+            $lastKey = $key;
+        }
+
+        return $rows;
     }
 }
