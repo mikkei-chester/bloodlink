@@ -111,30 +111,37 @@
             <nav class="sidebar-nav">
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <i class="ph ph-squares-four"></i> Dashboard
+                    <small class="nav-hint">Your next donation date and what is happening</small>
                 </a>
 
                 <a href="{{ route('ui.findDonationDrive') }}" class="{{ request()->routeIs('ui.findDonationDrive', 'ui.donationDriveDetails') ? 'active' : '' }}">
                     <i class="ph ph-calendar-heart"></i> Find Donation Drive
+                    <small class="nav-hint">Sign up for a blood drive near you</small>
                 </a>
 
                 <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
                     <i class="ph ph-heartbeat"></i> Help a Request
+                    <small class="nav-hint">People who need your blood type now</small>
                 </a>
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
                     <i class="ph ph-drop"></i> Request Blood
+                    <small class="nav-hint">Ask a blood bank for blood</small>
                 </a>
 
                 <a href="{{ route('ui.my-requests') }}" class="{{ request()->routeIs('ui.my-requests') ? 'active' : '' }}">
                     <i class="ph ph-list-checks"></i> My Requests
+                    <small class="nav-hint">Follow the requests you sent</small>
                 </a>
 
                 <a href="{{ route('ui.donation-history') }}" class="{{ request()->routeIs('ui.donation-history') ? 'active' : '' }}">
                     <i class="ph ph-clock-counter-clockwise"></i> Donation History
+                    <small class="nav-hint">Every bag you gave, and certificates</small>
                 </a>
 
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="ph ph-notebook"></i> Activity Log
+                    <small class="nav-hint">Updates about your requests and drives</small>
                     @if (($unreadNotificationCount ?? 0) > 0)
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
@@ -158,6 +165,7 @@
                     <a href="{{ route('ui.profile') }}"><span class="menu-icon"><i class="ph ph-user-circle"></i></span> Profile</a>
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                     <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
+                    <a href="#" class="d-md-none" data-app-welcome-open><span class="menu-icon"><i class="ph ph-question"></i></span> How the app works</a>
                 </div>
             </div>
 
@@ -178,8 +186,10 @@
                 @include('partials.verify-email-banner')
                 {{ $slot }}
             </main>
+            @include('partials.app-tabbar', ['portal' => 'member'])
         </div>
     </div>
+    @include('partials.app-welcome', ['portal' => 'member'])
 
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {

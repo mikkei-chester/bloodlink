@@ -68,6 +68,7 @@
         <div class="auth-form-panel col-lg-7 col-12">
             <div class="auth-card auth-login" data-portal="{{ $activePortal }}">
 
+                @include('auth.partials.app-back')
                 <!-- mobile-only brand mark -->
                 <a href="{{ url('/') }}" class="d-lg-none d-flex align-items-center gap-2 fw-bold text-decoration-none mb-4 justify-content-center">
                     <x-brand-mark size="30" style="color:#7A231D;" />
@@ -133,7 +134,7 @@
 
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                         <div class="form-check mb-0">
-                            <input id="login-remember" type="checkbox" class="form-check-input" name="remember" @checked(old('remember'))>
+                            <input id="login-remember" type="checkbox" class="form-check-input" name="remember" @checked(old('remember')) data-app-default="{{ count(old()) ? '0' : '1' }}">
                             <label for="login-remember" class="form-check-label">{{ __('Remember me') }}</label>
                         </div>
                         @if (Route::has('password.request'))

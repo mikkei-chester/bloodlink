@@ -69,39 +69,47 @@
             <nav class="sidebar-nav">
                 <a href="{{ route('organization.dashboard') }}" class="{{ request()->routeIs('organization.dashboard') ? 'active' : '' }}">
                     <span><i class="ph ph-squares-four"></i> Dashboard</span>
+                    <small class="nav-hint">What needs your attention today</small>
                 </a>
                 <a href="{{ route('organization.requests.index') }}" class="{{ request()->routeIs('organization.requests.*') ? 'active' : '' }}">
                     <span><i class="ph ph-clipboard-text"></i> Blood Requests</span>
+                    <small class="nav-hint">Set priorities and release bags</small>
                     @if(($pendingRequestCount ?? 0) > 0)
                         <span class="nav-badge">{{ $pendingRequestCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.notifications.index') }}" class="{{ request()->routeIs('organization.notifications.*') ? 'active' : '' }}">
                     <span><i class="ph ph-bell"></i> Notifications</span>
+                    <small class="nav-hint">Alerts for your team</small>
                     @if(($unreadNotificationCount ?? 0) > 0)
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.stock.index') }}" class="{{ request()->routeIs('organization.stock.*') ? 'active' : '' }}">
                     <span><i class="ph ph-drop-half"></i> Blood Stock</span>
+                    <small class="nav-hint">Bags on hand, intake and dispatch</small>
                     @if(($lowStockCount ?? 0) > 0)
                         <span class="nav-badge">{{ $lowStockCount }}</span>
                     @endif
                 </a>
                 <a href="{{ route('organization.drives.index') }}" class="{{ request()->routeIs('organization.drives.index', 'organization.drives.create', 'organization.drives.show') ? 'active' : '' }}">
                     <span><i class="ph ph-megaphone"></i> Donation Drives</span>
+                    <small class="nav-hint">Post drives and see who signed up</small>
                 </a>
                 <a href="{{ route('organization.checkin') }}" class="{{ request()->routeIs('organization.checkin') ? 'active' : '' }}">
                     <span><i class="ph ph-scan"></i> Drive Check-in</span>
+                    <small class="nav-hint">Scan a donor's QR code at a drive</small>
                 </a>
                 <a href="{{ route('organization.drives.reports') }}" class="{{ request()->routeIs('organization.drives.reports') ? 'active' : '' }}">
                     <span><i class="ph ph-clipboard-text"></i> Reports</span>
+                    <small class="nav-hint">Donations collected at each drive</small>
                 </a>
                 <a href="{{ route('organization.insights.index') }}" class="{{ request()->routeIs('organization.insights.*') ? 'active' : '' }}">
                     <span><i class="ph ph-chart-line-up"></i> Insights</span>
                 </a>
                 <a href="{{ route('organization.audit.index') }}" class="{{ request()->routeIs('organization.audit.*') ? 'active' : '' }}">
                     <span><i class="ph ph-notebook"></i> Activity Log</span>
+                    <small class="nav-hint">Who did what, and when</small>
                 </a>
 
             </nav>
@@ -126,6 +134,7 @@
                     @endif
                     <a href="{{ route('profile.edit') }}"><span class="menu-icon"><i class="ph ph-gear"></i></span> Account Settings</a>
                     <a href="{{ route('profile.edit') }}#installApp" class="bl-get-app"><span class="menu-icon"><i class="ph ph-device-mobile"></i></span> Install the App</a>
+                    <a href="#" class="d-md-none" data-app-welcome-open><span class="menu-icon"><i class="ph ph-question"></i></span> How the app works</a>
                 </div>
             </div>
 
@@ -146,8 +155,10 @@
                 @include('partials.verify-email-banner')
                 {{ $slot }}
             </main>
+            @include('partials.app-tabbar', ['portal' => 'organization'])
         </div>
     </div>
+    @include('partials.app-welcome', ['portal' => 'organization'])
 
     <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
     <script nonce="{{ Vite::cspNonce() }}">

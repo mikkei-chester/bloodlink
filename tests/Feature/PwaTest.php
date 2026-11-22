@@ -47,9 +47,76 @@ class PwaTest extends TestCase
         $this->assertFileExists(public_path('apple-touch-icon.png'));
     }
 
-    public function test_a_guest_is_sent_to_sign_in(): void
+    public function test_a_guest_sees_the_welcome_screen_with_three_ways_in(): void
     {
-        $this->get('/start?source=pwa')->assertRedirect(route('login'));
+        // Every time, not only the first: a returning guest still has Sign in one tap away.
+        foreach (['/start?source=pwa', '/start'] as $address) {
+            $this->get($address)->assertOk()
+                ->assertSee('href="'.route('login').'"', false)
+                ->assertSee('href="'.route('register').'"', false)
+                ->assertSee('href="'.route('auth.registerOrganization').'"', false)
+                ->assertSee('href="'.route('find-drive').'"', false)
+                ->assertSee('Sign in')
+                ->assertSee('rel="manifest"', false);
+        }
+    }
+
+    public function test_the_welcome_screen_stays_a_plain_page_with_nothing_cached_or_inline(): void
+    {
+        $page = $this->get('/start')->assertOk()->getContent();
+
+        // CSP: no inline handlers or scripts of its own, and no javascript: links.
+        $this->assertStringNotContainsString('onclick=', $page);
+        $this->assertStringNotContainsString('javascript:', $page);
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\bsrc=)(?![^>]*nonce=)/i', $page);
+
+        // The service worker never saves pages, so /start must not appear in what it caches.
+        $this->assertStringNotContainsString("'/start'", file_get_contents(public_path('sw.js')));
+        $this->assertFileExists(public_path('css/start.css'));
+    }
+
+    public function test_sign_in_and_sign_up_pages_lead_back_to_the_welcome_screen_in_the_app(): void
+    {
+        $back = 'class="auth-app-back"';
+
+        foreach (['login', 'register', 'auth.registerOrganization'] as $name) {
+            $this->get(route($name))->assertOk()
+                ->assertSee('href="'.route('start').'" '.$back, false);
+        }
+
+        // Shown only in the installed app: hidden everywhere else.
+        $css = file_get_contents(public_path('css/landingPage.css'));
+        $this->assertMatchesRegularExpression('/\.auth-app-back\s*\{\s*display:\s*none;/', $css);
+        $this->assertMatchesRegularExpression('/@media \(display-mode: standalone\)\s*\{\s*\.auth-app-back\s*\{\s*display:\s*inline-flex/', $css);
+    }
+
+    public function test_signing_out_of_the_installed_app_returns_to_the_welcome_screen(): void
+    {
+        // The installed app marks its logout forms with app=1 (partials.pwa-head); the website does not.
+        $this->actingAs(User::factory()->create())->post('/logout', ['app' => '1'])
+            ->assertRedirect(route('start'))
+            ->assertHeader('Clear-Site-Data', '"cache"');
+        $this->assertGuest();
+
+        $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/');
+    }
+
+    public function test_the_installed_app_ticks_remember_me_but_only_there_and_only_on_a_fresh_form(): void
+    {
+        // The form offers the default; the script applies it only under display-mode: standalone.
+        $this->get(route('login'))->assertOk()
+            ->assertSee('id="login-remember"', false)
+            ->assertSee('data-app-default="1"', false)
+            ->assertDontSee('name="remember" checked', false);
+
+        $head = view('partials.pwa-head')->render();
+        $this->assertStringContainsString("matchMedia('(display-mode: standalone)')", $head);
+        $this->assertStringContainsString('form[action$="/logout"]', $head);
+
+        // After a failed attempt the person's own choice is kept.
+        $this->from(route('login'))->post(route('login'), ['email' => 'nobody@example.com', 'password' => 'wrong'])
+            ->assertRedirect(route('login'));
+        $this->get(route('login'))->assertSee('data-app-default="0"', false);
     }
 
     public function test_each_account_type_is_sent_to_its_own_portal(): void
@@ -165,6 +232,63 @@ class PwaTest extends TestCase
         ]);
         $this->actingAs($organization->user)->get(route('organization.dashboard'))->assertOk()
             ->assertSee($menuLink, false);
+    }
+
+    public function test_each_portal_has_a_phone_tab_bar_with_its_own_places_and_counts(): void
+    {
+        $member = User::factory()->create();
+        $this->actingAs($member)->get(route('ui.findDonationDrive'))->assertOk()
+            ->assertSee('class="app-tabbar', false)
+            ->assertSeeInOrder(['Home', 'Drives', 'Help', 'Request', 'More'])
+            // the current tab is marked for screen readers
+            ->assertSee('href="'.route('ui.findDonationDrive').'" class="app-tab active"', false)
+            ->assertSee('aria-current="page"', false)
+            // "More" opens the full menu
+            ->assertSee('data-bs-target="#appSidebar"', false);
+
+        $organization = Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => 'approved',
+            'city' => 'Panabo City',
+        ]);
+        $this->actingAs($organization->user)->get(route('organization.dashboard'))->assertOk()
+            ->assertSee('href="'.route('organization.requests.index').'" class="app-tab', false)
+            ->assertSee('href="'.route('organization.stock.index').'" class="app-tab', false);
+
+        Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Waiting Hospital',
+            'org_type' => 'hospital',
+            'verification_status' => 'pending',
+            'city' => 'Panabo City',
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('href="'.route('admin.organizations.index').'" class="app-tab', false)
+            ->assertSee('<span class="app-tab-badge" aria-hidden="true">1</span>', false)
+            ->assertSee('1 waiting');
+    }
+
+    public function test_inner_pages_offer_a_way_back_and_the_app_explains_itself(): void
+    {
+        $member = User::factory()->create();
+
+        // Home has no Back button; an inner page does, leading home when there is no history.
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('data-app-back', false)
+            ->assertSee('id="appWelcome"', false)
+            ->assertSee('data-app-welcome-open', false);
+
+        $this->actingAs($member)->get(route('ui.my-requests'))->assertOk()
+            ->assertSee('href="'.route('dashboard').'" class="app-topbar-btn" data-app-back', false)
+            // the phone menu says what each place is for
+            ->assertSee('class="nav-hint"', false);
+    }
+
+    public function test_phone_form_fields_are_large_enough_that_iphones_do_not_zoom_in(): void
+    {
+        $this->assertMatchesRegularExpression('/select, textarea\) \{ font-size: 16px; \}/', file_get_contents(resource_path('css/app.scss')));
     }
 
     public function test_signed_in_pages_reach_the_screen_edges_on_notched_phones(): void
