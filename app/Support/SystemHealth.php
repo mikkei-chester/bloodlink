@@ -54,9 +54,13 @@ class SystemHealth
         if (! $last) {
             // On a development machine the scheduler is only there when composer dev started it, so
             // "not run yet" is expected; on a real server it means the cron entry is missing.
-            return $check + (app()->isProduction()
-                ? ['status' => 'warn', 'detail' => 'Have not run yet. They need the scheduler: a server runs php artisan schedule:run every minute.']
-                : ['status' => 'ok', 'detail' => 'Not started on this machine yet (composer dev starts it). A server runs php artisan schedule:run every minute.']);
+            $server = app()->isProduction();
+
+            return $check + [
+                'status' => $server ? 'warn' : 'ok',
+                'detail' => ($server ? 'Have not run yet.' : 'Not started on this machine yet (composer dev starts it).')
+                    .' A server runs php artisan schedule:run every minute.',
+            ];
         }
 
         $ago = Carbon::createFromTimestamp($last);

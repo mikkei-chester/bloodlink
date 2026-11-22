@@ -9,6 +9,9 @@ use Illuminate\Support\Collection;
 
 class UserActivityFeed
 {
+    /** How many times the short feed's size is read for the sources that can fold into one entry per drive. */
+    private const DRIVE_OVERFETCH = 3;
+
     /**
      * A user's activity, newest first: what they did themselves (account, donor card,
      * blood requests, drive donations) plus the notifications sent to them.
@@ -22,10 +25,9 @@ class UserActivityFeed
      */
     public static function forUser(User $user, ?int $limit = null, bool $onePerDrive = false): Collection
     {
-        $fullLimit = $limit;
-        if ($onePerDrive && $limit) {
-            $limit *= 3;   // read further back, since some entries will fold into a neighbour
-        }
+        // Only entries about a drive can fold into a neighbour, so only those sources (and the notifications,
+        // which carry the reminders) are read further back.
+        $driveLimit = $onePerDrive && $limit ? $limit * self::DRIVE_OVERFETCH : $limit;
 
         $entries = collect();
 
@@ -66,7 +68,7 @@ class UserActivityFeed
             ->where('donor_id', $user->id)
             ->where('attended', true)
             ->latest()
-            ->when($limit, fn ($q) => $q->limit($limit))
+            ->when($driveLimit, fn ($q) => $q->limit($driveLimit))
             ->get();
         foreach ($donations as $donation) {
             $entries->push([
@@ -84,7 +86,7 @@ class UserActivityFeed
             ->where('user_id', $user->id)
             ->where('status', 'signed_up')
             ->latest('updated_at')
-            ->when($limit, fn ($q) => $q->limit($limit))
+            ->when($driveLimit, fn ($q) => $q->limit($driveLimit))
             ->get();
         foreach ($signups as $signup) {
             $entries->push([
@@ -110,7 +112,7 @@ class UserActivityFeed
             ]);
         }
 
-        $notifications = $user->notifications()->latest()->when($limit, fn ($q) => $q->limit($limit))->get();
+        $notifications = $user->notifications()->latest()->when($driveLimit, fn ($q) => $q->limit($driveLimit))->get();
         foreach ($notifications as $notification) {
             $isRequest = str_contains($notification->type, 'BloodRequest');
             $isResponse = str_contains($notification->type, 'DonorResponse') || str_contains($notification->type, 'Drive');
@@ -129,17 +131,10 @@ class UserActivityFeed
         $entries = $entries->sortByDesc('at')->values();
 
         if ($onePerDrive) {
-            $seen = [];
-            $entries = $entries->filter(function ($entry) use (&$seen) {
-                $driveId = $entry['drive_id'] ?? null;
-                if ($driveId === null) {
-                    return true;
-                }
-
-                return ! ($seen[$driveId] ?? false) && ($seen[$driveId] = true);
-            })->values();
+            // Newest first, so unique() keeps the newest entry per drive; entries with no drive keep their own key.
+            $entries = $entries->unique(fn ($entry, $i) => isset($entry['drive_id']) ? 'drive-'.$entry['drive_id'] : $i)->values();
         }
 
-        return $fullLimit ? $entries->take($fullLimit) : $entries;
+        return $limit ? $entries->take($limit) : $entries;
     }
 }

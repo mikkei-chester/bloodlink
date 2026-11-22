@@ -238,7 +238,7 @@
                             <tbody>
                                 @foreach ($charts['bloodTypes'] as $type)
                                     @php $n = $charts['stockByType'][$type]; $st = $charts['stockStatus'][$type]; $cards = $charts['donorsByType'][$type]; @endphp
-                                    <tr title="{{ $type }}: {{ $n }} unit{{ $n === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}; {{ $cards }} donor card{{ $cards === 1 ? '' : 's' }}">
+                                    <tr @if ($st['days'] !== null) title="About {{ $st['days'] }} days of supply" @endif>
                                         <td><span class="ob-bt">{{ $type }}</span></td>
                                         <td style="min-width: 9rem;">
                                             <div class="ob-bar-row p-0">

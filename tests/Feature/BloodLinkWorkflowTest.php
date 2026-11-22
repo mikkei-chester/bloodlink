@@ -1234,9 +1234,11 @@ class BloodLinkWorkflowTest extends TestCase
 
         // Never run yet: on a development machine that is normal; on a server it is worth a look, but not
         // an emergency, so there is no banner either way.
+        $this->app['env'] = 'testing';
         $this->assertSame('ok', $statuses()['scheduler']);
         $this->app['env'] = 'production';
         $this->assertSame('warn', $statuses()['scheduler']);
+        $this->app['env'] = 'testing';
         $this->actingAs($admin)->get('/admin')->assertOk()
             ->assertSee('System health')
             ->assertDontSee('id="healthBanner"', false);
@@ -1262,9 +1264,10 @@ class BloodLinkWorkflowTest extends TestCase
         DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->timestamp, 'created_at' => now()->timestamp]);
         $this->assertSame('ok', $statuses()['queue']);
 
-        // Mail on the log driver is flagged on a server (still production from above); a real mailer is not,
-        // and on a development machine the log driver is the normal setup.
+        // Mail on the log driver is flagged on a server; a real mailer is not, and on a development machine
+        // the log driver is the normal setup.
         config(['mail.default' => 'log']);
+        $this->app['env'] = 'production';
         $this->assertSame('warn', $statuses()['mail']);
         $this->app['env'] = 'testing';
         $this->assertSame('ok', $statuses()['mail']);

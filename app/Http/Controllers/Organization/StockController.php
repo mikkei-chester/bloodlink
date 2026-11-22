@@ -13,6 +13,7 @@ use App\Support\DemandForecast;
 use App\Support\Stock\IntakeResult;
 use App\Support\Stock\RecordIntake;
 use App\Support\Stock\StockLabels;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,14 +31,15 @@ class StockController extends OrganizationController
 
         // Only the latest few are shown here; the full history has its own page. Runs of the same thing
         // (ten bags expiring on one morning, a day of intake) read as one row with a count, so the six
-        // rows show six different happenings. Read further back so grouping still leaves six.
+        // rows show six different happenings. Read further back so grouping still leaves six, and
+        // load the people only for the rows that are shown.
         $movements = $this->groupRuns(
-            StockMovement::with('actor')
-                ->where('organization_id', $org->id)
+            StockMovement::where('organization_id', $org->id)
                 ->latest()->latest('id')
                 ->limit(60)
-                ->get()
-        )->take(6);
+                ->get(),
+            6
+        )->load('actor');
 
         $movementTotal = StockMovement::where('organization_id', $org->id)->count();
 
@@ -552,12 +554,13 @@ class StockController extends OrganizationController
      * one row. The row is the newest movement of the run, with `change` summed and `run_count` set; nothing
      * is saved. Only runs that sit next to each other fold, so the order of events is never rewritten.
      *
-     * @param  \Illuminate\Support\Collection<int, StockMovement>  $movements  newest first
-     * @return \Illuminate\Support\Collection<int, StockMovement>
+     * @param  EloquentCollection<int, StockMovement>  $movements  newest first
+     * @param  int  $max  stop once this many rows are complete; later movements cannot change them
+     * @return EloquentCollection<int, StockMovement>
      */
-    private function groupRuns($movements)
+    private function groupRuns(EloquentCollection $movements, int $max): EloquentCollection
     {
-        $rows = collect();
+        $rows = new EloquentCollection;
         $lastKey = null;
 
         foreach ($movements as $movement) {
@@ -569,6 +572,10 @@ class StockController extends OrganizationController
                 $row->setAttribute('run_count', $row->run_count + 1);
 
                 continue;
+            }
+
+            if ($rows->count() === $max) {
+                break;
             }
 
             $movement->setAttribute('run_count', 1);
