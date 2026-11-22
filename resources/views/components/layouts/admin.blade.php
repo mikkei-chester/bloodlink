@@ -11,6 +11,7 @@
     <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/fill/style.css') }}">
+    @include('partials.app-font')
 
     <style>
         :root { --sidebar-bg: var(--sb-bg); --sidebar-hover: var(--sb-hover); }

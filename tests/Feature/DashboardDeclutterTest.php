@@ -287,6 +287,33 @@ class DashboardDeclutterTest extends TestCase
             ->assertDontSee('Your first donation will show here');
     }
 
+    public function test_the_organization_dashboard_carries_a_bag_row_for_phones_that_says_the_state_in_words(): void
+    {
+        $org = $this->organization();
+        $this->alert($org, 'O-');
+
+        $this->dashboardAs($org)
+            ->assertSee('<ul class="bag-row">', false)
+            // The state is in the label and the words under the bag, never colour alone.
+            ->assertSee('aria-label="O-: 0 bags, out of stock"', false)
+            ->assertSee('<span class="bag-state" aria-hidden="true">Out</span>', false);
+    }
+
+    public function test_every_signed_in_portal_loads_the_self_hosted_app_font(): void
+    {
+        $org = $this->organization();
+        $member = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        foreach ([[$org->user, 'organization.dashboard'], [$member, 'dashboard'], [$admin, 'admin.dashboard']] as [$user, $route]) {
+            $html = $this->actingAs($user)->get(route($route))->assertOk()
+                ->assertSee('vendor/fonts/fonts.css', false)
+                ->getContent();
+            // Self-hosted only: no font host is reached.
+            $this->assertStringNotContainsString('fonts.googleapis.com', $html);
+        }
+    }
+
     public function test_a_member_who_can_donate_gets_the_drive_named_once_not_highlighted_twice(): void
     {
         $member = User::factory()->create();

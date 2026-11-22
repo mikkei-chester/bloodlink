@@ -243,6 +243,9 @@
                         <h2 class="ob-panel-title"><i class="ph ph-chart-bar" aria-hidden="true"></i> Stock by blood type</h2>
                         <a href="{{ route('organization.stock.index') }}" class="ob-link">Manage</a>
                     </div>
+                    {{-- Phones get the bags (partials.bag-row); from 768px up the bars read better beside the table. --}}
+                    <div class="d-md-none">@include('partials.bag-row', ['stockStatus' => $stockStatus, 'bloodTypes' => $bloodTypes])</div>
+                    <div class="d-none d-md-block">
                     @foreach ($bloodTypes as $type)
                         @php $st = $stockStatus[$type]; @endphp
                         <div class="ob-bar-row" title="{{ $type }}: {{ $units[$type] }} unit{{ $units[$type] === 1 ? '' : 's' }}{{ $st['days'] !== null ? ', about ' . $st['days'] . ' days of supply' : '' }}">
@@ -256,6 +259,7 @@
                             <span class="ob-bar-flag">@if ($st['status'] !== 'normal' && ! $alertedTypes->contains($type))<span class="ob-badge {{ $st['class'] }}">{{ $st['label'] }}</span>@endif</span>
                         </div>
                     @endforeach
+                    </div>
                     <p class="ob-muted od-stock-note">Bags on hand now.</p>
                 </div>
             </div>
