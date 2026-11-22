@@ -117,6 +117,14 @@
                     @endif
                 </a>
                 <a href="{{ route('admin.donors.index') }}" class="{{ request()->routeIs('admin.donors.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.requests.index') }}" class="{{ request()->routeIs('admin.requests.*') ? 'active' : '' }}">
+                    <span><i class="ph ph-clipboard-text"></i> Requests</span>
+                    <small class="nav-hint">Look into any blood request</small>
+                </a>
+                <a href="{{ route('admin.drives.index') }}" class="{{ request()->routeIs('admin.drives.*') ? 'active' : '' }}">
+                    <span><i class="ph ph-calendar-heart"></i> Drives</span>
+                    <small class="nav-hint">Donation drives at every organization</small>
+                </a>
                     <span><i class="ph ph-user-check"></i> Donors</span>
                     <small class="nav-hint">Check and approve donor cards</small>
                     @if(($pendingDonorCount ?? 0) > 0)

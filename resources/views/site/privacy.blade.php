@@ -79,7 +79,7 @@
             <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name, by the exact email the member gives them, or by scanning the member's check-in code, to attach the donation to the right account. They see your name, city, the blood type on your donor card and whether your last donation was long enough ago, never your email or phone. Messages to donors are sent by BloodLink, not by the blood bank.</td></tr>
             <tr><td>A blood bank, in its own downloads</td><td>A blood bank can download its records as a spreadsheet: the requests sent to it (with the requester's name), its stock movements, and who donated at its drives. Administrators can download organizations and requests, without the requester's name.</td></tr>
             <tr><td>Blood banks and administrators, where your name is listed</td><td>Your profile picture, if you added one. Other members never see it.</td></tr>
-            <tr><td>Administrators</td><td>Account details, donor card files and organization documents, in order to verify them, and the record of actions on the platform.</td></tr>
+            <tr><td>Administrators</td><td>Account details, donor card files and organization documents, in order to verify them, and the record of actions on the platform. To look into a complaint they can also open any blood request (including which account posted it, but never its notes or document) and any donation drive (counts only, no donor names).</td></tr>
           </tbody>
         </table>
         <p>Uploaded documents are kept in private storage. They are not reachable by a public link; the site shows a request's document only to the blood bank handling it, and donor card and organization documents only to administrators who verify them.</p>
