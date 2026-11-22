@@ -115,7 +115,7 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_admin_pages_are_refused_to_non_admins(): void
     {
-        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
+        $this->actingAs(User::factory()->create())->get('/admin')->assertNotFound();
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin')->assertOk();
     }
 
@@ -727,7 +727,7 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertDontSee('The organization decides whether to call donors.');   // not repeated on every row
 
         // Each portal's page is closed to the other account types.
-        $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertForbidden();
+        $this->actingAs($org->user)->get(route('admin.notifications.index'))->assertNotFound();
         $this->actingAs($admin)->get(route('organization.notifications.index'))->assertForbidden();
     }
 
@@ -3506,7 +3506,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertStringNotContainsString('Private Person', $csv);
         $this->assertStringContainsString($org->org_name, $this->actingAs($admin)->get(route('admin.exports.organizations'))->streamedContent());
 
-        $this->actingAs($org->user)->get(route('admin.exports.requests'))->assertForbidden();
+        $this->actingAs($org->user)->get(route('admin.exports.requests'))->assertNotFound();
     }
 
     // ---- Appearance settings ----

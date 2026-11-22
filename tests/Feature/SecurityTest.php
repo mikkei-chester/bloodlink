@@ -121,16 +121,16 @@ class SecurityTest extends TestCase
         $org = $this->organization('pending');
         $donor = DonorProfile::create(['user_id' => $target->id, 'blood_type' => 'O+', 'verification_status' => 'pending', 'is_available' => true]);
 
-        $this->actingAs($member)->get('/admin')->assertForbidden();
-        $this->actingAs($member)->get('/admin/users')->assertForbidden();
-        $this->actingAs($member)->get("/admin/users/{$target->id}")->assertForbidden();
-        $this->actingAs($member)->get('/admin/audit-log')->assertForbidden();
-        $this->actingAs($member)->get("/admin/donors/{$donor->id}/document")->assertForbidden();
-        $this->actingAs($member)->get("/admin/organizations/{$org->id}/document")->assertForbidden();
-        $this->actingAs($member)->post("/admin/organizations/{$org->id}/approve")->assertForbidden();
-        $this->actingAs($member)->post("/admin/donors/{$donor->id}/approve")->assertForbidden();
-        $this->actingAs($member)->patch("/admin/users/{$member->id}/role", ['role' => 'admin'])->assertForbidden();
-        $this->actingAs($member)->delete("/admin/users/{$target->id}")->assertForbidden();
+        $this->actingAs($member)->get('/admin')->assertNotFound();
+        $this->actingAs($member)->get('/admin/users')->assertNotFound();
+        $this->actingAs($member)->get("/admin/users/{$target->id}")->assertNotFound();
+        $this->actingAs($member)->get('/admin/audit-log')->assertNotFound();
+        $this->actingAs($member)->get("/admin/donors/{$donor->id}/document")->assertNotFound();
+        $this->actingAs($member)->get("/admin/organizations/{$org->id}/document")->assertNotFound();
+        $this->actingAs($member)->post("/admin/organizations/{$org->id}/approve")->assertNotFound();
+        $this->actingAs($member)->post("/admin/donors/{$donor->id}/approve")->assertNotFound();
+        $this->actingAs($member)->patch("/admin/users/{$member->id}/role", ['role' => 'admin'])->assertNotFound();
+        $this->actingAs($member)->delete("/admin/users/{$target->id}")->assertNotFound();
         $this->actingAs($member)->get('/organization/stock')->assertForbidden();
         $this->actingAs($member)->get('/organization/donors/search?q=te')->assertForbidden();
 
@@ -356,10 +356,16 @@ class SecurityTest extends TestCase
             ->assertSee('Page not found')
             ->assertSee('BloodLink');
 
+        // An organization page still answers "forbidden" (the admin side answers "not found", see AdminEntryHiddenTest).
         $this->actingAs(User::factory()->create())
-            ->get('/admin')
+            ->get('/organization/stock')
             ->assertForbidden()
             ->assertSee("You can't open this page");
+
+        $this->actingAs(User::factory()->create())
+            ->get('/admin')
+            ->assertNotFound()
+            ->assertSee('Page not found');
     }
 
     public function test_forwarded_headers_count_only_behind_a_configured_tunnel_or_proxy(): void

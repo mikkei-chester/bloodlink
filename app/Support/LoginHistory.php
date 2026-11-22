@@ -4,7 +4,10 @@ namespace App\Support;
 
 use App\Models\LoginEvent;
 use App\Models\User;
+use App\Notifications\AdminNewDeviceSignIn;
+use App\Notifications\AdminSignInLockout;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,6 +42,20 @@ class LoginHistory
                 'new_device' => $newDevice,
                 'created_at' => now(),
             ]);
+
+            // An administrator account is worth more to an attacker than any other, so its owner is told
+            // about a sign-in from a device it has not been used from before (bell, plus email unless
+            // they turned email off). The notification is queued; a failure here never blocks the sign-in.
+            if ($newDevice && $user->isAdmin()) {
+                $user->notify(new AdminNewDeviceSignIn($device, $request->ip(), now()->toDisplay()->format('M j, Y g:i A')));
+            }
+
+            // A lockout of an administrator account means someone is hammering it. Tell its owner once
+            // an hour at most (every blocked attempt writes a row, but not an email).
+            if ($result === LoginEvent::LOCKED && $user && $user->isAdmin()
+                && Cache::add('admin-lockout-alert:'.$user->id, 1, now()->addHour())) {
+                $user->notify(new AdminSignInLockout($device, $request->ip(), now()->toDisplay()->format('M j, Y g:i A')));
+            }
 
             // Old rows are cleared as new ones arrive, so there is no job to schedule or forget.
             if (random_int(1, 50) === 1) {

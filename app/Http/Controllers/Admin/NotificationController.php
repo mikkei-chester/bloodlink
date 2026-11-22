@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 
 /**
- * The administrator's notifications (stock alerts for types that ran out, so far). Opening the page
+ * The administrator's notifications (stock alerts for types that ran out, and sign-ins from a new device). Opening the page
  * counts as having seen them, so the sidebar badge clears.
  */
 class NotificationController extends Controller
@@ -23,8 +23,12 @@ class NotificationController extends Controller
             'subtitle' => $n->data['subtitle'] ?? '',
             'at' => $n->created_at,
             'unread' => $n->read_at === null,
-            'url' => isset($n->data['stock_alert_id']) ? route('admin.dashboard').'#stockAlertsPanel' : null,
-            'action' => isset($n->data['stock_alert_id']) ? 'See open stock alerts' : null,
+            'url' => isset($n->data['stock_alert_id'])
+                ? route('admin.dashboard').'#stockAlertsPanel'
+                : (isset($n->data['sign_ins']) ? route('admin.sign-ins.index') : null),
+            'action' => isset($n->data['stock_alert_id'])
+                ? 'See open stock alerts'
+                : (isset($n->data['sign_ins']) ? 'See the sign-in history' : null),
         ]);
 
         $user->unreadNotifications()->update(['read_at' => now()]);

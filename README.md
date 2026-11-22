@@ -84,7 +84,7 @@ Register a normal account in the browser, then promote it from the terminal:
 
     php artisan bloodlink:make-admin you@example.com
 
-After that, sign in on the Admin tab of the login page. Further admins can be promoted from the admin Users page.
+After that, sign in on the normal login page (there is no public Admin link; your account sends you to the admin side). Further admins can be promoted from the admin Users page.
 
 ### Demo data (optional)
 

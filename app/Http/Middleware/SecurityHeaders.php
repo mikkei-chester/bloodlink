@@ -42,6 +42,13 @@ class SecurityHeaders
         $response->headers->set('Cross-Origin-Resource-Policy', 'same-origin');
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
+        // The admin side and the sign-in page are never worth a search result (decided 2026-11-22,
+        // with the public admin link removed). robots.txt stays empty on purpose: a Disallow line
+        // for /admin would list the address for anyone who reads it.
+        if ($request->is('admin', 'admin/*', 'login')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         if ($request->isSecure() && config('security.hsts_max_age') > 0) {
             $response->headers->set('Strict-Transport-Security', 'max-age='.config('security.hsts_max_age'));
         }

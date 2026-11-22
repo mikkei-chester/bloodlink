@@ -156,7 +156,7 @@ class SignInHistoryTest extends TestCase
         $member = User::factory()->create();
         LoginEvent::create(['email_attempted' => 'guess@example.test', 'result' => 'failed', 'ip' => '10.1.1.1', 'created_at' => now()]);
 
-        $this->actingAs($member)->get(route('admin.sign-ins.index'))->assertForbidden();
+        $this->actingAs($member)->get(route('admin.sign-ins.index'))->assertNotFound();
 
         $this->actingAs($admin)->get(route('admin.sign-ins.index'))
             ->assertOk()

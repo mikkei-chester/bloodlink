@@ -155,7 +155,7 @@ class InsightsTest extends TestCase
     {
         $member = User::factory()->create();
 
-        $this->actingAs($member)->get(route('admin.insights.index'))->assertForbidden();
+        $this->actingAs($member)->get(route('admin.insights.index'))->assertNotFound();
         $this->actingAs($member)->get(route('organization.insights.index'))->assertForbidden();
     }
 
