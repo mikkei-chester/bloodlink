@@ -18,7 +18,14 @@ class ApplicationController extends Controller
      */
     public function show(Organization $organization)
     {
-        abort_unless($organization->user_id === auth()->id() || auth()->user()->role === 'admin', 403);
+        // The owner, an administrator, and (once the organization is suspended, which sends the whole
+        // team here) its active staff.
+        abort_unless(
+            $organization->user_id === auth()->id()
+                || auth()->user()->role === 'admin'
+                || $organization->teamUsers()->contains('id', auth()->id()),
+            403
+        );
 
         return view('organization.application', compact('organization'));
     }

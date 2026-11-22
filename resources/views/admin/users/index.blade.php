@@ -50,6 +50,7 @@
                                         <x-avatar :user="$user" class="ad-initial" />
                                         <div style="min-width:0;">
                                             <a href="{{ route('admin.users.show', $user) }}" class="ad-name">{{ $user->name }}</a>
+                                            @if ($user->isSuspended())<span class="ob-badge ob-badge-amber ms-1"><i class="ph-fill ph-pause-circle"></i> Suspended</span>@endif
                                             <div class="ob-muted">{{ $user->email }}</div>
                                         </div>
                                     </div>

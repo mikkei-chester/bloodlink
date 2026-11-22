@@ -202,6 +202,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         // --------------------
         // Donor Actions
         // --------------------
+        Route::post('organizations/{organization}/suspend', [AdminOrganizationController::class, 'suspend'])->middleware('throttle:20,1')->name('organizations.suspend');
+
+        Route::post('organizations/{organization}/reinstate', [AdminOrganizationController::class, 'reinstate'])->middleware('throttle:20,1')->name('organizations.reinstate');
+
 
         Route::post('donors/{donor}/approve',[DonorController::class, 'approve'])->name('donors.approve');
 
@@ -216,6 +220,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::delete('users/{user}',[UserController::class, 'destroy'])->name('users.destroy');
     });
 
+        Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->middleware('throttle:20,1')->name('users.suspend');
+        Route::post('users/{user}/reinstate', [UserController::class, 'reinstate'])->middleware('throttle:20,1')->name('users.reinstate');
 
 // ============================================================
 // PUBLIC ORGANIZATION REGISTRATION

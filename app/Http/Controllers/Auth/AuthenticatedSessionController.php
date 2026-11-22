@@ -46,6 +46,20 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        // A member an administrator suspended is refused the same way (organizations are suspended as a
+        // whole and are met by the notice on their application page instead).
+        if ($user->isSuspended()) {
+            LoginHistory::record($request, LoginEvent::SUSPENDED, $user);
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'This account is suspended.'.($user->suspension_reason ? " Reason: {$user->suspension_reason}." : '').' If you think this is a mistake, contact a BloodLink administrator.',
+            ]);
+        }
+
         // The account decides the portal; the tab only changes the form's wording. The password was
         // right, so someone on the wrong tab is signed in to their own portal with a note, not refused.
         $portal = $user->isAdmin() ? 'admin' : ($user->isOrganizationAccount() ? 'organization' : 'donor');

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\AccountAccessChanged;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 use App\Models\AuditLog;
 
@@ -91,6 +93,80 @@ class UserController extends Controller
         return $request->wantsJson()
             ? response()->json(['ok' => true])
             : back()->with('success', $granted ? 'Administrator access granted.' : 'Administrator access removed.');
+    }
+
+    /**
+     * Admin: suspend a member account (a donor and/or requester). They are signed out everywhere at
+     * once, cannot sign in until reinstated, and are left out of donor alerts and donor search.
+     * Nothing is deleted. Administrators are not suspended here (remove the role first) and an
+     * organization is suspended as a whole from the Organizations page.
+     */
+    public function suspend(Request $request, User $user)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+
+        $data = $request->validate(['reason' => 'required|string|min:5|max:1000']);
+
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'You cannot suspend your own account.');
+        }
+
+        if ($user->role === 'admin') {
+            return back()->with('error', 'An administrator account cannot be suspended. Remove the administrator role first.');
+        }
+
+        if ($user->isOrganizationAccount()) {
+            return back()->with('error', 'This is an organization account. Suspend the organization from the Organizations page instead.');
+        }
+
+        if ($user->isSuspended()) {
+            return back()->with('error', "{$user->name} is already suspended.");
+        }
+
+        DB::transaction(function () use ($user, $data) {
+            $user->forceFill([
+                'suspended_at' => now(),
+                'suspension_reason' => $data['reason'],
+                'suspended_by' => auth()->id(),
+            ])->save();
+            $user->endSessions();
+
+            AuditLog::record('Account Suspended', "{$user->name} ({$user->email}) was suspended. Reason: {$data['reason']}");
+        });
+
+        try {
+            $user->notifyNow(new AccountAccessChanged('suspended', null, $data['reason']));
+        } catch (\Throwable $e) {
+            report($e);   // the suspension is saved; a mail server that is down must not hide that
+        }
+
+        return back()->with('success', "{$user->name} was suspended and signed out.");
+    }
+
+    /**
+     * Admin: reinstate a suspended member. Everything is as they left it.
+     */
+    public function reinstate(User $user)
+    {
+        abort_unless(auth()->user()->role === 'admin', 403);
+
+        if (! $user->isSuspended()) {
+            return back()->with('error', "{$user->name} is not suspended.");
+        }
+
+        DB::transaction(function () use ($user) {
+            $user->forceFill(['suspended_at' => null, 'suspension_reason' => null, 'suspended_by' => null])->save();
+
+            AuditLog::record('Account Reinstated', "{$user->name} ({$user->email}) was reinstated.");
+        });
+
+        try {
+            $user->notifyNow(new AccountAccessChanged('reinstated'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return back()->with('success', "{$user->name} was reinstated and can sign in again.");
     }
 
     public function destroy(User $user)

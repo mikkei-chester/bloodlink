@@ -29,7 +29,9 @@ class SystemHealth
      */
     public static function checks(): array
     {
-        return [self::scheduler(), self::queue(), self::failedJobs(), self::mail()];
+        // Background work first (these can be "bad"), then whether the records agree with themselves
+        // (DataChecks, never worse than "warn").
+        return [self::scheduler(), self::queue(), self::failedJobs(), self::mail(), ...DataChecks::checks()];
     }
 
     /** The worst status among the checks: bad, then warn, then ok. */

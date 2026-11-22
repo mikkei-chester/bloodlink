@@ -382,7 +382,7 @@
                 <span class="db-fold-icon" aria-hidden="true"><i class="ph ph-pulse"></i></span>
                 <span>
                     <span class="db-fold-title">System health</span>
-                    <span class="db-fold-hint">Hourly jobs, emails and stock alerts, and failed work</span>
+                    <span class="db-fold-hint">Hourly jobs, emails, failed work, and whether the records agree</span>
                 </span>
                 <span class="ob-badge {{ $healthMeta[$healthStatus][1] }} ms-auto">{{ $healthWord }}</span>
                 <span class="db-fold-toggle ms-0" aria-hidden="true"><span class="when-closed">Show</span><span class="when-open">Hide</span> <i class="ph ph-caret-down"></i></span>

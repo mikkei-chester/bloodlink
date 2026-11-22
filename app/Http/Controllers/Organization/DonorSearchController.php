@@ -25,6 +25,7 @@ class DonorSearchController extends OrganizationController
         // city and donor card (Data Privacy Act: data minimization).
         $donors = User::select('id', 'name', 'city')
             ->where('role', '!=', 'admin')
+            ->whereNull('suspended_at')   // a suspended member cannot be logged as a donor
             ->whereDoesntHave('organization')
             ->where(function ($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%")

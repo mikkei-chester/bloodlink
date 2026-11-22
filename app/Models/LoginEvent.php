@@ -17,12 +17,15 @@ class LoginEvent extends Model
 
     public const REMOVED_STAFF = 'removed_staff';
 
+    public const SUSPENDED = 'suspended';
+
     /** Label and badge colour per result, shared by every sign-in page. */
     public const RESULTS = [
         self::SUCCESS => ['Signed in', 'green'],
         self::FAILED => ['Wrong password', 'amber'],
         self::LOCKED => ['Locked out', 'red'],
         self::REMOVED_STAFF => ['Removed staff', 'grey'],
+        self::SUSPENDED => ['Suspended account', 'red'],
     ];
 
     public $timestamps = false;

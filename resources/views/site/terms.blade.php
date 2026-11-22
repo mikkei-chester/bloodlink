@@ -80,7 +80,7 @@
           <li>harass other users or contact them for anything other than a donation or request;</li>
           <li>interfere with the site or try to break its security.</li>
         </ul>
-        <p>We may reject a donor card or an organization, or remove an account, that breaks these terms.</p>
+        <p>We may reject a donor card or an organization, suspend or remove an account, or suspend an organization, that breaks these terms. A suspended account cannot sign in, and a suspended organization's portal is closed and it is hidden from members. Nothing is deleted by suspending, and an administrator can reinstate it. You are emailed the reason.</p>
 
         <h2 id="limits">7. Limits of the service</h2>
         <ul>

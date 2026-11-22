@@ -12,6 +12,7 @@
             'approved' => ['Verified', 'ob-badge-green'],
             'pending' => ['Pending review', 'ob-badge-amber'],
             'rejected' => ['Rejected', 'ob-badge-red'],
+            'suspended' => ['Suspended', 'ob-badge-amber'],
         ];
 
         $isSelf = $user->id === auth()->id();
@@ -52,6 +53,9 @@
                     <span class="ob-badge {{ $typeBadge[1] }}"><i class="{{ \App\Support\Icons::classes($typeBadge[2]) }}"></i> {{ $typeBadge[0] }}</span>
                     @if ($user->donorProfile)
                         <span class="ob-badge ob-badge-red"><i class="ph ph-drop"></i> Donor, {{ $user->donorProfile->blood_type }}</span>
+                    @endif
+                    @if ($user->isSuspended())
+                        <span class="ob-badge ob-badge-amber"><i class="ph-fill ph-pause-circle"></i> Suspended</span>
                     @endif
                     @if ($isSelf)
                         <span class="ob-badge ob-badge-amber">This is you</span>
@@ -142,6 +146,34 @@
                         </form>
                     @endif
                 </div>
+
+                {{-- Suspend is the reversible step: sign-in stops, nothing is deleted. Delete (below) is for good. --}}
+                @if ($type === 'member' && ! $isSelf)
+                    <div class="ob-panel mb-3">
+                        <p class="ob-panel-title mb-1"><i class="ph ph-pause-circle"></i> Suspension</p>
+                        @if ($user->isSuspended())
+                            <p class="ob-muted mb-2">Suspended {{ $user->suspended_at->toDisplay()->format('M j, Y') }}. They cannot sign in and get no donor alerts.</p>
+                            <div class="ob-muted mb-3" style="border-left:3px solid #E8B64A; padding-left:.7rem;">{{ $user->suspension_reason }}</div>
+                            <form method="POST" action="{{ route('admin.users.reinstate', $user) }}" data-confirm="Reinstate {{ $user->name }}? They can sign in again and are told.">
+                                @csrf
+                                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-play"></i> Reinstate account</button>
+                            </form>
+                        @else
+                            <p class="ob-muted mb-3">Signs them out everywhere, stops sign-in and donor alerts, and emails them the reason. Nothing is deleted, and you can reinstate the account at any time.</p>
+                            <form method="POST" action="{{ route('admin.users.suspend', $user) }}" data-confirm="Suspend {{ $user->name }}? They are signed out straight away.">
+                                @csrf
+                                <label class="ob-label" for="suspendReason">Reason (emailed to them and kept in the audit log)</label>
+                                <textarea id="suspendReason" name="reason" class="ob-input form-control mb-2" rows="2" minlength="5" maxlength="1000" required placeholder="e.g. Reported for posting false blood requests."></textarea>
+                                <button type="submit" class="ob-btn"><i class="ph ph-pause"></i> Suspend account</button>
+                            </form>
+                        @endif
+                    </div>
+                @elseif ($type === 'organization' && $user->organization)
+                    <div class="ob-panel mb-3">
+                        <p class="ob-panel-title mb-1"><i class="ph ph-pause-circle"></i> Suspension</p>
+                        <p class="ob-muted mb-0">An organization is suspended as a whole, for its owner and every staff member. Use the Suspend button on the <a href="{{ route('admin.organizations.index', ['status' => $user->organization->verification_status]) }}#org-{{ $user->organization->id }}" class="ob-link">Organizations page</a>.</p>
+                    </div>
+                @endif
 
                 @unless ($isSelf)
                     <div class="us-danger">

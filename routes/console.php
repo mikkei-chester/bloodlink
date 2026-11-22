@@ -202,22 +202,8 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     // other (or data was edited by hand). Report-only unless --fix is given.
     $today = now()->localDate()->toDateString();
 
-    $units = BloodUnit::where('status', 'available')
-        ->selectRaw('organization_id, blood_type, count(*) as total')
-        ->groupBy('organization_id', 'blood_type')
-        ->get()
-        ->keyBy(fn ($r) => $r->organization_id.'|'.$r->blood_type);
-    $counters = BloodStock::all()->keyBy(fn ($s) => $s->organization_id.'|'.$s->blood_type);
-
-    $rows = [];
-    foreach ($counters->keys()->merge($units->keys())->unique()->sort() as $key) {
-        [$orgId, $type] = explode('|', $key);
-        $counter = (int) ($counters[$key]->units_available ?? 0);
-        $available = (int) ($units[$key]->total ?? 0);
-        if ($counter !== $available) {
-            $rows[] = [$orgId, $type, $counter, $available, $available - $counter];
-        }
-    }
+    // The comparison itself is App\Support\DataChecks::stockMismatches(), also shown on the admin dashboard.
+    $rows = \App\Support\DataChecks::stockMismatches();
 
     // Bags past their expiry but still counted: bloodlink:expire-units should have taken them out.
     $stale = BloodUnit::where('status', 'available')->whereDate('expires_at', '<', $today)->count();
@@ -374,7 +360,8 @@ Artisan::command('bloodlink:eligibility-reminders', function () {
         // By date: a reminder on the day of a later donation still belongs to the earlier one.
         ->where(fn ($q) => $q->whereNull('eligibility_reminded_at')->orWhereRaw('DATE(eligibility_reminded_at) <= last_donation_date'))
         ->get()
-        ->filter(fn ($profile) => $profile->user?->isMember());
+        // A suspended member is skipped and not marked, so they are reminded after being reinstated.
+        ->filter(fn ($profile) => $profile->user?->isMember() && ! $profile->user->isSuspended());
 
     foreach ($profiles as $profile) {
         $profile->user->notify(new \App\Notifications\DonorEligibleAgain($profile));

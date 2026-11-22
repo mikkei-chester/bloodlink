@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountNotSuspended;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureMemberAccount;
 use App\Http\Middleware\EnsureOrganizationApproved;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             // Signs a session out when its account's password was changed elsewhere (logoutOtherDevices).
             AuthenticateSession::class,
+            // A suspended member is signed out on their next request (suspending also deletes their sessions).
+            EnsureAccountNotSuspended::class,
             // A ceiling on requests per account or IP (AppServiceProvider::configureRateLimits).
             // After SecurityHeaders, so a 429 page still carries the headers.
             ThrottleRequests::class.':global',

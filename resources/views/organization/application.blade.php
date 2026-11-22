@@ -3,12 +3,14 @@
     @php
         $status = $organization->verification_status;
         $isOwner = $organization->user_id === auth()->id();
+        $isAdmin = auth()->user()->role === 'admin';
         $typeLabels = ['hospital' => 'Hospital', 'blood_bank' => 'Blood bank', 'ngo' => 'NGO / charity', 'other' => 'Other'];
 
         $headline = [
             'pending' => ['Your application is being reviewed', 'An administrator is checking your details and verification document. You do not need to do anything right now.'],
             'approved' => ['Your organization is verified', 'You can now use the organization portal.'],
             'rejected' => ['Your application was not approved', 'You can fix the problem below and send it for review again.'],
+            'suspended' => ['Your organization is suspended', 'An administrator closed the portal for now. Nothing has been deleted, and it opens again if the administrator reinstates it.'],
         ][$status];
 
         // Three steps; the middle one carries the outcome.
@@ -19,7 +21,11 @@
                 $status === 'pending' ? 'In progress' : ($organization->verified_at ? $organization->verified_at->toDisplay()->format('M j, Y · g:i A') : 'Completed'),
                 $status === 'pending' ? 'current' : ($status === 'rejected' ? 'failed' : 'done'),
             ],
-            ['Portal access', $status === 'approved' ? 'Open' : 'Opens once approved', $status === 'approved' ? 'done' : 'todo'],
+            [
+                'Portal access',
+                $status === 'approved' ? 'Open' : ($status === 'suspended' ? 'Closed while suspended' : 'Opens once approved'),
+                $status === 'approved' ? 'done' : ($status === 'suspended' ? 'failed' : 'todo'),
+            ],
         ];
     @endphp
 
@@ -40,6 +46,7 @@
         .oa-badge.pending { background: #FCF3D9; color: #7A5200; }
         .oa-badge.approved { background: #DCEEE0; color: #1F5C36; }
         .oa-badge.rejected { background: #FBE3E1; color: #7A231D; }
+        .oa-badge.suspended { background: #FCF3D9; color: #7A5200; }
 
         .oa-steps { list-style: none; margin: 0; padding: 0; }
         .oa-steps li { display: flex; gap: .8rem; padding-bottom: .85rem; position: relative; }
@@ -76,7 +83,7 @@
         <a href="{{ url('/') }}" class="oa-brand me-auto">
             <x-brand-mark size="32" style="color:#7A231D;" /> BLOODLINK
         </a>
-        @if ($isOwner)
+        @if (! $isAdmin)
             <span class="oa-muted">Signed in as {{ auth()->user()->name }}</span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
@@ -113,8 +120,8 @@
                 <p class="oa-lead mb-0">{{ $headline[1] }}</p>
             </div>
             <span class="oa-badge {{ $status }}">
-                <i class="{{ \App\Support\Icons::classes(['pending' => 'bi-hourglass-split', 'approved' => 'bi-patch-check-fill', 'rejected' => 'bi-x-circle-fill'][$status]) }}"></i>
-                {{ ['pending' => 'Pending review', 'approved' => 'Verified', 'rejected' => 'Not approved'][$status] }}
+                <i class="{{ $status === 'suspended' ? 'ph-fill ph-pause-circle' : \App\Support\Icons::classes(['pending' => 'bi-hourglass-split', 'approved' => 'bi-patch-check-fill', 'rejected' => 'bi-x-circle-fill'][$status]) }}"></i>
+                {{ ['pending' => 'Pending review', 'approved' => 'Verified', 'rejected' => 'Not approved', 'suspended' => 'Suspended'][$status] }}
             </span>
         </div>
 
@@ -180,6 +187,26 @@
                             <li><i class="ph ph-lock"></i> <span>The portal stays closed until then, so that only verified organizations handle blood requests and stock.</span></li>
                             <li><i class="ph ph-lock-open"></i> <span>Once approved you can receive blood requests, keep your stock, and post donation drives.</span></li>
                             <li><i class="ph ph-arrows-clockwise"></i> <span>If it is not approved you will see the reason here and can send a new document.</span></li>
+                        </ul>
+                    </div>
+                @elseif ($status === 'suspended')
+                    <!-- Why the portal is closed -->
+                    <div class="oa-panel">
+                        <p class="oa-title"><i class="ph ph-pause-circle"></i> Why it was suspended</p>
+
+                        <div class="oa-reason">
+                            <div class="oa-eyebrow mb-1">Reason given by the administrator</div>
+                            <div style="font-size:.92rem;">{{ $organization->suspension_reason ?: 'No reason was recorded.' }}</div>
+                            @if ($organization->suspended_at)
+                                <div class="oa-muted mt-2">Since {{ $organization->suspended_at->toDisplay()->format('M j, Y · g:i A') }}</div>
+                            @endif
+                        </div>
+
+                        <ul class="oa-list">
+                            <li><i class="ph ph-lock"></i> <span>The portal is closed for the owner and every staff member.</span></li>
+                            <li><i class="ph ph-eye-slash"></i> <span>The organization does not appear to donors or to people requesting blood.</span></li>
+                            <li><i class="ph ph-shield-check"></i> <span>Your stock records, requests and drives are all kept as they were.</span></li>
+                            <li><i class="ph ph-chat-circle-text"></i> <span>If you think this is a mistake, contact a BloodLink administrator. They can reinstate the organization.</span></li>
                         </ul>
                     </div>
                 @else

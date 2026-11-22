@@ -46,6 +46,7 @@ class DonorAlerts
 
         return User::query()
             ->where('role', '!=', 'admin')
+            ->whereNull('suspended_at')   // a suspended member is not called
             ->whereDoesntHave('organization')
             ->whereRaw('LOWER(TRIM(city)) = ?', [$city])
             ->whereNotIn('id', $exceptIds)

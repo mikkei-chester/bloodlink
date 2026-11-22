@@ -29,6 +29,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
             'reduce_motion' => 'boolean',
             'high_contrast' => 'boolean',
@@ -125,6 +126,25 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isOrganizationAccount(): bool
     {
         return $this->organization()->exists() || $this->staffMembership()->exists();
+    }
+
+    /**
+     * An administrator suspended this account (`suspended_at`). It cannot sign in until reinstated.
+     * Never mass-assignable: only the admin suspend and reinstate actions set it, with forceFill.
+     */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Signed out everywhere straight away: their sessions end, and a new remember token makes any
+     * "Remember me" cookie they hold worthless (as when staff are removed).
+     */
+    public function endSessions(): void
+    {
+        \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)->delete();
+        $this->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
     }
 
     /** Staff whose organization removed them: they cannot sign in any more. */

@@ -19,10 +19,20 @@ class Organization extends Model
     {
         return [
             'verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'has_blood_storage' => 'boolean',
         ];
+    }
+
+    /**
+     * An administrator suspended this organization (status `suspended`). It was approved before, and
+     * reinstating returns it to approved; nothing it owns is deleted in between.
+     */
+    public function isSuspended(): bool
+    {
+        return $this->verification_status === 'suspended';
     }
 
     /**
