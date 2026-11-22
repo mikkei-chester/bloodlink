@@ -300,8 +300,9 @@
                     </div>
 
                     @foreach ($nearbyDrives as $drive)
-                        <a href="{{ $drive['url'] }}" class="md-drive {{ $canDonate && $loop->first ? 'is-lead' : '' }}">
-                            {{-- The date leads: when is the first thing anyone asks about a drive. --}}
+                        <a href="{{ $drive['url'] }}" class="md-drive {{ $canDonate && $next !== 'donate' && $loop->first ? 'is-lead' : '' }}">
+                            {{-- The date leads: when is the first thing anyone asks about a drive. The first row is tinted only when the
+                                 lead card above is about something else; "You can donate now" already names this drive. --}}
                             <span class="db-date" aria-hidden="true">
                                 <span class="m">{{ substr($drive['date'], 0, 3) }}</span>
                                 <span class="d">{{ (int) substr($drive['date'], 4, 2) }}</span>

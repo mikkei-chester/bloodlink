@@ -286,4 +286,26 @@ class DashboardDeclutterTest extends TestCase
             ->assertSee('None recorded on BloodLink yet')
             ->assertDontSee('Your first donation will show here');
     }
+
+    public function test_a_member_who_can_donate_gets_the_drive_named_once_not_highlighted_twice(): void
+    {
+        $member = User::factory()->create();
+        DonorProfile::create([
+            'user_id' => $member->id, 'blood_type' => 'O+', 'verification_status' => 'approved', 'is_available' => true,
+            'last_donation_date' => now()->localDate()->subMonths(8)->toDateString(),
+        ]);
+        DonationDrive::create([
+            'organization_id' => $this->organization()->id, 'title' => 'Barangay Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->addDays(3)->toDateString(), 'status' => 'upcoming',
+        ]);
+
+        $html = $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('You can donate now')
+            ->assertSee('Barangay Drive')
+            ->getContent();
+
+        // The lead card already names the drive and links to it, so the list row below it is not tinted as well.
+        $this->assertStringContainsString('class="db-next is-lead"', $html);
+        $this->assertStringNotContainsString('md-drive is-lead', $html);
+    }
 }
