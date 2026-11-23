@@ -175,6 +175,10 @@ class PwaTest extends TestCase
         // It tells "no connection" from "connected but BloodLink is not answering", and checks /up to reopen itself.
         $this->assertStringContainsString("BloodLink isn't answering", $html);
         $this->assertStringContainsString("fetch('/up'", $html);
+        // Its wording follows what the service worker saw (data-reason), and only "no connection" says offline.
+        $this->assertStringContainsString('data-reason="unknown"', $html);
+        $this->assertStringContainsString("Can't reach BloodLink", $html);
+        $this->assertStringContainsString("document.title = t", $html);
     }
 
     public function test_the_saved_check_in_page_holds_no_personal_data_and_is_kept_by_the_service_worker(): void
@@ -217,7 +221,11 @@ class PwaTest extends TestCase
         // Pages go to the network and fall back only to the offline page.
         $this->assertStringContainsString("request.mode === 'navigate'", $worker);
         $this->assertStringContainsString('pageOrOffline(request, url)', $worker);
-        $this->assertStringContainsString(': OFFLINE_URL, { cacheName: SHELL }', $worker);
+        $this->assertStringContainsString('caches.match(OFFLINE_URL, { cacheName: SHELL })', $worker);
+        // It tells the offline page why it was shown, so the page does not say "offline" for a server that is down.
+        $this->assertStringContainsString("offlinePage(url, 'server')", $worker);
+        $this->assertStringContainsString('data-reason="unknown"', $worker);
+        $this->assertStringContainsString('530', $worker);
         // A proxy or tunnel answering for a server that is down gets the offline page too, not its own error page.
         $this->assertStringContainsString('const SERVER_DOWN = [502, 503, 504', $worker);
         $this->assertStringContainsString("const OFFLINE_URL = '/offline'", $worker);

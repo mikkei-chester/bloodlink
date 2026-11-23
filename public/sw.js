@@ -17,7 +17,7 @@
  * and deploy; every browser drops the worker on its next visit.
  */
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL = `bloodlink-shell-${VERSION}`;
 const BUILD = `bloodlink-build-${VERSION}`;
 const STATIC = `bloodlink-static-${VERSION}`;
@@ -82,12 +82,31 @@ self.addEventListener('fetch', (event) => {
 
 // 502/503/504: a proxy, tunnel or maintenance mode answered for a server that is not there. 52x: the
 // same from Cloudflare. A 500 is the app's own error page and is shown as it is.
-const SERVER_DOWN = [502, 503, 504, 521, 522, 523, 524];
+const SERVER_DOWN = [502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530];
 const PAGE_TIMEOUT_MS = 15000;
 
-function offlinePage(url) {
+// The offline page is saved with data-reason="unknown". The worker knows what it saw, so it writes that
+// into the copy it hands over, and the page words itself to match:
+//   server  a proxy or tunnel answered for a server that is down: the phone IS online, BloodLink is not
+//   slow    nothing came back within PAGE_TIMEOUT_MS
+//   failed  the request itself failed (no signal, or the server refused the connection: the browser
+//           cannot tell these apart, so the page does not claim to know)
+async function offlinePage(url, reason) {
     // The check-in page is its own fallback: it works from what the phone saved.
-    return caches.match(url && url.pathname === CHECKIN_URL ? CHECKIN_URL : OFFLINE_URL, { cacheName: SHELL });
+    if (url && url.pathname === CHECKIN_URL) return caches.match(CHECKIN_URL, { cacheName: SHELL });
+
+    const saved = await caches.match(OFFLINE_URL, { cacheName: SHELL });
+    if (!saved) return saved;
+    try {
+        const html = (await saved.text()).replace('data-reason="unknown"', `data-reason="${reason}"`);
+        const headers = new Headers(saved.headers);
+        // The body was decoded and changed length, so the saved length and encoding no longer apply.
+        headers.delete('content-length');
+        headers.delete('content-encoding');
+        return new Response(html, { status: saved.status, statusText: saved.statusText, headers });
+    } catch (e) {
+        return saved;
+    }
 }
 
 // The timer only stops waiting; the request itself is left alone (re-making a navigation request
@@ -97,10 +116,11 @@ async function pageOrOffline(request, url) {
     const giveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(null), PAGE_TIMEOUT_MS); });
     try {
         const response = await Promise.race([fetch(request), giveUp]);
-        if (response === null || SERVER_DOWN.includes(response.status)) return await offlinePage(url);
+        if (response === null) return await offlinePage(url, 'slow');
+        if (SERVER_DOWN.includes(response.status)) return await offlinePage(url, 'server');
         return response;
     } catch (e) {
-        return await offlinePage(url);
+        return await offlinePage(url, 'failed');
     } finally {
         clearTimeout(timer);
     }

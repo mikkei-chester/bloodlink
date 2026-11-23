@@ -50,9 +50,10 @@
 <body>
     <div class="bar"><x-brand-mark size="26" /> BLOODLINK</div>
     <main>
-        <div class="card" role="status">
+        <div class="card" role="status" id="offCard" data-reason="unknown">
             <div class="icon" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.2a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18"/></svg>
+                <svg id="offIconNet" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.2a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18"/></svg>
+                <svg id="offIconServer" hidden width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
             </div>
             <h1 id="offTitle">You're offline</h1>
             <p id="offText">BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.</p>
@@ -64,18 +65,36 @@
         (function () {
             var title = document.getElementById('offTitle');
             var text = document.getElementById('offText');
+            var iconNet = document.getElementById('offIconNet');
+            var iconServer = document.getElementById('offIconServer');
 
-            // This page is also shown when the phone is online but BloodLink is not answering (the
-            // server is down or restarting), so say which one it is. A phone cannot tell "no signal"
-            // from "server down" for sure; the wording says only what is known.
+            // This page is shown when the phone has no connection AND when it is online but BloodLink is
+            // not answering (server down or restarting). The service worker (public/sw.js) writes what it
+            // saw into data-reason: "server" (a proxy or tunnel answered for a server that is down, so
+            // the phone is online), "slow" (no answer in time) or "failed" (the request failed: no
+            // signal or a refused connection, which a browser cannot tell apart). Only a phone that
+            // reports no connection is told "You're offline"; for the rest the wording says only what is known.
             function say() {
-                if (navigator.onLine === false) {
-                    title.textContent = "You're offline";
-                    text.textContent = "BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.";
+                var reason = document.getElementById('offCard').getAttribute('data-reason');
+                var t, p, server = true;
+                if (reason === 'server' || reason === 'slow') {
+                    t = "BloodLink isn't answering";
+                    p = reason === 'server'
+                        ? "Your connection is working, but BloodLink's server did not respond. It may be restarting. This page checks every few seconds and reopens by itself when BloodLink is back."
+                        : "Your connection is working, but BloodLink took too long to answer. It may be busy or restarting. This page checks every few seconds and reopens by itself when BloodLink is back.";
+                } else if (navigator.onLine === false) {
+                    t = "You're offline";
+                    p = "BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.";
+                    server = false;
                 } else {
-                    title.textContent = "BloodLink isn't answering";
-                    text.textContent = "Your phone is connected, but BloodLink did not respond. It may be restarting, or your signal may be weak. This page checks every few seconds and reopens by itself when BloodLink is back.";
+                    t = "Can't reach BloodLink";
+                    p = "Either your internet connection or BloodLink's server is down. Check your connection; if it is working, BloodLink may be restarting. This page checks every few seconds and reopens by itself when BloodLink is back.";
                 }
+                title.textContent = t;
+                text.textContent = p;
+                iconServer.hidden = !server;
+                iconNet.hidden = server;
+                document.title = t + ' · BloodLink';
             }
 
             // /up is the app's health check. Ask the network directly (the service worker leaves it alone).
