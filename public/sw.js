@@ -17,14 +17,20 @@
  * and deploy; every browser drops the worker on its next visit.
  */
 
-const VERSION = 'v4';
+const VERSION = 'v6';
 const SHELL = `bloodlink-shell-${VERSION}`;
 const BUILD = `bloodlink-build-${VERSION}`;
 const STATIC = `bloodlink-static-${VERSION}`;
 const KEEP = [SHELL, BUILD, STATIC];
 
 const OFFLINE_URL = '/offline';
-const PRECACHE = [OFFLINE_URL, '/favicon.svg', '/icons/icon-192.png', '/apple-touch-icon.png'];
+// /my-check-in and the QR library are kept so a member's saved check-in QR opens with no connection.
+// The page itself holds no personal data (the code is read from the phone's own storage).
+const CHECKIN_URL = '/my-check-in';
+const PRECACHE = [
+    OFFLINE_URL, CHECKIN_URL, '/vendor/qrcode-generator-1.4.4/qrcode.min.js',
+    '/favicon.svg', '/icons/icon-192.png', '/apple-touch-icon.png',
+];
 
 // How many files each runtime cache may hold before the oldest are dropped.
 const LIMITS = { [BUILD]: 120, [STATIC]: 60 };
@@ -52,11 +58,11 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
 
-    // Pages: always from the network; the offline page only when the network fails.
+    // Pages: always from the network; the offline page when the network fails, when the server
+    // answers with "gateway down" (the proxy or tunnel is up but BloodLink is not), or when it does
+    // not answer within PAGE_TIMEOUT_MS. The offline page tells these apart for the person.
     if (request.mode === 'navigate') {
-        event.respondWith(
-            fetch(request).catch(() => caches.match(OFFLINE_URL, { cacheName: SHELL }))
-        );
+        event.respondWith(pageOrOffline(request, url));
         return;
     }
 
@@ -74,6 +80,32 @@ self.addEventListener('fetch', (event) => {
     // Anything else goes to the network as if there were no service worker.
 });
 
+// 502/503/504: a proxy, tunnel or maintenance mode answered for a server that is not there. 52x: the
+// same from Cloudflare. A 500 is the app's own error page and is shown as it is.
+const SERVER_DOWN = [502, 503, 504, 521, 522, 523, 524];
+const PAGE_TIMEOUT_MS = 15000;
+
+function offlinePage(url) {
+    // The check-in page is its own fallback: it works from what the phone saved.
+    return caches.match(url && url.pathname === CHECKIN_URL ? CHECKIN_URL : OFFLINE_URL, { cacheName: SHELL });
+}
+
+// The timer only stops waiting; the request itself is left alone (re-making a navigation request
+// with an abort signal would change how redirects, such as the sign-in one, are handled).
+async function pageOrOffline(request, url) {
+    let timer;
+    const giveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(null), PAGE_TIMEOUT_MS); });
+    try {
+        const response = await Promise.race([fetch(request), giveUp]);
+        if (response === null || SERVER_DOWN.includes(response.status)) return await offlinePage(url);
+        return response;
+    } catch (e) {
+        return await offlinePage(url);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 function isPublicStatic(path) {
     return path === '/favicon.svg'
         || path === '/apple-touch-icon.png'
@@ -83,10 +115,11 @@ function isPublicStatic(path) {
 }
 
 async function cacheFirst(request, cacheName) {
-    const cache = await caches.open(cacheName);
-    const cached = await cache.match(request);
+    // Any cache: the QR library is saved ahead of time with the shell, not in the build cache.
+    const cached = await caches.match(request);
     if (cached) return cached;
 
+    const cache = await caches.open(cacheName);
     const response = await fetch(request);
     if (response.ok && response.type === 'basic') {
         await cache.put(request, response.clone());

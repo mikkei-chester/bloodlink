@@ -63,6 +63,10 @@ Route::get('/start', StartController::class)->name('start');
 // Saved by the service worker (public/sw.js) and shown when a page cannot load.
 Route::view('/offline', 'site.offline')->name('offline');
 
+// A member's check-in QR, drawn from the code saved on the phone (partials.checkin-qr). The page holds no
+// personal data, so the service worker saves it too and it opens with no connection.
+Route::view('/my-check-in', 'site.my-checkin')->name('my-checkin');
+
 // Get the app: the link to share, a QR code and the install steps for each device.
 Route::view('/app', 'site.app')->name('app');
 
@@ -181,14 +185,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/organizations', [AdminOrganizationController::class, 'adminIndex'])->name('organizations.index');
         Route::get('/organizations/{organization}/document', [AdminOrganizationController::class, 'adminDocument'])->name('organizations.document');
-        Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
-        Route::get('/donors/{donor}/document', [DonorController::class, 'document'])->name('donors.document');
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/requests', [AdminRequestController::class, 'index'])->name('requests.index');
         Route::get('/requests/{bloodRequest}', [AdminRequestController::class, 'show'])->name('requests.show');
         Route::get('/drives', [AdminDriveController::class, 'index'])->name('drives.index');
         Route::get('/drives/{drive}', [AdminDriveController::class, 'show'])->name('drives.show');
+        Route::get('/donors', [DonorController::class, 'index'])->name('donors.index');
+        Route::get('/donors/{donor}/document', [DonorController::class, 'document'])->name('donors.document');
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('/sign-ins', [AdminSignInController::class, 'index'])->name('sign-ins.index');
         Route::get('/insights', [AdminInsightsController::class, 'index'])->name('insights.index');
@@ -204,14 +208,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
         Route::post('organizations/{organization}/reject',[AdminOrganizationController::class, 'reject'])->name('organizations.reject');
 
-
-        // --------------------
-        // Donor Actions
-        // --------------------
         Route::post('organizations/{organization}/suspend', [AdminOrganizationController::class, 'suspend'])->middleware('throttle:20,1')->name('organizations.suspend');
 
         Route::post('organizations/{organization}/reinstate', [AdminOrganizationController::class, 'reinstate'])->middleware('throttle:20,1')->name('organizations.reinstate');
 
+
+        // --------------------
+        // Donor Actions
+        // --------------------
 
         Route::post('donors/{donor}/approve',[DonorController::class, 'approve'])->name('donors.approve');
 
@@ -222,12 +226,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         // User Actions
         // --------------------
 
+        Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->middleware('throttle:20,1')->name('users.suspend');
+        Route::post('users/{user}/reinstate', [UserController::class, 'reinstate'])->middleware('throttle:20,1')->name('users.reinstate');
         Route::patch('users/{user}/role',[UserController::class, 'changeRole'])->name('users.role');
         Route::delete('users/{user}',[UserController::class, 'destroy'])->name('users.destroy');
     });
 
-        Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->middleware('throttle:20,1')->name('users.suspend');
-        Route::post('users/{user}/reinstate', [UserController::class, 'reinstate'])->middleware('throttle:20,1')->name('users.reinstate');
 
 // ============================================================
 // PUBLIC ORGANIZATION REGISTRATION

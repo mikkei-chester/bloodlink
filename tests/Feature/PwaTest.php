@@ -171,6 +171,43 @@ class PwaTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<(script|img)[^>]+src=/i', $html);
         $this->assertStringNotContainsString('@vite', $html);
         $this->assertStringNotContainsString('/build/', $html);
+
+        // It tells "no connection" from "connected but BloodLink is not answering", and checks /up to reopen itself.
+        $this->assertStringContainsString("BloodLink isn't answering", $html);
+        $this->assertStringContainsString("fetch('/up'", $html);
+    }
+
+    public function test_the_saved_check_in_page_holds_no_personal_data_and_is_kept_by_the_service_worker(): void
+    {
+        $html = $this->get('/my-check-in')->assertOk()->getContent();
+
+        // Public, standalone, and the only file it loads is the self-hosted QR library.
+        $this->assertDoesNotMatchRegularExpression('/<link[^>]+rel="stylesheet"/i', $html);
+        $this->assertStringNotContainsString('/build/', $html);
+        preg_match_all('/<script[^>]+src="([^"]+)"/i', $html, $scripts);
+        $this->assertCount(1, $scripts[1]);
+        $this->assertStringContainsString('vendor/qrcode-generator-1.4.4/qrcode.min.js', $scripts[1][0]);
+
+        // The QR it draws points at the staff check-in page, built from the code kept on the phone.
+        $this->assertSame('/organization/check-in/ABC', parse_url(route('organization.checkin', 'ABC'), PHP_URL_PATH));
+        $this->assertStringContainsString("'/organization/check-in/' + saved.code", $html);
+
+        $worker = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("const CHECKIN_URL = '/my-check-in'", $worker);
+        $this->assertStringContainsString('/vendor/qrcode-generator-1.4.4/qrcode.min.js', $worker);
+    }
+
+    public function test_the_member_qr_saves_the_code_on_the_phone_and_signing_out_forgets_it(): void
+    {
+        $member = User::factory()->create();
+        $html = view('partials.checkin-qr', ['user' => $member])->render();
+
+        $this->assertStringContainsString('data-checkin-code="'.$member->fresh()->checkin_code.'"', $html);
+        $this->assertStringContainsString(route('my-checkin'), $html);
+        // (The script is pushed to the layout's stack, so it is read from the file, not the rendered fragment.)
+        $this->assertStringContainsString("localStorage.setItem('bl.checkin'", file_get_contents(resource_path('views/partials/checkin-qr.blade.php')));
+        $this->assertStringContainsString("localStorage.removeItem('bl.checkin')", file_get_contents(resource_path('js/app.js')));
+        $this->actingAs($member)->get('/privacy')->assertOk()->assertSee('check-in code');
     }
 
     public function test_the_service_worker_never_caches_pages(): void
@@ -179,7 +216,10 @@ class PwaTest extends TestCase
 
         // Pages go to the network and fall back only to the offline page.
         $this->assertStringContainsString("request.mode === 'navigate'", $worker);
-        $this->assertMatchesRegularExpression('/fetch\\(request\\)\\.catch\\(\\(\\) => caches\\.match\\(OFFLINE_URL/', $worker);
+        $this->assertStringContainsString('pageOrOffline(request, url)', $worker);
+        $this->assertStringContainsString(': OFFLINE_URL, { cacheName: SHELL }', $worker);
+        // A proxy or tunnel answering for a server that is down gets the offline page too, not its own error page.
+        $this->assertStringContainsString('const SERVER_DOWN = [502, 503, 504', $worker);
         $this->assertStringContainsString("const OFFLINE_URL = '/offline'", $worker);
 
         // Writes are never intercepted, and nothing private is in the cached paths.

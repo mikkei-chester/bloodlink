@@ -7,6 +7,7 @@
     @include('partials.pwa-head')
     <title>{{ $title ?? 'BLOODLINK' }}</title>
 
+    @include('partials.app-preload')
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">

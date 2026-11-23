@@ -128,7 +128,7 @@
                             </div>
 
                             <div class="rb-foot">
-                                <span class="ob-muted" data-hint><i class="ph ph-cursor"></i> Click the card to zoom to it on the map</span>
+                                <span class="ob-muted" data-hint><i class="ph ph-cursor"></i> Select the card to zoom to it on the map</span>
                                 <span class="rb-dist" data-dist title="Straight-line distance from your location" hidden></span>
                                 <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
                             </div>
@@ -152,7 +152,7 @@
             </div>
 
             <div class="col-lg-7">
-                <div class="rb-map"><div id="rbMap"></div></div>
+                <div class="rb-map"><div id="rbMap" class="bl-map-wait"></div></div>
             </div>
         </div>
 

@@ -123,6 +123,59 @@ document.addEventListener('submit', (event) => {
     }
 }, true);
 
+// ===== Optimistic forms: <form data-optimistic> =====
+// For small, reversible switches only (the donor "available" toggle, drive sign-up and cancel; never
+// stock, requests or anything another person is told about). The page shows the result straight away
+// and this sends the form in the background, asking for JSON. The page listens on the form for:
+//   bl:optimistic  show the new state now (keep a snapshot, so it can be undone)
+//   bl:confirmed   the server accepted it (event.detail is its answer, including `message`)
+//   bl:rolledback  the server refused it or could not be reached: put the snapshot back and show
+//                  event.detail.message ("Nothing was changed")
+// Without JavaScript the form is an ordinary POST, so nothing depends on this. A signed-out or
+// expired session (401/419) reloads the page so the person lands on sign-in instead of seeing a
+// false "saved".
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-optimistic') || event.defaultPrevented) return;
+    if (!window.fetch) return;
+
+    event.preventDefault();
+    if (form.__blSending) return;
+    form.__blSending = true;
+
+    // What is sent is fixed here, before the page changes the form to show the new state.
+    const url = form.action;
+    const body = new FormData(form);
+
+    const say = (name, detail = {}) => form.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    say('bl:optimistic');
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST', // a DELETE form carries _method, as Laravel expects
+            body,
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        });
+
+        if (response.status === 401 || response.status === 419) {
+            window.location.reload();
+            return;
+        }
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || data.ok === false) {
+            say('bl:rolledback', { message: (data && data.message) || 'Something went wrong, so nothing was changed. Please try again.' });
+        } else {
+            say('bl:confirmed', data);
+        }
+    } catch (error) {
+        say('bl:rolledback', { message: 'Could not reach BloodLink, so nothing was changed. Check your connection and try again.' });
+    } finally {
+        form.__blSending = false;
+    }
+});
+
 // ===== Pressed state for every form that sends something (POST, PUT, PATCH, DELETE) =====
 // The button shows it was pressed (a spinner, or the <form data-busy="Sending…"> wording) and a
 // second click or Enter cannot send the same form twice. The button is NOT disabled, because a
@@ -182,4 +235,80 @@ document.addEventListener('submit', (event) => {
 
     // Back to this page from the browser's cache (the Back button or a swipe): nothing is on its way.
     window.addEventListener('pageshow', () => busyForms.forEach(release));
+})();
+
+// Signing out also forgets the check-in code saved on this phone for the offline QR page
+// (partials.checkin-qr saves it; /my-check-in shows it), so the next person on a shared phone never sees it.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (form instanceof HTMLFormElement && /\/logout$/.test(form.getAttribute('action') || '')) {
+        try { localStorage.removeItem('bl.checkin'); } catch (e) { /* storage blocked: nothing was saved */ }
+    }
+}, true);
+
+// The sidebar menu keeps its scroll position from page to page, so a long menu does not jump back to the top
+// after every click. Saved per tab (sessionStorage) as the page is left, put back as the next one loads.
+(function () {
+    const KEY = 'bl.sidebarScroll';
+    const nav = () => document.querySelector('.sidebar-nav');
+    document.addEventListener('DOMContentLoaded', () => {
+        const el = nav();
+        if (!el) return;
+        try {
+            const saved = parseInt(sessionStorage.getItem(KEY) || '0', 10);
+            if (saved > 0) el.scrollTop = saved;
+        } catch (e) { /* storage blocked: the menu simply starts at the top */ }
+    });
+    window.addEventListener('pagehide', () => {
+        const el = nav();
+        if (!el) return;
+        try { sessionStorage.setItem(KEY, String(el.scrollTop)); } catch (e) { /* ignore */ }
+    });
+})();
+
+// ===== Instant feedback when moving between pages =====
+// A click on the menu used to show nothing until the next page was ready. Now the item you pressed turns active
+// at once and a thin line runs along the top (css: html.is-navigating, app.scss), so the app answers the moment
+// you press, however long the server takes. If the move does not happen (a download, a cancelled load, or coming
+// back from the browser's cache) everything is put back as it was.
+(function () {
+    const root = document.documentElement;
+    let undo = null;
+    let timer = null;
+
+    const restore = () => {
+        clearTimeout(timer);
+        root.classList.remove('is-navigating');
+        if (undo) { undo(); undo = null; }
+    };
+
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const link = event.target.closest('.sidebar a[href], .app-tabbar a[href], .app-topbar a[href]');
+        if (!link || link.hasAttribute('download') || link.hasAttribute('data-bs-toggle') || (link.target && link.target !== '_self')) return;
+        if (link.origin !== window.location.origin) return;
+        if (link.pathname === window.location.pathname && link.search === window.location.search) return; // same page or an in-page anchor
+
+        restore();
+        root.classList.add('is-navigating');
+        timer = setTimeout(restore, 15000);
+
+        const menuItem = link.closest('.sidebar-nav, .app-tabbar') ? link : null;
+        if (menuItem) {
+            const group = menuItem.closest('.sidebar-nav, .app-tabbar');
+            const was = Array.from(group.querySelectorAll('.active'));
+            const icon = menuItem.querySelector('.app-tab-icon i');
+            was.forEach((el) => el.classList.remove('active'));
+            menuItem.classList.add('active');
+            if (icon) icon.classList.replace('ph', 'ph-fill');
+            undo = () => {
+                menuItem.classList.remove('active');
+                if (icon) icon.classList.replace('ph-fill', 'ph');
+                was.forEach((el) => el.classList.add('active'));
+            };
+        }
+    });
+
+    window.addEventListener('pageshow', (event) => { if (event.persisted) restore(); });
 })();

@@ -1025,9 +1025,12 @@ body.nav-locked #backToTop { display: none; }
 .auth-login .auth-link--button { background: none; border: 0; font: inherit; font-weight: 600; }
 .auth-login .auth-foot { margin: 0; text-align: center; font-size: .9375rem; color: var(--auth-ink-2); }
 .auth-login .auth-note { font-size: .875rem; color: var(--auth-ink-2); }
+/* Helper text under a field: quiet, and gone when a portal has nothing to add */
+.auth-login .auth-help { margin: .4rem 0 0; font-size: .8125rem; line-height: 1.45; color: var(--auth-ink-2); }
+.auth-login .auth-help:empty { display: none; }
+/* The administrator link stays reachable but no longer competes with the form */
 .auth-login .auth-switch {
-  margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #efe5e1;
-  text-align: center; font-size: .9rem; color: var(--auth-ink-2);
+  margin-top: 1rem; text-align: center; font-size: .8125rem; color: var(--auth-ink-2);
 }
 
 /* Submit: presses in, then shows progress until the next page loads */

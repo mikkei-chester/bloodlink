@@ -26,6 +26,8 @@
         /* Back link */
         .fddd-back { display: inline-flex; align-items: center; gap: .35rem; color: var(--bl-muted); font-size: .85rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }
         .fddd-back:hover { color: #7A231D; }
+        /* On a phone the top bar already has a Back button */
+        @media (max-width: 767.98px) { .fddd-back { display: none; } }
 
         /* Hero card */
         .fddd-hero { background: #fff; border: 1px solid var(--bl-border); border-radius: 16px; overflow: hidden; }
@@ -68,6 +70,8 @@
         .fddd-progress-fill { height: 100%; background: #fff; border-radius: 999px; }
         .fddd-progress-label { margin-top: .5rem; font-size: .74rem; color: rgba(255,255,255,.78); }
         .fddd-cta-action { flex-shrink: 0; }
+        .fddd-note { font-size: .85rem; margin: .6rem 0 0; color: var(--bl-muted); }
+        .fddd-note.is-error { color: #A12B24; font-weight: 600; }
         .fddd-cal-btn { display: inline-flex; align-items: center; border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text); border-radius: 8px; padding: .3rem .7rem; font-size: .82rem; font-weight: 600; text-decoration: none; }
         .fddd-cal-btn:hover { background: var(--bl-hover); color: var(--bl-text); }
         .fddd-btn-primary { background: #fff; color: #7A231D; border: 0; border-radius: 10px; padding: .75rem 1.85rem; font-weight: 700; font-size: .875rem; white-space: nowrap; }
@@ -80,7 +84,9 @@
         .fddd-flash-success { background: #DFF3E6; color: #2F7B4C; }
         .fddd-flash-error { background: #FBE3E1; color: #A6322F; }
         @media (max-width: 575.98px) {
-            .fddd-cta { flex-direction: column; align-items: stretch; }
+            /* Stacked: the text takes only its own height (its 260px flex-basis became a 260px-tall gap) */
+            .fddd-cta { flex-direction: column; align-items: stretch; gap: 1rem; }
+            .fddd-cta-info { flex: 0 0 auto; }
             .fddd-progress-track { max-width: none; }
             .fddd-btn-primary { width: 100%; }
         }
@@ -191,49 +197,56 @@
                 </div>
 
                 <!-- CTA -->
-                <div class="fddd-cta">
+                <div class="fddd-cta" id="driveCta"
+                     data-title-in="You're signed up" data-title-out="Ready to Donate?"
+                     data-text-in="See you on {{ $drive['date'] }}. We'll remind you the day before and that morning."
+                     data-text-out="Sign up so the organizer knows to expect you. Walk-ins are welcome too.">
                     <div class="fddd-cta-info">
                         @if ($drive['signed_up'])
-                            <p class="fdd-panel-title"><i class="ph-fill ph-check-circle"></i> You're signed up</p>
+                            <p class="fdd-panel-title" data-cta-title><i class="ph-fill ph-check-circle"></i> <span>You're signed up</span></p>
                         @else
-                            <p class="fdd-panel-title"><i class="ph ph-heart"></i> Ready to Donate?</p>
+                            <p class="fdd-panel-title" data-cta-title><i class="ph ph-heart"></i> <span>Ready to Donate?</span></p>
                         @endif
                         <p>
-                            @if ($drive['status'] === 'cancelled')
-                                This drive was cancelled by the organizer.
-                            @elseif ($drive['status'] === 'completed')
-                                This drive has ended. {{ $drive['donations_logged'] }} donation(s) were logged.
-                            @elseif ($drive['signed_up'])
-                                See you on {{ $drive['date'] }}. We'll remind you the day before and that morning.
-                            @else
-                                Sign up so the organizer knows to expect you. Walk-ins are welcome too.
-                            @endif
+                            <span data-cta-text>
+                                @if ($drive['status'] === 'cancelled')
+                                    This drive was cancelled by the organizer.
+                                @elseif ($drive['status'] === 'completed')
+                                    This drive has ended. {{ $drive['donations_logged'] }} donation(s) were logged.
+                                @elseif ($drive['signed_up'])
+                                    See you on {{ $drive['date'] }}. We'll remind you the day before and that morning.
+                                @else
+                                    Sign up so the organizer knows to expect you. Walk-ins are welcome too.
+                                @endif
+                            </span>
                             @if (in_array($drive['status'], ['upcoming', 'ongoing']))
-                                {{ $drive['signup_count'] }}{{ $drive['max_signups'] ? ' of ' . $drive['max_signups'] . ' places taken' : ' signed up so far' }}.
+                                <span data-cta-count>{{ $drive['signup_count'] }}</span>{{ $drive['max_signups'] ? ' of ' . $drive['max_signups'] . ' places taken' : ' signed up so far' }}.
                             @endif
                         </p>
                     </div>
                     <div class="fddd-cta-action">
-                        @if ($drive['signed_up'] && $drive['signups_open'])
-                            <form method="POST" action="{{ route('ui.drives.signup.cancel', $drive['id']) }}">
+                        @if ($drive['signups_open'] && ($drive['signed_up'] || ! $drive['is_full']))
+                            {{-- One form that is either "Sign up" or "Cancel sign-up". It shows the new state the moment it is
+                                 pressed (data-optimistic, see the script below) and goes back if the server says no. --}}
+                            <form method="POST" id="driveForm" data-optimistic
+                                  action="{{ $drive['signed_up'] ? route('ui.drives.signup.cancel', $drive['id']) : route('ui.drives.signup', $drive['id']) }}"
+                                  data-signup-url="{{ route('ui.drives.signup', $drive['id']) }}"
+                                  data-cancel-url="{{ route('ui.drives.signup.cancel', $drive['id']) }}"
+                                  data-signed-up="{{ $drive['signed_up'] ? 1 : 0 }}">
                                 @csrf
-                                @method('DELETE')
-                                <button type="submit" class="fddd-btn-ghost">Cancel sign-up</button>
+                                <input type="hidden" name="_method" value="DELETE" data-method-field @disabled(! $drive['signed_up'])>
+                                <button type="submit" class="{{ $drive['signed_up'] ? 'fddd-btn-ghost' : 'fddd-btn-primary' }}">{{ $drive['signed_up'] ? 'Cancel sign-up' : 'Sign up' }}</button>
                             </form>
                         @elseif ($drive['signed_up'])
                             <span class="fddd-cta-note"><i class="ph ph-check"></i> Signed up</span>
                         @elseif (! $drive['signups_open'])
                             <span class="fddd-cta-note">Sign-up closed</span>
-                        @elseif ($drive['is_full'])
-                            <button type="button" class="fddd-btn-primary" disabled>No places left</button>
                         @else
-                            <form method="POST" action="{{ route('ui.drives.signup', $drive['id']) }}">
-                                @csrf
-                                <button type="submit" class="fddd-btn-primary">Sign up</button>
-                            </form>
+                            <button type="button" class="fddd-btn-primary" disabled>No places left</button>
                         @endif
                     </div>
                 </div>
+                <p class="fddd-note" id="driveNote" role="status" aria-live="polite" hidden></p>
 
                 @if (in_array($drive['status'], ['upcoming', 'ongoing']))
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="driveCalendar">
@@ -244,7 +257,7 @@
                 @endif
 
                 @if ($drive['signed_up'] && in_array($drive['status'], ['upcoming', 'ongoing']))
-                    <div class="mt-3">@include('partials.checkin-qr', ['user' => auth()->user()])</div>
+                    <div class="mt-3" id="driveQr">@include('partials.checkin-qr', ['user' => auth()->user()])</div>
                 @endif
 
             </div>
@@ -254,7 +267,7 @@
                 <!-- Location & map -->
                 <div class="fdd-panel mb-3 fddd-loc">
                     <p class="fdd-panel-title"><i class="ph ph-map-pin text-primary"></i> Location &amp; Contact</p>
-                    <div class="fddd-map-wrap"><div id="fdddMap"></div></div>
+                    <div class="fddd-map-wrap"><div id="fdddMap" class="bl-map-wait"></div></div>
                     <div class="fddd-loc-row"><i class="ph ph-map-trifold"></i> <span>{{ $drive['address'] }}</span></div>
                     <div class="fddd-loc-row"><i class="ph ph-phone"></i> <span>{{ $drive['contact_name'] ? $drive['contact_name'].' · ' : '' }}{{ $drive['contact_phone'] }}</span></div>
                     
@@ -351,6 +364,66 @@
                 alert('Link copied to clipboard!');
             }
         });
+
+        // Sign up / Cancel sign-up: the panel changes the moment the button is pressed and app.js sends it
+        // in the background (data-optimistic). If the server refuses (full, closed) or cannot be reached,
+        // the panel goes back to how it was and says why. A new sign-up reloads once the server has
+        // accepted it, because the check-in QR code is drawn from the server's page.
+        (function () {
+            const form = document.getElementById('driveForm');
+            const cta = document.getElementById('driveCta');
+            const note = document.getElementById('driveNote');
+            if (!form || !cta) return;
+
+            const title = cta.querySelector('[data-cta-title]');
+            const text = cta.querySelector('[data-cta-text]');
+            const count = cta.querySelector('[data-cta-count]');
+            const method = form.querySelector('[data-method-field]');
+            const button = form.querySelector('button');
+            const qr = document.getElementById('driveQr');
+            let before = null;
+
+            const show = (signedUp, places) => {
+                title.innerHTML = signedUp ? '<i class="ph-fill ph-check-circle"></i> <span></span>' : '<i class="ph ph-heart"></i> <span></span>';
+                title.querySelector('span').textContent = signedUp ? cta.dataset.titleIn : cta.dataset.titleOut;
+                text.textContent = signedUp ? cta.dataset.textIn : cta.dataset.textOut;
+                if (count) count.textContent = places;
+                form.action = signedUp ? form.dataset.cancelUrl : form.dataset.signupUrl;
+                form.dataset.signedUp = signedUp ? 1 : 0;
+                method.disabled = !signedUp; // only "cancel" is sent as DELETE
+                button.textContent = signedUp ? 'Cancel sign-up' : 'Sign up';
+                button.className = signedUp ? 'fddd-btn-ghost' : 'fddd-btn-primary';
+            };
+
+            const say = (message, isError) => {
+                note.textContent = message;
+                note.classList.toggle('is-error', !!isError);
+                note.hidden = !message;
+            };
+
+            form.addEventListener('bl:optimistic', () => {
+                before = { signedUp: form.dataset.signedUp === '1', places: count ? Number(count.textContent) : 0, qrHidden: qr ? qr.hidden : false };
+                const next = !before.signedUp;
+                show(next, Math.max(0, before.places + (next ? 1 : -1)));
+                if (qr && !next) qr.hidden = true;
+                say('');
+            });
+
+            form.addEventListener('bl:confirmed', (event) => {
+                if (event.detail.signed_up) {
+                    window.location.reload(); // the server kept its message for the reloaded page
+                    return;
+                }
+                if (count && Number.isFinite(event.detail.signup_count)) count.textContent = event.detail.signup_count;
+                say(event.detail.message, false);
+            });
+
+            form.addEventListener('bl:rolledback', (event) => {
+                show(before.signedUp, before.places);
+                if (qr) qr.hidden = before.qrHidden;
+                say(event.detail.message, true);
+            });
+        })();
     </script>
     @endpush
 </x-layouts.member>

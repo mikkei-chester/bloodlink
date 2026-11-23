@@ -118,6 +118,10 @@
 
 .finder-map-pane { position: relative; min-height: 0; }
 .finder-map { width: 100%; height: 100%; background: #EAF1F4; font-family: inherit; }
+/* Until Leaflet draws the map (it adds .leaflet-container) the box says so instead of sitting empty; if the
+   library never loads, find-drive.js removes .is-waiting and the note below the map explains. Public pages keep
+   literal colours, and nothing moves. */
+.finder-map.is-waiting:not(.leaflet-container)::after { content: "Loading map…"; position: absolute; inset: 0; display: grid; place-items: center; color: #6B6862; font-size: 13.5px; font-weight: 600; pointer-events: none; }
 .finder-map .leaflet-tile-pane { filter: saturate(.7) contrast(.97); }
 .finder-map .leaflet-control-zoom a { color: var(--brand-primary); }
 .finder-map-note { position: absolute; z-index: 500; left: 14px; right: 14px; bottom: 14px; margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,.95); color: var(--text-secondary); font-size: 13.5px; box-shadow: var(--shadow-card); }
@@ -209,7 +213,9 @@
 @media (max-width: 575.98px) {
   .finder-top { padding-top: 28px; }
   .finder-heading { margin-bottom: 16px; }
-  .finder-bar { grid-template-columns: 1fr; padding: 12px; }
+  /* minmax(0, 1fr), not 1fr: a bare 1fr will not shrink below the field's own width, which pushed the inputs past the card */
+  .finder-bar { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .finder-field { min-width: 0; }
   .finder-locate span { display: none; }
   .finder-when-row { flex-direction: column; align-items: stretch; gap: 6px; }
   .finder-bar { padding: 14px; }

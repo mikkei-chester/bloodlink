@@ -37,9 +37,16 @@ class DonorCardController extends Controller
 
         AuditLog::record('Donor Availability Changed', auth()->user()->name.' marked themselves '.($available ? 'available' : 'not available').' to donate.');
 
-        return redirect()->route('donors.show', $donor)->with('success', $available
+        $message = $available
             ? 'You are available to donate. BloodLink will tell you when your type is needed nearby and when you can give again.'
-            : 'You are marked as not available. BloodLink will not ask you to donate until you turn this back on.');
+            : 'You are marked as not available. BloodLink will not ask you to donate until you turn this back on.';
+
+        // The page switches the card straight away and sends this in the background (data-optimistic).
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'is_available' => (bool) $available, 'message' => $message]);
+        }
+
+        return redirect()->route('donors.show', $donor)->with('success', $message);
     }
 
     public function store(Request $request)

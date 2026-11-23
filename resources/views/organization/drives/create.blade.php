@@ -107,7 +107,7 @@
                             <button type="button" class="ob-btn" id="driveOrgBtn"><i class="ph ph-buildings"></i> Our address</button>
                         </div>
 
-                        <div id="driveLocationMap"></div>
+                        <div id="driveLocationMap" class="bl-map-wait"></div>
 
                         <div class="dc-pin-status">
                             <i class="ph ph-map-trifold"></i>

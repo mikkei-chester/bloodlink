@@ -7,6 +7,7 @@
     @include('partials.pwa-head')
     <title>{{ $title ?? 'BLOODLINK Organization' }}</title>
 
+    @include('partials.app-preload')
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
@@ -161,7 +162,6 @@
     </div>
     @include('partials.app-welcome', ['portal' => 'organization'])
 
-    <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const footer = document.getElementById('sidebarFooter');

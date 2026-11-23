@@ -52,6 +52,8 @@
         .fdc-btn-outline:hover { background: var(--bl-hover); color: var(--bl-text-2); }
         .fdc-avail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bl-border); border-radius: 14px; padding: .9rem 1rem; background: var(--bl-inset); }
         .fdc-avail-s { font-size: .84rem; color: var(--bl-muted); margin-top: .15rem; max-width: 32rem; }
+        .fdc-avail-note { font-size: .84rem; margin: -.4rem 0 1rem; color: var(--bl-muted); }
+        .fdc-avail-note.is-error { color: #A12B24; font-weight: 600; }
     </style>
 
     <div class="fdc-wrap">
@@ -97,21 +99,35 @@
 
                 @if ($isOwner && $donor->verification_status !== 'rejected')
                     {{-- The donor's own control over being asked to donate (user control and freedom). --}}
-                    <form method="POST" action="{{ route('donors.availability', $donor) }}" class="fdc-avail mb-3" id="availabilityForm">
+                    @php
+                        // Both wordings live here once; the page swaps between them the moment the button is pressed.
+                        $availWords = [
+                            'on' => [
+                                'title' => 'Available to donate',
+                                'text' => 'BloodLink tells you when a blood bank in your city needs your type, and when you can give again after a donation.',
+                                'button' => 'Pause for now',
+                                'class' => 'fdc-btn-outline',
+                            ],
+                            'off' => [
+                                'title' => 'Not available to donate',
+                                'text' => 'BloodLink will not ask you to donate. Turn this back on whenever you are ready.',
+                                'button' => 'I can donate again',
+                                'class' => 'fdc-btn',
+                            ],
+                        ];
+                        $availNow = $availWords[$donor->is_available ? 'on' : 'off'];
+                    @endphp
+                    <form method="POST" action="{{ route('donors.availability', $donor) }}" class="fdc-avail mb-3" id="availabilityForm"
+                          data-optimistic data-words="{{ json_encode($availWords) }}" data-available="{{ $donor->is_available ? 1 : 0 }}">
                         @csrf
                         <input type="hidden" name="is_available" value="{{ $donor->is_available ? 0 : 1 }}">
                         <div>
-                            <div class="fw-bold">{{ $donor->is_available ? 'Available to donate' : 'Not available to donate' }}</div>
-                            <div class="fdc-avail-s">
-                                {{ $donor->is_available
-                                    ? 'BloodLink tells you when a blood bank in your city needs your type, and when you can give again after a donation.'
-                                    : 'BloodLink will not ask you to donate. Turn this back on whenever you are ready.' }}
-                            </div>
+                            <div class="fw-bold" data-avail-title>{{ $availNow['title'] }}</div>
+                            <div class="fdc-avail-s" data-avail-text>{{ $availNow['text'] }}</div>
                         </div>
-                        <button type="submit" class="{{ $donor->is_available ? 'fdc-btn-outline' : 'fdc-btn' }}">
-                            {{ $donor->is_available ? 'Pause for now' : 'I can donate again' }}
-                        </button>
+                        <button type="submit" class="{{ $availNow['class'] }}" data-avail-button>{{ $availNow['button'] }}</button>
                     </form>
+                    <p class="fdc-avail-note" id="availabilityNote" role="status" aria-live="polite" hidden></p>
                 @endif
 
                 @if ($isOwner)
@@ -134,5 +150,53 @@
         </div>
 
     </div>
+
+    @if ($isOwner && $donor->verification_status !== 'rejected')
+    @push('scripts')
+    <script nonce="{{ Vite::cspNonce() }}">
+        // The switch changes the moment it is pressed; app.js sends it in the background
+        // (data-optimistic) and the card goes back to how it was if the server says no.
+        (function () {
+            const form = document.getElementById('availabilityForm');
+            const note = document.getElementById('availabilityNote');
+            if (!form) return;
+
+            const words = JSON.parse(form.dataset.words);
+            const title = form.querySelector('[data-avail-title]');
+            const text = form.querySelector('[data-avail-text]');
+            const button = form.querySelector('[data-avail-button]');
+            const field = form.querySelector('[name="is_available"]');
+            let before = null;
+
+            const show = (available) => {
+                const w = words[available ? 'on' : 'off'];
+                title.textContent = w.title;
+                text.textContent = w.text;
+                button.textContent = w.button;
+                button.className = w.class;
+                field.value = available ? 0 : 1; // the next press asks for the opposite
+                form.dataset.available = available ? 1 : 0;
+            };
+
+            const say = (message, isError) => {
+                note.textContent = message;
+                note.classList.toggle('is-error', !!isError);
+                note.hidden = !message;
+            };
+
+            form.addEventListener('bl:optimistic', () => {
+                before = form.dataset.available === '1';
+                show(!before);
+                say('');
+            });
+            form.addEventListener('bl:confirmed', (event) => say(event.detail.message, false));
+            form.addEventListener('bl:rolledback', (event) => {
+                show(before);
+                say(event.detail.message, true);
+            });
+        })();
+    </script>
+    @endpush
+    @endif
 
 </x-dynamic-component>

@@ -88,6 +88,7 @@
     layer = L.layerGroup().addTo(map);
     map.setView([12.9, 122.7], 5);
   } else {
+    $('#driveMap').classList.remove('is-waiting');
     $('#finderMapNote').hidden = false;
     $('#finderMapNote').textContent = 'The map could not load. The list still shows every drive.';
   }

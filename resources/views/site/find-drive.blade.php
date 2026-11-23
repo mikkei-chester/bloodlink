@@ -106,7 +106,7 @@
             <div id="driveList" class="finder-rows"></div>
           </div>
           <div id="finderMapPane" class="finder-map-pane" role="tabpanel" aria-labelledby="tabMap">
-            <div id="driveMap" class="finder-map" role="region" aria-label="Map of blood drives"></div>
+            <div id="driveMap" class="finder-map is-waiting" role="region" aria-label="Map of blood drives"></div>
             <p id="finderMapNote" class="finder-map-note" hidden></p>
           </div>
         </div>

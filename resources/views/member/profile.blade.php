@@ -13,6 +13,8 @@
     @endphp
 
     <style>
+        /* The picture already sits beside the name above, so the card below shows only its buttons */
+        .pf-page .av-preview { display: none; }
         .pf-avatar { width: 60px; height: 60px; border-radius: 50%; flex-shrink: 0; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; }
         .pf-tips { list-style: none; margin: 0; padding: 0; }
         .pf-tips li { display: flex; gap: .55rem; font-size: .84rem; color: var(--bl-text-2); padding: .28rem 0; }

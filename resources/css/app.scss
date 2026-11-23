@@ -366,6 +366,12 @@ html[data-motion="reduce"] .is-busy::after { content: "…"; }
     .app-main .db-next-title { font-size: 1.05rem; }
     .app-main .db-next-text { font-size: .875rem; }
     .app-main .db-next-actions { flex-basis: 100%; }
+    // The lead and calm cards set their own roomier padding and title in partials.dashboard-ui, which loads later
+    .app-main .db-next.is-lead { padding: 1rem; }
+    .app-main .db-next.is-lead .db-next-title,
+    .app-main .db-next.is-calm .db-next-title { font-size: 1.2rem; }
+    .app-main .db-next-icon { align-self: flex-start; }
+    .app-main .db-next-actions .ob-btn { flex: 1 1 100%; justify-content: center; }
     .app-main .db-strip { margin-bottom: .75rem; }
     .app-main .db-stat { padding: .75rem .9rem; }
     .app-main .db-stat-value { font-size: 1.3rem; }
@@ -498,6 +504,59 @@ html[data-motion="reduce"] { @include bl-still; }
 .ph, .ph-fill { vertical-align: -0.125em; }
 // The current page's sidebar icon is drawn filled, the rest as outlines (same glyph codes, other font).
 .sidebar-nav a.active .ph { font-family: "Phosphor-Fill" !important; }
+
+// ===== Placeholders for what draws after the page =====
+// A map or chart is drawn by JavaScript once the page is up, so until then its box would be empty. Instead it shows
+// a quiet block of the same size with a word on it, so nothing jumps when the real one appears. Still, never
+// animated (no pulsing). A map's placeholder goes the moment Leaflet adds .leaflet-container to it; a chart's when
+// its script adds .is-drawn to the [data-chart-wait] box (also if Chart.js could not load, so it never sticks).
+// Colours are the shared tokens, so high contrast and the text-size setting reach it.
+.bl-map-wait { position: relative; }
+.bl-map-wait:not(.leaflet-container),
+[data-chart-wait]:not(.is-drawn) { background: var(--bl-track); border-radius: 10px; }
+.bl-map-wait:not(.leaflet-container)::after,
+[data-chart-wait]:not(.is-drawn)::after {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: var(--bl-muted); font-size: .8rem; font-weight: 600; pointer-events: none;
+}
+.bl-map-wait:not(.leaflet-container)::after { content: "Loading map…"; }
+[data-chart-wait]:not(.is-drawn)::after { content: "Loading chart…"; }
+[data-chart-wait]:not(.is-drawn) canvas { visibility: hidden; }
+
+// ===== A press on the menu is answered at once =====
+// app.js adds .is-navigating to <html> when a menu, tab bar or top bar link is pressed and removes it if the
+// move does not happen. The line only grows toward the right and never loops; with reduced motion it simply
+// appears. On phones the top of the screen is the dark top bar, so the line is white there.
+html.is-navigating::after {
+    content: ""; position: fixed; top: 0; left: 0; z-index: 2000; height: 3px; width: 0; pointer-events: none;
+    background: var(--bl-crimson-accent);
+    animation: bl-nav-line 10s cubic-bezier(.1, .6, .2, 1) forwards;
+}
+@keyframes bl-nav-line { to { width: 85%; } }
+@media (max-width: 767.98px) { html.is-navigating::after { background: rgba(255, 255, 255, .92); } }
+
+// ===== Moving between pages without a flash =====
+// Every link is still a normal page load, but the browser (Chrome, Edge, Safari 18.2+) keeps the old page on
+// screen until the new one has painted, then fades between them. The sidebar, top bar and tab bar get their own
+// names so they stay put and only their active item changes; the rest of the page cross-fades quickly. Browsers
+// without support ignore all of this and load pages as before. Only moves between two pages that both opt in
+// (the signed-in layouts) are animated, so sign-in and sign-out are unchanged.
+@view-transition { navigation: auto; }
+@media (min-width: 768px) { .app-shell .sidebar { view-transition-name: app-sidebar; } }
+.app-topbar { view-transition-name: app-topbar; }
+.app-tabbar { view-transition-name: app-tabbar; }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: .12s; animation-timing-function: ease-out; }
+// Reduced motion: still hold the old page until the new one is ready, but swap with no fade.
+html[data-motion="reduce"]::view-transition-group(*),
+html[data-motion="reduce"]::view-transition-old(*),
+html[data-motion="reduce"]::view-transition-new(*) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) { animation: none !important; }
+}
 
 // "Install the App" in the account menu (and any .bl-get-app link): not needed inside the installed app itself.
 @media (display-mode: standalone) {

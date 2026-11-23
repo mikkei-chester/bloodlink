@@ -130,7 +130,7 @@
         @endforeach
         <li><span class="sw fc"></span>Forecast</li>
     </ul>
-    <div class="df-chart"><canvas id="demandChart" role="img" aria-label="Bags of blood requested per period, by what became of the request, with the forecast for the next period. The same numbers are in the table below."></canvas></div>
+    <div class="df-chart" data-chart-wait><canvas id="demandChart" role="img" aria-label="Bags of blood requested per period, by what became of the request, with the forecast for the next period. The same numbers are in the table below."></canvas></div>
     <p class="ob-muted mt-2 mb-0">{{ $forecastScope }} Bags are counted in the period the request was posted. The current period is still running.</p>
 
     @foreach ($forecast as $kind => $f)
@@ -166,11 +166,16 @@
     @endforeach
 </div>
 
+@include('partials.chartjs')
 @push('scripts')
 <script nonce="{{ Vite::cspNonce() }}">
     (function () {
         const canvas = document.getElementById('demandChart');
-        if (!canvas || typeof Chart === 'undefined') return;
+        if (!canvas) return;
+        // The placeholder (app.scss, [data-chart-wait]) goes away once the chart is drawn, or if it cannot be:
+        // the table under the chart holds the same numbers.
+        const drawn = () => canvas.parentElement.classList.add('is-drawn');
+        if (typeof Chart === 'undefined') { drawn(); return; }
 
         const data = @json($forecast);
         const statuses = @json($demandSeries);
@@ -217,6 +222,8 @@
                 },
             },
         });
+
+        drawn();
 
         const panel = document.getElementById('demandPanel');
         panel.querySelectorAll('[data-period]').forEach((btn) => {

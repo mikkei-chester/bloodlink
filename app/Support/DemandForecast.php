@@ -117,7 +117,7 @@ class DemandForecast
 
         $recent = array_slice($keys, -6);
         $byType = $rows
-            ->filter(fn ($r) => in_array(CarbonImmutable::parse($r->created_at)->tz($tz)->format('Y-m'), $recent, true))
+            ->filter(fn ($r) => in_array(self::localTime($r)->format('Y-m'), $recent, true))
             ->groupBy('blood_type_needed')
             ->map(fn ($group) => (int) $group->sum('units_needed'));
 
@@ -144,7 +144,7 @@ class DemandForecast
         $imported = [];
 
         foreach ($rows as $row) {
-            $key = CarbonImmutable::parse($row->created_at)->tz($tz)->format('Y-m');
+            $key = self::localTime($row)->format('Y-m');
             $byMonth[$key] = ($byMonth[$key] ?? 0) + (int) $row->units_needed;
             if ($row->status === self::IMPORTED) {
                 $imported[$key] = true;
@@ -191,7 +191,7 @@ class DemandForecast
         $byType = [];
 
         foreach ($requests as $request) {
-            $key = self::key(CarbonImmutable::parse($request->created_at)->tz(config('app.display_timezone')), $kind);
+            $key = self::key(self::localTime($request), $kind);
             if (! isset($byPeriod[$key]) || ! in_array($request->status, $statuses, true)) {
                 continue;
             }
@@ -287,6 +287,27 @@ class DemandForecast
     }
 
     /**
+     * A row's created_at in the display timezone, worked out once per row. The panel reads every row several
+     * times (each period view, the model comparison, the type split) and parsing the date each time was most of
+     * the admin dashboard's time. Rows are objects; the timezone is kept with the result in case it changes.
+     */
+    private static function localTime(object $row): CarbonImmutable
+    {
+        static $memo = null;
+        $memo ??= new \WeakMap;
+        $tz = config('app.display_timezone');
+
+        if (isset($memo[$row]) && $memo[$row][0] === $tz) {
+            return $memo[$row][1];
+        }
+
+        $time = CarbonImmutable::parse($row->created_at)->tz($tz);
+        $memo[$row] = [$tz, $time];
+
+        return $time;
+    }
+
+    /**
      * Imported totals as request-shaped rows (status "imported"), dated mid-month, for the months in which
      * the organization has no request of its own. $requests are the organization's requests since $since.
      */
@@ -294,7 +315,7 @@ class DemandForecast
     {
         $tz = config('app.display_timezone');
         $own = $requests
-            ->map(fn ($r) => $r->organization_id.'|'.CarbonImmutable::parse($r->created_at)->tz($tz)->format('Y-m'))
+            ->map(fn ($r) => $r->organization_id.'|'.self::localTime($r)->format('Y-m'))
             ->flip();
 
         return DemandHistoryImport::query()

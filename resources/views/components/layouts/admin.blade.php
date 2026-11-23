@@ -7,6 +7,7 @@
     @include('partials.pwa-head')
     <title>{{ $title ?? 'BLOODLINK Admin' }}</title>
 
+    @include('partials.app-preload')
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     <!-- Icons: Phosphor, regular for normal use and fill for states (App\Support\Icons) -->
     <link rel="stylesheet" href="{{ asset('vendor/phosphor-2.1.1/regular/style.css') }}">
@@ -116,7 +117,6 @@
                         <span class="nav-badge">{{ $pendingOrgCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('admin.donors.index') }}" class="{{ request()->routeIs('admin.donors.*') ? 'active' : '' }}">
                 <a href="{{ route('admin.requests.index') }}" class="{{ request()->routeIs('admin.requests.*') ? 'active' : '' }}">
                     <span><i class="ph ph-clipboard-text"></i> Requests</span>
                     <small class="nav-hint">Look into any blood request</small>
@@ -125,6 +125,7 @@
                     <span><i class="ph ph-calendar-heart"></i> Drives</span>
                     <small class="nav-hint">Donation drives at every organization</small>
                 </a>
+                <a href="{{ route('admin.donors.index') }}" class="{{ request()->routeIs('admin.donors.*') ? 'active' : '' }}">
                     <span><i class="ph ph-user-check"></i> Donors</span>
                     <small class="nav-hint">Check and approve donor cards</small>
                     @if(($pendingDonorCount ?? 0) > 0)
@@ -190,7 +191,6 @@
     </div>
     @include('partials.app-welcome', ['portal' => 'admin'])
 
-    <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             const footer = document.getElementById('sidebarFooter');

@@ -54,16 +54,50 @@
             <div class="icon" aria-hidden="true">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.2a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18"/></svg>
             </div>
-            <h1>You're offline</h1>
-            <p>BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.</p>
+            <h1 id="offTitle">You're offline</h1>
+            <p id="offText">BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.</p>
             <button type="button" id="retry">Try again</button>
+            <p id="offCheckin" hidden style="margin:1rem 0 0;"><a href="/my-check-in" style="color:#7A231D;font-weight:700;">Show my check-in QR</a></p>
         </div>
     </main>
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
-            function retry() { location.reload(); }
-            document.getElementById('retry').addEventListener('click', retry);
-            window.addEventListener('online', retry);
+            var title = document.getElementById('offTitle');
+            var text = document.getElementById('offText');
+
+            // This page is also shown when the phone is online but BloodLink is not answering (the
+            // server is down or restarting), so say which one it is. A phone cannot tell "no signal"
+            // from "server down" for sure; the wording says only what is known.
+            function say() {
+                if (navigator.onLine === false) {
+                    title.textContent = "You're offline";
+                    text.textContent = "BloodLink needs a connection to show live requests, drives and stock. This page will reload by itself when you're back online.";
+                } else {
+                    title.textContent = "BloodLink isn't answering";
+                    text.textContent = "Your phone is connected, but BloodLink did not respond. It may be restarting, or your signal may be weak. This page checks every few seconds and reopens by itself when BloodLink is back.";
+                }
+            }
+
+            // /up is the app's health check. Ask the network directly (the service worker leaves it alone).
+            var checking = false;
+            function check() {
+                if (checking || document.hidden) return;
+                checking = true;
+                fetch('/up', { cache: 'no-store' })
+                    .then(function (r) { if (r.ok) location.reload(); })
+                    .catch(function () {})
+                    .then(function () { checking = false; });
+            }
+
+            document.getElementById('retry').addEventListener('click', function () { location.reload(); });
+            window.addEventListener('online', function () { say(); check(); });
+            window.addEventListener('offline', say);
+            document.addEventListener('visibilitychange', check);
+            setInterval(check, 8000);
+            say();
+
+            // A check-in code saved on this phone (partials.checkin-qr) can still be shown with no connection.
+            try { if (localStorage.getItem('bl.checkin')) document.getElementById('offCheckin').hidden = false; } catch (e) {}
         })();
     </script>
 </body>
