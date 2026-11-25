@@ -49,3 +49,31 @@
   }, { rootMargin: '0px 0px -25% 0px' });
   io.observe(path);
 })();
+
+
+// Promises: pick a tab and its panel opens. Arrow keys move between tabs. Without this script every panel is shown.
+(() => {
+  const root = document.querySelector('[data-proof]');
+  if (!root) return;
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const show = (i, focus) => {
+    tabs.forEach((tab, j) => {
+      const on = i === j;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.tabIndex = on ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tabs[i].focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => show(i));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      show((i + step + tabs.length) % tabs.length, true);
+    });
+  });
+  root.setAttribute('data-ready', '');
+  show(0);
+})();
