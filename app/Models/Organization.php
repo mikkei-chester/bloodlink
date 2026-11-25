@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable(['user_id', 'org_name', 'org_type', 'verification_status', 'verified_at', 'verified_by', 'rejection_note', 'document_path', 'latitude', 'longitude', 'phone', 'representative', 'position', 'description', 'has_blood_storage', 'facility_name', 'facility_address', 'facility_type', 'facility_contact', 'facility_person', 'city'])]
 class Organization extends Model
@@ -104,9 +105,9 @@ class Organization extends Model
      * The people who work here now: the owner and active staff. Messages for "the organization's staff"
      * (stock alerts, expiring bags) go to all of them.
      *
-     * @return \Illuminate\Support\Collection<int, User>
+     * @return Collection<int, User>
      */
-    public function teamUsers(): \Illuminate\Support\Collection
+    public function teamUsers(): Collection
     {
         $staff = User::whereIn('id', $this->staff()->whereNull('removed_at')->pluck('user_id'))->get();
 

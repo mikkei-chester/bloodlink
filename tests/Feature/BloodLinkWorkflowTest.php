@@ -2,42 +2,73 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Organization\TraceController;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\Donation;
 use App\Models\DonationDrive;
+use App\Models\DonorCall;
 use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\DriveSignup;
 use App\Models\Organization;
+use App\Models\OrganizationStaff;
 use App\Models\Response;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
+use App\Notifications\DonationRecorded;
+use App\Notifications\DonorEligibleAgain;
+use App\Notifications\DonorsNeeded;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
 use App\Notifications\NewDriveNearby;
+use App\Notifications\OrganizationVerificationUpdated;
 use App\Notifications\RequestClosingSoon;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\StaffInvitation;
 use App\Notifications\UnitsExpiringSoon;
+use App\Support\Appearance;
+use App\Support\BloodCompatibility;
 use App\Support\DemandForecast;
 use App\Support\DonorAlerts;
 use App\Support\DriveBloodTypes as DriveBloodTypesSupport;
+use App\Support\MemberNotificationLink;
 use App\Support\NearbyFacilities;
+use App\Support\Stock\DispatchBloodRequest;
+use App\Support\Stock\DispatchResult;
+use App\Support\Stock\DriveDonationResult;
+use App\Support\Stock\IntakeResult;
+use App\Support\Stock\LogDriveDonation;
+use App\Support\Stock\RecordIntake;
+use App\Support\StockAlerts;
 use App\Support\StockStatus;
+use App\Support\SystemHealth;
+use App\Support\UserActivityFeed;
+use App\Support\UserDonationHistory;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemandHistoryDemoSeeder;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BloodLinkWorkflowTest extends TestCase
@@ -610,11 +641,11 @@ class BloodLinkWorkflowTest extends TestCase
 
         // No dates at all (the quick-add buttons): today + shelf life.
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1])->assertSessionHasNoErrors();
-        $this->assertSame($today->copy()->addDays($shelf)->toDateString(), \Illuminate\Support\Carbon::parse($expiry())->toDateString());
+        $this->assertSame($today->copy()->addDays($shelf)->toDateString(), Carbon::parse($expiry())->toDateString());
 
         // Collected 10 days ago, no expiry typed: 10 days fewer left.
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'collected_on' => $today->copy()->subDays(10)->toDateString()])->assertSessionHasNoErrors();
-        $this->assertSame($today->copy()->subDays(10)->addDays($shelf)->toDateString(), \Illuminate\Support\Carbon::parse($expiry())->toDateString());
+        $this->assertSame($today->copy()->subDays(10)->addDays($shelf)->toDateString(), Carbon::parse($expiry())->toDateString());
 
         // Collected longer ago than the shelf life, or an expiry of today: refused, nothing added.
         $before = BloodUnit::count();
@@ -1032,9 +1063,9 @@ class BloodLinkWorkflowTest extends TestCase
         $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful()->expectsOutputToContain('1 donor(s)');
         $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful()->expectsOutputToContain('0 donor(s)');
 
-        Notification::assertSentToTimes($ready, \App\Notifications\DonorEligibleAgain::class, 1);
+        Notification::assertSentToTimes($ready, DonorEligibleAgain::class, 1);
         foreach ([$tooSoon, $neverGave, $unavailable, $rejected] as $user) {
-            Notification::assertNotSentTo($user, \App\Notifications\DonorEligibleAgain::class);
+            Notification::assertNotSentTo($user, DonorEligibleAgain::class);
         }
 
         // After another donation, and once its waiting time is over, they are told again.
@@ -1042,11 +1073,11 @@ class BloodLinkWorkflowTest extends TestCase
         $this->travel($months)->months();
         $this->travel(1)->days();
         $this->artisan('bloodlink:eligibility-reminders')->assertSuccessful();
-        Notification::assertSentToTimes($ready, \App\Notifications\DonorEligibleAgain::class, 2);
+        Notification::assertSentToTimes($ready, DonorEligibleAgain::class, 2);
 
         // The bell entry opens the drives page.
-        $notification = new \Illuminate\Notifications\DatabaseNotification(['type' => \App\Notifications\DonorEligibleAgain::class, 'data' => []]);
-        $this->assertSame(route('ui.findDonationDrive'), \App\Support\MemberNotificationLink::for($notification));
+        $notification = new DatabaseNotification(['type' => DonorEligibleAgain::class, 'data' => []]);
+        $this->assertSame(route('ui.findDonationDrive'), MemberNotificationLink::for($notification));
     }
 
     public function test_donors_can_pause_being_asked_and_a_donation_keeps_their_choice(): void
@@ -1144,7 +1175,7 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertRedirect(route('organization.staff.index'))->assertSessionHas('success');
 
         $rosa = User::where('email', 'rosa@clinic.test')->firstOrFail();
-        Notification::assertSentTo($rosa, \App\Notifications\StaffInvitation::class);
+        Notification::assertSentTo($rosa, StaffInvitation::class);
         $this->assertSame('organization', $rosa->accountType());
         $this->assertSame($org->id, $rosa->organization->id);
         $this->assertSame('staff', $rosa->organizationRole());
@@ -1180,7 +1211,7 @@ class BloodLinkWorkflowTest extends TestCase
 
         // The organization's messages reach everyone who works there.
         $this->stock($org, 'O+', 1);
-        \App\Support\StockAlerts::check($org, 'O+');
+        StockAlerts::check($org, 'O+');
         Notification::assertSentTo($owner, LowStockAlert::class);
         Notification::assertSentTo($manny, LowStockAlert::class);
 
@@ -1190,7 +1221,7 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($manny)->delete(route('organization.staff.destroy', $staff))->assertForbidden();
 
         // Removing signs them out everywhere and blocks sign-in; their past actions keep their name.
-        $manny->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('Password123'), 'remember_token' => 'old-remember-token'])->save();
+        $manny->forceFill(['password' => Hash::make('Password123'), 'remember_token' => 'old-remember-token'])->save();
         AuditLog::create(['admin_id' => $manny->id, 'by_system' => false, 'action' => 'Stock Intake', 'description' => 'before removal']);
         DB::table('sessions')->insert(['id' => 'manny-phone', 'user_id' => $manny->id, 'ip_address' => '1.1.1.1', 'user_agent' => 't', 'payload' => '', 'last_activity' => now()->timestamp]);
         $this->actingAs($owner)->delete(route('organization.staff.destroy', $staff))->assertSessionHas('success');
@@ -1218,19 +1249,19 @@ class BloodLinkWorkflowTest extends TestCase
     {
         $org = $this->organization();
         $user = User::factory()->create(['name' => 'Rosa Reyes']);
-        $mail = (new \App\Notifications\StaffInvitation($org, $org->user, 'tok123'))->toMail($user);
+        $mail = (new StaffInvitation($org, $org->user, 'tok123'))->toMail($user);
 
         $this->assertStringContainsString('Test Blood Bank', $mail->subject);
         $this->assertStringContainsString('tok123', $mail->actionUrl);
-        $this->assertSame(['mail'], (new \App\Notifications\StaffInvitation($org, $org->user, 'tok123'))->via($user));
+        $this->assertSame(['mail'], (new StaffInvitation($org, $org->user, 'tok123'))->via($user));
     }
 
     public function test_system_health_shows_when_background_work_has_stopped(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $statuses = fn () => collect(\App\Support\SystemHealth::checks())->pluck('status', 'key')->all();
+        $statuses = fn () => collect(SystemHealth::checks())->pluck('status', 'key')->all();
         config(['queue.default' => 'database']);   // the app's queue; tests otherwise run jobs straight away
-        \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::SCHEDULER_KEY);
+        Cache::forget(SystemHealth::SCHEDULER_KEY);
 
         // Never run yet: on a development machine that is normal; on a server it is worth a look, but not
         // an emergency, so there is no banner either way.
@@ -1244,15 +1275,15 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertDontSee('id="healthBanner"', false);
 
         // Each scheduled job stamps its run; a recent run is fine.
-        \App\Support\SystemHealth::markSchedulerRan();
+        SystemHealth::markSchedulerRan();
         $this->assertSame('ok', $statuses()['scheduler']);
         $this->assertSame('ok', $statuses()['queue']);
         $this->assertSame('ok', $statuses()['failed']);
 
         // Three hours without a run, and a job waiting 20 minutes: both stopped, and the banner says so.
-        \Illuminate\Support\Facades\Cache::forever(\App\Support\SystemHealth::SCHEDULER_KEY, now()->subHours(3)->timestamp);
+        Cache::forever(SystemHealth::SCHEDULER_KEY, now()->subHours(3)->timestamp);
         DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes(20)->timestamp, 'created_at' => now()->subMinutes(20)->timestamp]);
-        DB::table('failed_jobs')->insert(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'SMTP refused', 'failed_at' => now()->subDay()]);
+        DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'SMTP refused', 'failed_at' => now()->subDay()]);
 
         $this->assertSame(['scheduler' => 'bad', 'queue' => 'bad', 'failed' => 'warn'], array_intersect_key($statuses(), array_flip(['scheduler', 'queue', 'failed'])));
         $this->actingAs($admin)->get('/admin')->assertOk()
@@ -1277,8 +1308,8 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_the_daily_jobs_run_hourly_and_composer_dev_starts_the_scheduler(): void
     {
-        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
-            ->mapWithKeys(fn ($event) => [trim(\Illuminate\Support\Str::after($event->command, 'artisan'), " '\"") => $event]);
+        $events = collect(app(Schedule::class)->events())
+            ->mapWithKeys(fn ($event) => [trim(Str::after($event->command, 'artisan'), " '\"") => $event]);
 
         foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25] as $command => $minute) {
             $this->assertArrayHasKey($command, $events->all());
@@ -1287,12 +1318,12 @@ class BloodLinkWorkflowTest extends TestCase
             $this->assertTrue($events[$command]->withoutOverlapping);
 
             // After each run it stamps the time for System health.
-            \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::SCHEDULER_KEY);
+            Cache::forget(SystemHealth::SCHEDULER_KEY);
             $events[$command]->callAfterCallbacks($this->app);
-            $this->assertNotNull(\Illuminate\Support\Facades\Cache::get(\App\Support\SystemHealth::SCHEDULER_KEY));
+            $this->assertNotNull(Cache::get(SystemHealth::SCHEDULER_KEY));
         }
 
-        $devCommands = collect(\Illuminate\Foundation\DevCommands::commands())->pluck('command', 'name');
+        $devCommands = collect(DevCommands::commands())->pluck('command', 'name');
         $this->assertSame('php artisan schedule:work', $devCommands['scheduler'] ?? null);
     }
 
@@ -1572,7 +1603,7 @@ class BloodLinkWorkflowTest extends TestCase
             'queue.connections.failover.connections' => ['redis', 'sync'],
         ]);
         $this->app->forgetInstance('redis');
-        \Illuminate\Support\Facades\Redis::clearResolvedInstances();
+        Redis::clearResolvedInstances();
 
         $org = $this->organization();
         $this->stock($org, 'O+', 10);
@@ -1752,14 +1783,14 @@ class BloodLinkWorkflowTest extends TestCase
     public function test_the_dispatch_class_works_without_a_web_request_and_reports_each_outcome(): void
     {
         // The simulation calls it like this: nobody signed in, the acting staff member passed in.
-        $dispatch = app(\App\Support\Stock\DispatchBloodRequest::class);
+        $dispatch = app(DispatchBloodRequest::class);
         $org = $this->organization();
         $this->stock($org, 'O+', 3);
         $this->assertGuest();
 
         $unconfirmed = $this->bloodRequest($org);
         $result = $dispatch->handle($org, $unconfirmed, $org->user);
-        $this->assertSame(\App\Support\Stock\DispatchResult::PRIORITY_NOT_CONFIRMED, $result->outcome);
+        $this->assertSame(DispatchResult::PRIORITY_NOT_CONFIRMED, $result->outcome);
         $this->assertSame('open', $unconfirmed->fresh()->status);
 
         $request = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
@@ -1771,23 +1802,23 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->counter($org, 'O+'));
         $this->assertDatabaseHas('stock_movements', ['organization_id' => $org->id, 'type' => 'DISPATCH', 'change' => -2, 'blood_request_id' => $request->id, 'user_id' => $org->user_id]);
 
-        $this->assertSame(\App\Support\Stock\DispatchResult::ALREADY_FULFILLED, $dispatch->handle($org, $request, $org->user)->outcome);
+        $this->assertSame(DispatchResult::ALREADY_FULFILLED, $dispatch->handle($org, $request, $org->user)->outcome);
         $this->assertSame(1, $this->counter($org, 'O+'));
 
         $held = $this->bloodRequest($org, ['priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
         $result = $dispatch->handle($org, $held, $org->user);
-        $this->assertSame(\App\Support\Stock\DispatchResult::AWAITING_STOCK, $result->outcome);
+        $this->assertSame(DispatchResult::AWAITING_STOCK, $result->outcome);
         $this->assertSame(1, $result->available);
         $this->assertSame('awaiting_stock', $held->fresh()->status);
         $this->assertSame(1, $this->counter($org, 'O+'));
 
         $expired = $this->bloodRequest($org, ['priority_confirmed' => true, 'status' => 'expired']);
-        $this->assertSame(\App\Support\Stock\DispatchResult::EXPIRED, $dispatch->handle($org, $expired, $org->user)->outcome);
+        $this->assertSame(DispatchResult::EXPIRED, $dispatch->handle($org, $expired, $org->user)->outcome);
     }
 
     public function test_the_intake_class_works_without_a_web_request_for_each_source_and_refusal(): void
     {
-        $intake = app(\App\Support\Stock\RecordIntake::class);
+        $intake = app(RecordIntake::class);
         $org = $this->organization();
         $staff = $org->user;
         $this->assertGuest();
@@ -1820,16 +1851,16 @@ class BloodLinkWorkflowTest extends TestCase
 
         // Refusals write nothing.
         $before = [StockMovement::count(), BloodUnit::count()];
-        $this->assertSame(\App\Support\Stock\IntakeResult::ONE_BAG_ONLY, $intake->handle($org, ['blood_type' => 'B+', 'units' => 2, 'source' => 'drive', 'reference_id' => $member->id], $staff)->outcome);
-        $this->assertSame(\App\Support\Stock\IntakeResult::NOT_A_MEMBER, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'source' => 'drive', 'reference_id' => User::factory()->create(['role' => 'admin'])->id], $staff)->outcome);
-        $this->assertSame(\App\Support\Stock\IntakeResult::ALREADY_EXPIRED, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'expires_at' => now()->localDate()->toDateString()], $staff)->outcome);
+        $this->assertSame(IntakeResult::ONE_BAG_ONLY, $intake->handle($org, ['blood_type' => 'B+', 'units' => 2, 'source' => 'drive', 'reference_id' => $member->id], $staff)->outcome);
+        $this->assertSame(IntakeResult::NOT_A_MEMBER, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'source' => 'drive', 'reference_id' => User::factory()->create(['role' => 'admin'])->id], $staff)->outcome);
+        $this->assertSame(IntakeResult::ALREADY_EXPIRED, $intake->handle($org, ['blood_type' => 'B+', 'units' => 1, 'expires_at' => now()->localDate()->toDateString()], $staff)->outcome);
         $this->assertSame($before, [StockMovement::count(), BloodUnit::count()]);
         $this->assertSame(1, $this->counter($org, 'B+'));
     }
 
     public function test_the_drive_donation_class_works_without_a_web_request_for_each_outcome(): void
     {
-        $log = app(\App\Support\Stock\LogDriveDonation::class);
+        $log = app(LogDriveDonation::class);
         $org = $this->organization();
         $drive = $this->drive($org);
         $staff = $org->user;
@@ -1860,9 +1891,9 @@ class BloodLinkWorkflowTest extends TestCase
 
         // Refusals write nothing.
         $before = [DriveDonation::count(), BloodUnit::count(), StockMovement::count()];
-        $this->assertSame(\App\Support\Stock\DriveDonationResult::NOT_A_MEMBER, $log->handle($org, $drive, ['blood_type' => 'O-', 'donor_id' => User::factory()->create(['role' => 'admin'])->id, 'attended' => true], $staff)->outcome);
+        $this->assertSame(DriveDonationResult::NOT_A_MEMBER, $log->handle($org, $drive, ['blood_type' => 'O-', 'donor_id' => User::factory()->create(['role' => 'admin'])->id, 'attended' => true], $staff)->outcome);
         $cancelled = $this->drive($org, ['status' => 'cancelled']);
-        $this->assertSame(\App\Support\Stock\DriveDonationResult::DRIVE_CANCELLED, $log->handle($org, $cancelled, ['blood_type' => 'O-', 'attended' => true], $staff)->outcome);
+        $this->assertSame(DriveDonationResult::DRIVE_CANCELLED, $log->handle($org, $cancelled, ['blood_type' => 'O-', 'attended' => true], $staff)->outcome);
         $this->assertSame($before, [DriveDonation::count(), BloodUnit::count(), StockMovement::count()]);
     }
 
@@ -2340,13 +2371,13 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('href="#reviewQueue"', false)
-            ->assertSee(e(route('admin.organizations.index', ['status' => 'pending'])) . '#org-' . $pendingOrg->id, false)
-            ->assertSee(e(route('admin.donors.index', ['status' => 'pending'])) . '#donor-' . $card->id, false);
+            ->assertSee(e(route('admin.organizations.index', ['status' => 'pending'])).'#org-'.$pendingOrg->id, false)
+            ->assertSee(e(route('admin.donors.index', ['status' => 'pending'])).'#donor-'.$card->id, false);
 
         $this->actingAs($admin)->get(route('admin.organizations.index', ['status' => 'pending']))
-            ->assertSee('id="org-' . $pendingOrg->id . '"', false);
+            ->assertSee('id="org-'.$pendingOrg->id.'"', false);
         $this->actingAs($admin)->get(route('admin.donors.index', ['status' => 'pending']))
-            ->assertSee('id="donor-' . $card->id . '"', false);
+            ->assertSee('id="donor-'.$card->id.'"', false);
     }
 
     public function test_the_dashboard_feed_shows_one_entry_per_drive_and_the_activity_log_shows_all(): void
@@ -2366,16 +2397,16 @@ class BloodLinkWorkflowTest extends TestCase
         }
 
         $about = fn ($entries) => $entries->where('drive_id', $drive->id)->count();
-        $this->assertSame(1, $about(\App\Support\UserActivityFeed::forUser($member, 4, onePerDrive: true)));
-        $this->assertSame(3, $about(\App\Support\UserActivityFeed::forUser($member)));
+        $this->assertSame(1, $about(UserActivityFeed::forUser($member, 4, onePerDrive: true)));
+        $this->assertSame(3, $about(UserActivityFeed::forUser($member)));
     }
 
     public function test_every_portal_has_a_phone_menu_and_a_bell_with_the_unread_count(): void
     {
         $member = User::factory()->create();
         $member->notifications()->create([
-            'id' => (string) \Illuminate\Support\Str::uuid(),
-            'type' => \App\Notifications\BloodRequestStatusUpdated::class,
+            'id' => (string) Str::uuid(),
+            'type' => BloodRequestStatusUpdated::class,
             'data' => ['title' => 'Your request was fulfilled.', 'request_id' => 1, 'event' => 'fulfilled'],
         ]);
 
@@ -2385,7 +2416,7 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('id="appSidebar"', false)
             ->assertSee('aria-label="Notifications, 1 unread"', false)
             ->assertDontSee('<span class="nav-badge" aria-label="1 unread">1</span>', false)   // the bell already says it
-            ->assertSee('href="' . route('ui.my-requests') . '" class="md-bell-item"', false);
+            ->assertSee('href="'.route('ui.my-requests').'" class="md-bell-item"', false);
 
         // Other pages have no bell on a computer, so the sidebar item carries the count there.
         $this->actingAs($member)->get(route('ui.my-requests'))->assertOk()
@@ -2398,12 +2429,12 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $this->actingAs($org->user)->get(route('organization.dashboard'))->assertOk()
             ->assertSee('id="appSidebar"', false)
-            ->assertSee('href="' . route('organization.notifications.index') . '" class="app-topbar-btn"', false);
+            ->assertSee('href="'.route('organization.notifications.index').'" class="app-topbar-btn"', false);
 
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('id="appSidebar"', false)
-            ->assertSee('href="' . route('admin.notifications.index') . '" class="app-topbar-btn"', false);
+            ->assertSee('href="'.route('admin.notifications.index').'" class="app-topbar-btn"', false);
     }
 
     public function test_requests_by_status_reads_the_same_on_every_page_that_charts_it(): void
@@ -2429,7 +2460,7 @@ class BloodLinkWorkflowTest extends TestCase
         $waiting = $this->bloodRequest($org, ['blood_type_needed' => 'A+']);
         $this->stock($org, 'O+', 3);
         $held = $this->bloodRequest($org, ['blood_type_needed' => 'O+', 'units_needed' => 1, 'status' => 'awaiting_stock', 'priority_confirmed' => true, 'confirmed_urgency' => 'medium']);
-        \App\Models\StockAlert::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'status' => 'out_of_stock', 'units_on_hand' => 0]);
+        StockAlert::create(['organization_id' => $org->id, 'blood_type' => 'B-', 'status' => 'out_of_stock', 'units_on_hand' => 0]);
         BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'source' => 'walk_in', 'expires_at' => now()->localDate()->addDay()->toDateString(), 'status' => 'available']);
         // Two walk-in bags through Record intake, the way staff add them.
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'AB+', 'units' => 2])->assertSessionHasNoErrors();
@@ -2889,21 +2920,21 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_a_donor_can_give_again_three_months_after_their_last_donation(): void
     {
-        $this->assertNull(\App\Support\UserDonationHistory::nextEligible(null));
+        $this->assertNull(UserDonationHistory::nextEligible(null));
 
         $recent = $this->donor()->donorProfile;
         $recent->update(['last_donation_date' => now()->localDate()->subDays(10)->toDateString()]);
-        $next = \App\Support\UserDonationHistory::nextEligible($recent->fresh());
+        $next = UserDonationHistory::nextEligible($recent->fresh());
         $this->assertFalse($next['ready']);
         $this->assertGreaterThan(40, $next['days']);
 
         $old = $this->donor()->donorProfile;
         $old->update(['last_donation_date' => now()->localDate()->subDays(70)->toDateString()]);
-        $this->assertFalse(\App\Support\UserDonationHistory::nextEligible($old->fresh())['ready']);
+        $this->assertFalse(UserDonationHistory::nextEligible($old->fresh())['ready']);
 
         $older = $this->donor()->donorProfile;
         $older->update(['last_donation_date' => now()->localDate()->subDays(95)->toDateString()]);
-        $this->assertTrue(\App\Support\UserDonationHistory::nextEligible($older->fresh())['ready']);
+        $this->assertTrue(UserDonationHistory::nextEligible($older->fresh())['ready']);
     }
 
     // ---- Registration ----
@@ -2980,7 +3011,7 @@ class BloodLinkWorkflowTest extends TestCase
 
     public function test_forgot_password_answers_the_same_whether_or_not_the_email_has_an_account(): void
     {
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         $user = User::factory()->create();
 
         $known = $this->post('/forgot-password', ['email' => $user->email]);
@@ -2993,14 +3024,14 @@ class BloodLinkWorkflowTest extends TestCase
         $unknown->assertSessionHas('status', 'If an account exists for that email address, a password reset link has been sent to it.');
 
         // Only the real account is actually sent a link.
-        \Illuminate\Support\Facades\Notification::assertSentTo($user, \App\Notifications\ResetPasswordNotification::class);
-        \Illuminate\Support\Facades\Notification::assertCount(1);
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+        Notification::assertCount(1);
     }
 
     public function test_the_reset_email_is_in_bloodlinks_words(): void
     {
         $user = User::factory()->create(['name' => 'Ana Cruz']);
-        $mail = (new \App\Notifications\ResetPasswordNotification('token123'))->toMail($user);
+        $mail = (new ResetPasswordNotification('token123'))->toMail($user);
 
         $this->assertSame('Reset your BloodLink password', $mail->subject);
         $this->assertSame('Hello Ana Cruz,', $mail->greeting);
@@ -3011,7 +3042,7 @@ class BloodLinkWorkflowTest extends TestCase
     public function test_a_mail_failure_on_forgot_password_gives_the_same_answer(): void
     {
         $user = User::factory()->create();
-        \Illuminate\Support\Facades\Password::shouldReceive('sendResetLink')->once()->andThrow(new \RuntimeException('SMTP down'));
+        Password::shouldReceive('sendResetLink')->once()->andThrow(new \RuntimeException('SMTP down'));
 
         $this->post('/forgot-password', ['email' => $user->email])
             ->assertSessionHasNoErrors()
@@ -3038,7 +3069,7 @@ class BloodLinkWorkflowTest extends TestCase
         foreach ([[$user, 'theirs-1'], [$user, 'theirs-2'], [$other, 'someone-else']] as [$owner, $id]) {
             DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'test', 'payload' => '', 'last_activity' => now()->timestamp]);
         }
-        $token = \Illuminate\Support\Facades\Password::createToken($user);
+        $token = Password::createToken($user);
 
         // The rule is enforced and named.
         $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'password', 'password_confirmation' => 'password'])
@@ -3154,7 +3185,7 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization('pending');
 
         $this->actingAs($admin)->post("/admin/organizations/{$org->id}/reject", ['note' => 'The license is expired.']);
-        Notification::assertSentTo($org->user, \App\Notifications\OrganizationVerificationUpdated::class, function ($n) use ($org) {
+        Notification::assertSentTo($org->user, OrganizationVerificationUpdated::class, function ($n) use ($org) {
             $data = $n->toArray($org->user);
             $mail = $n->toMail($org->user);
 
@@ -3164,22 +3195,22 @@ class BloodLinkWorkflowTest extends TestCase
         });
 
         $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
-        Notification::assertSentTo($org->user, \App\Notifications\OrganizationVerificationUpdated::class, function ($n) use ($org) {
+        Notification::assertSentTo($org->user, OrganizationVerificationUpdated::class, function ($n) use ($org) {
             return $n->toArray($org->user)['event'] === 'approved'
                 && $n->toMail($org->user)->actionUrl === route('organization.dashboard');
         });
-        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 2);
+        Notification::assertSentToTimes($org->user, OrganizationVerificationUpdated::class, 2);
 
         // A repeated Approve (a double click) changes nothing and tells nobody again.
         $this->actingAs($admin)->post("/admin/organizations/{$org->id}/approve");
-        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 2);
+        Notification::assertSentToTimes($org->user, OrganizationVerificationUpdated::class, 2);
 
         // Once it has staff, a later decision reaches the whole team, not only the owner.
         $staff = User::factory()->create();
-        \App\Models\OrganizationStaff::create(['organization_id' => $org->id, 'user_id' => $staff->id, 'role' => 'staff', 'added_by' => $org->user_id]);
+        OrganizationStaff::create(['organization_id' => $org->id, 'user_id' => $staff->id, 'role' => 'staff', 'added_by' => $org->user_id]);
         $this->actingAs($admin)->post("/admin/organizations/{$org->id}/reject", ['note' => 'License withdrawn.']);
-        Notification::assertSentTo($staff, \App\Notifications\OrganizationVerificationUpdated::class);
-        Notification::assertSentToTimes($org->user, \App\Notifications\OrganizationVerificationUpdated::class, 3);
+        Notification::assertSentTo($staff, OrganizationVerificationUpdated::class);
+        Notification::assertSentToTimes($org->user, OrganizationVerificationUpdated::class, 3);
     }
 
     public function test_travel_time_estimates_use_the_configured_assumptions_on_both_maps(): void
@@ -3235,7 +3266,7 @@ class BloodLinkWorkflowTest extends TestCase
 
         $request = $this->postRequest($org, $requester, 'A+');
 
-        $told = fn (User $u) => $u->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count();
+        $told = fn (User $u) => $u->notifications()->where('type', DonorsNeeded::class)->count();
         $this->assertSame([1, 1], [$told($match), $told($alsoMatch)]);
         foreach ([$farAway, $wrongType, $tooSoon, $rejected, $unavailable, $requester] as $u) {
             $this->assertSame(0, $told($u), $u->donorProfile->blood_type.' '.$u->city);
@@ -3272,18 +3303,18 @@ class BloodLinkWorkflowTest extends TestCase
 
         $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])
             ->assertSessionHas('success');
-        $this->assertSame(1, $donor->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
+        $this->assertSame(1, $donor->notifications()->where('type', DonorsNeeded::class)->count());
         $this->assertSame(0, $other->notifications()->count());
         $this->assertDatabaseHas('donor_calls', ['organization_id' => $org->id, 'blood_type' => 'B-', 'recipients' => 1]);
 
         // Too soon to call again.
         $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])->assertSessionHas('error');
-        $this->assertSame(1, \App\Models\DonorCall::count());
+        $this->assertSame(1, DonorCall::count());
 
         // A type with healthy stock cannot be called for.
         $this->stock($org, 'O+', 8);
         $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'O+'])->assertSessionHas('error');
-        $this->assertSame(1, \App\Models\DonorCall::count());
+        $this->assertSame(1, DonorCall::count());
     }
 
     public function test_a_member_who_just_gave_through_record_intake_is_not_called_again(): void
@@ -3301,8 +3332,8 @@ class BloodLinkWorkflowTest extends TestCase
 
         // B- is still low, so donors are called: only the one who has not just given is told.
         $this->actingAs($org->user)->post(route('organization.stock.call-donors'), ['blood_type' => 'B-'])->assertSessionHas('success');
-        $this->assertSame(0, $gave->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
-        $this->assertSame(1, $waiting->notifications()->where('type', \App\Notifications\DonorsNeeded::class)->count());
+        $this->assertSame(0, $gave->notifications()->where('type', DonorsNeeded::class)->count());
+        $this->assertSame(1, $waiting->notifications()->where('type', DonorsNeeded::class)->count());
 
         // An older bag recorded later never moves the date backwards.
         $this->actingAs($org->user)->post('/organization/stock/intake', [
@@ -3323,25 +3354,25 @@ class BloodLinkWorkflowTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         // One donation row, tied to the organization rather than a request, and the bag points to it.
-        $donation = \App\Models\Donation::where('donor_id', $donor->id)->sole();
+        $donation = Donation::where('donor_id', $donor->id)->sole();
         $this->assertNull($donation->blood_request_id);
         $this->assertSame($org->id, $donation->organization_id);
         $this->assertSame($collected, $donation->donation_date->toDateString());
         $this->assertSame(1, (int) $donation->units);
         $bag = BloodUnit::where('donor_id', $donor->id)->sole();
         $this->assertSame($donation->id, $bag->donation_id);
-        $this->assertSame('Given by a registered member', \App\Http\Controllers\Organization\TraceController::history($bag)[0]['title']);
+        $this->assertSame('Given by a registered member', TraceController::history($bag)[0]['title']);
 
         // The donor's history, dashboard count and certificate all include it.
-        $row = \App\Support\UserDonationHistory::forUser($donor)->sole();
+        $row = UserDonationHistory::forUser($donor)->sole();
         $this->assertSame('At a facility', $row['kind']);
         $this->assertSame($org->org_name, $row['org']);
         $this->actingAs($donor)->get(route('ui.donation-history'))->assertOk()->assertSee($org->org_name);
         $this->actingAs($donor)->get(route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]))->assertOk();
 
         // They are thanked, and the notice opens their history.
-        $notice = $donor->notifications()->where('type', \App\Notifications\DonationRecorded::class)->sole();
-        $this->assertSame(route('ui.donation-history'), \App\Support\MemberNotificationLink::for($notice));
+        $notice = $donor->notifications()->where('type', DonationRecorded::class)->sole();
+        $this->assertSame(route('ui.donation-history'), MemberNotificationLink::for($notice));
 
         // A member gives one bag per donation; walk-ins and transfers are not anyone's donation.
         $this->actingAs($org->user)->post('/organization/stock/intake', [
@@ -3349,14 +3380,14 @@ class BloodLinkWorkflowTest extends TestCase
         ])->assertSessionHasErrors('units');
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 3, 'source' => 'walk_in'])->assertSessionHasNoErrors();
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'B-', 'units' => 2, 'source' => 'transfer', 'transfer_from' => 'City Hospital'])->assertSessionHasNoErrors();
-        $this->assertSame(1, \App\Models\Donation::count());
+        $this->assertSame(1, Donation::count());
     }
 
     public function test_notifications_are_emailed_unless_the_person_turns_it_off(): void
     {
         $org = $this->organization();
         $member = User::factory()->create();
-        $notice = new \App\Notifications\DonorsNeeded($org, 'O+');
+        $notice = new DonorsNeeded($org, 'O+');
 
         $this->assertSame(['database', 'mail'], $notice->via($member));
         $mail = $notice->toMail($member);
@@ -3486,8 +3517,8 @@ class BloodLinkWorkflowTest extends TestCase
         $donor = $this->donor('AB+');
         $this->actingAs($org->user)->post(route('organization.drives.log', $drive), ['donor_id' => $donor->id, 'blood_type' => 'AB+', 'attended' => 1]);
         $bag = BloodUnit::where('donor_id', $donor->id)->value('unit_number');
-        $lines = array_map('str_getcsv', array_filter(explode("
-", $this->actingAs($org->user)->get(route('organization.exports.drive', $drive))->streamedContent())));
+        $lines = array_map('str_getcsv', array_filter(explode('
+', $this->actingAs($org->user)->get(route('organization.exports.drive', $drive))->streamedContent())));
         $this->assertSame([$donor->name, 'AB+', '1', 'Attended', $bag], array_slice($lines[1], 0, 5));
 
         // Another organization's drive cannot be exported.
@@ -3553,7 +3584,7 @@ class BloodLinkWorkflowTest extends TestCase
         ])->assertSessionHasErrors(['text_size', 'sidebar_theme', 'reduce_motion']);
 
         $this->assertSame('normal', $member->fresh()->text_size);
-        $this->assertSame('', \App\Support\Appearance::attributes(null));
+        $this->assertSame('', Appearance::attributes(null));
     }
 
     // ---- Profile pictures and moved addresses ----
@@ -3659,10 +3690,10 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseHas('responses', ['blood_request_id' => $needsAB->id, 'donor_id' => $bPositive->id]);
 
         // O- gives to everyone; AB+ only to AB+.
-        $this->assertTrue(\App\Support\BloodCompatibility::canGive('O-', 'AB+'));
-        $this->assertFalse(\App\Support\BloodCompatibility::canGive('AB+', 'O-'));
-        $this->assertSame(['O-', 'O+', 'A-', 'A+'], \App\Support\BloodCompatibility::donorsFor('A+'));
-        $this->assertSame(['O-'], \App\Support\BloodCompatibility::donorsFor('O-'));
+        $this->assertTrue(BloodCompatibility::canGive('O-', 'AB+'));
+        $this->assertFalse(BloodCompatibility::canGive('AB+', 'O-'));
+        $this->assertSame(['O-', 'O+', 'A-', 'A+'], BloodCompatibility::donorsFor('A+'));
+        $this->assertSame(['O-'], BloodCompatibility::donorsFor('O-'));
     }
 
     public function test_the_public_pages_load_and_the_finder_links_each_drive_to_its_sign_up_page(): void

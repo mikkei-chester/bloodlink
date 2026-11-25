@@ -18,7 +18,7 @@ class DriveDonationRecorded extends Notification implements ShouldQueue
 
         return [
             'title' => 'Thank you! Your donation was recorded.',
-            'subtitle' => "{$this->donation->units_donated} unit(s) of {$this->donation->blood_type}" . ($drive ? " · {$drive->title}" : ''),
+            'subtitle' => "{$this->donation->units_donated} unit(s) of {$this->donation->blood_type}".($drive ? " · {$drive->title}" : ''),
             'drive_id' => $this->donation->drive_id,
             'icon' => 'check',
         ];

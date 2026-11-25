@@ -5,19 +5,25 @@ use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonationDrive;
+use App\Models\DonorProfile;
 use App\Models\DriveSignup;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
+use App\Notifications\DonorEligibleAgain;
 use App\Notifications\DriveReminder;
 use App\Notifications\RequestClosingSoon;
-use Illuminate\Support\Carbon;
 use App\Notifications\UnitsExpiringSoon;
+use App\Support\DataChecks;
 use App\Support\StockAlerts;
+use App\Support\SystemHealth;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -203,7 +209,7 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     $today = now()->localDate()->toDateString();
 
     // The comparison itself is App\Support\DataChecks::stockMismatches(), also shown on the admin dashboard.
-    $rows = \App\Support\DataChecks::stockMismatches();
+    $rows = DataChecks::stockMismatches();
 
     // Bags past their expiry but still counted: bloodlink:expire-units should have taken them out.
     $stale = BloodUnit::where('status', 'available')->whereDate('expires_at', '<', $today)->count();
@@ -271,7 +277,7 @@ Artisan::command('bloodlink:expiring-alerts', function () {
         $byType = $bags->countBy('blood_type')->sortKeys()->all();
         $soonest = $bags->min('expires_at')->format('M j, Y');
 
-        \Illuminate\Support\Facades\Notification::send($org->teamUsers(), new UnitsExpiringSoon($org, $byType, $soonest));
+        Notification::send($org->teamUsers(), new UnitsExpiringSoon($org, $byType, $soonest));
         BloodUnit::whereIn('id', $bags->pluck('id'))->update(['expiry_alerted_at' => now()]);
         AuditLog::system('Expiry Alert', "{$bags->count()} bag(s) at {$org->org_name} expire by ".Carbon::parse($until)->format('M j, Y').'; staff were told.');
         $told++;
@@ -327,7 +333,7 @@ Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv :
     // Every month from the first to the last complete one, with zeros where nothing was asked for.
     $months = 0;
     if ($totals) {
-        $month = \Carbon\CarbonImmutable::createFromFormat('Y-m-d', min(array_keys($totals)).'-01', $tz);
+        $month = CarbonImmutable::createFromFormat('Y-m-d', min(array_keys($totals)).'-01', $tz);
         while ($month->format('Y-m') < $current) {
             foreach ($types as $type) {
                 $row = $totals[$month->format('Y-m')][$type] ?? [];
@@ -352,7 +358,7 @@ Artisan::command('bloodlink:eligibility-reminders', function () {
     $months = (int) config('blood.donation_interval_months');
     $eligibleFrom = now()->localDate()->subMonths($months)->toDateString();
 
-    $profiles = \App\Models\DonorProfile::with('user')
+    $profiles = DonorProfile::with('user')
         ->where('verification_status', '!=', 'rejected')
         ->where('is_available', true)
         ->whereNotNull('last_donation_date')
@@ -364,7 +370,7 @@ Artisan::command('bloodlink:eligibility-reminders', function () {
         ->filter(fn ($profile) => $profile->user?->isMember() && ! $profile->user->isSuspended());
 
     foreach ($profiles as $profile) {
-        $profile->user->notify(new \App\Notifications\DonorEligibleAgain($profile));
+        $profile->user->notify(new DonorEligibleAgain($profile));
         $profile->update(['eligibility_reminded_at' => now()]);
     }
 
@@ -380,5 +386,5 @@ Artisan::command('bloodlink:eligibility-reminders', function () {
 // Each run stamps the time for the admin dashboard's System health card (App\Support\SystemHealth).
 foreach (['bloodlink:update-drives' => 5, 'bloodlink:expire-units' => 10, 'bloodlink:expire-requests' => 15, 'bloodlink:check-stock' => 20, 'bloodlink:expiring-alerts' => 25, 'bloodlink:eligibility-reminders' => 30] as $command => $minute) {
     Schedule::command($command)->hourlyAt($minute)->timezone(config('app.display_timezone'))->withoutOverlapping()
-        ->after(fn () => \App\Support\SystemHealth::markSchedulerRan());
+        ->after(fn () => SystemHealth::markSchedulerRan());
 }

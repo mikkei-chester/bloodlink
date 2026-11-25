@@ -7,6 +7,7 @@ use App\Models\DonationDrive;
 use App\Support\RequestProgress;
 use App\Support\UserActivityFeed;
 use App\Support\UserDonationHistory;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -22,7 +23,7 @@ class DashboardController extends Controller
             ->where('donor_id', $user->id)
             ->where('attended', true)
             ->count();
-        
+
         $stats = [
             'total_donations' => $totalDonations + $totalDriveDonations,
             'expired' => $user->bloodRequests()->where('status', 'expired')->count(),
@@ -59,7 +60,7 @@ class DashboardController extends Controller
         $daysSinceLast = null;
         $lastDonationDate = null;
         if ($donorProfile && $donorProfile->last_donation_date) {
-            $last = \Carbon\Carbon::parse($donorProfile->last_donation_date);
+            $last = Carbon::parse($donorProfile->last_donation_date);
             $daysSinceLast = (int) floor($last->diffInDays(now()->localDate()));
             $lastDonationDate = $last->format('M j, Y');
         }

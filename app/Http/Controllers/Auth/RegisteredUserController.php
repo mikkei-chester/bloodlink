@@ -101,7 +101,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        AuditLog::record('Account Registered', "{$user->name} created an account" . ($wantsDonor ? ' and submitted a donor card.' : '.'));
+        AuditLog::record('Account Registered', "{$user->name} created an account".($wantsDonor ? ' and submitted a donor card.' : '.'));
 
         return redirect(route('dashboard', absolute: false))
             ->with('success', $wantsDonor

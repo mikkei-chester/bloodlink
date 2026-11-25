@@ -31,9 +31,7 @@ class Insights
 
     public const PERIODS = [30 => 'Last 30 days', 90 => 'Last 90 days', 365 => 'Last 12 months'];
 
-    public function __construct(private ?Organization $org, private int $days = 90)
-    {
-    }
+    public function __construct(private ?Organization $org, private int $days = 90) {}
 
     public static function period(mixed $value): int
     {

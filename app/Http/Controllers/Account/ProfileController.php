@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use App\Support\Appearance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,7 +105,7 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        if ($user->isAdmin() && \App\Models\User::where('role', 'admin')->count() <= 1) {
+        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
             return Redirect::route('profile.edit')->withErrors(
                 ['password' => 'You are the only administrator, so this account cannot be deleted.'],
                 'userDeletion'

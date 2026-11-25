@@ -50,7 +50,7 @@ class UserDonationHistory
             $date = $drive?->date ?? $donation->created_at;
 
             $rows->push([
-                'id' => 'DRV-' . str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT),
+                'id' => 'DRV-'.str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT),
                 'certificate' => route('ui.donation-certificate', ['kind' => 'drive', 'id' => $donation->id]),
                 'drive' => $drive->title ?? 'Donation drive',
                 'kind' => 'Donation drive',
@@ -74,9 +74,9 @@ class UserDonationHistory
             $number = str_pad((string) $donation->id, 4, '0', STR_PAD_LEFT);
 
             $rows->push([
-                'id' => ($forRequest ? 'REQ-' : 'DON-') . $number,
+                'id' => ($forRequest ? 'REQ-' : 'DON-').$number,
                 'certificate' => route('ui.donation-certificate', ['kind' => 'request', 'id' => $donation->id]),
-                'drive' => $forRequest ? 'Donation for a blood request' : 'Donation at ' . ($org->org_name ?? 'a blood bank'),
+                'drive' => $forRequest ? 'Donation for a blood request' : 'Donation at '.($org->org_name ?? 'a blood bank'),
                 'kind' => $forRequest ? 'Blood request' : 'At a facility',
                 'org' => $org->org_name ?? 'Unknown organization',
                 'city' => $org->city ?? '—',

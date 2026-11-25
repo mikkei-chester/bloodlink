@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Models\DonorProfile;
 use App\Models\Organization;
 use App\Models\OrganizationStaff;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\DataChecks;
 use App\Support\SystemHealth;
@@ -133,11 +135,11 @@ class DataChecksTest extends TestCase
     {
         $org = $this->organization();
         $this->bag($org, 'A+', now()->subDays(5)->toDateString());
-        $before = [BloodUnit::count(), \App\Models\BloodStock::count(), User::count(), \App\Models\StockMovement::count()];
+        $before = [BloodUnit::count(), BloodStock::count(), User::count(), StockMovement::count()];
 
         SystemHealth::checks();
 
-        $this->assertSame($before, [BloodUnit::count(), \App\Models\BloodStock::count(), User::count(), \App\Models\StockMovement::count()]);
+        $this->assertSame($before, [BloodUnit::count(), BloodStock::count(), User::count(), StockMovement::count()]);
         $this->assertSame('available', BloodUnit::first()->status);
     }
 }

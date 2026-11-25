@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\SystemHealth;
 use App\View\Composers\AdminSidebarComposer;
 use App\View\Composers\MemberSidebarComposer;
 use App\View\Composers\OrgSidebarComposer;
@@ -9,8 +10,11 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -37,9 +41,9 @@ class AppServiceProvider extends ServiceProvider
 
         // An email the mail server accepted means sending works again: clear the System health warning
         // (SystemHealth::markMailFailed) at once rather than leaving it yellow for a day.
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, function () {
+        Event::listen(MessageSent::class, function () {
             if (! in_array(config('mail.default'), ['log', 'array'], true)) {
-                \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::MAIL_FAILED_KEY);
+                Cache::forget(SystemHealth::MAIL_FAILED_KEY);
             }
         });
 

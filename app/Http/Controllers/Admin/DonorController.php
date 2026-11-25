@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\DonorProfile;
+use App\Notifications\DonorVerificationUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-
-use App\Models\AuditLog;
 
 class DonorController extends Controller
 {
@@ -16,21 +16,19 @@ class DonorController extends Controller
         abort_unless(auth()->user()->role === 'admin', 403);
 
         $donors = DonorProfile::with(['user', 'verifier'])
-            ->when($request->q, fn ($q, $v) =>
-                $q->whereHas('user', fn ($qq) =>
-                    $qq->where('name', 'like', "%{$v}%")
-                       ->orWhere('email', 'like', "%{$v}%")
-                ))
+            ->when($request->q, fn ($q, $v) => $q->whereHas('user', fn ($qq) => $qq->where('name', 'like', "%{$v}%")
+                ->orWhere('email', 'like', "%{$v}%")
+            ))
             ->when($request->blood_type, fn ($q, $v) => $q->where('blood_type', $v))
-            ->when($request->status,     fn ($q, $v) => $q->where('verification_status', $v))
+            ->when($request->status, fn ($q, $v) => $q->where('verification_status', $v))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
         return view('admin.donors.index', [
-            'donors'       => $donors,
+            'donors' => $donors,
             'pendingCount' => DonorProfile::where('verification_status', 'pending')->count(),
-            'counts'       => DonorProfile::selectRaw('verification_status, count(*) as total')
+            'counts' => DonorProfile::selectRaw('verification_status, count(*) as total')
                 ->groupBy('verification_status')
                 ->pluck('total', 'verification_status'),
         ]);
@@ -42,13 +40,13 @@ class DonorController extends Controller
 
         $donor->update([
             'verification_status' => 'approved',
-            'verified_at'         => now(),
-            'verified_by'         => auth()->id(),
+            'verified_at' => now(),
+            'verified_by' => auth()->id(),
         ]);
 
         AuditLog::record('Donor Verified', "{$donor->user->name}'s donor card was approved.");
 
-        $donor->user->notify(new \App\Notifications\DonorVerificationUpdated($donor, 'approved'));
+        $donor->user->notify(new DonorVerificationUpdated($donor, 'approved'));
 
         return back()->with('success', "{$donor->user->name} has been approved.");
     }
@@ -61,14 +59,14 @@ class DonorController extends Controller
 
         $donor->update([
             'verification_status' => 'rejected',
-            'verified_at'         => now(),
-            'verified_by'         => auth()->id(),
-            'rejection_note'      => $data['note'] ?? null,
+            'verified_at' => now(),
+            'verified_by' => auth()->id(),
+            'rejection_note' => $data['note'] ?? null,
         ]);
 
         AuditLog::record('Donor Rejected', "{$donor->user->name}'s donor card was rejected.");
 
-        $donor->user->notify(new \App\Notifications\DonorVerificationUpdated($donor, 'rejected'));
+        $donor->user->notify(new DonorVerificationUpdated($donor, 'rejected'));
 
         return back()->with('success', "{$donor->user->name} has been rejected.");
     }

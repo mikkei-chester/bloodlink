@@ -3,18 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\StockAlert;
-use App\Support\DemandForecast;
-use App\Support\NearbyFacilities;
-use App\Support\StockStatus;
-use App\Support\SystemHealth;
 use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\DonorProfile;
 use App\Models\Organization;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\DemandForecast;
+use App\Support\NearbyFacilities;
+use App\Support\StockStatus;
+use App\Support\SystemHealth;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
@@ -95,47 +96,47 @@ class DashboardController extends Controller
             'stockAlertSpare' => $spare,
             'stats' => [
                 'pendingOrganizations' => $pendingOrganizations,
-                'pendingDonors'        => $pendingDonors,
-                'totalUsers'           => $totalUsers,
-                'admins'               => $admins,
-                'orgAccounts'          => $orgAccounts,
-                'members'              => $totalUsers - $admins - $orgAccounts,
-                'donorCards'           => (int) $donorsByType->sum(),
-                'openRequests'         => (int) ($requestsByStatus['open'] ?? 0) + (int) ($requestsByStatus['awaiting_stock'] ?? 0),
-                'unitsInStock'         => (int) $stockByType->sum(),
-                'orgsWithStock'        => BloodStock::whereHas('organization', $approved)->where('units_available', '>', 0)->distinct()->count('organization_id'),
-                'verifiedThisWeek'     => Organization::where('verification_status', 'approved')
-                                            ->where('verified_at', '>=', now()->subWeek())->count()
+                'pendingDonors' => $pendingDonors,
+                'totalUsers' => $totalUsers,
+                'admins' => $admins,
+                'orgAccounts' => $orgAccounts,
+                'members' => $totalUsers - $admins - $orgAccounts,
+                'donorCards' => (int) $donorsByType->sum(),
+                'openRequests' => (int) ($requestsByStatus['open'] ?? 0) + (int) ($requestsByStatus['awaiting_stock'] ?? 0),
+                'unitsInStock' => (int) $stockByType->sum(),
+                'orgsWithStock' => BloodStock::whereHas('organization', $approved)->where('units_available', '>', 0)->distinct()->count('organization_id'),
+                'verifiedThisWeek' => Organization::where('verification_status', 'approved')
+                    ->where('verified_at', '>=', now()->subWeek())->count()
                                         + DonorProfile::where('verification_status', 'approved')
                                             ->where('verified_at', '>=', now()->subWeek())->count(),
             ],
             'pendingOrganizations' => Organization::where('verification_status', 'pending')
-                                        ->with('user')->latest()->take(4)->get(),
-            'pendingDonors'        => DonorProfile::where('verification_status', 'pending')
-                                        ->with('user')->latest()->take(4)->get(),
-            'recentActions'        => AuditLog::with('admin')->latest()->take(5)->get(),
+                ->with('user')->latest()->take(4)->get(),
+            'pendingDonors' => DonorProfile::where('verification_status', 'pending')
+                ->with('user')->latest()->take(4)->get(),
+            'recentActions' => AuditLog::with('admin')->latest()->take(5)->get(),
             'charts' => [
-                'donorsByType'     => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($donorsByType[$t] ?? 0)]),
+                'donorsByType' => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($donorsByType[$t] ?? 0)]),
                 'requestsByStatus' => [
-                    'open'           => (int) ($requestsByStatus['open'] ?? 0),
+                    'open' => (int) ($requestsByStatus['open'] ?? 0),
                     'awaiting_stock' => (int) ($requestsByStatus['awaiting_stock'] ?? 0),
-                    'fulfilled'      => (int) ($requestsByStatus['fulfilled'] ?? 0),
-                    'expired'        => (int) ($requestsByStatus['expired'] ?? 0),
+                    'fulfilled' => (int) ($requestsByStatus['fulfilled'] ?? 0),
+                    'expired' => (int) ($requestsByStatus['expired'] ?? 0),
                 ],
                 'orgsByStatus' => [
                     'approved' => (int) ($orgsByStatus['approved'] ?? 0),
-                    'pending'  => (int) ($orgsByStatus['pending'] ?? 0),
+                    'pending' => (int) ($orgsByStatus['pending'] ?? 0),
                     'rejected' => (int) ($orgsByStatus['rejected'] ?? 0),
                 ],
-                'stockByType'    => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)]),
+                'stockByType' => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)]),
                 // Status across all organizations, from network-wide days of supply.
-                'forecast'       => DemandForecast::all(),
-                'forecastDemo'   => DemandForecast::demoRequests(),
-                'stockStatus'    => StockStatus::forUnits(collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)])),
-                'trendLabels'    => $months->map(fn ($m) => \Carbon\Carbon::parse($m . '-01')->format('M Y')),
-                'requestTrend'   => $months->map(fn ($m) => $requestTrend[$m] ?? 0),
-                'donationTrend'  => $months->map(fn ($m) => $donationTrend[$m] ?? 0),
-                'bloodTypes'     => $bloodTypes,
+                'forecast' => DemandForecast::all(),
+                'forecastDemo' => DemandForecast::demoRequests(),
+                'stockStatus' => StockStatus::forUnits(collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($stockByType[$t] ?? 0)])),
+                'trendLabels' => $months->map(fn ($m) => Carbon::parse($m.'-01')->format('M Y')),
+                'requestTrend' => $months->map(fn ($m) => $requestTrend[$m] ?? 0),
+                'donationTrend' => $months->map(fn ($m) => $donationTrend[$m] ?? 0),
+                'bloodTypes' => $bloodTypes,
             ],
         ]);
     }

@@ -14,12 +14,12 @@ abstract class TestCase extends BaseTestCase
      */
     protected function setUpTraits()
     {
-        $database = (string) config('database.connections.' . config('database.default') . '.database');
+        $database = (string) config('database.connections.'.config('database.default').'.database');
 
         if ($database !== ':memory:' && ! str_ends_with($database, '_test')) {
             throw new RuntimeException(
-                "Refusing to run tests against the database [{$database}]. " .
-                'Tests must use a database whose name ends in "_test" (see phpunit.xml). ' .
+                "Refusing to run tests against the database [{$database}]. ".
+                'Tests must use a database whose name ends in "_test" (see phpunit.xml). '.
                 'Run "php artisan config:clear" if the configuration is cached.'
             );
         }

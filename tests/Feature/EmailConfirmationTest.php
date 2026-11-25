@@ -11,9 +11,14 @@ use App\Notifications\AlsoSentByEmail;
 use App\Notifications\VerifyEmailNotification;
 use App\Support\SystemHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Mail\SentMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 /**
@@ -214,7 +219,7 @@ class EmailConfirmationTest extends TestCase
         $this->assertStringContainsString('MAIL_PASSWORD', $mail['detail']);
 
         // The next email the server accepts clears the warning.
-        event(new \Illuminate\Mail\Events\MessageSent(new \Illuminate\Mail\SentMessage(new \Symfony\Component\Mailer\SentMessage(new \Symfony\Component\Mime\RawMessage('x'), new \Symfony\Component\Mailer\Envelope(new \Symfony\Component\Mime\Address('a@example.com'), [new \Symfony\Component\Mime\Address('b@example.com')])))));
-        $this->assertSame('ok', collect(\App\Support\SystemHealth::checks())->firstWhere('key', 'mail')['status']);
+        event(new MessageSent(new SentMessage(new \Symfony\Component\Mailer\SentMessage(new RawMessage('x'), new Envelope(new Address('a@example.com'), [new Address('b@example.com')])))));
+        $this->assertSame('ok', collect(SystemHealth::checks())->firstWhere('key', 'mail')['status']);
     }
 }

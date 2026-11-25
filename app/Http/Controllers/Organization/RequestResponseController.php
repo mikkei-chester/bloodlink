@@ -40,7 +40,7 @@ class RequestResponseController extends Controller
         $response->donor?->notify(new DonorResponseUpdated($bloodRequest, $data['status']));
 
         $donorName = $response->donor->name ?? 'A donor';
-        AuditLog::record('Donor Response ' . ucfirst($data['status']), "{$donorName}'s offer for request #{$bloodRequest->id} was {$data['status']}.");
+        AuditLog::record('Donor Response '.ucfirst($data['status']), "{$donorName}'s offer for request #{$bloodRequest->id} was {$data['status']}.");
 
         return back()->with('success', "{$donorName} was {$data['status']}.");
     }
@@ -72,24 +72,24 @@ class RequestResponseController extends Controller
 
         DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
             $donation = Donation::create([
-                'donor_id'         => $response->donor_id,
+                'donor_id' => $response->donor_id,
                 'blood_request_id' => $bloodRequest->id,
-                'organization_id'  => $org->id,
-                'blood_type'       => $data['blood_type'],
-                'units'            => $data['units'],
-                'donation_date'    => now()->localDate()->toDateString(),
-                'location'         => $org->facility_address ?: $org->org_name,
+                'organization_id' => $org->id,
+                'blood_type' => $data['blood_type'],
+                'units' => $data['units'],
+                'donation_date' => now()->localDate()->toDateString(),
+                'location' => $org->facility_address ?: $org->org_name,
             ]);
 
             for ($i = 0; $i < $data['units']; $i++) {
                 BloodUnit::create([
                     'organization_id' => $org->id,
-                    'blood_type'      => $data['blood_type'],
-                    'source'          => 'walk_in',
-                    'donor_id'        => $response->donor_id,
-                    'donation_id'     => $donation->id,
-                    'expires_at'      => now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString(),
-                    'status'          => 'available',
+                    'blood_type' => $data['blood_type'],
+                    'source' => 'walk_in',
+                    'donor_id' => $response->donor_id,
+                    'donation_id' => $donation->id,
+                    'expires_at' => now()->localDate()->addDays(config('blood.shelf_life_days'))->toDateString(),
+                    'status' => 'available',
                 ]);
             }
 
@@ -100,20 +100,20 @@ class RequestResponseController extends Controller
 
             StockMovement::create([
                 'organization_id' => $org->id,
-                'blood_type'      => $data['blood_type'],
-                'type'            => 'INTAKE',
-                'change'          => $data['units'],
-                'user_id'         => auth()->id(),
+                'blood_type' => $data['blood_type'],
+                'type' => 'INTAKE',
+                'change' => $data['units'],
+                'user_id' => auth()->id(),
                 'blood_request_id' => $bloodRequest->id,
-                'reference'       => "request donation · req:#{$bloodRequest->id}",
+                'reference' => "request donation · req:#{$bloodRequest->id}",
             ]);
 
             // Donating is what verifies a donor. Their recorded blood type is left as it is.
             $today = now()->localDate()->toDateString();
             DonorProfile::where('user_id', $response->donor_id)->update([
                 'verification_status' => 'approved',
-                'verified_at'         => now(),
-                'verified_by'         => auth()->id(),
+                'verified_at' => now(),
+                'verified_by' => auth()->id(),
                 // is_available stays as the donor set it on their card.
             ]);
             // Like drives and Record intake: the date of the last donation never moves backwards.

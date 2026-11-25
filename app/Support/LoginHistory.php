@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Notifications\AdminNewDeviceSignIn;
 use App\Notifications\AdminSignInLockout;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The sign-in record (table login_events). Written from LoginRequest and the sign-in controller;

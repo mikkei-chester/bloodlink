@@ -16,11 +16,9 @@ class AuditLogController extends Controller
         $category = AuditCategories::valid($request->input('category'));
 
         $matching = AuditLog::query()
-            ->when($request->q, fn ($q, $v) =>
-                $q->where(fn ($qq) =>
-                    $qq->where('action', 'like', "%{$v}%")
-                       ->orWhere('description', 'like', "%{$v}%")
-                ))
+            ->when($request->q, fn ($q, $v) => $q->where(fn ($qq) => $qq->where('action', 'like', "%{$v}%")
+                ->orWhere('description', 'like', "%{$v}%")
+            ))
             ->when($request->action, fn ($q, $v) => $q->where('action', $v));
 
         $logs = AuditCategories::scope((clone $matching)->with('admin'), $category)

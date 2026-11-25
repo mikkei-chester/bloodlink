@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class DonorCardController extends Controller
 {
@@ -62,7 +63,7 @@ class DonorCardController extends Controller
 
         $validated = $request->validate([
             'blood_type' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'last_donation_date' => 'nullable|date|before_or_equal:' . now()->localDate()->toDateString(),
+            'last_donation_date' => 'nullable|date|before_or_equal:'.now()->localDate()->toDateString(),
             'id_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
@@ -80,13 +81,13 @@ class DonorCardController extends Controller
 
             // The rejected card's file is the member's own ID; it is not kept once replaced.
             if ($oldCard && $oldCard !== $existing->id_document_path) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($oldCard);
+                Storage::disk('local')->delete($oldCard);
             }
         } else {
             $donor = DonorProfile::create($validated);
         }
 
-        AuditLog::record('Donor Card Submitted', auth()->user()->name . ' submitted a donor card for verification.');
+        AuditLog::record('Donor Card Submitted', auth()->user()->name.' submitted a donor card for verification.');
 
         return redirect()->route('donors.show', $donor)
             ->with('success', 'Your donor card has been submitted for verification.');

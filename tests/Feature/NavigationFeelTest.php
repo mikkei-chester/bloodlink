@@ -21,8 +21,8 @@ class NavigationFeelTest extends TestCase
         $html = $this->actingAs($member)->get(route('dashboard'))->assertOk()->getContent();
 
         foreach (['plus-jakarta-sans-latin-wght-normal.woff2', 'regular/Phosphor.woff2', 'fill/Phosphor-Fill.woff2'] as $file) {
-            $this->assertMatchesRegularExpression('/<link rel="preload" href="[^"]*' . preg_quote($file, '/') . '" as="font"[^>]*crossorigin/', $html, $file);
-            $this->assertFileExists(public_path('vendor/' . (str_starts_with($file, 'plus') ? 'fonts/' : 'phosphor-2.1.1/') . $file));
+            $this->assertMatchesRegularExpression('/<link rel="preload" href="[^"]*'.preg_quote($file, '/').'" as="font"[^>]*crossorigin/', $html, $file);
+            $this->assertFileExists(public_path('vendor/'.(str_starts_with($file, 'plus') ? 'fonts/' : 'phosphor-2.1.1/').$file));
         }
     }
 
