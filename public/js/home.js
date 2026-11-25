@@ -25,4 +25,15 @@
     else window.addEventListener('resize', sync, { passive: true });
     sync();
   }
+  /* ---------- Cursor light on the service cards ---------- */
+  // Decorative only: a soft highlight follows the pointer over the photo (CSS --mx/--my). Mouse and pen only, and not with reduced motion.
+  if (serviceRail && !reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    serviceRail.addEventListener('pointermove', (event) => {
+      const card = event.target.closest('.service-card');
+      if (!card) return;
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+      card.style.setProperty('--my', `${event.clientY - box.top}px`);
+    }, { passive: true });
+  }
 })();

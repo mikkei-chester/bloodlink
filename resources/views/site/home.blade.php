@@ -153,18 +153,20 @@
           </div>
         </div>
         <div class="service-rail" id="serviceRail" aria-label="Ways BloodLink can help">
+          {{-- Photo-led cards: the photo is the card. On wide screens the hovered or focused card opens up and shows its one-line description. The title link is stretched over the whole card. --}}
           @foreach ([
-            ['donor', 'For donors', ['volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp', 'Volunteers holding a Donate Blood banner at a community drive'], 'Find a blood drive', 'See upcoming drives on a map and sign up for one near you.', route('find-drive'), 'Browse drives'],
-            ['donor', 'For donors', ['section3.jpg', 'An arm connected to blood tubing shaped like a heart'], 'Become a donor', 'Get a donor card with your blood type and the date you can next give.', route('register'), 'Create a donor account'],
-            ['patient', 'For patients', ['bag-with-blood-and-hand-of-donor-donation-concept.webp', 'Illustration of hands holding a blood bag'], 'Request blood', 'Ask a verified blood bank for blood for a patient and follow each step.', route('register'), 'Create an account to request'],
-            ['bank', 'For blood banks', ['hero-img.webp', 'A bag of donated blood with its tubing'], 'Register a blood bank', 'Track stock bag by bag, run drives and call matching donors.', $orgRoute, 'Register your organization'],
-          ] as [$tone, $tag, [$photo, $alt], $title, $text, $href, $cta])
+            ['donor', 'For donors', ['volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp', 'Volunteers holding a Donate Blood banner at a community drive'], 'Find a blood drive', 'See upcoming drives on a map and sign up for one near you.', route('find-drive')],
+            ['donor', 'For donors', ['section3.jpg', 'An arm connected to blood tubing shaped like a heart'], 'Become a donor', 'Get a donor card with your blood type and the date you can next give.', route('register')],
+            ['patient', 'For patients', ['bag-with-blood-and-hand-of-donor-donation-concept.webp', 'Illustration of hands holding a blood bag'], 'Request blood', 'Ask a verified blood bank for blood for a patient and follow each step.', route('register')],
+            ['bank', 'For blood banks', ['hero-img.webp', 'A bag of donated blood with its tubing'], 'Register a blood bank', 'Track stock bag by bag, run drives and call matching donors.', $orgRoute],
+          ] as [$tone, $tag, [$photo, $alt], $title, $text, $href])
             <article class="service-card service-{{ $tone }} js-reveal">
-              <div class="service-art"><img src="{{ asset('imgs/'.$photo) }}" alt="{{ $alt }}" loading="lazy" decoding="async"><span class="art-tag">{{ $tag }}</span></div>
-              <div class="service-body">
-                <h3>{{ $title }}</h3>
-                <p>{{ $text }}</p>
-                <a href="{{ $href }}" class="service-cta">{{ $cta }} <span aria-hidden="true">→</span></a>
+              <img class="service-photo" src="{{ asset('imgs/'.$photo) }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+              <span class="service-go" aria-hidden="true">→</span>
+              <div class="service-caption">
+                <span class="service-eyebrow"><b>{{ sprintf('%02d', $loop->iteration) }}</b>{{ $tag }}</span>
+                <h3><a href="{{ $href }}" class="service-cta">{{ $title }}</a></h3>
+                <div class="service-desc"><div><p>{{ $text }}</p></div></div>
               </div>
             </article>
           @endforeach
