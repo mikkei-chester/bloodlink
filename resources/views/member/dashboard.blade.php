@@ -93,6 +93,9 @@
 
         @include('member.partials.ui')
         @include('partials.dashboard-ui')
+        {{-- Here, under the header band, not above it: on phones the band continues the top bar (see partials.verify-email-banner). --}}
+        @include('partials.verify-email-banner', ['inline' => true])
+        @include('partials.saved-copy-bar', ['inline' => true])
 
         @if (blank(auth()->user()->city))
             {{-- Accounts made before city was required have none, and donor alerts match by city. --}}

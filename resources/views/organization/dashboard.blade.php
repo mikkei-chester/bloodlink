@@ -70,6 +70,8 @@
 
         @include('organization.partials.ui')
         @include('partials.dashboard-ui')
+        {{-- Here, under the header band, not above it: on phones the band continues the top bar (see partials.verify-email-banner). --}}
+        @include('partials.verify-email-banner', ['inline' => true])
 
         {{-- Layer 1: act now. What staff can act on, first on the page (serial position). It lists; it never ranks or holds a request. --}}
         @if ($attentionCount > 0)

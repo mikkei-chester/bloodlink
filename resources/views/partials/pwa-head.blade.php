@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="BloodLink">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-{{-- The service worker never caches pages, only public files and the offline page (see public/sw.js). --}}
+{{-- The service worker keeps public files, the offline page and a member's own read-only pages as saved copies (see public/sw.js). --}}
 <script nonce="{{ Vite::cspNonce() }}">
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

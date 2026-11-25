@@ -237,12 +237,84 @@ document.addEventListener('submit', async (event) => {
     window.addEventListener('pageshow', () => busyForms.forEach(release));
 })();
 
-// Signing out also forgets the check-in code saved on this phone for the offline QR page
-// (partials.checkin-qr saves it; /my-check-in shows it), so the next person on a shared phone never sees it.
+// ===== Check-in QR with no signal =====
+// The member layout carries the member's check-in code on every page. It is kept on this phone ("bl.checkin") so
+// /my-check-in (saved by the service worker) can draw the QR at a drive with no connection, even if the donor card
+// was never opened. It is the same code the QR already carries, never leaves the phone from here, and is removed at
+// sign-out (below). persist() asks the browser not to clear it when the phone is short of space.
+(() => {
+    const el = document.querySelector('[data-checkin-keep]');
+    if (!el || !el.dataset.code) return;
+    try {
+        localStorage.setItem('bl.checkin', JSON.stringify({ code: el.dataset.code, url: el.dataset.url, saved: new Date().toISOString() }));
+    } catch (e) { /* storage blocked: the QR on the donor card still works online */ }
+    try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch (e) { /* not offered: fine */ }
+})();
+
+// ===== Saved pages (offline, read only) =====
+// The service worker (public/sw.js) keeps a copy of a member's own read-only pages and shows it when the live
+// page cannot load; it then writes data-saved-at on <html>. Every cache of saved pages is named
+// "bloodlink-pages...": this deletes them all (sign-out, and "Remove saved pages" in Account Settings).
+const clearSavedPages = () => {
+    if (!window.caches) return Promise.resolve();
+    return caches.keys()
+        .then((names) => Promise.all(names.filter((name) => name.startsWith('bloodlink-pages')).map((name) => caches.delete(name))))
+        .catch(() => {});
+};
+
+// A saved copy is read only: show the bar, and do not send forms from it (a stale page's security token would
+// be refused anyway, and the person would think something was sent). Signing out is the one thing that works.
+(() => {
+    const savedAt = Number(document.documentElement.dataset.savedAt);
+    if (!savedAt) return;
+
+    document.documentElement.classList.add('is-saved-copy');
+    const bar = document.getElementById('savedCopyBar');
+    if (bar) {
+        const when = bar.querySelector('[data-saved-when]');
+        if (when) {
+            when.textContent = new Date(savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+        }
+        bar.hidden = false;
+        bar.querySelector('[data-saved-retry]')?.addEventListener('click', () => window.location.reload());
+    }
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || /\/logout$/.test(form.getAttribute('action') || '')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (bar) {
+            bar.classList.add('is-attn');
+            bar.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            setTimeout(() => bar.classList.remove('is-attn'), 1600);
+        }
+    }, true);
+})();
+
+// Account Settings > Saved pages: <button data-clear-saved-pages> deletes them now.
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-clear-saved-pages]');
+    if (!button) return;
+    clearSavedPages().then(() => {
+        const note = document.querySelector('[data-saved-pages-done]');
+        if (note) note.hidden = false;
+    });
+});
+
+// Signing out also forgets what this phone kept for the next person on it: the check-in code saved for the
+// offline QR page (partials.checkin-qr saves it; /my-check-in shows it) and the saved pages above. The form is
+// held for an instant while the saved pages are deleted, so leaving the page cannot cut that short.
 document.addEventListener('submit', (event) => {
     const form = event.target;
     if (form instanceof HTMLFormElement && /\/logout$/.test(form.getAttribute('action') || '')) {
         try { localStorage.removeItem('bl.checkin'); } catch (e) { /* storage blocked: nothing was saved */ }
+
+        if (window.caches && !form.__blSavedCleared) {
+            event.preventDefault();
+            form.__blSavedCleared = true;
+            Promise.race([clearSavedPages(), new Promise((resolve) => setTimeout(resolve, 1500))]).then(() => form.submit());
+        }
     }
 }, true);
 

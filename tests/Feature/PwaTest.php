@@ -178,7 +178,7 @@ class PwaTest extends TestCase
         // Its wording follows what the service worker saw (data-reason), and only "no connection" says offline.
         $this->assertStringContainsString('data-reason="unknown"', $html);
         $this->assertStringContainsString("Can't reach BloodLink", $html);
-        $this->assertStringContainsString("document.title = t", $html);
+        $this->assertStringContainsString('document.title = t', $html);
     }
 
     public function test_the_saved_check_in_page_holds_no_personal_data_and_is_kept_by_the_service_worker(): void
@@ -214,16 +214,16 @@ class PwaTest extends TestCase
         $this->actingAs($member)->get('/privacy')->assertOk()->assertSee('check-in code');
     }
 
-    public function test_the_service_worker_never_caches_pages(): void
+    public function test_the_service_worker_saves_only_a_members_own_read_only_pages(): void
     {
         $worker = file_get_contents(public_path('sw.js'));
 
-        // Pages go to the network and fall back only to the offline page.
+        // Pages go to the network first; a saved copy or the offline page is only the fallback.
         $this->assertStringContainsString("request.mode === 'navigate'", $worker);
-        $this->assertStringContainsString('pageOrOffline(request, url)', $worker);
+        $this->assertStringContainsString('pageOrOffline(request, url, event)', $worker);
         $this->assertStringContainsString('caches.match(OFFLINE_URL, { cacheName: SHELL })', $worker);
         // It tells the offline page why it was shown, so the page does not say "offline" for a server that is down.
-        $this->assertStringContainsString("offlinePage(url, 'server')", $worker);
+        $this->assertStringContainsString("savedOrOffline(url, 'server')", $worker);
         $this->assertStringContainsString('data-reason="unknown"', $worker);
         $this->assertStringContainsString('530', $worker);
         // A proxy or tunnel answering for a server that is down gets the offline page too, not its own error page.
@@ -235,6 +235,106 @@ class PwaTest extends TestCase
         foreach (['/avatars', '/organization', '/admin', '/storage', 'export'] as $private) {
             $this->assertStringNotContainsString("startsWith('{$private}", $worker);
         }
+
+        // The saved pages are a short list of the member's own read-only pages, in one function.
+        preg_match('/function isSavedPath\(path\) \{(.*?)\n\}/s', $worker, $list);
+        $this->assertNotEmpty($list, 'isSavedPath() is missing');
+        foreach (['dashboard', 'drives', 'my-requests', 'donation-history', 'donors'] as $page) {
+            $this->assertStringContainsString($page, $list[1]);
+        }
+        foreach (['organization', 'admin', 'request-blood', 'profile', 'logout', 'avatars', 'certificate', 'calendar'] as $never) {
+            $this->assertStringNotContainsString($never, $list[1]);
+        }
+
+        // The privacy rules: redirected answers and signed-out pages are never kept, a different account clears
+        // everything, copies expire, and the cache has its own name so signing out can find it.
+        $this->assertStringContainsString('!response.redirected', $worker);
+        $this->assertStringContainsString("const ACCOUNT_HEADER = 'x-bloodlink-account'", $worker);
+        $this->assertStringContainsString('SAVED_MAX_AGE_MS', $worker);
+        $this->assertStringContainsString('forgetPages()', $worker);
+        $this->assertStringContainsString("const PAGES = 'bloodlink-pages-", $worker);
+        $this->assertStringContainsString("startsWith('bloodlink-pages')", file_get_contents(resource_path('js/app.js')));
+    }
+
+    public function test_signed_in_pages_say_whose_they_are_so_saved_pages_never_outlive_the_account(): void
+    {
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+
+        $a = $this->actingAs($first)->get(route('dashboard'))->assertOk()->headers->get('X-BloodLink-Account');
+        $b = $this->actingAs($second)->get(route('dashboard'))->assertOk()->headers->get('X-BloodLink-Account');
+
+        $this->assertNotEmpty($a);
+        $this->assertNotSame($a, $b);
+        // The same account always gets the same value, and it is not the user id.
+        $this->assertSame($a, $this->actingAs($first)->get(route('dashboard'))->headers->get('X-BloodLink-Account'));
+        $this->assertNotSame((string) $first->id, $a);
+    }
+
+    public function test_every_member_page_keeps_the_check_in_code_on_the_phone_for_the_offline_qr(): void
+    {
+        $member = User::factory()->create();
+
+        // Not only the donor card: the dashboard carries the code too, so the offline QR works for any member.
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('data-checkin-keep', false)
+            ->assertSee('data-code="'.$member->fresh()->checkin_code.'"', false)
+            ->assertSee('data-url="'.route('organization.checkin', $member->fresh()->checkin_code).'"', false);
+        $this->assertStringContainsString("localStorage.setItem('bl.checkin'", file_get_contents(resource_path('js/app.js')));
+
+        // Administrators and organization accounts have no check-in code.
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
+            ->assertDontSee('data-checkin-keep', false);
+    }
+
+    public function test_a_signed_in_member_on_a_public_page_still_carries_the_account_header(): void
+    {
+        // Otherwise the service worker would read "nobody signed in" and delete the member's saved pages.
+        $this->actingAs(User::factory()->create())->get('/')->assertHeader('X-BloodLink-Account');
+        $this->actingAs(User::factory()->create())->get('/my-check-in')->assertHeader('X-BloodLink-Account');
+    }
+
+    public function test_pages_for_nobody_signed_in_have_no_account_header(): void
+    {
+        // No header is how the worker learns the saved pages are no longer anyone's, and deletes them.
+        $this->get(route('login'))->assertOk()->assertHeaderMissing('X-BloodLink-Account');
+        $this->get('/')->assertOk()->assertHeaderMissing('X-BloodLink-Account');
+    }
+
+    public function test_a_member_page_carries_the_hidden_saved_copy_bar_and_only_members_can_remove_saved_pages(): void
+    {
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()
+            ->assertSee('id="savedCopyBar"', false)
+            ->assertSee('data-saved-retry', false);
+
+        $this->actingAs($member)->get(route('profile.edit'))->assertOk()
+            ->assertSee('id="savedPages"', false)
+            ->assertSee('data-clear-saved-pages', false)
+            ->assertSee('Remove saved pages');
+
+        // Administrators have no saved pages, so they are not offered the button.
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('profile.edit'))->assertOk()
+            ->assertDontSee('data-clear-saved-pages', false);
+
+        // The privacy page says what is kept, for how long, and how to remove it.
+        $this->get('/privacy')->assertOk()
+            ->assertSee('Saved copy')
+            ->assertSee('after 7 days')
+            ->assertSee('Remove saved pages');
+    }
+
+    public function test_saved_copies_cannot_send_forms_and_are_cleared_on_sign_out(): void
+    {
+        $script = file_get_contents(resource_path('js/app.js'));
+
+        // A saved copy shows the bar, and blocks every form but sign-out.
+        $this->assertStringContainsString('documentElement.dataset.savedAt', $script);
+        $this->assertStringContainsString('event.stopImmediatePropagation()', $script);
+        // Sign-out deletes the saved pages before the form is sent.
+        $this->assertStringContainsString('clearSavedPages()', $script);
+        $this->assertStringContainsString('form.__blSavedCleared', $script);
     }
 
     public function test_account_settings_offers_to_install_the_app(): void
@@ -330,8 +430,8 @@ class PwaTest extends TestCase
 
         $this->actingAs($member)->get(route('ui.my-requests'))->assertOk()
             ->assertSee('href="'.route('dashboard').'" class="app-topbar-btn" data-app-back', false)
-            // the phone menu says what each place is for
-            ->assertSee('class="nav-hint"', false);
+            // the menu is one line per place (the "How the app works" sheet explains them instead)
+            ->assertDontSee('nav-hint', false);
     }
 
     public function test_phone_form_fields_are_large_enough_that_iphones_do_not_zoom_in(): void

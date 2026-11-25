@@ -113,37 +113,30 @@
             <nav class="sidebar-nav">
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                     <i class="ph ph-squares-four"></i> Dashboard
-                    <small class="nav-hint">Your next donation date and what is happening</small>
                 </a>
 
                 <a href="{{ route('ui.findDonationDrive') }}" class="{{ request()->routeIs('ui.findDonationDrive', 'ui.donationDriveDetails') ? 'active' : '' }}">
                     <i class="ph ph-calendar-heart"></i> Find Donation Drive
-                    <small class="nav-hint">Sign up for a blood drive near you</small>
                 </a>
 
                 <a href="{{ route('requests.index') }}" class="{{ request()->routeIs('requests.index') ? 'active' : '' }}">
                     <i class="ph ph-heartbeat"></i> Help a Request
-                    <small class="nav-hint">People who need your blood type now</small>
                 </a>
 
                 <a href="{{ route('ui.request-donation') }}" class="{{ request()->routeIs('ui.request-donation') ? 'active' : '' }}">
                     <i class="ph ph-drop"></i> Request Blood
-                    <small class="nav-hint">Ask a blood bank for blood</small>
                 </a>
 
                 <a href="{{ route('ui.my-requests') }}" class="{{ request()->routeIs('ui.my-requests') ? 'active' : '' }}">
                     <i class="ph ph-list-checks"></i> My Requests
-                    <small class="nav-hint">Follow the requests you sent</small>
                 </a>
 
                 <a href="{{ route('ui.donation-history') }}" class="{{ request()->routeIs('ui.donation-history') ? 'active' : '' }}">
                     <i class="ph ph-clock-counter-clockwise"></i> Donation History
-                    <small class="nav-hint">Every bag you gave, and certificates</small>
                 </a>
 
                 <a href="{{ route('ui.activity-log') }}" class="{{ request()->routeIs('ui.activity-log') ? 'active' : '' }}">
                     <i class="ph ph-notebook"></i> Activity Log
-                    <small class="nav-hint">Updates about your requests and drives</small>
                     {{-- The dashboard has its own bell with the count (and phones have the top bar's), so the badge would say it twice. --}}
                     @if (($unreadNotificationCount ?? 0) > 0 && ! request()->routeIs('dashboard'))
                         <span class="nav-badge" aria-label="{{ $unreadNotificationCount }} unread">{{ $unreadNotificationCount }}</span>
@@ -185,6 +178,7 @@
         <div class="app-main">
             @include('partials.app-topbar', ['homeUrl' => route('dashboard'), 'notificationsUrl' => route('ui.activity-log')])
             <main class="page-content">
+                @include('partials.saved-copy-bar')
                 @include('partials.portal-notice')
                 @include('partials.verify-email-banner')
                 {{ $slot }}
@@ -193,6 +187,13 @@
         </div>
     </div>
     @include('partials.app-welcome', ['portal' => 'member'])
+
+    {{-- The member's check-in code, kept on this phone on every page (resources/js/app.js) so the QR at /my-check-in
+         opens at a drive with no signal even if the donor card was never opened. Members only. --}}
+    @if (auth()->user()->isMember())
+        @php $keepCode = auth()->user()->checkinCode(); @endphp
+        <span hidden data-checkin-keep data-code="{{ $keepCode }}" data-url="{{ route('organization.checkin', $keepCode) }}"></span>
+    @endif
 
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {

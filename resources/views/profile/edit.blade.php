@@ -254,6 +254,10 @@
 
         @include('profile.partials.install-app')
 
+        @if (auth()->user()->isMember())
+            @include('profile.partials.saved-pages')
+        @endif
+
         <!-- Delete account -->
         <div class="fda-danger">
             <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" data-confirm="Delete your account permanently? This cannot be undone.">

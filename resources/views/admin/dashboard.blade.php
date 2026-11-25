@@ -73,6 +73,8 @@
 
         @include('admin.partials.ui')
         @include('partials.dashboard-ui')
+        {{-- Here, under the header band, not above it: on phones the band continues the top bar (see partials.verify-email-banner). --}}
+        @include('partials.verify-email-banner', ['inline' => true])
 
         {{-- Only when something has stopped: then it must not be missed (Von Restorff). --}}
         @if ($healthStatus === 'bad')

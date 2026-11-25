@@ -1,11 +1,19 @@
 /*
- * BloodLink service worker (PWA plan, phase 2).
+ * BloodLink service worker (PWA plan, phase 2; saved pages added 2026-11-25).
  *
- * Pages are NEVER cached: they hold personal data and live stock and request numbers, and a stale or
- * someone else's page on a shared phone is worse than none. When a page cannot load, the precached
- * /offline page is shown instead. Only public files are kept: the Vite build (hashed names, never
- * change), the self-hosted libraries in /vendor, icons, landing images and the public stylesheets. Everything else (POST, /avatars,
- * documents, CSV exports, other sites) is left to the browser untouched.
+ * Pages always come from the network first. The one exception is a short list of a MEMBER'S OWN read-only
+ * pages (isSavedPath: dashboard, drives, my requests, donation history, donor card): a good copy is kept in
+ * the PAGES cache and shown, marked as a saved copy, only when the live page cannot load (no connection,
+ * server down, or no answer in 15 s). Nothing else is kept: never organization or admin pages (live stock
+ * and staff data), never writes, documents, exports or /avatars. Everything private stays on this device:
+ *   - every signed-in page carries X-BloodLink-Account (a keyed hash of the account, SecurityHeaders); if
+ *     it changes, or a page comes back with nobody signed in, every saved page is deleted;
+ *   - signing out and "Remove saved pages" (Account Settings) delete them too (resources/js/app.js);
+ *   - a copy older than SAVED_MAX_AGE_MS is never shown.
+ * When nothing is saved for a page, the precached /offline page is shown instead. Besides pages, only
+ * public files are kept: the Vite build (hashed names, never change), the self-hosted libraries in /vendor,
+ * icons, landing images and the public stylesheets. Everything else (POST, /avatars, documents, CSV exports,
+ * other sites) is left to the browser untouched.
  *
  * Changing what is cached: bump VERSION; old caches are deleted on activate.
  *
@@ -17,11 +25,25 @@
  * and deploy; every browser drops the worker on its next visit.
  */
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL = `bloodlink-shell-${VERSION}`;
 const BUILD = `bloodlink-build-${VERSION}`;
 const STATIC = `bloodlink-static-${VERSION}`;
-const KEEP = [SHELL, BUILD, STATIC];
+// Saved pages have their own version: bumping VERSION must not throw a member's saved pages away.
+// (resources/js/app.js deletes every cache whose name starts with "bloodlink-pages".)
+const PAGES = 'bloodlink-pages-p1';
+const KEEP = [SHELL, BUILD, STATIC, PAGES];
+
+const ACCOUNT_HEADER = 'x-bloodlink-account';
+const SAVED_AT_HEADER = 'x-bl-saved-at';
+const ACCOUNT_MARKER = '/__saved-pages-account'; // never fetched: a stored note of whose pages these are
+const SAVED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const SAVED_LIMIT = 40;
+// A member's own read-only pages. Not the organization or admin portals, not forms, not files.
+function isSavedPath(path) {
+    return /^\/(dashboard|drives|my-requests|donation-history)$/.test(path)
+        || /^\/(drives|donors)\/\d+$/.test(path);
+}
 
 const OFFLINE_URL = '/offline';
 // /my-check-in and the QR library are kept so a member's saved check-in QR opens with no connection.
@@ -33,7 +55,7 @@ const PRECACHE = [
 ];
 
 // How many files each runtime cache may hold before the oldest are dropped.
-const LIMITS = { [BUILD]: 120, [STATIC]: 60 };
+const LIMITS = { [BUILD]: 120, [STATIC]: 60, [PAGES]: SAVED_LIMIT };
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -62,7 +84,7 @@ self.addEventListener('fetch', (event) => {
     // answers with "gateway down" (the proxy or tunnel is up but BloodLink is not), or when it does
     // not answer within PAGE_TIMEOUT_MS. The offline page tells these apart for the person.
     if (request.mode === 'navigate') {
-        event.respondWith(pageOrOffline(request, url));
+        event.respondWith(pageOrOffline(request, url, event));
         return;
     }
 
@@ -111,18 +133,90 @@ async function offlinePage(url, reason) {
 
 // The timer only stops waiting; the request itself is left alone (re-making a navigation request
 // with an abort signal would change how redirects, such as the sign-in one, are handled).
-async function pageOrOffline(request, url) {
+async function pageOrOffline(request, url, event) {
     let timer;
     const giveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(null), PAGE_TIMEOUT_MS); });
     try {
         const response = await Promise.race([fetch(request), giveUp]);
-        if (response === null) return await offlinePage(url, 'slow');
-        if (SERVER_DOWN.includes(response.status)) return await offlinePage(url, 'server');
+        if (response === null) return await savedOrOffline(url, 'slow');
+        if (SERVER_DOWN.includes(response.status)) return await savedOrOffline(url, 'server');
+        keepPage(url, response, event);
         return response;
     } catch (e) {
-        return await offlinePage(url, 'failed');
+        return await savedOrOffline(url, 'failed');
     } finally {
         clearTimeout(timer);
+    }
+}
+
+// ---- Saved pages (a member's own read-only pages, see the header comment) ----
+
+function savedKey(url) {
+    return new Request(url.origin + url.pathname + url.search);
+}
+
+// Called with every page answer. Looks at what the server said and keeps, replaces or deletes saved pages.
+function keepPage(url, response, event) {
+    if (response.status !== 200) return;
+    if (!(response.headers.get('content-type') || '').includes('text/html')) return;
+
+    const account = response.headers.get(ACCOUNT_HEADER);
+    if (!account) {
+        // A page for nobody signed in (the sign-in page, the landing page after signing out): whoever the
+        // saved pages belonged to is not signed in any more, so none of them stay on the device.
+        event.waitUntil(forgetPages());
+        return;
+    }
+
+    const copy = (!response.redirected && isSavedPath(url.pathname)) ? response.clone() : null;
+    event.waitUntil((async () => {
+        const cache = await caches.open(PAGES);
+        const marker = await cache.match(ACCOUNT_MARKER);
+        const savedFor = marker ? await marker.text() : null;
+        if (savedFor !== account) {
+            // Another person signed in on this device: the earlier person's pages go.
+            for (const key of await cache.keys()) await cache.delete(key);
+            await cache.put(ACCOUNT_MARKER, new Response(account));
+        }
+        if (!copy) return;
+
+        const headers = new Headers(copy.headers);
+        headers.set(SAVED_AT_HEADER, String(Date.now()));
+        await cache.put(savedKey(url), new Response(await copy.blob(), { status: 200, statusText: copy.statusText, headers }));
+        trim(PAGES);
+    })().catch(() => {}));
+}
+
+async function forgetPages() {
+    try {
+        if (await caches.has(PAGES)) await caches.delete(PAGES);
+    } catch (e) { /* nothing to forget */ }
+}
+
+// The saved copy of this page if there is a fresh one; otherwise the offline page.
+async function savedOrOffline(url, reason) {
+    const saved = await savedPage(url);
+    return saved || offlinePage(url, reason);
+}
+
+// The copy is marked with when it was saved (data-saved-at on <html>): the page's own script
+// (resources/js/app.js) shows the "Saved copy" bar and stops forms from being sent.
+async function savedPage(url) {
+    if (!isSavedPath(url.pathname)) return null;
+    try {
+        const hit = await caches.match(savedKey(url), { cacheName: PAGES, ignoreVary: true });
+        if (!hit) return null;
+
+        const savedAt = Number(hit.headers.get(SAVED_AT_HEADER));
+        if (!savedAt || Date.now() - savedAt > SAVED_MAX_AGE_MS) return null;
+
+        const html = (await hit.text()).replace(/<html\b/i, `<html data-saved-at="${savedAt}"`);
+        const headers = new Headers(hit.headers);
+        headers.delete('content-length');
+        headers.delete('content-encoding');
+        return new Response(html, { status: 200, statusText: 'OK', headers });
+    } catch (e) {
+        return null;
     }
 }
 

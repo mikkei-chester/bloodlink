@@ -24,7 +24,14 @@
         .rb-card.active { border-color: #7A231D; box-shadow: 0 0 0 3px rgba(122,35,29,.1); }
         .rb-name { font-weight: 700; font-size: .98rem; }
         .rb-stock { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; margin-top: .5rem; font-size: .78rem; color: var(--bl-muted); }
-        .rb-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--bl-divider); }
+        .rb-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--bl-divider); }
+        .rb-foot > [data-file-request] { margin-left: auto; flex-shrink: 0; }
+        .rb-card, .rb-list { min-width: 0; }
+        @media (max-width: 575.98px) {
+            /* A long "386 km away, about 20 h 5 min by car" used to push the button off the screen. */
+            .rb-dist { white-space: normal; flex: 1 1 100%; }
+            .rb-foot > [data-file-request] { width: 100%; justify-content: center; }
+        }
 
         /* Map */
         .rb-map { height: 420px; border-radius: 14px; overflow: hidden; border: 1px solid var(--bl-border); }

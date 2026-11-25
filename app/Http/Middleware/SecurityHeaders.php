@@ -63,6 +63,10 @@ class SecurityHeaders
             // button after signing out on a shared computer shows nothing.
             if ($request->user()) {
                 $response->headers->set('Cache-Control', 'no-store, private');
+
+                // Tells the service worker (public/sw.js) whose page this is, so the member's own saved
+                // pages are deleted if someone else signs in on the same phone. A keyed hash, not the id.
+                $response->headers->set('X-BloodLink-Account', substr(hash_hmac('sha256', 'saved-pages:'.$request->user()->getAuthIdentifier(), (string) config('app.key')), 0, 24));
             }
         }
 
