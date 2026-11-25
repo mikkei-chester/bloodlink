@@ -9,8 +9,15 @@ use App\Notifications\DonorVerificationUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Administrator review of donor cards: list them, approve or reject a submission,
+ * and open the uploaded ID document.
+ *
+ * Each action re-checks the admin role, writes an audit entry and tells the donor.
+ */
 class DonorController extends Controller
 {
+    /** List donor cards, filtered by name or email (?q=), blood type and verification status. */
     public function index(Request $request)
     {
         abort_unless(auth()->user()->role === 'admin', 403);
@@ -34,6 +41,7 @@ class DonorController extends Controller
         ]);
     }
 
+    /** Mark a donor card as verified, remembering who approved it and when. */
     public function approve(DonorProfile $donor)
     {
         abort_unless(auth()->user()->role === 'admin', 403);
@@ -51,6 +59,7 @@ class DonorController extends Controller
         return back()->with('success', "{$donor->user->name} has been approved.");
     }
 
+    /** Reject a donor card with an optional note, which the donor sees on their profile. */
     public function reject(Request $request, DonorProfile $donor)
     {
         abort_unless(auth()->user()->role === 'admin', 403);
@@ -71,6 +80,10 @@ class DonorController extends Controller
         return back()->with('success', "{$donor->user->name} has been rejected.");
     }
 
+    /**
+     * Stream the donor's ID document from the private disk. It is never given a public
+     * URL; if the file has gone missing the admin gets a message instead of an error page.
+     */
     public function document(DonorProfile $donor)
     {
         abort_unless(auth()->user()->role === 'admin', 403);

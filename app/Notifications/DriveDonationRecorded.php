@@ -6,6 +6,11 @@ use App\Models\DriveDonation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Thanks a member after staff log their donation at a drive; it links to their donation history.
+ *
+ * Bell entry at once, email through the queue (AlsoSentByEmail).
+ */
 class DriveDonationRecorded extends Notification implements ShouldQueue
 {
     use AlsoSentByEmail;

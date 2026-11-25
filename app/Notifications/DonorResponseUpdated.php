@@ -6,6 +6,12 @@ use App\Models\BloodRequest;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Tells a donor what the blood bank did with their offer to help on a request:
+ * confirmed, declined, or donation recorded ($event).
+ *
+ * Bell entry at once, email through the queue (AlsoSentByEmail). The requester is never named.
+ */
 class DonorResponseUpdated extends Notification implements ShouldQueue
 {
     use AlsoSentByEmail;

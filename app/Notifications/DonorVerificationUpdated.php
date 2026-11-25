@@ -6,6 +6,11 @@ use App\Models\DonorProfile;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Tells a member that an administrator approved or rejected their donor card ($status).
+ *
+ * Bell entry at once, email through the queue (AlsoSentByEmail).
+ */
 class DonorVerificationUpdated extends Notification implements ShouldQueue
 {
     use AlsoSentByEmail;

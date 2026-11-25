@@ -6,6 +6,12 @@ use App\Models\DonationDrive;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
+/**
+ * Sent to everyone signed up for a donation drive when its organizer cancels it,
+ * with a link to find another drive.
+ *
+ * Bell entry at once, email through the queue (AlsoSentByEmail).
+ */
 class DriveCancelled extends Notification implements ShouldQueue
 {
     use AlsoSentByEmail;
