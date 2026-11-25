@@ -211,6 +211,8 @@ The script puts the site in maintenance mode, pulls, installs, builds, runs new 
 
 `git pull --ff-only` refuses to run if someone edited files directly on the server. Do not edit code on the server; change it on your computer and deploy.
 
+When PHP-FPM is down or too slow, nginx serves `public/unavailable.html` (`error_page 502 503 504` in the nginx site) so a visitor sees a BloodLink page, not nginx's grey one. `provision.sh` does not overwrite a site file that certbot has already edited, so on a server set up before this was added, put the `error_page` line and the `location = /unavailable.html` block from `deploy/nginx/bloodlink.conf` into `/etc/nginx/sites-available/bloodlink` by hand, then `nginx -t && systemctl reload nginx`. To try it, `systemctl stop php8.3-fpm`, open the site, and start it again.
+
 If you changed `deploy/backup.sh`, `deploy/cron/bloodlink`, the nginx or the Supervisor file, the deploy does not install those; run the setup again as root (`bash /var/www/bloodlink/deploy/provision.sh` with the same `DOMAIN=...`). It keeps your `.env`, database and certificate.
 
 **Building the assets on your computer instead** (if the server is too slow or runs out of memory during `npm run build`):

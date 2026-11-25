@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!--
+    Shown by nginx (deploy/nginx/bloodlink.conf, error_page 502 503 504) when PHP-FPM is down or too slow
+    to answer, so a first-time visitor sees a BloodLink page and not nginx's grey one. It is plain HTML on
+    purpose: Laravel cannot render anything while PHP is down. Inline styles and script (nginx adds no
+    Content-Security-Policy), the mark drawn inline, the system font, nothing from another file.
+    Same look as resources/views/site/offline.blade.php, which the service worker shows to installed apps.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#7A231D">
+  <title>BloodLink isn't answering</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; display: flex; flex-direction: column; background: #FAF3F1; color: #1C1C1E; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.5; }
+    .bar { display: flex; align-items: center; gap: .5rem; padding: .85rem 1rem; background: #7A231D; color: #fff; font-weight: 800; letter-spacing: .03em; }
+    main { flex: 1; display: grid; place-items: center; padding: 1.5rem 1rem; }
+    .card { width: 100%; max-width: 26rem; padding: 1.75rem 1.5rem; text-align: center; background: #fff; border: 1px solid #EFEAE6; border-radius: 16px; }
+    .icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 1rem; border-radius: 14px; background: #FBE3E1; color: #A6322F; }
+    h1 { margin: 0 0 .4rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; }
+    p { margin: 0 0 1.25rem; color: #4A4744; font-size: .95rem; }
+    button { min-height: 44px; padding: .55rem 1.25rem; border: 1px solid #7A231D; border-radius: 10px; background: #7A231D; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #611B16; border-color: #611B16; }
+    button:focus-visible { outline: 3px solid #1C1C1E; outline-offset: 2px; }
+    .note { margin: 1rem 0 0; font-size: .85rem; color: #6B6663; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <svg width="26" height="26" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M2.433 7.806v-.13c.944-.301 2.546-.447 4.568.323c2.001.762 3.595.509 4.545.11a2.16 2.16 0 0 1-1.458 1.75l-.912.303a.72.72 0 0 0-.493.684v.481a.24.24 0 0 1-.24.24H5.556a.24.24 0 0 1-.24-.24v-.48a.72.72 0 0 0-.493-.685l-.912-.304a2.16 2.16 0 0 1-1.48-2.052m3.846 5.204h-.721a1.683 1.683 0 0 1-1.683-1.644l-.42-.14A3.61 3.61 0 0 1 .99 7.807V3.635A3.606 3.606 0 0 1 4.596.029h4.808a3.606 3.606 0 0 1 3.606 3.606v4.17c0 1.553-.994 2.93-2.466 3.422l-.42.14a1.683 1.683 0 0 1-1.682 1.643h-.72v.24a.721.721 0 1 1-1.443 0zM7 2.833l.407-.291a.5.5 0 0 0-.813 0zm0 0l-.406-.291l-.001.001l-.003.004l-.008.011l-.03.043a11 11 0 0 0-.419.648a6 6 0 0 0-.327.617c-.085.19-.18.443-.18.68c0 .368.14.724.395.99c.256.267.608.421.98.421c.37 0 .722-.154.978-.42c.256-.267.396-.623.396-.991c0-.237-.096-.49-.18-.68a6 6 0 0 0-.328-.617A11 11 0 0 0 7.45 2.6l-.03-.043l-.008-.011l-.002-.004h-.001v-.001z"/></svg>
+    BLOODLINK
+  </div>
+  <main>
+    <div class="card" role="status">
+      <div class="icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>
+      </div>
+      <h1>BloodLink isn't answering</h1>
+      <p>Your connection is fine, but the BloodLink server did not respond. It may be restarting. This page checks every few seconds and reopens by itself when BloodLink is back.</p>
+      <button type="button" id="retry">Try again</button>
+      <p class="note">If this keeps happening and someone needs blood urgently, contact the hospital or blood bank directly.</p>
+    </div>
+  </main>
+  <script>
+    (function () {
+      // /up is the app's health check. Reload the moment it answers.
+      var checking = false;
+      function check() {
+        if (checking || document.hidden) return;
+        checking = true;
+        fetch('/up', { cache: 'no-store' })
+          .then(function (r) { if (r.ok) location.reload(); })
+          .catch(function () {})
+          .then(function () { checking = false; });
+      }
+      document.getElementById('retry').addEventListener('click', function () { location.reload(); });
+      document.addEventListener('visibilitychange', check);
+      setInterval(check, 8000);
+    })();
+  </script>
+</body>
+</html>
