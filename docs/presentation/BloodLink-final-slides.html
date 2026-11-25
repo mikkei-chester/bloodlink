@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BloodLink — ITELEC3 Final</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #1a0f0d; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none !important; }
+#stage > section.on { display: flex !important; }
+section aside { display: none; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #FFF8F5; color: #2A1714; font: 18px/1.5 'Plus Jakarta Sans', Arial, sans-serif; padding: 16px 24px; border-top: 3px solid #7A231D; display: none; }
+#notes.on { display: block; }
+#count { position: fixed; right: 16px; bottom: 12px; color: #c9a49d; font: 14px Arial, sans-serif; }
+ul, ol { padding-left: 1.2em; }
+th { text-align: left; font-weight: 700; border-bottom: 2px solid currentColor; }
+td, th { padding: 0.35em 0.6em; vertical-align: top; }
+tr + tr td { border-top: 1px solid rgba(255,255,255,.2); }
+:root {
+  --bl-crimson: #7A231D;
+  --bl-crimson-accent: #A6322F;
+  --bl-crimson-hover: #611B16;
+  --bl-crimson-tint: #FBE3E1;
+  --bl-page: #FAF3F1;
+  --surface: #FFFDFC;
+  --ink: #2A1714;
+  --ink-2: #5A4642;
+  --rule: #E7D9D5;
+  --status-open: #B87A00;
+  --status-awaiting: #2C6BA6;
+  --status-fulfilled: #2F7B4C;
+  --status-expired: #8A5FA8;
+  --green-bg: #DCEEE0;
+  --green-text: #1F5C36;
+}
+
+body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: var(--ink); }
+
+section {
+  padding: 128px;
+  background: var(--bl-page);
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  counter-increment: page;
+}
+section.dark { background: var(--bl-crimson); color: #FBEFEC; }
+section.light { background: var(--surface); }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--bl-crimson-accent); }
+section.dark .eyebrow { color: #F3C9C2; }
+h1 { font-size: 120px; font-weight: 800; letter-spacing: -3px; line-height: 1.0; }
+h2 { font-size: 72px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.08; color: var(--ink); }
+section.dark h2 { color: #FFF6F3; }
+h3 { font-size: 36px; font-weight: 700; line-height: 1.2; color: var(--ink); }
+p { font-size: 32px; line-height: 1.4; color: var(--ink-2); }
+section.dark p { color: #F3D9D4; }
+.lead { font-size: 40px; line-height: 1.35; color: var(--ink-2); max-width: 1400px; }
+.small { font-size: 26px; line-height: 1.4; color: var(--ink-2); }
+
+.head { display: flex; flex-direction: column; gap: 16px; }
+
+/* cards */
+.row { display: flex; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.card { background: var(--surface); border: 2px solid var(--rule); border-radius: 20px; padding: 40px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+section.light .card { background: var(--bl-page); }
+.card .num { font-size: 96px; font-weight: 800; color: var(--bl-crimson); line-height: 1; letter-spacing: -2px; }
+.card .label { font-size: 28px; font-weight: 600; color: var(--ink-2); }
+.card .desc { font-size: 26px; line-height: 1.4; color: var(--ink-2); }
+.card x-icon { width: 56px; height: 56px; color: var(--bl-crimson-accent); }
+
+.chip { font-size: 24px; font-weight: 700; padding: 8px 20px; border-radius: 999px; background: var(--bl-crimson-tint); color: var(--bl-crimson); align-self: flex-start; }
+.chip.green { background: var(--green-bg); color: var(--green-text); }
+
+/* steps */
+.steps { display: flex; gap: 0; align-items: stretch; }
+.step { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 0 24px 0 0; }
+.step .dot { width: 72px; height: 72px; border-radius: 36px; background: var(--bl-crimson); color: #FFF6F3; font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.step h3 { font-size: 32px; }
+.step p { font-size: 26px; }
+.stepline { height: 4px; background: var(--rule); margin: 0 0 -38px 36px; }
+
+/* requirement table */
+table { font-size: 28px; color: var(--ink); }
+
+/* code */
+.code { background: #2A1714; border-radius: 20px; padding: 36px 44px; display: flex; flex-direction: column; gap: 4px; }
+.code p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 25px; line-height: 1.5; color: #F6E4E0; }
+.code .c { color: #C9A49D; }
+.code .k { color: #F2A99E; }
+
+/* layers */
+.layer { display: flex; align-items: center; gap: 32px; background: var(--surface); border: 2px solid var(--rule); border-radius: 18px; padding: 22px 36px; }
+.layer + .layer { margin-top: 0; }
+.layer .name { font-size: 30px; font-weight: 800; color: var(--bl-crimson); width: 330px; }
+.layer .what { font-size: 26px; color: var(--ink-2); flex: 1; }
+.layer .count { font-size: 26px; font-weight: 700; color: var(--ink); width: 260px; text-align: right; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: var(--ink-2); display: flex; justify-content: space-between; }
+section.dark .footer { color: #F3C9C2; }
+section.foot { padding: 128px 128px 160px; }
+
+/* motion: arrive once, staged */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.arrive { animation: rise 520ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+
+.card.tight { padding: 26px 36px; gap: 6px; }
+.chip { white-space: nowrap; }
+.stepwrap { display: flex; flex-direction: column; margin-top: 24px; }
+.code p { font-variant-ligatures: none; white-space: nowrap; }
+.code.compact { padding: 28px 40px; }
+.code.compact p { font-size: 23px; line-height: 1.38; }
+</style></head><body><div id="stage">
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">IT Elect 3 · Object Oriented Programming · Final Project</p>
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:36px;">
+<h1 style="color:#FFF6F3;">BloodLink</h1>
+<p style="font-size:44px; line-height:1.3; max-width:1300px; color:#F3D9D4;">Connecting blood donors, people who need blood, and verified hospitals and blood banks — built in PHP with Laravel and MySQL.</p>
+</div>
+<div style="display:flex; justify-content:space-between; align-items:flex-end;">
+<p style="font-size:28px; color:#F3C9C2;">[Group name] · [Member 1] · [Member 2] · [Member 3] · [Member 4]</p>
+<p style="font-size:28px; color:#F3C9C2;">UN SDG 3 · Good Health and Well-being</p>
+</div>
+<aside>Group leader opens. Greet the panel, name the group and every member. One sentence: BloodLink is a web system that connects donors, requesters and verified blood banks, and it tracks every bag of blood from donor to patient. Say that the talk has four parts: what it is, the transactions it runs, how the code meets the rubric, then a live demo. Aim for 30 seconds.</aside>
+</section>
+<section id="problem">
+<div class="head">
+<p class="eyebrow">The problem</p>
+<h2>When a patient needs blood, the search starts from zero every time</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card arrive" style="--i:0"><h3>Families</h3><p class="desc">Call blood banks one by one and post on social media, not knowing who has their patient’s type in stock.</p></div>
+<div class="card arrive" style="--i:1"><h3>Blood banks</h3><p class="desc">Keep stock in spreadsheets or on paper, so a bag’s source, expiry and destination are hard to trace.</p></div>
+<div class="card arrive" style="--i:2"><h3>Donors</h3><p class="desc">Do not hear about drives near them, or when they are allowed to give again.</p></div>
+</div>
+<p class="lead"><b style="color:#7A231D;">BloodLink</b> puts the three in one system: requests go to verified blood banks, every bag is tracked, and matching donors are told when they are needed.</p>
+<aside>[Member 1] From your approved concept paper: restate the problem in your own words and cite the sources you used there. Do not add statistics that are not in the paper. End with the one-line answer at the bottom of the slide.</aside>
+</section>
+<section id="portals" class="light">
+<div class="head">
+<p class="eyebrow">Who uses it</p>
+<h2>One account table, three portals</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card arrive" style="--i:0"><p class="chip">Members</p><h3>Donors and requesters</h3><p class="desc">Request blood for a patient and follow each step. Hold a donor card, sign up for drives, check in with a QR code, see donation history.</p></div>
+<div class="card arrive" style="--i:1"><p class="chip">Organizations</p><h3>Hospitals and blood banks</h3><p class="desc">Confirm request priority, dispatch bags, record intake, run drives, call donors, manage staff. Verified by an admin before they can act.</p></div>
+<div class="card arrive" style="--i:2"><p class="chip">Administrators</p><h3>Platform oversight</h3><p class="desc">Approve organizations and donor cards, suspend accounts, read the audit log, watch system health and insights.</p></div>
+</div>
+<p class="small">Every account is exactly one type. The <b>role</b> column plus an <b>organizations</b> row decide the portal; middleware enforces it on every route.</p>
+<aside>[Member 1] Explain the three portals. Key design point the panel may ask about: an organization is not a role. It is a normal user that owns an organizations row, or is on its staff. Middleware (EnsureMemberAccount, EnsureOrganizationApproved, EnsureAdmin) guards each portal, and signing in sends each account to its own portal no matter which tab was chosen.</aside>
+</section>
+<section id="flow">
+<div class="head">
+<p class="eyebrow">Transaction 1 · A blood request</p>
+<h2>Step by step, from request to released bags</h2>
+</div>
+<div class="stepwrap">
+<div class="stepline"></div>
+<div class="steps">
+<div class="step arrive" style="--i:0"><p class="dot">1</p><h3>Request sent</h3><p>A member posts blood type, bags and need-by date to a verified blood bank.</p></div>
+<div class="step arrive" style="--i:1"><p class="dot">2</p><h3>Priority confirmed</h3><p>Staff review the document and confirm priority. Dispatch is refused until then.</p></div>
+<div class="step arrive" style="--i:2"><p class="dot">3</p><h3>Dispatch</h3><p>Bags leave stock oldest expiry first, in one locked transaction.</p></div>
+<div class="step arrive" style="--i:3"><p class="dot">4</p><h3>Fulfilled</h3><p>The requester is told at every step, by bell and email.</p></div>
+</div>
+</div>
+<div class="row">
+<div class="card arrive" style="--i:4; flex-direction:row; align-items:center; gap:28px;"><p class="chip" style="background:#DCE8F4; color:#1F4E7A;">Awaiting stock</p><p class="desc">Not enough bags: the request waits, and matching donors in the city are alerted once.</p></div>
+<div class="card arrive" style="--i:5; flex-direction:row; align-items:center; gap:28px;"><p class="chip" style="background:#EEE4F3; color:#5E3D73;">Expired</p><p class="desc">Past the need-by date it closes; the requester is warned the day before.</p></div>
+</div>
+<aside>[Member 2] This is the main transaction the rubric asks for. Statuses: open, awaiting_stock, fulfilled, expired. The work is in the class App\Support\Stock\DispatchBloodRequest, which knows nothing about HTTP and returns a DispatchResult object. The controller only checks ownership and words the message. Demo this flow live later.</aside>
+</section>
+<section id="bag" class="light">
+<div class="head">
+<p class="eyebrow">Transaction 2 · The journey of one bag</p>
+<h2>Every bag has a number and a history</h2>
+</div>
+<div class="stepwrap">
+<div class="stepline"></div>
+<div class="steps">
+<div class="step arrive" style="--i:0"><p class="dot">1</p><h3>Sign up</h3><p>A member signs up for a drive near them.</p></div>
+<div class="step arrive" style="--i:1"><p class="dot">2</p><h3>Check in</h3><p>Staff scan the member’s QR code at the drive.</p></div>
+<div class="step arrive" style="--i:2"><p class="dot">3</p><h3>Bag numbered</h3><p>The donation becomes a bag: BL-org-year-sequence.</p></div>
+<div class="step arrive" style="--i:3"><p class="dot">4</p><h3>In stock</h3><p>Counted by type, with an expiry date and alerts.</p></div>
+<div class="step arrive" style="--i:4"><p class="dot">5</p><h3>Released</h3><p>Issued to a request, linked both ways.</p></div>
+</div>
+</div>
+<p class="lead">Each change writes the bag, the stock counter and a movement record <b style="color:#7A231D;">in one database transaction</b> — so the totals can always be checked against the bags.</p>
+<aside>[Member 2] The unit ledger. One unit is one bag of whole blood. Tables: blood_units (one row per bag), blood_stock (running total per type), stock_movements (every change). Trace a bag shows where a bag came from and where it went. The bloodlink:reconcile-stock command checks that every counter equals the bags on hand.</aside>
+</section>
+<section id="requirements" class="dark">
+<div class="head">
+<p class="eyebrow">Final project requirements</p>
+<h2>Every requirement, with the evidence</h2>
+</div>
+<table style="color:#FFF6F3; font-size:28px;">
+<tr><th style="width:34%;">Requirement</th><th style="width:66%;">In BloodLink</th></tr>
+<tr><td>PHP, OOP structure</td><td>Laravel 13 on PHP 8.3 · 20 models, 52 controllers, 32 service classes</td></tr>
+<tr><td>10+ tables in MySQL (XAMPP)</td><td>28 tables, built by migrations</td></tr>
+<tr><td>CRUD + advanced SQL</td><td>Joins, group-by, subqueries, transactions, row locks</td></tr>
+<tr><td>Secure login, strong hashing</td><td>bcrypt, strong-password rule, rate limits, email confirmation</td></tr>
+<tr><td>Error handling, clear messages</td><td>Custom error pages, friendly messages, logging, audit log</td></tr>
+<tr><td>CSS framework, user-friendly UI</td><td>Bootstrap 5, responsive, installable on phones</td></tr>
+<tr><td>Proven working</td><td>365 automated tests, all passing</td></tr>
+</table>
+<aside>[Member 3] Walk the table quickly; each following slide expands one row. If the panel asks to see proof, open the file: migrations folder for the tables, app/Http/Controllers/Auth for Hash::make, bootstrap/app.php for error handling, and run php artisan test for the tests.</aside>
+</section>
+<section id="layers">
+<div class="head">
+<p class="eyebrow">OOP structure</p>
+<h2>Each layer has one job</h2>
+</div>
+<div class="stack">
+<div class="layer arrive" style="--i:0"><p class="name">Routes</p><p class="what">Map each address to a controller method, with throttles</p><p class="count">routes/web.php</p></div>
+<div class="layer arrive" style="--i:1"><p class="name">Middleware</p><p class="what">Who may enter: member, approved organization, admin</p><p class="count">5 classes</p></div>
+<div class="layer arrive" style="--i:2"><p class="name">Controllers</p><p class="what">Validate input, call a service, choose the view — grouped by portal</p><p class="count">52 classes</p></div>
+<div class="layer arrive" style="--i:3"><p class="name">Services</p><p class="what">Business rules with no HTTP inside: dispatch, intake, alerts, forecast</p><p class="count">32 classes</p></div>
+<div class="layer arrive" style="--i:4"><p class="name">Models</p><p class="what">Eloquent classes for tables, with relationships and casts</p><p class="count">20 classes</p></div>
+<div class="layer arrive" style="--i:5"><p class="name">Notifications</p><p class="what">Bell entry at once, email through a queue</p><p class="count">21 classes</p></div>
+</div>
+<aside>[Member 3] Laravel’s MVC plus a service layer. Point to the folders: app/Http/Controllers/Member, Organization, Admin, Account, Auth, Site. app/Support holds the services. Because the services have no HTTP in them, the same DispatchBloodRequest class is used by the web page and by the simulation command.</aside>
+</section>
+<section id="oop" class="light">
+<div class="head">
+<p class="eyebrow">OOP principles in the code</p>
+<h2>Four principles, four real classes</h2>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; flex:1;">
+<div style="display:flex; flex-direction:column; gap:20px;">
+<div class="card tight"><h3>Encapsulation</h3><p class="desc">DispatchBloodRequest hides locks and stock rules.</p></div>
+<div class="card tight"><h3>Inheritance</h3><p class="desc">Org controllers share an abstract parent class.</p></div>
+<div class="card tight"><h3>Polymorphism</h3><p class="desc">21 notifications each answer toArray() their own way.</p></div>
+<div class="card tight"><h3>Abstraction / reuse</h3><p class="desc">One AlsoSentByEmail trait sends bell and email.</p></div>
+</div>
+<div class="code compact">
+<p class="c">// app/Support/Stock/DispatchBloodRequest.php</p>
+<p><span class="k">class</span> DispatchBloodRequest</p>
+<p>{</p>
+<p>&#160;&#160;<span class="k">public function</span> handle(Organization $org,</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;BloodRequest $request): DispatchResult</p>
+<p>&#160;&#160;{</p>
+<p>&#160;&#160;&#160;&#160;<span class="k">return</span> DB::transaction(<span class="k">function</span> () ... {</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;$request = BloodRequest::whereKey(...)</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;-&gt;lockForUpdate()-&gt;first();</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;<span class="k">if</span> (! $request-&gt;priority_confirmed)</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="k">return new</span> DispatchResult(</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;DispatchResult::PRIORITY_NOT_CONFIRMED);</p>
+<p>&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// ...take bags, oldest expiry first</span></p>
+<p>&#160;&#160;&#160;&#160;});</p>
+<p>&#160;&#160;}</p>
+<p>}</p>
+</div>
+</div>
+<aside>[Member 3] Open the real file in the editor if asked. The result is a final class, DispatchResult, with named outcomes, so the controller never guesses what happened. The slide shortens the file: the real handle() also takes an optional $actor (who did it), and after the priority check it refuses fulfilled and expired requests before taking bags.</aside>
+</section>
+<section id="database">
+<div class="head">
+<p class="eyebrow">Database interaction</p>
+<h2>28 tables, and no query built from raw input</h2>
+</div>
+<div class="row">
+<div class="card arrive" style="--i:0"><p class="num">28</p><p class="label">MySQL tables, created by migrations</p></div>
+<div class="card arrive" style="--i:1"><p class="num">22</p><p class="label">transactions that keep stock consistent</p></div>
+<div class="card arrive" style="--i:2"><p class="num">15</p><p class="label">row locks so two staff never issue the same bag</p></div>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:40px;">
+<div style="display:flex; flex-direction:column; gap:12px;">
+<h3>Advanced SQL in use</h3>
+<p class="small">Joins and <b>whereExists</b> subqueries · <b>GROUP BY</b> counts for dashboards · <b>withCount</b> aggregates · unique keys that stop double submissions · foreign keys with cascade rules</p>
+</div>
+<div class="code">
+<p class="c">// ? is bound by PDO, never pasted into SQL</p>
+<p>-&gt;whereRaw(<span class="k">'LOWER(TRIM(city)) = ?'</span>, [$city])</p>
+</div>
+</div>
+<aside>[Member 4] Every raw SQL fragment in the app uses fixed text or ? bindings; everything else goes through Eloquent, which binds parameters. Key tables to name: users, organizations, organization_staff, donor_profiles, blood_requests, blood_units, blood_stock, stock_movements, donation_drives, drive_signups, drive_donations, audit_logs. The EERD is in plans/EERD-current.md.</aside>
+</section>
+<section id="security" class="light">
+<div class="head">
+<p class="eyebrow">Authentication and authorization</p>
+<h2>Secure sign-in, every portal locked</h2>
+</div>
+<div class="grid3" style="flex:1;">
+<div class="card arrive" style="--i:0"><h3>Passwords</h3><p class="desc">Hashed with bcrypt. At least 8 characters with mixed case and a number. Never stored or logged in plain text.</p></div>
+<div class="card arrive" style="--i:1"><h3>Sign-in limits</h3><p class="desc">Rate limits per IP and per email, lockout alerts to admins, and a sign-in history every account can read.</p></div>
+<div class="card arrive" style="--i:2"><h3>Access control</h3><p class="desc">Middleware per portal, plus an ownership check on every organization record. Admin pages answer 404 to others.</p></div>
+<div class="card arrive" style="--i:3"><h3>Email confirmation</h3><p class="desc">Requesting blood, signing up for drives and the donor card wait until the email is confirmed.</p></div>
+<div class="card arrive" style="--i:4"><h3>Browser protection</h3><p class="desc">CSRF tokens on every form, a Content-Security-Policy, and security headers on every page.</p></div>
+<div class="card arrive" style="--i:5"><h3>Audit trail</h3><p class="desc">Every state-changing action is written to the audit log with who did it.</p></div>
+</div>
+<aside>[Member 4] If asked “which hashing algorithm”: bcrypt through Laravel’s Hash::make, set in config/hashing.php. Password rules are set once with Password::defaults() in AppServiceProvider. The attack tests are in tests/Feature/SecurityTest.php.</aside>
+</section>
+<section id="errors">
+<div class="head">
+<p class="eyebrow">Error handling and logging</p>
+<h2>When something fails, the user knows what to do</h2>
+</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; flex:1;">
+<div style="display:flex; flex-direction:column; gap:20px;">
+<div class="card tight"><h3>Custom error pages</h3><p class="desc">403, 404, 419 (session expired), 429 (too many tries), 500 and 503, in the app’s own look.</p></div>
+<div class="card tight"><h3>Messages, not crashes</h3><p class="desc">A double-clicked form hits a unique key; the user reads “That was already recorded. Nothing was saved twice.”</p></div>
+<div class="card tight"><h3>Logged for us</h3><p class="desc">Failures are reported to the log; the admin System health card shows stopped jobs and data mismatches.</p></div>
+</div>
+<div class="code">
+<p class="c">// bootstrap/app.php</p>
+<p>$exceptions-&gt;render(<span class="k">function</span> (</p>
+<p>&#160;&#160;&#160;&#160;UniqueConstraintViolationException $e,</p>
+<p>&#160;&#160;&#160;&#160;Request $request) {</p>
+<p>&#160;&#160;<span class="k">return</span> back()-&gt;withInput()-&gt;with(<span class="k">'error'</span>,</p>
+<p>&#160;&#160;&#160;&#160;<span class="k">'That was already recorded. '</span></p>
+<p>&#160;&#160;&#160;&#160;.<span class="k">'Nothing was saved twice.'</span>);</p>
+<p>});</p>
+</div>
+</div>
+<aside>[Member 4] Also mention validation: every form validates on the server and shows the message beside the field. Errors say what went wrong and how to fix it, for example “Expiry date is before the collection date. Pick a later date.”</aside>
+</section>
+<section id="responsive" class="light">
+<div class="head">
+<p class="eyebrow">Performance and responsiveness</p>
+<h2>Built for the phone in a donor’s pocket</h2>
+</div>
+<div class="grid2" style="flex:1;">
+<div class="card arrive" style="--i:0"><h3>Every screen size</h3><p class="desc">Bootstrap grid, a drawer and bottom tab bar on phones, 44px tap targets, and form fields that don’t zoom on iPhone.</p></div>
+<div class="card arrive" style="--i:1"><h3>Installable app</h3><p class="desc">Adds to the home screen like an app; an offline page explains when the server can’t be reached, and saved pages stay readable.</p></div>
+<div class="card arrive" style="--i:2"><h3>Fast</h3><p class="desc">Libraries and fonts served from our own server and cached; Vite builds the assets; heavy checks run hourly in the background.</p></div>
+<div class="card arrive" style="--i:3"><h3>Animation with care</h3><p class="desc">Short motion as feedback only; a Reduce motion setting, text size and high contrast for every account.</p></div>
+</div>
+<aside>[Member 1 or 2] Show this live: open the site on a phone (or browser device mode), open the drawer, and show the installed app if you have it. Turn on Reduce motion and Larger text in Account Settings to show the accessibility settings.</aside>
+</section>
+<section id="demo" class="dark">
+<div class="head">
+<p class="eyebrow">Live demonstration</p>
+<h2>One request, followed through every portal</h2>
+</div>
+<div class="grid2" style="flex:1;">
+<div class="card" style="background:#611B16; border-color:#8E3A33;"><p class="chip">[Member 1] · Member</p><p class="desc" style="color:#F3D9D4;">Sign up, request blood for a patient, see the request’s steps on My Requests.</p></div>
+<div class="card" style="background:#611B16; border-color:#8E3A33;"><p class="chip">[Member 2] · Blood bank</p><p class="desc" style="color:#F3D9D4;">Confirm priority, dispatch bags, record intake, trace a bag by its number.</p></div>
+<div class="card" style="background:#611B16; border-color:#8E3A33;"><p class="chip">[Member 3] · Donor</p><p class="desc" style="color:#F3D9D4;">Donor card, sign up for a drive, check-in QR, donation history.</p></div>
+<div class="card" style="background:#611B16; border-color:#8E3A33;"><p class="chip">[Member 4] · Admin</p><p class="desc" style="color:#F3D9D4;">Approve an organization, read the audit log, system health and insights.</p></div>
+</div>
+<aside>Switch to the browser. The full click-by-click script and the demo accounts are in docs/presentation/PRESENTER-GUIDE.md. Use the separate demo database, never the real one. Keep the demo to about 12 minutes so the whole talk stays under 30.</aside>
+</section>
+<section id="limits">
+<div class="head">
+<p class="eyebrow">Honest limits and next steps</p>
+<h2>What BloodLink does not do yet</h2>
+</div>
+<div class="grid2" style="flex:1;">
+<div class="card"><h3>Whole blood only</h3><p class="desc">One bag is one unit; red cells, plasma and platelets are not tracked separately.</p></div>
+<div class="card"><h3>Thresholds not yet local</h3><p class="desc">Low-stock cut-offs come from Canadian and Ontario sources until Philippine officials confirm their own.</p></div>
+<div class="card"><h3>Demo history</h3><p class="desc">The forecast runs on simulated data, clearly labelled as not real demand.</p></div>
+<div class="card"><h3>Hosting</h3><p class="desc">Runs from a laptop through a secure tunnel today; a 24/7 server is planned.</p></div>
+</div>
+<aside>[Group leader] Saying the limits first shows the panel you understand the system. Next steps: real hosting, push notifications, and confirming thresholds with the Philippine Blood Center or the DOH.</aside>
+</section>
+<section id="thanks" class="dark">
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:32px;">
+<p class="eyebrow">Thank you</p>
+<h1 style="color:#FFF6F3;">Questions?</h1>
+<p style="font-size:40px; color:#F3D9D4; max-width:1300px;">Every bag traced. Every request followed. Every donor told when they’re needed.</p>
+</div>
+<p style="font-size:28px; color:#F3C9C2;">[Group name] · [Member 1] · [Member 2] · [Member 3] · [Member 4]</p>
+<aside>Every member stays at the front for questions. Practice answers are in the presenter guide. If a question touches code, open the file instead of describing it.</aside>
+</section>
+</div><div id="notes"></div><div id="count"></div>
+<script>
+const slides = [...document.querySelectorAll('#stage > section')];
+const stage = document.getElementById('stage'), notes = document.getElementById('notes'), count = document.getElementById('count');
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%, -50%)`; }
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  const a = slides[i].querySelector('aside'); notes.textContent = a ? a.textContent.trim() : '(no notes)';
+  count.textContent = `${i + 1} / ${slides.length}  ·  ← →  ·  N notes  ·  F full screen`;
+  history.replaceState(null, '', '#' + (i + 1));
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key.toLowerCase() === 'n') notes.classList.toggle('on');
+  else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+addEventListener('click', e => { if (!notes.contains(e.target)) show(e.clientX > innerWidth / 2 ? i + 1 : i - 1); });
+addEventListener('resize', fit); fit(); show(i);
+</script></body></html>
