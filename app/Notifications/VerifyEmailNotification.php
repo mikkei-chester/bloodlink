@@ -15,6 +15,9 @@ class VerifyEmailNotification extends VerifyEmail
     public function toMail($notifiable): MailMessage
     {
         $minutes = (int) config('auth.verification.expire', 60);
+        $lasts = $minutes % 60 === 0
+            ? trans_choice('{1} 1 hour|[2,*] :count hours', intdiv($minutes, 60))
+            : "{$minutes} minutes";
 
         $until = $notifiable->isOrganizationAccount()
             ? 'Until you do, BloodLink sends you no other emails and cannot approve your organization.'
@@ -25,7 +28,7 @@ class VerifyEmailNotification extends VerifyEmail
             ->greeting('Hello '.$notifiable->name.',')
             ->line('Please confirm that this is your email address. '.$until)
             ->action('Confirm my email', $this->verificationUrl($notifiable))
-            ->line("The link works for {$minutes} minutes. You can ask for a new one after signing in.")
+            ->line("The link works for {$lasts}; if you are asked to sign in, use this account. You can ask for a new one after signing in.")
             ->line('If you did not create a BloodLink account, ignore this email.');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\AlsoSentByEmail;
 use App\Notifications\VerifyEmailNotification;
+use App\Support\SystemHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -145,5 +146,75 @@ class EmailConfirmationTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.organizations.approve', $org))->assertSessionHas('success');
         $this->assertSame('approved', $org->fresh()->verification_status);
+    }
+
+    public function test_a_link_that_ran_out_or_belongs_to_another_account_explains_itself_instead_of_a_403(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $other = User::factory()->unverified()->create();
+
+        // Run out: the old link is refused with a way forward, not a bare 403.
+        $old = URL::temporarySignedRoute('verification.verify', now()->subMinute(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->actingAs($user)->get($old)->assertRedirect(route('dashboard'))
+            ->assertSessionHas('portal_notice', fn ($n) => str_contains($n, 'run out'));
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        // Tampered with: same answer.
+        $this->actingAs($user)->get($this->confirmLink($user).'x')->assertRedirect()->assertSessionHas('portal_notice', fn ($n) => str_contains($n, 'run out'));
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        // Opened while signed in to another account: neither account is confirmed, and the other email is not named.
+        $this->actingAs($other)->get($this->confirmLink($user))->assertRedirect()
+            ->assertSessionHas('portal_notice', fn ($n) => str_contains($n, 'different BloodLink account') && ! str_contains($n, $user->email));
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+        $this->assertFalse($other->fresh()->hasVerifiedEmail());
+
+        // Signed out: sign in first, then the link opens and confirms.
+        auth()->logout();
+        $link = $this->confirmLink($user);
+        $this->get($link)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect($link);
+        $this->get($link)->assertRedirect(route('dashboard'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        // Opening it again later just says so.
+        $this->get($link)->assertSessionHas('portal_notice', 'Your email address is already confirmed.');
+    }
+
+    public function test_the_link_lasts_a_day_and_the_email_says_so(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $this->assertSame(1440, config('auth.verification.expire'));
+
+        $mail = (new VerifyEmailNotification)->toMail($user);
+        $this->assertStringContainsString('24 hours', implode(' ', $mail->outroLines));
+
+        // A link from the email, opened 23 hours later, still works.
+        preg_match('/href="([^"]+verify-email[^"]+)"/', (string) $mail->render(), $m);
+        $link = html_entity_decode($m[1]);
+        $this->travel(23)->hours();
+        $this->actingAs($user)->get($link)->assertSessionHas('portal_notice', 'Your email address is confirmed. Thank you.');
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_a_refused_email_is_admitted_on_the_banner_and_shown_on_system_health(): void
+    {
+        config(['mail.default' => 'smtp']);
+        $user = User::factory()->unverified()->create();
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('Expected response code "235" but got code "535"'));
+
+        $this->assertFalse($user->sendEmailVerificationNotification());
+
+        $this->actingAs($user)->from(route('dashboard'))->post(route('verification.send'))
+            ->assertSessionHas('status', 'verification-link-failed');
+        $this->get(route('dashboard'))->assertSee('We could not send the email just now')->assertDontSee('A new link is on its way');
+
+        $mail = collect(SystemHealth::checks())->firstWhere('key', 'mail');
+        $this->assertSame('warn', $mail['status']);
+        $this->assertStringContainsString('MAIL_PASSWORD', $mail['detail']);
+
+        // The next email the server accepts clears the warning.
+        event(new \Illuminate\Mail\Events\MessageSent(new \Illuminate\Mail\SentMessage(new \Symfony\Component\Mailer\SentMessage(new \Symfony\Component\Mime\RawMessage('x'), new \Symfony\Component\Mailer\Envelope(new \Symfony\Component\Mime\Address('a@example.com'), [new \Symfony\Component\Mime\Address('b@example.com')])))));
+        $this->assertSame('ok', collect(\App\Support\SystemHealth::checks())->firstWhere('key', 'mail')['status']);
     }
 }

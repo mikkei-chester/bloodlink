@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\DriveDonation;
 use App\Models\User;
 use App\Notifications\AccountAccessChanged;
+use App\Support\SystemHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
-use App\Models\AuditLog;
 
 class UserController extends Controller
 {
@@ -17,11 +18,9 @@ class UserController extends Controller
         abort_unless(auth()->user()->role === 'admin', 403);
 
         $users = User::with(['organization:id,user_id,org_name', 'donorProfile:id,user_id,blood_type'])
-            ->when($request->q, fn ($q, $v) =>
-                $q->where(fn ($qq) =>
-                    $qq->where('name', 'like', "%{$v}%")
-                       ->orWhere('email', 'like', "%{$v}%")
-                ))
+            ->when($request->q, fn ($q, $v) => $q->where(fn ($qq) => $qq->where('name', 'like', "%{$v}%")
+                ->orWhere('email', 'like', "%{$v}%")
+            ))
             // Filter by account type. The stored donor/requester role means nothing on its own:
             // a donor is a member with a donor card, and an organization account is neither.
             ->when($request->type, fn ($q, $v) => match ($v) {
@@ -46,7 +45,7 @@ class UserController extends Controller
         $user->load(['organization', 'donorProfile'])
             ->loadCount(['bloodRequests', 'donations']);
 
-        $driveDonations = \App\Models\DriveDonation::where('donor_id', $user->id)->where('attended', true)->count();
+        $driveDonations = DriveDonation::where('donor_id', $user->id)->where('attended', true)->count();
 
         return view('admin.users.show', compact('user', 'driveDonations'));
     }
@@ -137,7 +136,7 @@ class UserController extends Controller
         try {
             $user->notifyNow(new AccountAccessChanged('suspended', null, $data['reason']));
         } catch (\Throwable $e) {
-            report($e);   // the suspension is saved; a mail server that is down must not hide that
+            SystemHealth::markMailFailed($e);   // the suspension is saved; a mail server that is down must not hide that
         }
 
         return back()->with('success', "{$user->name} was suspended and signed out.");
@@ -163,7 +162,7 @@ class UserController extends Controller
         try {
             $user->notifyNow(new AccountAccessChanged('reinstated'));
         } catch (\Throwable $e) {
-            report($e);
+            SystemHealth::markMailFailed($e);
         }
 
         return back()->with('success', "{$user->name} was reinstated and can sign in again.");

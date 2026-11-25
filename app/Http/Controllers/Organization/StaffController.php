@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\OrganizationStaff;
 use App\Models\User;
 use App\Notifications\StaffInvitation;
+use App\Support\SystemHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -139,7 +140,7 @@ class StaffController extends OrganizationController
 
             return true;
         } catch (\Throwable $e) {
-            report($e);
+            SystemHealth::markMailFailed($e);
 
             return false;
         }

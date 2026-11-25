@@ -24,6 +24,12 @@ class SystemHealth
 
     public const FAILED_WINDOW_DAYS = 7;
 
+    /** Cache key written when an email sent straight away (not queued) is refused by the mail server. */
+    public const MAIL_FAILED_KEY = 'bloodlink:mail:last_failed';
+
+    /** A refused email within this many hours turns "Email delivery" yellow. */
+    public const MAIL_FAILED_WINDOW_HOURS = 24;
+
     /**
      * @return list<array{key: string, label: string, status: string, detail: string}>
      */
@@ -46,6 +52,21 @@ class SystemHealth
     public static function markSchedulerRan(): void
     {
         Cache::forever(self::SCHEDULER_KEY, now()->timestamp);
+    }
+
+    /**
+     * Called where an email is sent straight away and a failure is caught (confirmation link, password
+     * reset, staff invitation, suspension notices). Queued emails that fail show under failed jobs.
+     */
+    public static function markMailFailed(\Throwable $e): void
+    {
+        report($e);
+
+        try {
+            Cache::forever(self::MAIL_FAILED_KEY, ['at' => now()->timestamp, 'message' => mb_substr($e->getMessage(), 0, 300)]);
+        } catch (\Throwable) {
+            // The health note must never break the page that tried to send.
+        }
     }
 
     private static function scheduler(): array
@@ -123,6 +144,16 @@ class SystemHealth
 
             // Only a problem where real people are meant to get the email.
             return $check + ['status' => app()->isProduction() ? 'warn' : 'ok', 'detail' => $detail];
+        }
+
+        $failed = Cache::get(self::MAIL_FAILED_KEY);
+        if (is_array($failed) && $failed['at'] >= now()->subHours(self::MAIL_FAILED_WINDOW_HOURS)->timestamp) {
+            $when = Carbon::createFromTimestamp($failed['at'])->diffForHumans();
+            $why = str_contains($failed['message'], '535') || str_contains($failed['message'], 'authenticate')
+                ? 'The mail server refused the sign-in: the mail password (MAIL_PASSWORD) is wrong or was revoked.'
+                : 'The mail server could not be reached or refused the message.';
+
+            return $check + ['status' => 'warn', 'detail' => "An email could not be sent {$when}. {$why} Emails, including confirmation links, are not arriving until this is fixed."];
         }
 
         return $check + ['status' => 'ok', 'detail' => 'Sent through '.config('mail.default').'.'];

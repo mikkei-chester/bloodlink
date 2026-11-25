@@ -9,6 +9,8 @@
             <span class="flex-grow-1">
                 @if (session('status') === 'verification-link-sent')
                     A new link is on its way to <strong>{{ auth()->user()->email }}</strong>.
+                @elseif (session('status') === 'verification-link-failed')
+                    <strong>We could not send the email just now.</strong> Please try again in a few minutes; the BloodLink team has been told.
                 @else
                     Please confirm your email: open the link we sent to <strong>{{ auth()->user()->email }}</strong>.
                 @endif

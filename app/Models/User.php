@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
+use App\Support\SystemHealth;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'phone', 'city', 'province', 'avatar_path', 'text_size', 'sidebar_theme', 'reduce_motion', 'high_contrast', 'email_notifications', 'drive_announcements', 'terms_accepted_at'])]
 #[Hidden(['password', 'remember_token'])]
@@ -58,7 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ]);
 
             if ($paths) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($paths);
+                Storage::disk('local')->delete($paths);
             }
         });
     }
@@ -68,19 +74,24 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /**
      * The "confirm your email" message in BloodLink's words. A mail server that is down must not break
-     * signing up, so a failure is logged and the person asks for another link from the banner.
+     * signing up, so a failure is logged (and shown on the admin System health card) and the person asks
+     * for another link from the banner. Returns whether the mail server accepted it.
      */
-    public function sendEmailVerificationNotification(): void
+    public function sendEmailVerificationNotification(): bool
     {
         try {
-            $this->notify(new \App\Notifications\VerifyEmailNotification);
+            $this->notify(new VerifyEmailNotification);
+
+            return true;
         } catch (\Throwable $e) {
-            report($e);
+            SystemHealth::markMailFailed($e);
+
+            return false;
         }
     }
 
@@ -143,8 +154,8 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function endSessions(): void
     {
-        \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)->delete();
-        $this->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)->delete();
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
     }
 
     /** Staff whose organization removed them: they cannot sign in any more. */

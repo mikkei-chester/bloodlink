@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\SystemHealth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -35,7 +36,7 @@ class PasswordResetLinkController extends Controller
         try {
             Password::sendResetLink($request->only('email'));
         } catch (\Throwable $e) {
-            report($e);
+            SystemHealth::markMailFailed($e);
         }
 
         // The same answer whether or not the address has an account (or was asked too recently),

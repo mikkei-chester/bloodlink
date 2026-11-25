@@ -114,4 +114,13 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | How long the "confirm your email" link works, in minutes (Laravel's default is 60). People often
+    | open the email hours later, and the link only works while signed in to the account it was sent
+    | to, so a day is safe.
+    */
+    'verification' => [
+        'expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 1440),
+    ],
+
 ];

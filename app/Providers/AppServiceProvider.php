@@ -35,6 +35,14 @@ class AppServiceProvider extends ServiceProvider
         // The default pagination view is written for Tailwind, which this app does not compile.
         Paginator::useBootstrapFive();
 
+        // An email the mail server accepted means sending works again: clear the System health warning
+        // (SystemHealth::markMailFailed) at once rather than leaving it yellow for a day.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, function () {
+            if (! in_array(config('mail.default'), ['log', 'array'], true)) {
+                \Illuminate\Support\Facades\Cache::forget(\App\Support\SystemHealth::MAIL_FAILED_KEY);
+            }
+        });
+
         // Every password in the app (registration, reset, change): at least 8 characters,
         // with upper and lower case letters and a number.
         Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers());

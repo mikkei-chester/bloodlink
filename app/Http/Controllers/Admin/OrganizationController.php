@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Organization;
-use App\Models\BloodRequest;
 use App\Models\AuditLog;
+use App\Models\BloodRequest;
+use App\Models\Organization;
 use App\Notifications\AccountAccessChanged;
 use App\Notifications\OrganizationVerificationUpdated;
+use App\Support\SystemHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -191,7 +192,7 @@ class OrganizationController extends Controller
         try {
             Notification::sendNow($users, $notification);
         } catch (\Throwable $e) {
-            report($e);
+            SystemHealth::markMailFailed($e);
         }
     }
 

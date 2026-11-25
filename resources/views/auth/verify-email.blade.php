@@ -48,6 +48,10 @@
                 <div class="fdd-auth-status">
                     <i class="ph-fill ph-check-circle"></i> A new link is on its way to {{ auth()->user()->email }}.
                 </div>
+            @elseif (session('status') == 'verification-link-failed')
+                <div class="fdd-auth-status" role="alert">
+                    <i class="ph-fill ph-warning-circle"></i> We could not send the email just now. Please try again in a few minutes; the BloodLink team has been told.
+                </div>
             @endif
 
             <div class="fdd-auth-actions">
