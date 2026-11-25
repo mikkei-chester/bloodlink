@@ -1560,6 +1560,9 @@ html:has(.signup-page) body { height: auto !important; overflow: visible !import
 .signup-page .wz-progress > div { background: var(--brand-primary); box-shadow: none; transition: width 320ms var(--auth-ease-out); }
 .signup-page .wz-step { animation: regStepIn 220ms var(--auth-ease-out) both; }
 @keyframes regStepIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+/* The page scrolls, so a step is as tall as its fields. (An older one-screen rule above capped it at
+   100vh - 12rem, which on a phone pushed the buttons out of the card and under the "Log in" line.) */
+.signup-page .auth-register-card .wz-step { max-height: none; }
 .signup-page .wz-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.75rem; }
 .signup-page .wz-nav .auth-submit { width: auto; padding-inline: 1.4rem; }
 
@@ -1607,6 +1610,16 @@ html:has(.signup-page) body { height: auto !important; overflow: visible !import
 .reg-type--wide { grid-column: 1 / -1; }
 .reg-type--wide span { font-weight: 600; font-size: .95rem; }
 .reg-type input:checked + span { color: #fff; background: var(--brand-primary); border-color: var(--brand-primary); }
+/* "I don't know" is the default answer, not an action: picked, it is a tinted chip with a tick, so it is
+   never mistaken for the filled Next button below it. */
+.reg-type--wide input:checked + span { color: var(--brand-primary-dark); background: #fbeeeb; border-color: var(--brand-primary); }
+.reg-type--wide input:checked + span::before { content: "\e184"; margin-right: .4rem; font-family: "Phosphor-Fill"; font-weight: 400; }
+/* Phones: bigger targets, a little more room between them */
+@media (max-width: 575.98px) {
+  .reg-types { gap: .6rem; }
+  .reg-type span { min-height: 56px; font-size: 1.125rem; border-radius: 12px; }
+  .reg-type--wide span { min-height: 52px; font-size: 1rem; }
+}
 .reg-type input:focus-visible + span { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 .reg-type span:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) {
@@ -1639,9 +1652,13 @@ html:has(.signup-page) body { height: auto !important; overflow: visible !import
 .signup-page .wz-edit { font-size: .875rem; }
 .signup-page .reg-skip { font-size: .9rem; }
 
+/* Phones: Back and Next share one row (Back its own width, Next the rest), the way app wizards do;
+   "Skip" sits centred under them. */
 @media (max-width: 575.98px) {
-  .signup-page .wz-nav .auth-submit { flex: 1 1 100%; order: -1; }
-  .signup-page .reg-skip { order: 1; width: 100%; text-align: center; margin-left: 0 !important; }
+  .signup-page .wz-nav { flex-wrap: wrap; gap: .6rem; }
+  .signup-page .wz-nav .auth-back { flex: 0 0 auto; justify-content: center; }
+  .signup-page .wz-nav .auth-submit { flex: 1 1 0; min-width: 0; margin-left: 0 !important; padding-inline: 1rem; }
+  .signup-page .reg-skip { order: 1; width: 100%; min-height: 2.75rem; text-align: center; margin-left: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .signup-page .wz-step, .reg-rules li.is-met i { animation: none; }
