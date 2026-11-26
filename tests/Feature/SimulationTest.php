@@ -11,6 +11,7 @@ use App\Models\DonorProfile;
 use App\Models\DriveDonation;
 use App\Models\DriveSignup;
 use App\Models\Organization;
+use App\Models\OrganizationStaff;
 use App\Models\SimulationRun;
 use App\Models\StockAlert;
 use App\Models\StockMovement;
@@ -23,6 +24,7 @@ use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -33,9 +35,25 @@ class SimulationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function simulate(int $days = 30, int $seed = 7): void
+    protected function setUp(): void
     {
-        $this->artisan('bloodlink:simulate', ['--days' => $days, '--seed' => $seed, '--force' => true])->assertSuccessful();
+        parent::setUp();
+
+        // The run writes sample documents for applicants; keep them out of the real storage folder.
+        Storage::fake('local');
+    }
+
+    private function simulate(int $days = 30, int $seed = 7, bool $onMap = false): void
+    {
+        $options = ['--days' => $days, '--seed' => $seed, '--force' => true] + ($onMap ? ['--on-map' => true] : []);
+
+        $this->artisan('bloodlink:simulate', $options)->assertSuccessful();
+    }
+
+    /** The organizations a run creates, as a query. */
+    private function simOrganizations()
+    {
+        return Organization::whereIn('user_id', User::whereNotNull('simulation_run_id')->select('id'));
     }
 
     private function simBank(): Organization
@@ -134,6 +152,81 @@ class SimulationTest extends TestCase
         }
     }
 
+    public function test_the_world_has_organizations_of_every_kind_with_and_without_storage(): void
+    {
+        $this->simulate(45);
+
+        $approved = $this->simOrganizations()->verified()->get();
+        $this->assertEqualsCanonicalizing(['blood_bank', 'hospital', 'ngo', 'other'], $approved->pluck('org_type')->unique()->values()->all());
+        $this->assertGreaterThanOrEqual(3, $approved->where('has_blood_storage', true)->count());
+        $this->assertGreaterThanOrEqual(3, $approved->where('has_blood_storage', false)->count());
+        $this->assertTrue($this->simOrganizations()->get()->every(fn ($o) => str_ends_with($o->org_name, '(not real)')), 'every one says it is not real');
+
+        // With storage: stock, requests from members and their own team. Without: drives only.
+        foreach ($approved->where('has_blood_storage', true) as $org) {
+            $this->assertTrue($org->bloodUnits()->exists(), "{$org->org_name} holds bags");
+            $this->assertTrue($org->bloodRequests()->exists(), "{$org->org_name} receives requests");
+            $this->assertSame(2, OrganizationStaff::where('organization_id', $org->id)->count(), "{$org->org_name} has a manager and staff");
+        }
+        foreach ($approved->where('has_blood_storage', false) as $org) {
+            $this->assertFalse($org->bloodUnits()->exists(), "{$org->org_name} holds no blood");
+            $this->assertFalse($org->bloodRequests()->exists(), "{$org->org_name} gets no requests");
+            $this->assertTrue($org->donationDrives()->whereDate('date', '>', now()->localDate()->toDateString())->exists(), "{$org->org_name} has a drive coming up");
+        }
+
+        // Those who only signed up: waiting, turned down or suspended, with nothing hanging off them.
+        $others = $this->simOrganizations()->where('verification_status', '!=', 'approved')->get();
+        $this->assertSame(['pending' => 2, 'rejected' => 1, 'suspended' => 1], $others->countBy('verification_status')->sortKeys()->all());
+        foreach ($others as $org) {
+            $this->assertFalse($org->bloodUnits()->exists() || $org->bloodRequests()->exists() || $org->donationDrives()->exists(), "{$org->org_name} has done nothing yet");
+            Storage::disk('local')->assertExists($org->document_path);
+        }
+        $this->assertNotNull($others->firstWhere('verification_status', 'rejected')->rejection_note);
+        $suspended = $others->firstWhere('verification_status', 'suspended');
+        $this->assertNotNull($suspended->suspension_reason);
+        $this->assertNotNull($suspended->suspended_at);
+
+        // New members: donor cards waiting for an administrator, and people who have not made one.
+        $members = User::whereNotNull('simulation_run_id')->whereDoesntHave('organization')->whereNotIn('id', OrganizationStaff::select('user_id'));
+        $pending = DonorProfile::whereIn('user_id', (clone $members)->select('id'))->where('verification_status', 'pending')->get();
+        $this->assertNotEmpty($pending);
+        foreach ($pending as $card) {
+            Storage::disk('local')->assertExists($card->id_document_path);
+        }
+        $this->assertTrue((clone $members)->whereDoesntHave('donorProfile')->exists());
+
+        // Every account has its own name.
+        $this->assertSame(User::count(), User::distinct()->count('name'));
+
+        $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
+    }
+
+    public function test_open_stock_alerts_are_recent_ones(): void
+    {
+        $this->simulate(90);
+
+        $this->assertGreaterThan(0, StockAlert::whereNotNull('resolved_at')->count());
+        $this->assertSame(0, StockAlert::open()->where('created_at', '<', now()->subDays(30))->count(), 'staff restock a type that stays short, so no alert is left open for months');
+
+        // Only in the last month: restocking all through a run left about half of those bags to expire.
+        $restocks = StockMovement::where('reference', 'Transfer from Simulated Regional Blood Center');
+        $this->assertTrue((clone $restocks)->exists());
+        $this->assertSame(0, (clone $restocks)->where('created_at', '<', now()->subDays(32))->count());
+    }
+
+    public function test_the_simulated_world_goes_on_the_maps_only_when_asked(): void
+    {
+        $this->simulate(30);
+        $this->assertSame(0, $this->simOrganizations()->whereNotNull('latitude')->count());
+        $this->assertSame(0, DonationDrive::whereNotNull('latitude')->count());
+
+        $this->artisan('bloodlink:simulate', ['--remove' => true, '--force' => true])->assertSuccessful();
+
+        $this->simulate(30, 7, onMap: true);
+        $this->assertSame(0, $this->simOrganizations()->whereNull('latitude')->count());
+        $this->assertSame(0, DonationDrive::whereNull('latitude')->count());
+    }
+
     public function test_a_second_run_is_refused_until_the_first_is_removed(): void
     {
         $this->simulate();
@@ -188,7 +281,7 @@ class SimulationTest extends TestCase
 
         // Simulated accounts never receive email, and the demand panel treats their requests as demo.
         $this->assertSame(0, User::where('simulation_run_id', $run->id)->where('email_notifications', true)->count());
-        $this->assertSame(BloodRequest::count(), DemandForecast::demoRequests($this->simBank()));
+        $this->assertSame(BloodRequest::count(), DemandForecast::demoRequests());
     }
 
     public function test_the_scheduled_jobs_run_only_on_the_simulated_world(): void
@@ -260,10 +353,11 @@ class SimulationTest extends TestCase
         $this->assertSame($before['audit'], AuditLog::count());
         $this->assertSame($before['notifications'], DB::table('notifications')->count());
         $this->assertSame(0, SimulationRun::count());
-        foreach (['blood_units', 'stock_movements', 'blood_stock', 'donation_drives', 'drive_donations', 'drive_signups', 'donations', 'donor_profiles', 'stock_alerts'] as $table) {
+        foreach (['blood_units', 'stock_movements', 'blood_stock', 'donation_drives', 'drive_donations', 'drive_signups', 'donations', 'donor_profiles', 'stock_alerts', 'organization_staff'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "{$table} is empty again");
         }
         $this->assertTrue(BloodRequest::whereKey($realRequest->id)->exists());
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'the sample documents are gone');
     }
 
     public function test_the_simulation_runs_every_scheduled_command_and_nothing_the_server_does_not(): void

@@ -8,7 +8,8 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Which rows belong to the simulated world of bloodlink:simulate: its accounts and the bank they own.
+ * Which rows belong to the simulated world of bloodlink:simulate: its accounts and the organizations
+ * they own.
  *
  * The scheduled commands take --simulated-only and narrow their queries with these. The simulator runs
  * them with the clock set in the past, so without it they would act on real organizations and donors:
@@ -36,7 +37,7 @@ class SimulatedWorld
         };
     }
 
-    /** The simulated organization, as a query. */
+    /** The simulated organizations, as a query. */
     public static function organizations(): Builder
     {
         return Organization::query()->whereIn('user_id', self::users()->select('id'));

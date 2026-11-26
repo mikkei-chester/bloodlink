@@ -10,7 +10,9 @@ use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\DriveSignup;
 use App\Models\Organization;
+use App\Models\OrganizationStaff;
 use App\Models\SimulationRun;
+use App\Models\StockAlert;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Support\DonorAlerts;
@@ -18,42 +20,47 @@ use App\Support\Stock\DispatchBloodRequest;
 use App\Support\Stock\DispatchResult;
 use App\Support\Stock\LogDriveDonation;
 use App\Support\Stock\RecordIntake;
+use App\Support\StockStatus;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
- * DEMO DATA ONLY. Plays a made-up blood bank forward one day at a time, from `$days` days ago to
- * yesterday, so the stock page, the demand forecast and the alerts have history without waiting months.
- * `php artisan bloodlink:simulate` is the way in; this class is the engine.
+ * DEMO DATA ONLY. Plays a made-up platform forward one day at a time, from `$days` days ago to
+ * yesterday, so the stock page, the demand forecast, the alerts and the administrator's pages have
+ * history without waiting months. `php artisan bloodlink:simulate` is the way in; this class is the
+ * engine and Cast says who is in the world: organizations that keep blood, organizations without storage
+ * that only run drives, applicants (waiting, rejected or suspended) and members.
  *
  * It does not fake rows. Every day it moves the clock (Carbon test-now) and then does what people and
  * the server would do, through the same code the website uses: the scheduled commands of
  * routes/console.php, DispatchBloodRequest, RecordIntake, LogDriveDonation, DonorAlerts and the stock
  * alerts, so the unit ledger, counters, movements, notifications and audit entries behave as in real use.
- * Two small things are repeated here because they live in controllers (posting a request and confirming
- * its priority, posting a drive and signing up for one); each is marked below.
+ * What lives in controllers is repeated here (signing up, posting a request and confirming its priority,
+ * posting a drive, signing up for one, and an administrator's decision on an application); each is marked.
  *
  * What keeps it away from real data:
  *
- *  - its own bank, its own staff, donors and requesters (sim.*@bloodlink.demo), in a city no real member
+ *  - its own organizations, staff, donors and requesters (sim.*@bloodlink.demo), in a city no real member
  *    has ("Simulation City"), so no real donor is ever matched or alerted;
- *  - a bank without map coordinates, named "(not real)";
+ *  - every organization is named "(not real)" and stays off the maps unless asked (--on-map), so no real
+ *    member is offered one to send a request to;
  *  - mail is sent to the array driver (nothing leaves the machine), the queue runs inline, and
  *    administrators are not alerted (they are real people) while it runs;
  *  - the scheduled commands are run with --simulated-only (see SimulatedWorld), because with the clock
  *    in the past they would otherwise act on every organization and donor;
  *  - the accounts and the audit entries carry the run's id (simulation_runs), so remove() deletes exactly
- *    those and no other rows.
+ *    those, what hangs off them and the sample documents.
  *
  * The numbers below (how many requests a day, which blood types, how many donors turn up) are working
- * assumptions to make a believable bank. They are not measured Philippine data, and the forecast panel
- * already says demo requests are not real demand.
+ * assumptions to make a believable platform. They are not measured Philippine data, and the forecast
+ * panel already says demo requests are not real demand.
  *
  * The same seed gives the same world, so a result can be repeated.
  */
@@ -92,13 +99,20 @@ class Simulator
 
     private const REQUESTERS = 8;
 
+    /** Staff restock types that stay short only in this many days at the end of a run (see restock()). */
+    private const RESTOCK_DAYS = 30;
+
     private Randomizer $rng;
 
     private SimulationRun $run;
 
-    private Organization $org;
+    private string $restockFrom;
 
-    private User $staff;
+    /** @var list<SimulatedSite> the approved organizations that have signed up so far */
+    private array $sites = [];
+
+    /** @var array<string, list<Closure>> date => the sign-ups and administrator decisions of that day */
+    private array $arrivals = [];
 
     /** @var array<int, array{user: User, type: string, propensity: float, last: ?string}> keyed by user id */
     private array $donors = [];
@@ -106,28 +120,24 @@ class Simulator
     /** @var list<User> */
     private array $requesters = [];
 
-    /** @var array<int, string> request id => the date staff first look at it */
-    private array $reviewOn = [];
-
-    /** @var array<int, string> request id => the date it was first held for stock */
-    private array $heldSince = [];
-
     /** @var array<string, list<array{0: int, 1: int}>> date => [drive id, user id] sign-ups that happen that day */
     private array $signupPlan = [];
 
     /** @var array<int, array<int, bool>> drive id => user id => will turn up */
     private array $turnsUp = [];
 
-    private ?string $nextDriveOn = null;
-
     private int $driveCount = 0;
+
+    private int $people = 0;
+
+    private string $passwordHash;
 
     private string $tz;
 
     /** @var array<string, mixed> config values to put back when the run ends */
     private array $savedConfig = [];
 
-    public function __construct(private int $seed, private int $days)
+    public function __construct(private int $seed, private int $days, private bool $onMap = false)
     {
         $this->rng = new Randomizer(new Mt19937($seed));
         $this->tz = config('app.display_timezone');
@@ -153,9 +163,11 @@ class Simulator
                 'status' => 'running',
             ]);
             SimulationRun::setActive($this->run->id);
+            $this->restockFrom = $end->copy()->subDays(self::RESTOCK_DAYS - 1)->toDateString();
 
             $this->setNow($start->toDateString(), 8 * 60);
-            DB::transaction(fn () => $this->buildWorld($start->toDateString()));
+            DB::transaction(fn () => $this->buildMembers($start->toDateString()));
+            $this->planArrivals($start, $end);
 
             $day = $start->copy();
             for ($i = 1; $i <= $this->days; $i++) {
@@ -170,8 +182,8 @@ class Simulator
             }
 
             // Back to the real clock, and one pass of the scheduled commands for today, so what is due
-            // today at the simulated bank (a drive happening now, bags expiring) is up to date. Still
-            // only that bank: mail goes nowhere here, so a real reminder would be lost.
+            // today at the simulated organizations (a drive happening now, bags expiring) is up to date.
+            // Still only those: mail goes nowhere here, so a real reminder would be lost.
             Carbon::setTestNow();
             $this->actAs(null);
             $this->runJobs();
@@ -209,16 +221,20 @@ class Simulator
     }
 
     /**
-     * Take away everything a simulation made and nothing else: the simulated accounts, their bank and
-     * all that hangs off it, and the audit entries written during a run. Returns what was removed.
+     * Take away everything a simulation made and nothing else: the simulated accounts, their
+     * organizations and all that hangs off them, their sample documents, and the audit entries written
+     * during a run. Returns what was removed.
      *
      * @return array<string, int>
      */
     public static function remove(): array
     {
-        return DB::transaction(function () {
+        $documents = [];
+
+        $removed = DB::transaction(function () use (&$documents) {
             $userIds = User::whereNotNull('simulation_run_id')->pluck('id');
             $orgIds = Organization::whereIn('user_id', $userIds)->pluck('id');
+            $documents = Organization::whereIn('id', $orgIds)->pluck('document_path')->filter()->values()->all();
 
             $removed = [
                 'requests' => BloodRequest::where(fn ($q) => $q->whereIn('organization_id', $orgIds)->orWhereIn('requester_id', $userIds))->count(),
@@ -226,20 +242,26 @@ class Simulator
                 'accounts' => $userIds->count(),
             ];
 
-            // Requests and donations are kept by their own rules when an account or bank goes (their link
-            // is set to null), so they are deleted first, explicitly.
+            // Requests and donations are kept by their own rules when an account or organization goes
+            // (their link is set to null), so they are deleted first, explicitly.
             BloodRequest::where(fn ($q) => $q->whereIn('organization_id', $orgIds)->orWhereIn('requester_id', $userIds))->delete();
             Donation::where(fn ($q) => $q->whereIn('donor_id', $userIds)->orWhereIn('organization_id', $orgIds))->delete();
             DB::table('notifications')->where('notifiable_type', User::class)->whereIn('notifiable_id', $userIds)->delete();
             $removed['audit_entries'] = AuditLog::whereNotNull('simulation_run_id')->delete();
 
-            // The bank takes its bags, counters, movements, drives, sign-ups and alerts with it.
+            // An organization takes its staff, bags, counters, movements, drives, sign-ups and alerts
+            // with it. A member's donor card document goes when the account is deleted.
             Organization::whereIn('id', $orgIds)->delete();
             User::whereIn('id', $userIds)->get()->each->delete();
             SimulationRun::query()->delete();
 
             return $removed;
         });
+
+        // The organizations went first, so their documents are deleted here, once the rows are gone.
+        Storage::disk('local')->delete($documents);
+
+        return $removed;
     }
 
     // ---- Keeping the run away from real people
@@ -274,35 +296,19 @@ class Simulator
         app('mail.manager')->purge();
     }
 
-    // ---- The world
+    // ---- Who is in it
 
-    private function buildWorld(string $startDate): void
+    /** The requesters and donors, who are all members from the first day. */
+    private function buildMembers(string $startDate): void
     {
-        $hash = Hash::make(self::PASSWORD);
-
-        $this->staff = $this->makeUser('Simulated Blood Bank Staff', self::STAFF_EMAIL, $hash);
-        $this->org = Organization::create([
-            'user_id' => $this->staff->id,
-            'org_name' => self::ORG_NAME,
-            'org_type' => 'blood_bank',
-            'verification_status' => 'approved',
-            'verified_at' => now(),
-            'phone' => '(000) 555 0100',
-            'representative' => 'Simulated Representative',
-            'position' => 'Blood Bank Supervisor',
-            'city' => self::CITY,
-            'has_blood_storage' => true,
-            'facility_name' => self::ORG_NAME,
-            'facility_address' => 'Simulated Street, '.self::CITY,
-            'description' => 'A made-up blood bank created by bloodlink:simulate. Nothing here is real.',
-        ]);
+        $this->passwordHash = Hash::make(self::PASSWORD);
 
         foreach (range(1, self::REQUESTERS) as $n) {
-            $this->requesters[] = $this->makeUser("Simulated Requester {$n}", "sim.requester{$n}@bloodlink.demo", $hash);
+            $this->requesters[] = $this->makeUser($this->nextName(), "sim.requester{$n}@bloodlink.demo");
         }
 
         foreach (range(1, self::DONORS) as $n) {
-            $user = $this->makeUser("Simulated Donor {$n}", "sim.donor{$n}@bloodlink.demo", $hash);
+            $user = $this->makeUser($this->nextName(), "sim.donor{$n}@bloodlink.demo");
             $type = $this->weighted(self::POPULATION);
             $last = null;
 
@@ -322,27 +328,165 @@ class Simulator
             $this->donors[$user->id] = ['user' => $user, 'type' => $type, 'propensity' => 0.1 + $this->float() * 0.4, 'last' => $last];
         }
 
-        AuditLog::system('Simulation Started', 'Simulated bank, '.self::REQUESTERS.' requesters and '.self::DONORS.' members created for a run of '.$this->days." day(s), seed {$this->seed}.");
-
-        // Opening stock, so the first requests are not all held: a few bags of each type, by the usual rule.
-        $this->actAs($this->staff);
-        foreach (self::POPULATION as $type => $share) {
-            app(RecordIntake::class)->handle($this->org, [
-                'blood_type' => $type,
-                'units' => max(1, (int) round($share / 5)),
-                'source' => 'walk_in',
-                'walk_in_name' => 'Opening stock',
-            ], $this->staff);
-        }
-        $this->nextDriveOn = $startDate;
+        AuditLog::system('Simulation Started', 'A run of '.$this->days." day(s), seed {$this->seed}, with ".(self::REQUESTERS + self::DONORS).' members to begin with.');
     }
 
-    private function makeUser(string $name, string $email, string $hash): User
+    /** Put each organization and each late member on the day they sign up. */
+    private function planArrivals(Carbon $start, Carbon $end): void
+    {
+        $first = $start->toDateString();
+        $daysBeforeEnd = fn (int $days) => max($first, $end->copy()->subDays($days)->toDateString());
+        $on = function (string $date, Closure $what) {
+            $this->arrivals[$date][] = $what;
+        };
+
+        foreach (Cast::ORGANIZATIONS as $key => $plan) {
+            if (isset($plan['joins'])) {
+                $joins = $start->copy()->addDays((int) floor($plan['joins'] * ($this->days - 1)))->toDateString();
+                $on($joins, fn () => $this->organizationSignsUp($key, $plan, $joins, $end->toDateString()));
+
+                if ($plan['status'] === 'suspended') {
+                    $on(max($joins, $daysBeforeEnd($plan['daysAgo'])), fn () => $this->decide($key, 'suspended', $plan['reason']));
+                }
+
+                continue;
+            }
+
+            $signsUp = $daysBeforeEnd($plan['daysAgo']);
+            $on($signsUp, fn () => $this->organizationSignsUp($key, $plan, $signsUp, $end->toDateString()));
+
+            if ($plan['status'] === 'rejected') {
+                $decided = min($end->toDateString(), Carbon::parse($signsUp)->addDays(2)->toDateString());
+                $on($decided, fn () => $this->decide($key, 'rejected', $plan['reason']));
+            }
+        }
+
+        foreach (Cast::NEWCOMERS as $i => $newcomer) {
+            $on($daysBeforeEnd($newcomer['daysAgo']), fn () => $this->memberSignsUp($i + 1, $newcomer['card']));
+        }
+    }
+
+    /**
+     * An organization registers (repeats Auth\OrganizationRegisteredUserController::store, minus the form).
+     * One that is to be approved is approved the same day and, with its staff, starts work.
+     *
+     * @param  array<string, mixed>  $plan
+     */
+    private function organizationSignsUp(string $key, array $plan, string $date, string $end): void
+    {
+        $owner = $this->makeUser($this->nextName(), "sim.{$key}@bloodlink.demo");
+        $approved = $plan['status'] === 'approved' || $plan['status'] === 'suspended';
+        $number = sprintf('(000) 555 %04d', 100 + $owner->id % 900);
+        $facility = $plan['storage'] ? [
+            'facility_name' => $plan['name'],
+            'facility_address' => 'Simulated Street, '.self::CITY,
+            'facility_type' => $plan['type'] === 'hospital' ? 'Hospital blood station' : 'Blood bank',
+            'facility_contact' => $number,
+            'facility_person' => $owner->name,
+        ] : [];
+
+        $this->actAs($owner);
+        $org = Organization::create($facility + [
+            'user_id' => $owner->id,
+            'org_name' => $plan['name'],
+            'org_type' => $plan['type'],
+            'verification_status' => $approved ? 'approved' : 'pending',
+            'verified_at' => $approved ? now() : null,
+            'phone' => $number,
+            'representative' => $owner->name,
+            'position' => $plan['type'] === 'hospital' ? 'Hospital Administrator' : 'Program Coordinator',
+            'city' => self::CITY,
+            'has_blood_storage' => $plan['storage'],
+            'description' => 'A made-up organization created by bloodlink:simulate. Nothing here is real.',
+            'latitude' => $this->onMap ? $plan['at'][0] : null,
+            'longitude' => $this->onMap ? $plan['at'][1] : null,
+            'document_path' => SampleDocument::store('org-documents', $plan['name']),
+        ]);
+        AuditLog::record('Organization Registered', "{$org->org_name} registered and is awaiting verification.");
+
+        if ($plan['status'] !== 'approved') {
+            return;
+        }
+
+        $team = [$owner];
+
+        if ($plan['storage']) {
+            foreach (array_keys(OrganizationStaff::ROLES) as $role) {
+                $person = $this->makeUser($this->nextName(), "sim.{$key}.{$role}@bloodlink.demo");
+                OrganizationStaff::create(['organization_id' => $org->id, 'user_id' => $person->id, 'role' => $role, 'added_by' => $owner->id]);
+                AuditLog::record('Staff Added', "Added {$person->name} to the staff as {$role}.");
+                $team[] = $person;
+            }
+        }
+
+        $site = new SimulatedSite($org, $team, $plan);
+        $this->sites[] = $site;
+
+        if (! $site->storesBlood()) {
+            // One drive, posted a few days before the end so that it is still ahead when the run is over.
+            $site->nextDriveOn = max($date, Carbon::parse($end)->subDays($this->int(3, 6))->toDateString());
+
+            return;
+        }
+
+        // Opening stock, so the first requests are not all held: a few bags of each type, by the usual rule.
+        foreach (self::POPULATION as $type => $share) {
+            app(RecordIntake::class)->handle($org, [
+                'blood_type' => $type,
+                'units' => max(1, (int) round($share / 5 * $site->size())),
+                'source' => 'walk_in',
+                'walk_in_name' => 'Opening stock',
+            ], $owner);
+        }
+        $site->nextDriveOn = $date;
+    }
+
+    /**
+     * An administrator's decision on an organization. It repeats what Admin\OrganizationController
+     * writes, but with no administrator signed in (they are real people), so no one is named.
+     */
+    private function decide(string $key, string $status, string $reason): void
+    {
+        $org = Organization::whereHas('user', fn ($q) => $q->where('email', "sim.{$key}@bloodlink.demo"))->firstOrFail();
+
+        $org->forceFill($status === 'rejected'
+            ? ['verification_status' => 'rejected', 'rejection_note' => $reason]
+            : ['verification_status' => 'suspended', 'suspended_at' => now(), 'suspension_reason' => $reason]
+        )->save();
+    }
+
+    /** A member who signed up near the end, some with a donor card still to be looked at. */
+    private function memberSignsUp(int $n, ?string $card): void
+    {
+        $user = $this->makeUser($this->nextName(), "sim.newcomer{$n}@bloodlink.demo");
+
+        if ($card === null) {
+            return;
+        }
+
+        $this->actAs($user);
+        DonorProfile::create([
+            'user_id' => $user->id,
+            'blood_type' => $this->weighted(self::POPULATION),
+            'is_available' => true,
+            'verification_status' => $card,
+            'rejection_note' => $card === 'rejected' ? 'The photo of the ID is too blurred to read. Please upload a clearer one.' : null,
+            'id_document_path' => SampleDocument::store('donor-documents', $user->name),
+        ]);
+        AuditLog::record('Donor Card Submitted', "{$user->name} submitted a donor card for verification.");
+    }
+
+    private function nextName(): string
+    {
+        return Cast::name($this->people++);
+    }
+
+    private function makeUser(string $name, string $email): User
     {
         return User::forceCreate([
             'name' => $name,
             'email' => $email,
-            'password' => $hash,
+            'password' => $this->passwordHash,
             'role' => 'requester',
             'city' => self::CITY,
             'email_verified_at' => now(),
@@ -365,26 +509,41 @@ class Simulator
             $this->runJob($command);
         }
 
+        // 07:00: whoever signs up today.
+        foreach ($this->arrivals[$date] ?? [] as $arrival) {
+            $this->setNow($date, 7 * 60);
+            $this->actAs(null);
+            $arrival();
+        }
+
         // The rest of the day as a list of (minute, action), run in time order.
-        $events = [[7 * 60, fn () => $this->memberSignups($date)], [9 * 60, fn () => $this->staffRound($date)]];
+        $events = [[7 * 60 + 30, fn () => $this->memberSignups($date)]];
 
-        if ($this->nextDriveOn !== null && $this->nextDriveOn <= $date) {
-            $events[] = [$this->int(8 * 60, 10 * 60), fn () => $this->postDrive($date)];
-        }
+        foreach ($this->sites as $site) {
+            if ($site->nextDriveOn !== null && $site->nextDriveOn <= $date) {
+                $events[] = [$this->int(8 * 60, 10 * 60), fn () => $this->postDrive($site, $date)];
+            }
 
-        for ($i = $this->poisson($this->requestRate($date, $dayNumber)); $i > 0; $i--) {
-            $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->postRequest($date)];
-        }
+            if (! $site->storesBlood()) {
+                continue;
+            }
 
-        for ($i = $this->poisson(0.2); $i > 0; $i--) {
-            $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->walkInIntake($date)];
-        }
-        if ($this->chance(0.06)) {
-            $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->registeredIntake($date)];
-        }
+            $events[] = [9 * 60, fn () => $this->staffRound($site, $date)];
 
-        foreach (DonationDrive::where('organization_id', $this->org->id)->whereDate('date', $date)->where('status', '!=', 'cancelled')->get() as $drive) {
-            $events[] = [10 * 60, fn () => $this->driveDay($drive->id, $date)];
+            for ($i = $this->poisson($this->requestRate($date, $dayNumber) * $site->size()); $i > 0; $i--) {
+                $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->postRequest($site, $date)];
+            }
+
+            for ($i = $this->poisson(0.2 * $site->size()); $i > 0; $i--) {
+                $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->walkInIntake($site)];
+            }
+            if ($this->chance(0.06 * $site->size())) {
+                $events[] = [$this->int(8 * 60, 17 * 60), fn () => $this->registeredIntake($site, $date)];
+            }
+
+            foreach (DonationDrive::where('organization_id', $site->org->id)->whereDate('date', $date)->where('status', '!=', 'cancelled')->get() as $drive) {
+                $events[] = [10 * 60, fn () => $this->driveDay($site, $drive->id, $date)];
+            }
         }
 
         usort($events, fn ($a, $b) => $a[0] <=> $b[0]);
@@ -396,8 +555,8 @@ class Simulator
     }
 
     /**
-     * Requests a day: a working assumption, a little lower at weekends, growing about half over the run
-     * and swinging a little through the year.
+     * Requests a day at the first blood bank: a working assumption, a little lower at weekends, growing
+     * about half over the run and swinging a little through the year. Others get their share of it.
      */
     private function requestRate(string $date, int $dayNumber): float
     {
@@ -427,17 +586,22 @@ class Simulator
      * A member posts a blood request. This repeats the work of Member\BloodRequestController::store
      * (the row, the audit entry, telling donors), without the upload form.
      */
-    private function postRequest(string $date): void
+    private function postRequest(SimulatedSite $site, string $date): void
     {
         $requester = $this->pick($this->requesters);
         $this->actAs($requester);
 
+        // A hospital's patients are its own; a blood bank is asked from a hospital.
+        $hospital = $site->org->org_type === 'hospital'
+            ? $site->org->org_name
+            : $this->pick([Cast::ORGANIZATIONS['hospital']['name'], Cast::ORGANIZATIONS['clinic']['name'], 'Simulated General Hospital']);
+
         $request = BloodRequest::create([
             'requester_id' => $requester->id,
-            'organization_id' => $this->org->id,
+            'organization_id' => $site->org->id,
             'blood_type_needed' => $this->weighted(self::DEMAND),
             'units_needed' => (int) $this->weighted(['1' => 45, '2' => 30, '3' => 15, '4' => 7, '6' => 3]),
-            'hospital_location' => 'Simulated General Hospital',
+            'hospital_location' => $hospital,
             'city' => self::CITY,
             'notes' => self::NOTE,
             'status' => 'open',
@@ -449,7 +613,7 @@ class Simulator
         DonorAlerts::forRequest($request);
 
         // Staff do not always look the same day.
-        $this->reviewOn[$request->id] = Carbon::parse($date)->addDays((int) $this->weighted(['0' => 50, '1' => 35, '2' => 15]))->toDateString();
+        $site->reviewOn[$request->id] = Carbon::parse($date)->addDays((int) $this->weighted(['0' => 50, '1' => 35, '2' => 15]))->toDateString();
     }
 
     /**
@@ -476,16 +640,18 @@ class Simulator
     // ---- Staff
 
     /**
-     * Staff review what has come in: confirm each request's priority (as Organization\BloodRequestController
-     * ::confirmPriority does), dispatch it, and look again at the ones held for stock.
+     * Someone on the team reviews what has come in: confirms each request's priority (as
+     * Organization\BloodRequestController::confirmPriority does), dispatches it, looks again at the ones
+     * held for stock, and restocks a type that has stayed short.
      */
-    private function staffRound(string $date): void
+    private function staffRound(SimulatedSite $site, string $date): void
     {
-        $this->actAs($this->staff);
+        $staff = $this->pick($site->team);
+        $this->actAs($staff);
 
-        $open = BloodRequest::where('organization_id', $this->org->id)->where('status', 'open')->where('priority_confirmed', false)->orderBy('id')->get();
+        $open = BloodRequest::where('organization_id', $site->org->id)->where('status', 'open')->where('priority_confirmed', false)->orderBy('id')->get();
         foreach ($open as $request) {
-            if (($this->reviewOn[$request->id] ?? $date) > $date) {
+            if (($site->reviewOn[$request->id] ?? $date) > $date) {
                 continue;
             }
 
@@ -494,48 +660,89 @@ class Simulator
             $request->requester?->notify(new BloodRequestStatusUpdated($request, 'priority_confirmed', $urgency));
             AuditLog::record('Priority Confirmed', "Request #{$request->id} ({$request->blood_type_needed}) set to {$urgency}.");
 
-            $this->dispatch($request, $date);
+            $this->dispatch($site, $staff, $request, $date);
         }
 
         // Requests held for stock: staff look again once the bags are there, and now and then ask another
         // facility for a transfer after a couple of days (the usual real-life answer to a shortage).
-        $held = BloodRequest::where('organization_id', $this->org->id)->where('status', 'awaiting_stock')->orderBy('id')->get();
+        $held = BloodRequest::where('organization_id', $site->org->id)->where('status', 'awaiting_stock')->orderBy('id')->get();
         foreach ($held as $request) {
-            $have = $this->bagsOnHand($request->blood_type_needed, $date);
+            $have = $this->bagsOnHand($site->org, $request->blood_type_needed, $date);
 
             if ($have < $request->units_needed
-                && isset($this->heldSince[$request->id])
-                && Carbon::parse($this->heldSince[$request->id])->diffInDays(Carbon::parse($date)) >= 2
+                && isset($site->heldSince[$request->id])
+                && Carbon::parse($site->heldSince[$request->id])->diffInDays(Carbon::parse($date)) >= 2
                 && $this->chance(0.35)) {
-                app(RecordIntake::class)->handle($this->org, [
-                    'blood_type' => $request->blood_type_needed,
-                    'units' => $request->units_needed - $have,
-                    'source' => 'transfer',
-                    'transfer_from' => 'Simulated Partner Hospital',
-                ], $this->staff);
-                $have = $this->bagsOnHand($request->blood_type_needed, $date);
+                $this->transferIn($site->org, $staff, $request->blood_type_needed, $request->units_needed - $have, 'Simulated Partner Hospital');
+                $have = $this->bagsOnHand($site->org, $request->blood_type_needed, $date);
             }
 
             if ($have >= $request->units_needed) {
-                $this->dispatch($request, $date);
+                $this->dispatch($site, $staff, $request, $date);
+            }
+        }
+
+        $this->restock($site, $staff, $date);
+    }
+
+    /**
+     * In the last month of a run, a type that stays short is brought back to a normal level by a transfer a
+     * few days later. Without this a rare type, which donors seldom bring, ends the run still on the alert
+     * it opened months before. Not earlier: bags nobody asks for would keep expiring all through the
+     * history.
+     */
+    private function restock(SimulatedSite $site, User $staff, string $date): void
+    {
+        if ($date < $this->restockFrom) {
+            return;
+        }
+
+        $alerts = StockAlert::open()->where('organization_id', $site->org->id)->orderBy('id')->get();
+
+        foreach ($alerts as $alert) {
+            $due = $site->restockOn[$alert->id] ??= Carbon::parse($date)->addDays($this->int(2, 12))->toDateString();
+            if ($due > $date) {
+                continue;
+            }
+
+            // The fewest bags that StockStatus calls normal at the recent rate of use.
+            $dailyUse = (float) (StockStatus::dailyUse($site->org)[$alert->blood_type] ?? 0);
+            $normal = 1;
+            while (StockStatus::needsAttention(StockStatus::status($normal, $dailyUse)[0])) {
+                $normal++;
+            }
+
+            $short = $normal - $this->bagsOnHand($site->org, $alert->blood_type, $date);
+            if ($short > 0) {
+                $this->transferIn($site->org, $staff, $alert->blood_type, $short, 'Simulated Regional Blood Center');
             }
         }
     }
 
-    private function dispatch(BloodRequest $request, string $date): void
+    private function transferIn(Organization $org, User $staff, string $type, int $bags, string $from): void
     {
-        $result = app(DispatchBloodRequest::class)->handle($this->org, $request, $this->staff);
+        app(RecordIntake::class)->handle($org, [
+            'blood_type' => $type,
+            'units' => $bags,
+            'source' => 'transfer',
+            'transfer_from' => $from,
+        ], $staff);
+    }
+
+    private function dispatch(SimulatedSite $site, User $staff, BloodRequest $request, string $date): void
+    {
+        $result = app(DispatchBloodRequest::class)->handle($site->org, $request, $staff);
 
         if ($result->outcome === DispatchResult::AWAITING_STOCK) {
-            $this->heldSince[$request->id] ??= $date;
+            $site->heldSince[$request->id] ??= $date;
         } else {
-            unset($this->heldSince[$request->id]);
+            unset($site->heldSince[$request->id]);
         }
     }
 
-    private function bagsOnHand(string $type, string $date): int
+    private function bagsOnHand(Organization $org, string $type, string $date): int
     {
-        return BloodUnit::where('organization_id', $this->org->id)
+        return BloodUnit::where('organization_id', $org->id)
             ->where('blood_type', $type)
             ->where('status', 'available')
             ->whereDate('expires_at', '>=', $date)
@@ -546,19 +753,23 @@ class Simulator
      * Staff post a drive (repeats Organization\DriveController::storeDrive), and members who could give
      * decide whether to sign up and whether they will turn up.
      */
-    private function postDrive(string $date): void
+    private function postDrive(SimulatedSite $site, string $date): void
     {
-        $this->actAs($this->staff);
+        $this->actAs($this->pick($site->team));
 
-        $daysAhead = $this->int(8, 16);
+        $daysAhead = $this->int(8, 14);
         $driveDate = Carbon::parse($date)->addDays($daysAhead)->toDateString();
-        $this->driveCount++;
+        $place = Cast::DRIVE_PLACES[$this->driveCount % count(Cast::DRIVE_PLACES)];
+        $number = ++$this->driveCount;
 
         $drive = DonationDrive::create([
-            'organization_id' => $this->org->id,
-            'title' => "Simulated Barangay Blood Drive #{$this->driveCount}",
+            'organization_id' => $site->org->id,
+            'title' => "{$place} Blood Drive #{$number}",
             'description' => 'A made-up drive created by bloodlink:simulate.',
             'city' => self::CITY,
+            // Spread around the organization, so the pins do not sit on top of each other.
+            'latitude' => $this->onMap ? round($site->plan['at'][0] + 0.008 * cos($number), 7) : null,
+            'longitude' => $this->onMap ? round($site->plan['at'][1] + 0.008 * sin($number), 7) : null,
             'date' => $driveDate,
             'start_time' => '08:00',
             'end_time' => '15:00',
@@ -569,16 +780,24 @@ class Simulator
         AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
         DonorAlerts::forDrive($drive->fresh());
 
+        // Fewer people go to a smaller organizer's drive. Without storage the one drive is still ahead
+        // when the run ends, so its sign-ups happen in the first few days.
+        $draw = $site->storesBlood() ? $site->size() : 0.3;
+        $signUpWithin = $site->storesBlood() ? $daysAhead - 1 : 2;
         $lastAllowed = Carbon::parse($driveDate)->subMonths((int) config('blood.donation_interval_months'))->toDateString();
+
         foreach ($this->donors as $id => $donor) {
-            if (($donor['last'] === null || $donor['last'] <= $lastAllowed) && $this->chance($donor['propensity'])) {
-                $on = Carbon::parse($date)->addDays($this->int(0, $daysAhead - 1))->toDateString();
+            if (($donor['last'] === null || $donor['last'] <= $lastAllowed) && $this->chance($donor['propensity'] * $draw)) {
+                $on = Carbon::parse($date)->addDays($this->int(0, $signUpWithin))->toDateString();
                 $this->signupPlan[$on][] = [$drive->id, $id];
                 $this->turnsUp[$drive->id][$id] = $this->chance(0.72);
             }
         }
 
-        $this->nextDriveOn = Carbon::parse($date)->addDays($this->int(14, 24))->toDateString();
+        // The first blood bank holds a drive every two to three weeks, smaller ones less often.
+        $site->nextDriveOn = $site->storesBlood()
+            ? Carbon::parse($date)->addDays((int) round($this->int(14, 24) / max(0.5, $site->size())))->toDateString()
+            : null;
     }
 
     /**
@@ -586,9 +805,10 @@ class Simulator
      * (logged as not donating); walk-ins come too. One person is logged once per drive, a rule the drive
      * page enforces with validation, so it is kept here by only walking the sign-up list once.
      */
-    private function driveDay(int $driveId, string $date): void
+    private function driveDay(SimulatedSite $site, int $driveId, string $date): void
     {
-        $this->actAs($this->staff);
+        $staff = $this->pick($site->team);
+        $this->actAs($staff);
         $drive = DonationDrive::find($driveId);
         $log = app(LogDriveDonation::class);
         $minute = 10 * 60;
@@ -603,32 +823,33 @@ class Simulator
             $fit = ($donor['last'] === null || $donor['last'] <= $lastAllowed) && ! $this->chance(0.07);
 
             $this->setNow($date, min($minute += 2, 14 * 60));
-            $result = $log->handle($this->org, $drive, ['blood_type' => $donor['type'], 'attended' => $fit, 'donor_id' => $userId], $this->staff);
+            $result = $log->handle($site->org, $drive, ['blood_type' => $donor['type'], 'attended' => $fit, 'donor_id' => $userId], $staff);
 
             if ($result->logged() && $fit) {
                 $this->donors[$userId]['last'] = $date;
             }
         }
 
-        for ($i = $this->poisson(2.5); $i > 0; $i--) {
+        for ($i = $this->poisson(2.5 * max(0.5, $site->size())); $i > 0; $i--) {
             $this->setNow($date, min($minute += 2, 14 * 60));
-            $log->handle($this->org, $drive, ['blood_type' => $this->weighted(self::POPULATION), 'attended' => true, 'walk_in_name' => 'Walk-in donor'], $this->staff);
+            $log->handle($site->org, $drive, ['blood_type' => $this->weighted(self::POPULATION), 'attended' => true, 'walk_in_name' => 'Walk-in donor'], $staff);
         }
     }
 
-    private function walkInIntake(string $date): void
+    private function walkInIntake(SimulatedSite $site): void
     {
-        $this->actAs($this->staff);
-        app(RecordIntake::class)->handle($this->org, [
+        $staff = $this->pick($site->team);
+        $this->actAs($staff);
+        app(RecordIntake::class)->handle($site->org, [
             'blood_type' => $this->weighted(self::POPULATION),
             'units' => 1,
             'source' => 'walk_in',
             'walk_in_name' => 'Walk-in donor',
-        ], $this->staff);
+        ], $staff);
     }
 
     /** A registered member gives at the facility itself (Record intake, "registered donor"). */
-    private function registeredIntake(string $date): void
+    private function registeredIntake(SimulatedSite $site, string $date): void
     {
         $lastAllowed = Carbon::parse($date)->subMonths((int) config('blood.donation_interval_months'))->toDateString();
         $eligible = array_keys(array_filter($this->donors, fn ($d) => $d['last'] === null || $d['last'] <= $lastAllowed));
@@ -637,13 +858,14 @@ class Simulator
         }
 
         $id = $this->pick($eligible);
-        $this->actAs($this->staff);
-        $result = app(RecordIntake::class)->handle($this->org, [
+        $staff = $this->pick($site->team);
+        $this->actAs($staff);
+        $result = app(RecordIntake::class)->handle($site->org, [
             'blood_type' => $this->donors[$id]['type'],
             'units' => 1,
             'source' => 'drive',
             'reference_id' => $id,
-        ], $this->staff);
+        ], $staff);
 
         if ($result->recorded()) {
             $this->donors[$id]['last'] = $date;
@@ -657,17 +879,20 @@ class Simulator
      */
     private function summary(): array
     {
-        $orgId = $this->org->id;
-        $requests = BloodRequest::where('organization_id', $orgId)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-        $bags = BloodUnit::where('organization_id', $orgId)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $organizations = SimulatedWorld::organizations()->get(['id', 'verification_status']);
+        $ids = $organizations->pluck('id');
+        $requests = BloodRequest::whereIn('organization_id', $ids)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $bags = BloodUnit::whereIn('organization_id', $ids)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return [
+            'organizations' => $organizations->countBy('verification_status')->all(),
+            'accounts' => User::where('simulation_run_id', $this->run->id)->count(),
             'requests' => $requests->sum(),
             'requests_by_status' => $requests->all(),
             'bags_recorded' => $bags->sum(),
             'bags_by_status' => $bags->all(),
-            'drives' => DonationDrive::where('organization_id', $orgId)->count(),
-            'stock_alerts_opened' => DB::table('stock_alerts')->where('organization_id', $orgId)->count(),
+            'drives' => DonationDrive::whereIn('organization_id', $ids)->count(),
+            'stock_alerts_opened' => StockAlert::whereIn('organization_id', $ids)->count(),
             'audit_entries' => AuditLog::where('simulation_run_id', $this->run->id)->count(),
         ];
     }
