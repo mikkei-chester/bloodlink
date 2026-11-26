@@ -20,10 +20,10 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
 
 ## Before you present
 
-1. **Use the demo database, never the real one.** A separate database, `bloodlink_demo`, is ready. It holds the demo accounts below, 18 months of simulated history at "Simulated City Blood Bank (not real)", and stock at "Demo City Blood Bank". In `.env`, change two lines, then clear the config:
+1. **Use the demo database, never the real one.** A separate database, `bloodlink_demo_nov26` (made 26 Nov, for rehearsal), is ready. It holds the demo accounts below, 18 months of simulated history at "Simulated City Blood Bank (not real)", and stock at "Demo City Blood Bank". In `.env`, change two lines, then clear the config:
 
    ```
-   DB_DATABASE=bloodlink_demo
+   DB_DATABASE=bloodlink_demo_nov26
    MAIL_MAILER=log
    ```
 
@@ -33,14 +33,14 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
    ```
 
    `MAIL_MAILER=log` stops real emails from going to the made-up `@bloodlink.demo` addresses. Change both lines back after the presentation and run `php artisan config:clear` again.
-2. Run `php artisan test` the day before. It should end with 372 passing; that number is on slide 6.
+2. Run `php artisan test` the day before. It should end with 376 passing; that number is on slide 6.
 3. Open one browser window per portal, ideally separate profiles or private windows, so each person stays signed in.
 4. Have VS Code open on the project in case the panel asks to see code.
 5. Charge a phone and open the site on it for slide 12. Use the address `composer public` prints, or a phone on the same Wi‑Fi.
 6. Run `composer dev` at least 10 minutes early, so waiting background jobs finish. Without it the administrator's dashboard says "Background work has stopped".
 7. Put any PDF, JPG or PNG under 5 MB on the desktop. The blood request form needs a proof document.
-8. **Check the dates.** The demo data was made on 25 Nov 2026. Its 3 requests are needed by **29 Nov**, the 3 O− bags expire and the first drive is held on **30 Nov**, and the second drive is on **7 Dec**. If you present after 29 Nov, refresh the demo database first; the numbers below will not match otherwise.
-9. A rehearsal changes the demo data. Back it up first and restore it afterwards (XAMPP's `mysqldump` and `mysql`, database `bloodlink_demo` only).
+8. **Check the dates.** This demo data was made on 26 Nov 2026. Its 3 requests are needed by **30 Nov**, the 3 O− bags expire and the first drive is held on **1 Dec**, and the second drive is on **8 Dec**. For the 7 Dec presentation, build a new demo database on **6 Dec**, put its name in `DB_DATABASE`, and update the dates and forecast numbers in this guide.
+9. A rehearsal changes the demo data. Back it up first and restore it afterwards (XAMPP's `mysqldump` and `mysql`, the demo database only).
 
 ## Demo accounts (demo database only)
 
@@ -53,7 +53,7 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
 | Bank with 18 months of history | `sim.bank@bloodlink.demo` | `password` | Organization |
 | Administrator | `admin@bloodlink.demo` | `Password123` | Member tab is fine; the account decides the portal |
 
-Demo City Blood Bank (Davao City) starts with A+ 7, B+ 5, AB+ 2, O+ 9 and O− 3 bags. It has 2 open requests, 1 awaiting stock, and drives on 30 Nov and 7 Dec.
+Demo City Blood Bank (Davao City) starts with A+ 7, B+ 5, AB+ 2, O+ 9 and O− 3 bags. It has 2 open requests, 1 awaiting stock, and drives on 1 Dec and 8 Dec.
 
 ## Demo script
 
@@ -90,7 +90,7 @@ Open these files if the panel asks for proof.
 
 | Requirement | Evidence |
 |---|---|
-| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 34 service classes (`app/Support`), 5 middleware, 20 notifications |
+| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 37 service classes (`app/Support`), 5 middleware, 20 notifications |
 | Encapsulation | `app/Support/Stock/DispatchBloodRequest.php` returns a `DispatchResult` object |
 | Inheritance | `app/Http/Controllers/Organization/OrganizationController.php` (abstract parent) |
 | Polymorphism / traits | 16 of the 20 classes in `app/Notifications` implement `toArray()` (the other 4 send email only); `app/Notifications/AlsoSentByEmail.php` trait |
@@ -105,7 +105,7 @@ Open these files if the panel asks for proof.
 | CSS framework | Bootstrap 5 themed in `resources/css/app.scss` |
 | Comments | Every file under `app/` is commented; services carry a doc comment explaining why |
 | Code standard | `vendor/bin/pint --test` passes (Laravel preset) |
-| Tests | `php artisan test`: 372 tests passing |
+| Tests | `php artisan test`: 376 tests passing |
 
 ## Diagrams
 
@@ -189,13 +189,13 @@ An organization has staff, a document, a verification status and a location. Tha
 28. The core ones are `users`, `organizations`, `donor_profiles`, `blood_requests`, `blood_units` (one row per bag), `blood_stock` (running totals), `stock_movements` (every change), `donation_drives`, `drive_signups`, `drive_donations` and `audit_logs`.
 
 **What does the forecast do, and is it real data?**
-By default it averages the last three complete months of requests per blood type. A trend model and a "same month last year" model are scored against that average on past months; one replaces it only if its error is at least 5% lower. With 18 months of history only the average and the trend can be tested. The panel prints its own error next to the guess "same as the month before". On 26 Nov that guess was closer (7.1 bags against 9.4), and the app says so openly. The history in the demo is simulated and labelled "not real demand", so it says nothing about real accuracy. The forecast only advises; it never changes the order of requests.
+By default it averages the last three complete months of requests per blood type. A trend model and a "same month last year" model are scored against that average on past months; one replaces it only if its error is at least 5% lower. With 18 months of history only the average and the trend can be tested. The panel prints its own error next to the guess "same as the month before". On the data made on 26 Nov the average was only slightly closer (off by 13.4 bags against 13.9), and the app prints both numbers openly. The history in the demo is simulated and labelled "not real demand", so it says nothing about real accuracy. The forecast only advises; it never changes the order of requests.
 
 **Why can a donor sign up for a drive before they may give again?**
 Sign-up is open to every member and tells the organizer who to expect. The dashboard shows the date they can give again, and donor alerts skip people who are still inside the three-month wait.
 
 **How did you test it?**
-372 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
+376 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
 
 **What would you add next?**
 Real 24/7 hosting, push notifications, tracking blood components (not only whole blood), and Philippine stock thresholds confirmed by the Philippine Blood Center or the DOH.
