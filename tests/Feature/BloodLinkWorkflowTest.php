@@ -3843,6 +3843,46 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
     }
 
+    public function test_a_walk_in_donation_sent_twice_is_logged_once(): void
+    {
+        $org = $this->organization();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'ongoing',
+        ]);
+        $url = route('organization.drives.log', $drive);
+        $walkIn = ['blood_type' => 'O+', 'attended' => 1, 'walk_in_name' => 'Maria Santos', 'submit_once' => (string) Str::uuid()];
+
+        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', 'Donation logged.');
+        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', 'Already saved, so nothing was recorded twice. Donation logged.');
+        $this->assertSame(1, DriveDonation::where('drive_id', $drive->id)->count());
+        $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(1, $this->counter($org, 'O+'));
+
+        // The next walk-in is logged from a freshly loaded form, so the same details count again.
+        $this->actingAs($org->user)->post($url, ['submit_once' => (string) Str::uuid()] + $walkIn);
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+
+        $this->actingAs($org->user)->get(route('organization.drives.show', $drive))->assertOk()->assertSee('name="submit_once"', false);
+    }
+
+    public function test_a_refused_drive_donation_can_be_sent_again(): void
+    {
+        $org = $this->organization();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'ongoing',
+        ]);
+        $other = $this->organization();
+        $form = ['blood_type' => 'A+', 'attended' => 1, 'donor_id' => $other->user_id, 'submit_once' => (string) Str::uuid()];
+
+        // Refused while the account is not a member, and the token is freed rather than spent.
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), $form)->assertSessionHasErrors('donor_id');
+        $other->delete();
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), $form)->assertSessionHas('success', 'Donation logged.');
+        $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
+    }
+
     public function test_two_sends_at_once_record_one_donation_for_a_response(): void
     {
         $org = $this->organization();

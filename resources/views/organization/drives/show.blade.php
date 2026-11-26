@@ -301,6 +301,7 @@
                         <div class="modal-body">
                             <form method="POST" action="{{ route('organization.drives.log', $drive) }}" id="logDonationForm">
                                 @csrf
+                                <x-submit-once />
                                 <div class="mb-3 position-relative">
                                     <label class="ob-label" for="donorSearchInput">Donor</label>
                                     <input type="text" id="donorSearchInput" class="ob-input form-control" placeholder="Search by name, or the exact email the donor gives you" autocomplete="off">

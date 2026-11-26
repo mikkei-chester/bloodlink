@@ -12,6 +12,7 @@ use App\Notifications\DriveCancelled;
 use App\Support\DonorAlerts;
 use App\Support\Stock\DriveDonationResult;
 use App\Support\Stock\LogDriveDonation;
+use App\Support\SubmitOnce;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -222,7 +223,24 @@ class DriveController extends OrganizationController
             'donor_id.unique' => 'This donor has already been logged for this drive.',
         ]);
 
-        $result = $log->handle($org, $drive, $data, auth()->user());
+        // The same form sent again must not log a walk-in twice. A registered donor is already held to
+        // one row a drive by the rule above, and the check-in page sends no token.
+        if ($repeat = SubmitOnce::claim($request)) {
+            return $repeat;
+        }
+
+        try {
+            $result = $log->handle($org, $drive, $data, auth()->user());
+        } catch (\Throwable $e) {
+            SubmitOnce::release($request);
+            throw $e;
+        }
+
+        if ($result->logged()) {
+            SubmitOnce::done($request, 'Donation logged.');
+        } else {
+            SubmitOnce::release($request);
+        }
 
         return match ($result->outcome) {
             DriveDonationResult::NOT_A_MEMBER => back()->withInput()->withErrors(['donor_id' => 'Admin and organization accounts cannot be logged as donors.']),
