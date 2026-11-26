@@ -1641,7 +1641,9 @@ html:has(.signup-page) body { height: auto !important; overflow: visible !import
 @keyframes regTick { from { opacity: .4; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .reg-match { min-height: 1.3em; margin: .45rem 0 0; font-size: .875rem; font-weight: 600; }
 .reg-match.is-ok { color: #1f6b35; }
-.reg-match.is-ok::before { content: "\e184"; margin-right: .3rem; font-family: "Phosphor-Fill"; vertical-align: -.125em; }
+.reg-match.is-ok { display: flex; align-items: center; gap: .45rem; }
+/* Same tick as the rules above: same glyph, size, green and gap. */
+.reg-match.is-ok::before { content: "\e184"; font-family: "Phosphor-Fill"; font-size: 1.05rem; line-height: 1; color: #2f7a42; }
 .reg-match.is-bad { color: #8a4b00; }
 
 /* Review */
