@@ -33,7 +33,7 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
    ```
 
    `MAIL_MAILER=log` stops real emails from going to the made-up `@bloodlink.demo` addresses. Change both lines back after the presentation and run `php artisan config:clear` again.
-2. Run `php artisan test` the day before. It should end with 376 passing; that number is on slide 6.
+2. Run `php artisan test` the day before. It should end with 377 passing; that number is on slide 6.
 3. Open one browser window per portal, ideally separate profiles or private windows, so each person stays signed in.
 4. Have VS Code open on the project in case the panel asks to see code.
 5. Charge a phone and open the site on it for slide 12. Use the address `composer public` prints, or a phone on the same Wi‑Fi.
@@ -105,7 +105,7 @@ Open these files if the panel asks for proof.
 | CSS framework | Bootstrap 5 themed in `resources/css/app.scss` |
 | Comments | Every file under `app/` is commented; services carry a doc comment explaining why |
 | Code standard | `vendor/bin/pint --test` passes (Laravel preset) |
-| Tests | `php artisan test`: 376 tests passing |
+| Tests | `php artisan test`: 377 tests passing |
 
 ## Diagrams
 
@@ -195,7 +195,7 @@ By default it averages the last three complete months of requests per blood type
 Sign-up is open to every member and tells the organizer who to expect. The dashboard shows the date they can give again, and donor alerts skip people who are still inside the three-month wait.
 
 **How did you test it?**
-376 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
+377 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
 
 **What would you add next?**
 Real 24/7 hosting, push notifications, tracking blood components (not only whole blood), and Philippine stock thresholds confirmed by the Philippine Blood Center or the DOH.
