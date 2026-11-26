@@ -98,8 +98,9 @@ class SimulateCommand extends Command
             ['Audit entries', $summary['audit_entries']],
         ])->all());
 
-        // The ledger check from the plan: every counter must equal the bags available.
-        $code = Artisan::call('bloodlink:reconcile-stock');
+        // The ledger check from the plan: every counter must equal the bags available. Only the simulated
+        // bank's, so something already wrong in other data does not report the run as failed.
+        $code = Artisan::call('bloodlink:reconcile-stock', ['--simulated-only' => true]);
         $this->line(trim(Artisan::output()));
 
         $this->info('Sign in as '.Simulator::STAFF_EMAIL.' (password "'.Simulator::PASSWORD.'", Organization tab) to look around.');

@@ -16,6 +16,7 @@ use App\Notifications\DriveReminder;
 use App\Notifications\RequestClosingSoon;
 use App\Notifications\UnitsExpiringSoon;
 use App\Support\DataChecks;
+use App\Support\Simulation\SimulatedWorld;
 use App\Support\StockAlerts;
 use App\Support\SystemHealth;
 use Carbon\CarbonImmutable;
@@ -58,10 +59,11 @@ Artisan::command('bloodlink:make-admin {email : Email of an existing account}', 
     return 0;
 })->purpose('Give an existing account the administrator role');
 
-Artisan::command('bloodlink:expire-units', function () {
+Artisan::command('bloodlink:expire-units {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     $today = now()->localDate()->toDateString();
 
     $groups = BloodUnit::where('status', 'available')
+        ->tap(SimulatedWorld::organizationRows($this->option('simulated-only')))
         ->whereDate('expires_at', '<', $today)
         ->selectRaw('organization_id, blood_type, count(*) as total')
         ->groupBy('organization_id', 'blood_type')
@@ -110,11 +112,12 @@ Artisan::command('bloodlink:expire-units', function () {
     return 0;
 })->purpose('Mark blood units past their expiry date as expired and take them out of stock');
 
-Artisan::command('bloodlink:expire-requests', function () {
+Artisan::command('bloodlink:expire-requests {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     $today = now()->localDate()->toDateString();
 
     // A request is still good on its need-by date and closes the day after, the same rule as units.
     $requests = BloodRequest::with('requester')
+        ->tap(SimulatedWorld::organizationRows($this->option('simulated-only')))
         ->whereIn('status', ['open', 'awaiting_stock'])
         ->whereNotNull('expires_at')
         ->whereDate('expires_at', '<', $today)
@@ -133,6 +136,7 @@ Artisan::command('bloodlink:expire-requests', function () {
     // facility. Requests posted today are skipped: the requester just chose that date.
     $tomorrow = now()->localDate()->addDay()->toDateString();
     $closing = BloodRequest::with('requester')
+        ->tap(SimulatedWorld::organizationRows($this->option('simulated-only')))
         ->whereIn('status', ['open', 'awaiting_stock'])
         ->whereNull('closing_warned_at')
         ->whereDate('expires_at', $tomorrow)
@@ -149,15 +153,18 @@ Artisan::command('bloodlink:expire-requests', function () {
     return 0;
 })->purpose('Close open and awaiting-stock requests whose need-by date has passed, and warn requesters the day before');
 
-Artisan::command('bloodlink:update-drives', function () {
+Artisan::command('bloodlink:update-drives {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     $today = now()->localDate();
+    $mine = SimulatedWorld::organizationRows($this->option('simulated-only'));
 
     // A drive is ongoing on its date and completed from the day after. Cancelled drives are left alone.
     $started = DonationDrive::where('status', 'upcoming')
+        ->tap($mine)
         ->whereDate('date', $today->toDateString())
         ->update(['status' => 'ongoing']);
 
     $finished = DonationDrive::whereIn('status', ['upcoming', 'ongoing'])
+        ->tap($mine)
         ->whereDate('date', '<', $today->toDateString())
         ->update(['status' => 'completed']);
 
@@ -165,7 +172,7 @@ Artisan::command('bloodlink:update-drives', function () {
     $signups = DriveSignup::with(['user', 'drive'])
         ->where('status', 'signed_up')
         ->whereNull('reminded_at')
-        ->whereHas('drive', fn ($q) => $q->where('status', 'upcoming')
+        ->whereHas('drive', fn ($q) => $q->tap($mine)->where('status', 'upcoming')
             ->whereDate('date', $today->copy()->addDay()->toDateString()))
         ->get();
 
@@ -185,7 +192,7 @@ Artisan::command('bloodlink:update-drives', function () {
         $morning = DriveSignup::with(['user', 'drive'])
             ->where('status', 'signed_up')
             ->whereNull('day_of_reminded_at')
-            ->whereHas('drive', fn ($q) => $q->whereIn('status', ['upcoming', 'ongoing'])
+            ->whereHas('drive', fn ($q) => $q->tap($mine)->whereIn('status', ['upcoming', 'ongoing'])
                 ->whereDate('date', $today->toDateString()))
             ->get()
             ->filter(fn ($s) => $s->updated_at->toDisplay()->toDateString() < $today->toDateString()
@@ -202,7 +209,7 @@ Artisan::command('bloodlink:update-drives', function () {
     return 0;
 })->purpose('Move drives to ongoing or completed by date and remind members signed up for tomorrow and for today');
 
-Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to the bags actually available, with an ADJUST movement}', function () {
+Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to the bags actually available, with an ADJUST movement} {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     // The unit ledger is the truth: blood_stock.units_available must equal the available blood_units.
     // Every stock change writes both together, so a mismatch means something wrote one without the
     // other (or data was edited by hand). Report-only unless --fix is given.
@@ -212,7 +219,15 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     $rows = DataChecks::stockMismatches();
 
     // Bags past their expiry but still counted: bloodlink:expire-units should have taken them out.
-    $stale = BloodUnit::where('status', 'available')->whereDate('expires_at', '<', $today)->count();
+    $stale = BloodUnit::where('status', 'available')
+        ->tap(SimulatedWorld::organizationRows($this->option('simulated-only')))
+        ->whereDate('expires_at', '<', $today)
+        ->count();
+
+    if ($this->option('simulated-only')) {
+        $simulated = SimulatedWorld::organizations()->pluck('id')->all();
+        $rows = array_values(array_filter($rows, fn ($row) => in_array($row[0], $simulated)));
+    }
 
     if ($rows === []) {
         $this->info('Every stock counter matches the bags available.'.($stale ? " {$stale} expired bag(s) are still counted; run bloodlink:expire-units." : ''));
@@ -254,13 +269,14 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     return 0;
 })->purpose('Check that every stock counter matches the bags actually available (report-only unless --fix)');
 
-Artisan::command('bloodlink:expiring-alerts', function () {
+Artisan::command('bloodlink:expiring-alerts {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     // Bags still in stock that expire within the expiring-soon window, not yet mentioned to the
     // organization. Already expired bags are left to bloodlink:expire-units.
     $today = now()->localDate();
     $until = $today->copy()->addDays((int) config('blood.expiring_soon_days'))->toDateString();
 
     $units = BloodUnit::with('organization.user')
+        ->tap(SimulatedWorld::organizationRows($this->option('simulated-only')))
         ->where('status', 'available')
         ->whereNull('expiry_alerted_at')
         ->whereDate('expires_at', '>=', $today->toDateString())
@@ -288,8 +304,8 @@ Artisan::command('bloodlink:expiring-alerts', function () {
     return 0;
 })->purpose('Tell organizations once about bags in stock that expire within the expiring-soon window');
 
-Artisan::command('bloodlink:check-stock', function () {
-    $checked = StockAlerts::checkAll();
+Artisan::command('bloodlink:check-stock {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
+    $checked = StockAlerts::checkAll($this->option('simulated-only'));
     $open = StockAlert::open()->count();
 
     $this->info("{$checked} blood type stock level(s) checked, {$open} alert(s) open.");
@@ -351,7 +367,7 @@ Artisan::command('bloodlink:export-demand {--path=ml/data/bloodlink_demand.csv :
     return 0;
 })->purpose('Export bags requested per blood type per month (totals only) for the ml/ forecasting experiment');
 
-Artisan::command('bloodlink:eligibility-reminders', function () {
+Artisan::command('bloodlink:eligibility-reminders {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     // Donors whose waiting time after their last donation is over, told once per donation: a reminder
     // sent before the last donation belongs to an earlier one. Only available donors with a card that is
     // not rejected, and only members (the account rule), the same people DonorAlerts may call.
@@ -359,6 +375,7 @@ Artisan::command('bloodlink:eligibility-reminders', function () {
     $eligibleFrom = now()->localDate()->subMonths($months)->toDateString();
 
     $profiles = DonorProfile::with('user')
+        ->tap(SimulatedWorld::memberRows($this->option('simulated-only')))
         ->where('verification_status', '!=', 'rejected')
         ->where('is_available', true)
         ->whereNotNull('last_donation_date')

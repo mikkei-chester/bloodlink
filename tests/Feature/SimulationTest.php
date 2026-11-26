@@ -6,10 +6,13 @@ use App\Models\AuditLog;
 use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
+use App\Models\DonationDrive;
 use App\Models\DonorProfile;
 use App\Models\DriveDonation;
+use App\Models\DriveSignup;
 use App\Models\Organization;
 use App\Models\SimulationRun;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\DemandForecast;
@@ -186,6 +189,47 @@ class SimulationTest extends TestCase
         // Simulated accounts never receive email, and the demand panel treats their requests as demo.
         $this->assertSame(0, User::where('simulation_run_id', $run->id)->where('email_notifications', true)->count());
         $this->assertSame(BloodRequest::count(), DemandForecast::demoRequests($this->simBank()));
+    }
+
+    public function test_the_scheduled_jobs_run_only_on_the_simulated_world(): void
+    {
+        $today = now()->localDate();
+        $daysAgo = fn (int $days) => $today->copy()->subDays($days)->toDateString();
+
+        // A real bank and member with something due, on a day the run passes through, for every job.
+        $owner = User::factory()->create();
+        $org = Organization::create(['user_id' => $owner->id, 'org_name' => 'Real Hospital', 'org_type' => 'hospital', 'verification_status' => 'approved', 'city' => 'Davao City']);
+        $member = User::factory()->create(['city' => 'Davao City']);
+        $card = DonorProfile::create(['user_id' => $member->id, 'blood_type' => 'O+', 'is_available' => true, 'verification_status' => 'approved', 'last_donation_date' => $daysAgo(200)]);
+        $drive = DonationDrive::create(['organization_id' => $org->id, 'title' => 'Real drive', 'city' => 'Davao City', 'date' => $daysAgo(10), 'status' => 'upcoming']);
+        $signup = DriveSignup::create(['drive_id' => $drive->id, 'user_id' => $member->id, 'status' => 'signed_up']);
+        $bag = fn (string $expires) => BloodUnit::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'source' => 'walk_in', 'expires_at' => $expires, 'status' => 'available']);
+        $expired = $bag($daysAgo(10));
+        $expiring = $bag($today->copy()->addDays(2)->toDateString());
+        // Without events, so the low counter raises no alert until a job looks at it.
+        BloodStock::withoutEvents(fn () => BloodStock::create(['organization_id' => $org->id, 'blood_type' => 'O+', 'units_available' => 2]));
+        $request = BloodRequest::create(['requester_id' => $member->id, 'organization_id' => $org->id, 'blood_type_needed' => 'O+', 'units_needed' => 1, 'hospital_location' => 'Somewhere', 'city' => 'Davao City', 'status' => 'open', 'priority_confirmed' => false, 'expires_at' => $daysAgo(10)]);
+
+        $this->simulate(45);
+
+        $this->assertSame('upcoming', $drive->fresh()->status);
+        $this->assertNull($signup->fresh()->reminded_at);
+        $this->assertSame('available', $expired->fresh()->status);
+        $this->assertNull($expiring->fresh()->expiry_alerted_at);
+        $this->assertSame('open', $request->fresh()->status);
+        $this->assertNull($card->fresh()->eligibility_reminded_at);
+        $this->assertSame(0, StockAlert::where('organization_id', $org->id)->count());
+        $this->assertSame(0, StockMovement::where('organization_id', $org->id)->count());
+        $this->assertSame(0, DB::table('notifications')->whereIn('notifiable_id', [$owner->id, $member->id])->count());
+
+        // The same jobs still did their work for the simulated bank and its donors.
+        $bank = $this->simBank();
+        $bags = fn () => BloodUnit::where('organization_id', $bank->id);
+        $this->assertSame(0, DonationDrive::where('organization_id', $bank->id)->whereDate('date', '<', $today->toDateString())->where('status', '!=', 'completed')->count());
+        $this->assertTrue($bags()->where('status', 'expired')->exists());
+        $this->assertTrue($bags()->whereNotNull('expiry_alerted_at')->exists());
+        $this->assertSame(0, BloodRequest::where('organization_id', $bank->id)->whereIn('status', ['open', 'awaiting_stock'])->whereDate('expires_at', '<', $today->toDateString())->count());
+        $this->assertTrue(DonorProfile::whereIn('user_id', User::whereNotNull('simulation_run_id')->pluck('id'))->whereNotNull('eligibility_reminded_at')->exists());
     }
 
     public function test_remove_deletes_the_simulated_world_and_only_that(): void

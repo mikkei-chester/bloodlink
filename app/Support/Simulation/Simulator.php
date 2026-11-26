@@ -46,6 +46,8 @@ use Random\Randomizer;
  *  - a bank without map coordinates, named "(not real)";
  *  - mail is sent to the array driver (nothing leaves the machine), the queue runs inline, and
  *    administrators are not alerted (they are real people) while it runs;
+ *  - the scheduled commands are run with --simulated-only (see SimulatedWorld), because with the clock
+ *    in the past they would otherwise act on every organization and donor;
  *  - the accounts and the audit entries carry the run's id (simulation_runs), so remove() deletes exactly
  *    those and no other rows.
  *
@@ -167,8 +169,9 @@ class Simulator
                 $day->addDay();
             }
 
-            // Back to the real clock, and one pass of the scheduled commands as the server would run
-            // them today, so what is due today (a drive happening now, bags expiring) is up to date.
+            // Back to the real clock, and one pass of the scheduled commands for today, so what is due
+            // today at the simulated bank (a drive happening now, bags expiring) is up to date. Still
+            // only that bank: mail goes nowhere here, so a real reminder would be lost.
             Carbon::setTestNow();
             $this->actAs(null);
             $this->runJobs();
@@ -359,7 +362,7 @@ class Simulator
         foreach (self::JOBS as $command => $minute) {
             $this->setNow($date, 6 * 60 + $minute);
             $this->actAs(null);
-            Artisan::call($command);
+            $this->runJob($command);
         }
 
         // The rest of the day as a list of (minute, action), run in time order.
@@ -409,8 +412,13 @@ class Simulator
     private function runJobs(): void
     {
         foreach (array_keys(self::JOBS) as $command) {
-            Artisan::call($command);
+            $this->runJob($command);
         }
+    }
+
+    private function runJob(string $command): void
+    {
+        Artisan::call($command, ['--simulated-only' => true]);
     }
 
     // ---- Members

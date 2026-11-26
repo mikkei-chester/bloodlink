@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\StockAlert;
 use App\Models\User;
 use App\Notifications\LowStockAlert;
+use App\Support\Simulation\SimulatedWorld;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -38,14 +39,14 @@ class StockAlerts
     /**
      * Check every blood type every organization has a stock counter for (bloodlink:check-stock, daily),
      * so a type that drifts low because daily use went up, with no stock change to trigger a check, is
-     * still caught.
+     * still caught. With $simulatedOnly, only the simulated bank of bloodlink:simulate is checked.
      * Returns how many types were checked.
      */
-    public static function checkAll(): int
+    public static function checkAll(bool $simulatedOnly = false): int
     {
         $checked = 0;
 
-        BloodStock::with('organization')->get()->each(function (BloodStock $stock) use (&$checked) {
+        BloodStock::with('organization')->tap(SimulatedWorld::organizationRows($simulatedOnly))->get()->each(function (BloodStock $stock) use (&$checked) {
             if ($stock->organization) {
                 self::check($stock->organization, $stock->blood_type);
                 $checked++;
