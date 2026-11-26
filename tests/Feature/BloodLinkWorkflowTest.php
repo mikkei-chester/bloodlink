@@ -408,6 +408,37 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseCount('blood_requests', 0);
     }
 
+    public function test_requests_go_only_to_organizations_that_keep_blood(): void
+    {
+        Storage::fake('local');
+        $make = fn (string $name, string $type, bool $storage = false) => tap($this->organization())->update([
+            'org_name' => $name, 'org_type' => $type, 'has_blood_storage' => $storage, 'latitude' => 7.3, 'longitude' => 125.68,
+        ]);
+        $make('Plain Blood Bank', 'blood_bank');
+        $make('Storing Hospital', 'hospital', true);
+        // Recorded as having no storage, but it has kept stock before: still listed, even with none left.
+        $this->stock($make('Stocked Charity', 'ngo'), 'O+', 0);
+        $charity = $make('Drive Only Charity', 'ngo');
+        $make('No Storage Clinic', 'hospital');
+        $requester = User::factory()->create();
+
+        $listed = $this->actingAs($requester)->get(route('ui.request-donation'))->assertOk()->viewData('organizations');
+
+        $this->assertEqualsCanonicalizing(['Plain Blood Bank', 'Storing Hospital', 'Stocked Charity'], $listed->pluck('name')->all());
+
+        // A form sent to one that is not listed is refused too.
+        $this->actingAs($requester)->post('/my-requests', [
+            'organization_id' => $charity->id,
+            'blood_type_needed' => 'A+',
+            'units_needed' => 1,
+            'hospital_location' => 'Rivera Hospital',
+            'city' => 'Panabo City',
+            'document' => UploadedFile::fake()->create('request.pdf', 20, 'application/pdf'),
+        ])->assertSessionHasErrors('organization_id');
+
+        $this->assertDatabaseCount('blood_requests', 0);
+    }
+
     // ---- Request priority, set by the blood bank ----
 
     public function test_a_request_has_no_priority_until_the_blood_bank_sets_one(): void

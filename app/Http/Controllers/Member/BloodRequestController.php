@@ -135,7 +135,7 @@ class BloodRequestController extends Controller
      */
     public function create()
     {
-        $organizations = Organization::verified()
+        $organizations = Organization::takesRequests()
             ->whereNotNull('latitude')->whereNotNull('longitude')
             ->with('bloodStock')
             ->get()
@@ -160,7 +160,7 @@ class BloodRequestController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'organization_id' => ['required', Rule::exists('organizations', 'id')->where('verification_status', 'approved')],
+            'organization_id' => ['required', 'integer', Rule::in(Organization::takesRequests()->pluck('id'))],
             'blood_type_needed' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units_needed' => 'required|integer|min:1|max:100',
             'hospital_location' => 'required|string|max:255',

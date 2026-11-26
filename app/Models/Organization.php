@@ -129,4 +129,17 @@ class Organization extends Model
     {
         return $query->where('verification_status', 'approved');
     }
+
+    /**
+     * Organizations a member may send a blood request to: verified ones that keep blood. That is a blood
+     * bank, one that said it stores blood, or one that has recorded stock before (settings cannot change
+     * the storage answer, and a blood bank that has run out must still be asked).
+     */
+    public function scopeTakesRequests($query)
+    {
+        return $query->verified()->where(fn ($q) => $q
+            ->where('org_type', 'blood_bank')
+            ->orWhere('has_blood_storage', true)
+            ->orWhereHas('bloodStock'));
+    }
 }
