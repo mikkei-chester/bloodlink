@@ -15,6 +15,7 @@ use App\Models\SimulationRun;
 use App\Models\StockAlert;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
+use App\Notifications\DriveCancelled;
 use App\Support\DonorAlerts;
 use App\Support\Stock\DispatchBloodRequest;
 use App\Support\Stock\DispatchResult;
@@ -126,6 +127,11 @@ class Simulator
     /** @var array<int, array<int, bool>> drive id => user id => will turn up */
     private array $turnsUp = [];
 
+    /** @var array<string, list<array{0: SimulatedSite, 1: int}>> date => drives called off that day */
+    private array $cancellations = [];
+
+    private string $lastDay;
+
     private int $driveCount = 0;
 
     private int $people = 0;
@@ -164,6 +170,7 @@ class Simulator
             ]);
             SimulationRun::setActive($this->run->id);
             $this->restockFrom = $end->copy()->subDays(self::RESTOCK_DAYS - 1)->toDateString();
+            $this->lastDay = $end->toDateString();
 
             $this->setNow($start->toDateString(), 8 * 60);
             DB::transaction(fn () => $this->buildMembers($start->toDateString()));
@@ -343,7 +350,7 @@ class Simulator
         foreach (Cast::ORGANIZATIONS as $key => $plan) {
             if (isset($plan['joins'])) {
                 $joins = $start->copy()->addDays((int) floor($plan['joins'] * ($this->days - 1)))->toDateString();
-                $on($joins, fn () => $this->organizationSignsUp($key, $plan, $joins, $end->toDateString()));
+                $on($joins, fn () => $this->organizationSignsUp($key, $plan, $joins));
 
                 if ($plan['status'] === 'suspended') {
                     $on(max($joins, $daysBeforeEnd($plan['daysAgo'])), fn () => $this->decide($key, 'suspended', $plan['reason']));
@@ -353,12 +360,17 @@ class Simulator
             }
 
             $signsUp = $daysBeforeEnd($plan['daysAgo']);
-            $on($signsUp, fn () => $this->organizationSignsUp($key, $plan, $signsUp, $end->toDateString()));
+            $on($signsUp, fn () => $this->organizationSignsUp($key, $plan, $signsUp));
 
             if ($plan['status'] === 'rejected') {
                 $decided = min($end->toDateString(), Carbon::parse($signsUp)->addDays(2)->toDateString());
                 $on($decided, fn () => $this->decide($key, 'rejected', $plan['reason']));
             }
+        }
+
+        foreach (range(1, Cast::JOINERS) as $n) {
+            $joins = $start->copy()->addDays(intdiv($n * ($this->days - 1), Cast::JOINERS + 1))->toDateString();
+            $on($joins, fn () => $this->memberJoins($n));
         }
 
         foreach (Cast::NEWCOMERS as $i => $newcomer) {
@@ -372,7 +384,7 @@ class Simulator
      *
      * @param  array<string, mixed>  $plan
      */
-    private function organizationSignsUp(string $key, array $plan, string $date, string $end): void
+    private function organizationSignsUp(string $key, array $plan, string $date): void
     {
         $owner = $this->makeUser($this->nextName(), "sim.{$key}@bloodlink.demo");
         $approved = $plan['status'] === 'approved' || $plan['status'] === 'suspended';
@@ -420,12 +432,11 @@ class Simulator
         }
 
         $site = new SimulatedSite($org, $team, $plan);
+        // The drives still to come are posted a few days before the run ends, so people have signed up.
+        $site->aheadOn = max($date, Carbon::parse($this->lastDay)->subDays(4)->toDateString());
         $this->sites[] = $site;
 
         if (! $site->storesBlood()) {
-            // One drive, posted a few days before the end so that it is still ahead when the run is over.
-            $site->nextDriveOn = max($date, Carbon::parse($end)->subDays($this->int(3, 6))->toDateString());
-
             return;
         }
 
@@ -453,6 +464,29 @@ class Simulator
             ? ['verification_status' => 'rejected', 'rejection_note' => $reason]
             : ['verification_status' => 'suspended', 'suspended_at' => now(), 'suspension_reason' => $reason]
         )->save();
+    }
+
+    /**
+     * A member who registers part way through: most mean to give blood (some already with a donor card,
+     * the rest get one with their first donation), some are there to ask for it, some just have an account.
+     */
+    private function memberJoins(int $n): void
+    {
+        $user = $this->makeUser($this->nextName(), "sim.member{$n}@bloodlink.demo");
+        $kind = $this->weighted(['donor' => 70, 'requester' => 15, 'looking' => 15]);
+
+        if ($kind === 'requester') {
+            $this->requesters[] = $user;
+        }
+        if ($kind !== 'donor') {
+            return;
+        }
+
+        $type = $this->weighted(self::POPULATION);
+        if ($this->chance(0.4)) {
+            DonorProfile::create(['user_id' => $user->id, 'blood_type' => $type, 'is_available' => true, 'verification_status' => 'approved', 'verified_at' => now()]);
+        }
+        $this->donors[$user->id] = ['user' => $user, 'type' => $type, 'propensity' => 0.1 + $this->float() * 0.4, 'last' => null];
     }
 
     /** A member who signed up near the end, some with a donor card still to be looked at. */
@@ -519,9 +553,19 @@ class Simulator
         // The rest of the day as a list of (minute, action), run in time order.
         $events = [[7 * 60 + 30, fn () => $this->memberSignups($date)]];
 
+        foreach ($this->cancellations[$date] ?? [] as [$site, $driveId]) {
+            $events[] = [8 * 60, fn () => $this->cancelDrive($site, $driveId)];
+        }
+
         foreach ($this->sites as $site) {
             if ($site->nextDriveOn !== null && $site->nextDriveOn <= $date) {
                 $events[] = [$this->int(8 * 60, 10 * 60), fn () => $this->postDrive($site, $date)];
+            }
+            if ($site->aheadOn === $date) {
+                foreach ($site->plan['ahead'] as $days) {
+                    $on = Carbon::parse($this->lastDay)->addDays($days)->toDateString();
+                    $events[] = [$this->int(10 * 60, 11 * 60), fn () => $this->postDrive($site, $date, $on)];
+                }
             }
 
             if (! $site->storesBlood()) {
@@ -623,8 +667,9 @@ class Simulator
     {
         foreach ($this->signupPlan[$date] ?? [] as [$driveId, $userId]) {
             $drive = DonationDrive::find($driveId);
-            if (! $drive || ! $drive->signupsOpen()) {
-                continue;
+            if (! $drive || ! $drive->signupsOpen()
+                || ($drive->max_signups !== null && $drive->activeSignups()->count() >= $drive->max_signups)) {
+                continue; // closed, called off or full, as a member's sign-up would be refused
             }
 
             $this->actAs($this->donors[$userId]['user']);
@@ -751,53 +796,97 @@ class Simulator
 
     /**
      * Staff post a drive (repeats Organization\DriveController::storeDrive), and members who could give
-     * decide whether to sign up and whether they will turn up.
+     * decide whether to sign up and whether they will turn up. $on is the date of one that is still to come
+     * when the run ends; without it the date is a week or two out and the organization plans its next one.
      */
-    private function postDrive(SimulatedSite $site, string $date): void
+    private function postDrive(SimulatedSite $site, string $date, ?string $on = null): void
     {
-        $this->actAs($this->pick($site->team));
+        $staff = $this->pick($site->team);
+        $this->actAs($staff);
 
         $daysAhead = $this->int(8, 14);
-        $driveDate = Carbon::parse($date)->addDays($daysAhead)->toDateString();
-        $place = Cast::DRIVE_PLACES[$this->driveCount % count(Cast::DRIVE_PLACES)];
-        $number = ++$this->driveCount;
+        $driveDate = $on ?? Carbon::parse($date)->addDays($daysAhead)->toDateString();
+        $number = $this->driveCount++;
+        $kind = Cast::DRIVES[$number % count(Cast::DRIVES)];
 
         $drive = DonationDrive::create([
             'organization_id' => $site->org->id,
-            'title' => "{$place} Blood Drive #{$number}",
-            'description' => 'A made-up drive created by bloodlink:simulate.',
+            'title' => $kind['title'],
+            'description' => $kind['about'].' Made-up drive, created by bloodlink:simulate.',
+            'donor_notes' => $kind['notes'] ?? null,
             'city' => self::CITY,
+            'address' => $kind['place'].', '.self::CITY,
+            'contact_name' => $staff->name,
+            'contact_phone' => $site->org->phone,
             // Spread around the organization, so the pins do not sit on top of each other.
             'latitude' => $this->onMap ? round($site->plan['at'][0] + 0.008 * cos($number), 7) : null,
             'longitude' => $this->onMap ? round($site->plan['at'][1] + 0.008 * sin($number), 7) : null,
             'date' => $driveDate,
-            'start_time' => '08:00',
-            'end_time' => '15:00',
+            'start_time' => $kind['start'],
+            'end_time' => $kind['end'],
+            'max_signups' => $kind['limit'] ?? null,
             'status' => 'upcoming',
         ]);
-        $drive->setBloodTypes([]);
+        $drive->setBloodTypes($kind['types'] ?? []);
 
         AuditLog::record('Drive Posted', "Posted drive \"{$drive->title}\" in {$drive->city} on {$drive->date->format('M j, Y')}.");
         DonorAlerts::forDrive($drive->fresh());
 
-        // Fewer people go to a smaller organizer's drive. Without storage the one drive is still ahead
-        // when the run ends, so its sign-ups happen in the first few days.
-        $draw = $site->storesBlood() ? $site->size() : 0.3;
-        $signUpWithin = $site->storesBlood() ? $daysAhead - 1 : 2;
-        $lastAllowed = Carbon::parse($driveDate)->subMonths((int) config('blood.donation_interval_months'))->toDateString();
+        $this->planSignups($site, $drive, $date, $on !== null);
 
-        foreach ($this->donors as $id => $donor) {
-            if (($donor['last'] === null || $donor['last'] <= $lastAllowed) && $this->chance($donor['propensity'] * $draw)) {
-                $on = Carbon::parse($date)->addDays($this->int(0, $signUpWithin))->toDateString();
-                $this->signupPlan[$on][] = [$drive->id, $id];
-                $this->turnsUp[$drive->id][$id] = $this->chance(0.72);
-            }
+        if ($on !== null) {
+            return;
         }
 
         // The first blood bank holds a drive every two to three weeks, smaller ones less often.
-        $site->nextDriveOn = $site->storesBlood()
-            ? Carbon::parse($date)->addDays((int) round($this->int(14, 24) / max(0.5, $site->size())))->toDateString()
-            : null;
+        $site->nextDriveOn = Carbon::parse($date)->addDays((int) round($this->int(14, 24) / max(0.5, $site->size())))->toDateString();
+
+        // Now and then one is called off two days before (the third posted, and every tenth after it).
+        $calledOff = Carbon::parse($driveDate)->subDays(2)->toDateString();
+        if ($number % 10 === 2 && $calledOff <= $this->lastDay) {
+            $this->cancellations[$calledOff][] = [$site, $drive->id];
+        }
+    }
+
+    /**
+     * Who will sign up for a drive, and on which day. For a drive in the history the number goes with the
+     * organization's size and does not grow as more people register, so supply stays near demand. For one
+     * still to come, a handful sign up before the run ends.
+     */
+    private function planSignups(SimulatedSite $site, DonationDrive $drive, string $date, bool $stillToCome): void
+    {
+        $lastAllowed = $drive->date->copy()->subMonths((int) config('blood.donation_interval_months'))->toDateString();
+        $eligible = array_keys(array_filter($this->donors, fn ($d) => $d['last'] === null || $d['last'] <= $lastAllowed));
+
+        if ($stillToCome) {
+            $wanted = $site->storesBlood() ? $this->int(8, 18) : $this->int(4, 10);
+            $signing = array_slice($this->rng->shuffleArray($eligible), 0, $wanted);
+            $within = (int) floor(Carbon::parse($date)->diffInDays(Carbon::parse($this->lastDay)));
+        } else {
+            $draw = $site->size() * min(1, self::DONORS / max(1, count($this->donors)));
+            $signing = array_values(array_filter($eligible, fn ($id) => $this->chance($this->donors[$id]['propensity'] * $draw)));
+            $within = (int) floor(Carbon::parse($date)->diffInDays($drive->date)) - 1;
+        }
+
+        foreach ($signing as $id) {
+            $day = Carbon::parse($date)->addDays($this->int(0, max(0, $within)))->toDateString();
+            $this->signupPlan[$day][] = [$drive->id, $id];
+            $this->turnsUp[$drive->id][$id] = $this->chance(0.72);
+        }
+    }
+
+    /**
+     * Staff call a drive off (repeats Organization\DriveController::updateDriveStatus), which tells
+     * everyone who signed up.
+     */
+    private function cancelDrive(SimulatedSite $site, int $driveId): void
+    {
+        $this->actAs($this->pick($site->team));
+        $drive = DonationDrive::find($driveId);
+        $drive->update(['status' => 'cancelled']);
+
+        AuditLog::record('Drive Status Updated', "Drive \"{$drive->title}\" set to cancelled.");
+        $drive->activeSignups()->with('user')->get()->each(fn ($signup) => $signup->user?->notify(new DriveCancelled($drive)));
     }
 
     /**

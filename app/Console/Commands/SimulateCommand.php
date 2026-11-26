@@ -69,7 +69,7 @@ class SimulateCommand extends Command
             return self::FAILURE;
         }
 
-        $this->line('This adds '.count(Cast::ORGANIZATIONS).' simulated organizations (with and without blood storage, some only applying), about 110 members and staff (sim.*@bloodlink.demo) and '.$days.' day(s) of history ending yesterday.');
+        $this->line('This adds '.count(Cast::ORGANIZATIONS).' simulated organizations (with and without blood storage, some only applying), about 170 members and staff (sim.*@bloodlink.demo) and '.$days.' day(s) of history ending yesterday.');
         $this->line('It writes through the real code, so it adds bags, stock movements, requests, drives, notifications and audit entries. Real accounts and data are not changed, and no email is sent.');
         if ($this->option('on-map')) {
             $this->warn('--on-map shows these made-up organizations and drives to every member, who could send them a real request. Use it on a demo database only.');

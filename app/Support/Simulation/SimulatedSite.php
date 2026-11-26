@@ -14,6 +14,9 @@ class SimulatedSite
     /** The day its staff post their next drive, or null for none planned. */
     public ?string $nextDriveOn = null;
 
+    /** The day its staff post the drives that are still to come when the run ends. */
+    public ?string $aheadOn = null;
+
     /** @var array<int, string> request id => the date staff first look at it */
     public array $reviewOn = [];
 

@@ -201,6 +201,53 @@ class SimulationTest extends TestCase
         $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
     }
 
+    public function test_drives_differ_and_more_people_keep_joining(): void
+    {
+        $this->simulate(90);
+
+        $today = now()->localDate()->toDateString();
+        $drives = DonationDrive::with('bloodTypes')->withCount('activeSignups')->get();
+
+        $this->assertGreaterThanOrEqual(5, $drives->pluck('title')->unique()->count());
+        $this->assertGreaterThanOrEqual(3, $drives->map(fn ($d) => $d->start_time.'-'.$d->end_time)->unique()->count());
+        foreach ($drives as $drive) {
+            $this->assertNotEmpty($drive->description);
+            $this->assertNotEmpty($drive->address);
+            $this->assertNotEmpty($drive->contact_name);
+            $this->assertNotEmpty($drive->contact_phone);
+            if ($drive->max_signups !== null) {
+                $this->assertLessThanOrEqual($drive->max_signups, $drive->active_signups_count, "{$drive->title} is not over its limit");
+            }
+        }
+        $this->assertTrue($drives->contains(fn ($d) => $d->donor_notes !== null), 'some tell donors something extra');
+        $this->assertTrue($drives->contains(fn ($d) => $d->max_signups !== null), 'some have limited places');
+        $this->assertTrue($drives->contains(fn ($d) => $d->bloodTypes->isNotEmpty()), 'some ask for particular blood types');
+
+        // Now and then one is called off before its day, and nothing is logged for it.
+        $cancelled = $drives->where('status', 'cancelled');
+        $this->assertNotEmpty($cancelled);
+        $this->assertSame(0, DriveDonation::whereIn('drive_id', $cancelled->pluck('id'))->count());
+
+        // Every approved organization has drives still ahead, with people signed up, and the first blood
+        // bank has one the day after the run is built (a demo prepared the evening before has a drive "today").
+        $ahead = $drives->filter(fn ($d) => $d->status === 'upcoming' && $d->date->toDateString() > $today);
+        foreach ($this->simOrganizations()->verified()->get() as $org) {
+            $theirs = $ahead->where('organization_id', $org->id);
+            $this->assertNotEmpty($theirs, "{$org->org_name} has a drive coming up");
+            $this->assertGreaterThan(0, $theirs->sum('active_signups_count'), "{$org->org_name} has people signed up");
+        }
+        $tomorrow = now()->localDate()->addDay()->toDateString();
+        $this->assertTrue($ahead->where('organization_id', $this->simBank()->id)->contains(fn ($d) => $d->date->toDateString() === $tomorrow));
+
+        // People keep registering through the run, and some of them go on to sign up.
+        $joined = User::where('email', 'like', 'sim.member%')->get();
+        $this->assertGreaterThanOrEqual(40, $joined->count());
+        $this->assertGreaterThanOrEqual(20, $joined->map(fn ($u) => $u->created_at->toDateString())->unique()->count(), 'on many different days');
+        $this->assertTrue(DriveSignup::whereIn('user_id', $joined->pluck('id'))->exists());
+
+        $this->artisan('bloodlink:reconcile-stock')->assertSuccessful();
+    }
+
     public function test_open_stock_alerts_are_recent_ones(): void
     {
         $this->simulate(90);
@@ -318,7 +365,7 @@ class SimulationTest extends TestCase
         // The same jobs still did their work for the simulated bank and its donors.
         $bank = $this->simBank();
         $bags = fn () => BloodUnit::where('organization_id', $bank->id);
-        $this->assertSame(0, DonationDrive::where('organization_id', $bank->id)->whereDate('date', '<', $today->toDateString())->where('status', '!=', 'completed')->count());
+        $this->assertSame(0, DonationDrive::where('organization_id', $bank->id)->whereDate('date', '<', $today->toDateString())->whereNotIn('status', ['completed', 'cancelled'])->count());
         $this->assertTrue($bags()->where('status', 'expired')->exists());
         $this->assertTrue($bags()->whereNotNull('expiry_alerted_at')->exists());
         $this->assertSame(0, BloodRequest::where('organization_id', $bank->id)->whereIn('status', ['open', 'awaiting_stock'])->whereDate('expires_at', '<', $today->toDateString())->count());
