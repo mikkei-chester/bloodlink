@@ -33,7 +33,7 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
    ```
 
    `MAIL_MAILER=log` stops real emails from going to the made-up `@bloodlink.demo` addresses. Change both lines back after the presentation and run `php artisan config:clear` again.
-2. Run `php artisan test` the day before. It should end with 369 passing; that number is on slide 6.
+2. Run `php artisan test` the day before. It should end with 372 passing; that number is on slide 6.
 3. Open one browser window per portal, ideally separate profiles or private windows, so each person stays signed in.
 4. Have VS Code open on the project in case the panel asks to see code.
 5. Charge a phone and open the site on it for slide 12. Use the address `composer public` prints, or a phone on the same Wi‑Fi.
@@ -90,7 +90,7 @@ Open these files if the panel asks for proof.
 
 | Requirement | Evidence |
 |---|---|
-| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 33 service classes (`app/Support`), 5 middleware, 20 notifications |
+| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 34 service classes (`app/Support`), 5 middleware, 20 notifications |
 | Encapsulation | `app/Support/Stock/DispatchBloodRequest.php` returns a `DispatchResult` object |
 | Inheritance | `app/Http/Controllers/Organization/OrganizationController.php` (abstract parent) |
 | Polymorphism / traits | 16 of the 20 classes in `app/Notifications` implement `toArray()` (the other 4 send email only); `app/Notifications/AlsoSentByEmail.php` trait |
@@ -105,7 +105,7 @@ Open these files if the panel asks for proof.
 | CSS framework | Bootstrap 5 themed in `resources/css/app.scss` |
 | Comments | Every file under `app/` is commented; services carry a doc comment explaining why |
 | Code standard | `vendor/bin/pint --test` passes (Laravel preset) |
-| Tests | `php artisan test`: 369 tests passing |
+| Tests | `php artisan test`: 372 tests passing |
 
 ## Diagrams
 
@@ -177,7 +177,7 @@ bcrypt through Laravel's `Hash::make`. It is slow on purpose and salted per pass
 Dispatch runs in a database transaction and locks the request and stock rows (`lockForUpdate`), so a second dispatch waits for the first and then sees the new count.
 
 **What happens if the same form is submitted twice?**
-Three layers. The browser stops a second click on a busy button. The stock forms carry a one-time token (`app/Support/SubmitOnce.php`), so if the answer never arrives and staff send the same form again, nothing is added or taken twice. Where the database has a unique key, it refuses the second row and `bootstrap/app.php` shows "That was already recorded. Nothing was saved twice." instead of an error page.
+Three layers. The browser stops a second click on a busy button. The stock forms and the drive page's donation form carry a one-time token (`app/Support/SubmitOnce.php`), so if the answer never arrives and staff send the same form again, nothing is added or taken twice. Where the database has a unique key, it refuses the second row and `bootstrap/app.php` shows "That was already recorded. Nothing was saved twice." instead of an error page.
 
 **How do you stop a donor from opening the admin pages?**
 Route middleware. `EnsureAdmin` answers 404 so the address does not even confirm it exists, and each admin action checks the role again. Organization pages check that the record belongs to the user's organization.
@@ -195,7 +195,7 @@ By default it averages the last three complete months of requests per blood type
 Sign-up is open to every member and tells the organizer who to expect. The dashboard shows the date they can give again, and donor alerts skip people who are still inside the three-month wait.
 
 **How did you test it?**
-369 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
+372 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
 
 **What would you add next?**
 Real 24/7 hosting, push notifications, tracking blood components (not only whole blood), and Philippine stock thresholds confirmed by the Philippine Blood Center or the DOH.

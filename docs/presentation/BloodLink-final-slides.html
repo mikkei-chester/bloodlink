@@ -197,13 +197,13 @@ section.foot { padding: 128px 128px 160px; }
 </div>
 <table style="color:#FFF6F3; font-size:28px;">
 <tr><th style="width:34%;">Requirement</th><th style="width:66%;">In BloodLink</th></tr>
-<tr><td>PHP, OOP structure</td><td>Laravel 13 on PHP 8.5 (needs 8.3 or newer) · 20 models, 52 controllers, 33 service classes</td></tr>
+<tr><td>PHP, OOP structure</td><td>Laravel 13 on PHP 8.5 (needs 8.3 or newer) · 20 models, 52 controllers, 34 service classes</td></tr>
 <tr><td>10+ tables in MySQL (XAMPP)</td><td>28 tables, built by migrations</td></tr>
 <tr><td>CRUD + advanced SQL</td><td>Joins, group-by, subqueries, transactions, row locks</td></tr>
 <tr><td>Secure login, strong hashing</td><td>bcrypt, strong-password rule, rate limits, email confirmation</td></tr>
 <tr><td>Error handling, clear messages</td><td>Custom error pages, friendly messages, logging, audit log</td></tr>
 <tr><td>CSS framework, user-friendly UI</td><td>Bootstrap 5, responsive, installable on phones</td></tr>
-<tr><td>Proven working</td><td>369 automated tests, all passing</td></tr>
+<tr><td>Proven working</td><td>372 automated tests, all passing</td></tr>
 </table>
 <aside>[Member 3] Walk the table quickly; each following slide expands one row. If the panel asks to see proof, open the file: migrations folder for the tables, app/Http/Controllers/Auth for Hash::make, bootstrap/app.php for error handling, and run php artisan test for the tests.</aside>
 </section>
@@ -216,7 +216,7 @@ section.foot { padding: 128px 128px 160px; }
 <div class="layer arrive" style="--i:0"><p class="name">Routes</p><p class="what">Map each address to a controller method, with throttles</p><p class="count">routes/web.php</p></div>
 <div class="layer arrive" style="--i:1"><p class="name">Middleware</p><p class="what">Who may enter: member, approved organization, admin</p><p class="count">5 classes</p></div>
 <div class="layer arrive" style="--i:2"><p class="name">Controllers</p><p class="what">Validate input, call a service, choose the view — grouped by portal</p><p class="count">52 classes</p></div>
-<div class="layer arrive" style="--i:3"><p class="name">Services</p><p class="what">Business rules with no HTTP inside: dispatch, intake, alerts, forecast</p><p class="count">33 classes</p></div>
+<div class="layer arrive" style="--i:3"><p class="name">Services</p><p class="what">Business rules with no HTTP inside: dispatch, intake, alerts, forecast</p><p class="count">34 classes</p></div>
 <div class="layer arrive" style="--i:4"><p class="name">Models</p><p class="what">Eloquent classes for tables, with relationships and casts</p><p class="count">20 classes</p></div>
 <div class="layer arrive" style="--i:5"><p class="name">Notifications</p><p class="what">Bell entry at once, email through a queue</p><p class="count">20 classes</p></div>
 </div>
