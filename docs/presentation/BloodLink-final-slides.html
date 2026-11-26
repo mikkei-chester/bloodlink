@@ -197,13 +197,13 @@ section.foot { padding: 128px 128px 160px; }
 </div>
 <table style="color:#FFF6F3; font-size:28px;">
 <tr><th style="width:34%;">Requirement</th><th style="width:66%;">In BloodLink</th></tr>
-<tr><td>PHP, OOP structure</td><td>Laravel 13 on PHP 8.3 · 20 models, 52 controllers, 32 service classes</td></tr>
+<tr><td>PHP, OOP structure</td><td>Laravel 13 on PHP 8.5 (needs 8.3 or newer) · 20 models, 52 controllers, 33 service classes</td></tr>
 <tr><td>10+ tables in MySQL (XAMPP)</td><td>28 tables, built by migrations</td></tr>
 <tr><td>CRUD + advanced SQL</td><td>Joins, group-by, subqueries, transactions, row locks</td></tr>
 <tr><td>Secure login, strong hashing</td><td>bcrypt, strong-password rule, rate limits, email confirmation</td></tr>
 <tr><td>Error handling, clear messages</td><td>Custom error pages, friendly messages, logging, audit log</td></tr>
 <tr><td>CSS framework, user-friendly UI</td><td>Bootstrap 5, responsive, installable on phones</td></tr>
-<tr><td>Proven working</td><td>365 automated tests, all passing</td></tr>
+<tr><td>Proven working</td><td>369 automated tests, all passing</td></tr>
 </table>
 <aside>[Member 3] Walk the table quickly; each following slide expands one row. If the panel asks to see proof, open the file: migrations folder for the tables, app/Http/Controllers/Auth for Hash::make, bootstrap/app.php for error handling, and run php artisan test for the tests.</aside>
 </section>
@@ -216,9 +216,9 @@ section.foot { padding: 128px 128px 160px; }
 <div class="layer arrive" style="--i:0"><p class="name">Routes</p><p class="what">Map each address to a controller method, with throttles</p><p class="count">routes/web.php</p></div>
 <div class="layer arrive" style="--i:1"><p class="name">Middleware</p><p class="what">Who may enter: member, approved organization, admin</p><p class="count">5 classes</p></div>
 <div class="layer arrive" style="--i:2"><p class="name">Controllers</p><p class="what">Validate input, call a service, choose the view — grouped by portal</p><p class="count">52 classes</p></div>
-<div class="layer arrive" style="--i:3"><p class="name">Services</p><p class="what">Business rules with no HTTP inside: dispatch, intake, alerts, forecast</p><p class="count">32 classes</p></div>
+<div class="layer arrive" style="--i:3"><p class="name">Services</p><p class="what">Business rules with no HTTP inside: dispatch, intake, alerts, forecast</p><p class="count">33 classes</p></div>
 <div class="layer arrive" style="--i:4"><p class="name">Models</p><p class="what">Eloquent classes for tables, with relationships and casts</p><p class="count">20 classes</p></div>
-<div class="layer arrive" style="--i:5"><p class="name">Notifications</p><p class="what">Bell entry at once, email through a queue</p><p class="count">21 classes</p></div>
+<div class="layer arrive" style="--i:5"><p class="name">Notifications</p><p class="what">Bell entry at once, email through a queue</p><p class="count">20 classes</p></div>
 </div>
 <aside>[Member 3] Laravel’s MVC plus a service layer. Point to the folders: app/Http/Controllers/Member, Organization, Admin, Account, Auth, Site. app/Support holds the services. Because the services have no HTTP in them, the same DispatchBloodRequest class is used by the web page and by the simulation command.</aside>
 </section>
@@ -231,7 +231,7 @@ section.foot { padding: 128px 128px 160px; }
 <div style="display:flex; flex-direction:column; gap:20px;">
 <div class="card tight"><h3>Encapsulation</h3><p class="desc">DispatchBloodRequest hides locks and stock rules.</p></div>
 <div class="card tight"><h3>Inheritance</h3><p class="desc">Org controllers share an abstract parent class.</p></div>
-<div class="card tight"><h3>Polymorphism</h3><p class="desc">21 notifications each answer toArray() their own way.</p></div>
+<div class="card tight"><h3>Polymorphism</h3><p class="desc">16 notifications each answer toArray() their own way.</p></div>
 <div class="card tight"><h3>Abstraction / reuse</h3><p class="desc">One AlsoSentByEmail trait sends bell and email.</p></div>
 </div>
 <div class="code compact">
@@ -263,12 +263,12 @@ section.foot { padding: 128px 128px 160px; }
 <div class="row">
 <div class="card arrive" style="--i:0"><p class="num">28</p><p class="label">MySQL tables, created by migrations</p></div>
 <div class="card arrive" style="--i:1"><p class="num">22</p><p class="label">transactions that keep stock consistent</p></div>
-<div class="card arrive" style="--i:2"><p class="num">15</p><p class="label">row locks so two staff never issue the same bag</p></div>
+<div class="card arrive" style="--i:2"><p class="num">16</p><p class="label">row locks so two staff never issue the same bag</p></div>
 </div>
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:40px;">
 <div style="display:flex; flex-direction:column; gap:12px;">
 <h3>Advanced SQL in use</h3>
-<p class="small">Joins and <b>whereExists</b> subqueries · <b>GROUP BY</b> counts for dashboards · <b>withCount</b> aggregates · unique keys that stop double submissions · foreign keys with cascade rules</p>
+<p class="small">Joins and <b>whereExists</b> subqueries · <b>GROUP BY</b> counts for dashboards · <b>withCount</b> aggregates · unique keys and one-time tokens that stop double submissions · foreign keys with cascade rules</p>
 </div>
 <div class="code">
 <p class="c">// ? is bound by PDO, never pasted into SQL</p>
@@ -290,7 +290,7 @@ section.foot { padding: 128px 128px 160px; }
 <div class="card arrive" style="--i:4"><h3>Browser protection</h3><p class="desc">CSRF tokens on every form, a Content-Security-Policy, and security headers on every page.</p></div>
 <div class="card arrive" style="--i:5"><h3>Audit trail</h3><p class="desc">Every state-changing action is written to the audit log with who did it.</p></div>
 </div>
-<aside>[Member 4] If asked “which hashing algorithm”: bcrypt through Laravel’s Hash::make, set in config/hashing.php. Password rules are set once with Password::defaults() in AppServiceProvider. The attack tests are in tests/Feature/SecurityTest.php.</aside>
+<aside>[Member 4] If asked “which hashing algorithm”: bcrypt through Laravel’s Hash::make. It is Laravel’s default, and BCRYPT_ROUNDS in .env sets the cost (12). Password rules are set once with Password::defaults() in AppServiceProvider. The attack tests are in tests/Feature/SecurityTest.php.</aside>
 </section>
 <section id="errors">
 <div class="head">
@@ -300,7 +300,7 @@ section.foot { padding: 128px 128px 160px; }
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; flex:1;">
 <div style="display:flex; flex-direction:column; gap:20px;">
 <div class="card tight"><h3>Custom error pages</h3><p class="desc">403, 404, 419 (session expired), 429 (too many tries), 500 and 503, in the app’s own look.</p></div>
-<div class="card tight"><h3>Messages, not crashes</h3><p class="desc">A double-clicked form hits a unique key; the user reads “That was already recorded. Nothing was saved twice.”</p></div>
+<div class="card tight"><h3>Messages, not crashes</h3><p class="desc">When two identical sends hit a unique key, the user reads “That was already recorded. Nothing was saved twice.”</p></div>
 <div class="card tight"><h3>Logged for us</h3><p class="desc">Failures are reported to the log; the admin System health card shows stopped jobs and data mismatches.</p></div>
 </div>
 <div class="code">
@@ -314,7 +314,7 @@ section.foot { padding: 128px 128px 160px; }
 <p>});</p>
 </div>
 </div>
-<aside>[Member 4] Also mention validation: every form validates on the server and shows the message beside the field. Errors say what went wrong and how to fix it, for example “Expiry date is before the collection date. Pick a later date.”</aside>
+<aside>[Member 4] Also mention validation: every form validates on the server and shows the message beside the field. Errors say what went wrong and how to fix it, for example “These bags would already be expired. Check the collection date or the expiry date on the label.”</aside>
 </section>
 <section id="responsive" class="light">
 <div class="head">

@@ -33,7 +33,7 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
    ```
 
    `MAIL_MAILER=log` stops real emails from going to the made-up `@bloodlink.demo` addresses. Change both lines back after the presentation and run `php artisan config:clear` again.
-2. Run `php artisan test` the day before. It should end with 365 passing; that number is on slide 6.
+2. Run `php artisan test` the day before. It should end with 369 passing; that number is on slide 6.
 3. Open one browser window per portal, ideally separate profiles or private windows, so each person stays signed in.
 4. Have VS Code open on the project in case the panel asks to see code.
 5. Charge a phone and open the site on it for slide 12. Use the address `composer public` prints, or a phone on the same Wi‑Fi.
@@ -86,22 +86,22 @@ Open these files if the panel asks for proof.
 
 | Requirement | Evidence |
 |---|---|
-| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 32 service classes (`app/Support`), 5 middleware, 21 notifications |
+| PHP, OOP | `app/` — 20 models (`app/Models`), 52 controllers by portal (`app/Http/Controllers/{Member,Organization,Admin,Account,Auth,Site}`), 33 service classes (`app/Support`), 5 middleware, 20 notifications |
 | Encapsulation | `app/Support/Stock/DispatchBloodRequest.php` returns a `DispatchResult` object |
 | Inheritance | `app/Http/Controllers/Organization/OrganizationController.php` (abstract parent) |
-| Polymorphism / traits | `app/Notifications/*` all implement `toArray()`; `app/Notifications/AlsoSentByEmail.php` trait |
+| Polymorphism / traits | 16 of the 20 classes in `app/Notifications` implement `toArray()` (the other 4 send email only); `app/Notifications/AlsoSentByEmail.php` trait |
 | 10+ tables | 28 tables in `database/migrations` (`php artisan migrate:status`) |
 | CRUD | Requests, drives (create/edit/cancel/delete), stock, staff (add/remove), profile and picture |
-| Advanced SQL | `DB::transaction` (22 uses), `lockForUpdate` (15), `whereExists`, `groupBy` and `selectRaw` counts in `app/Support/Insights.php` |
+| Advanced SQL | `DB::transaction` (22 uses), `lockForUpdate` (16), `whereExists`, `groupBy` and `selectRaw` counts in `app/Support/Insights.php` |
 | No SQL injection | Every raw fragment is fixed text or a `?` binding, for example `app/Support/DonorAlerts.php:51` |
 | Password hashing | `Hash::make` (bcrypt) in `app/Http/Controllers/Auth/RegisteredUserController.php`; rules in `AppServiceProvider` (`Password::defaults()`) |
 | Authorization | `app/Http/Middleware/Ensure*.php`, ownership checks in organization controllers |
 | Error handling | `bootstrap/app.php` (`withExceptions`), `resources/views/errors/*.blade.php`, form validation messages |
-| Logging | `Log::` / `report()` calls (75), `audit_logs` table, admin System health card |
+| Logging | `audit_logs` table, written by `AuditLog::record()` / `system()` (64 calls); failures go to the log (`report()` in `LoginHistory` and `SystemHealth`, `Log::warning` in `StockAlerts`, plus Laravel's logging of uncaught errors); admin System health card |
 | CSS framework | Bootstrap 5 themed in `resources/css/app.scss` |
 | Comments | Every file under `app/` is commented; services carry a doc comment explaining why |
 | Code standard | `vendor/bin/pint --test` passes (Laravel preset) |
-| Tests | `php artisan test`: 365 tests passing |
+| Tests | `php artisan test`: 369 tests passing |
 
 ## Diagrams
 
@@ -173,7 +173,7 @@ bcrypt through Laravel's `Hash::make`. It is slow on purpose and salted per pass
 Dispatch runs in a database transaction and locks the request and stock rows (`lockForUpdate`), so a second dispatch waits for the first and then sees the new count.
 
 **What happens if the same form is submitted twice?**
-A unique key in the database refuses the second row. `bootstrap/app.php` catches that exception and shows "That was already recorded. Nothing was saved twice." instead of an error page.
+Three layers. The browser stops a second click on a busy button. The stock forms carry a one-time token (`app/Support/SubmitOnce.php`), so a resend after the Back button changes nothing. Where the database has a unique key, it refuses the second row and `bootstrap/app.php` shows "That was already recorded. Nothing was saved twice." instead of an error page.
 
 **How do you stop a donor from opening the admin pages?**
 Route middleware. `EnsureAdmin` answers 404 so the address does not even confirm it exists, and each admin action checks the role again. Organization pages check that the record belongs to the user's organization.
@@ -188,7 +188,7 @@ An organization has staff, a document, a verification status and a location. Tha
 It averages the last three complete months of requests per blood type, and compares two other simple models against that average. The history in the demo is simulated and labelled "not real demand". It only advises; it never changes the order of requests.
 
 **How did you test it?**
-365 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
+369 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
 
 **What would you add next?**
 Real 24/7 hosting, push notifications, tracking blood components (not only whole blood), and Philippine stock thresholds confirmed by the Philippine Blood Center or the DOH.
