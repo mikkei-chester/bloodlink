@@ -161,7 +161,7 @@ class StockController extends OrganizationController
             'transfer_from.required_if' => 'Say which facility the bags came from.',
         ]);
 
-        // The same form sent again (Back then submit, a retry) must not add the bags again.
+        // The same form sent again (no answer came back, a resend) must not add the bags again.
         if ($repeat = SubmitOnce::claim($request)) {
             return $repeat;
         }

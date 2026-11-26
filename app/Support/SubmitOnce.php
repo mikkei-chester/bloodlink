@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Stops a form that changes the stock ledger from acting twice when it is sent twice (the Back
- * button then submit, a slow connection, the browser's resend; app.js already stops a double
- * click). The form carries a one-time token (`<x-submit-once />`); the first send claims it, and
+ * Stops a form that changes the stock ledger from acting twice when it is sent twice (the answer
+ * never arrived and it is sent again, the browser's resend; app.js stops a double click only for
+ * 30 seconds). The form carries a one-time token (`<x-submit-once />`); the first send claims it, and
  * a later send with the same token and the same values is told it was already saved instead of
  * running again. A form without a token is not guarded.
  *
@@ -60,8 +60,9 @@ final class SubmitOnce
     }
 
     /**
-     * The token together with what was sent: a page reached with the Back button keeps its token,
-     * so a form changed and sent from it is a new entry, not a repeat.
+     * The token together with what was sent: a form whose answer never arrived can be changed and
+     * sent again from the same page, and that is a new entry, not a repeat. (Back loads a fresh
+     * page with a new token, because signed-in pages are not stored by the browser.)
      */
     private static function key(Request $request): ?string
     {

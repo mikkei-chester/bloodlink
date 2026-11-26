@@ -3781,7 +3781,7 @@ class BloodLinkWorkflowTest extends TestCase
         $org = $this->organization();
         $staff = $org->user;
 
-        // Record intake, sent again (Back then submit, or a retry): one batch of bags, and the repeat says so.
+        // Record intake, sent again (no answer came back, or a resend): one batch of bags, and the repeat says so.
         $intake = ['blood_type' => 'O+', 'units' => 3, 'submit_once' => (string) Str::uuid()];
         $this->actingAs($staff)->post('/organization/stock/intake', $intake)->assertSessionHasNoErrors();
         $message = session('success');
@@ -3829,12 +3829,12 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->unitsAvailable($org, 'B+'));
     }
 
-    public function test_a_form_changed_after_going_back_is_recorded_as_new(): void
+    public function test_a_changed_form_with_a_used_token_is_recorded_as_new(): void
     {
         $org = $this->organization();
         $token = (string) Str::uuid();
 
-        // Staff record two O+ bags, press Back (the page keeps its token), change the form and send it.
+        // Staff send two O+ bags, no answer comes back, they change the form on the same page and send it.
         // It is a different batch, so dropping it as a repeat would lose stock without saying so.
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 2, 'submit_once' => $token]);
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'A+', 'units' => 1, 'submit_once' => $token]);
