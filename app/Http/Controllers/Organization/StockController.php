@@ -13,6 +13,7 @@ use App\Support\DemandForecast;
 use App\Support\Stock\IntakeResult;
 use App\Support\Stock\RecordIntake;
 use App\Support\Stock\StockLabels;
+use App\Support\SubmitOnce;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -160,13 +161,31 @@ class StockController extends OrganizationController
             'transfer_from.required_if' => 'Say which facility the bags came from.',
         ]);
 
-        $result = $intake->handle($org, $data, auth()->user());
+        // The same form sent again (Back then submit, a retry) must not add the bags again.
+        if ($repeat = SubmitOnce::claim($request)) {
+            return $repeat;
+        }
+
+        try {
+            $result = $intake->handle($org, $data, auth()->user());
+        } catch (\Throwable $e) {
+            SubmitOnce::release($request);
+            throw $e;
+        }
+
+        $message = null;
+        if ($result->outcome === IntakeResult::RECORDED) {
+            $message = "Added {$data['units']} bag(s) of {$data['blood_type']} to stock: ".StockLabels::bagRange($result->numbers).'.';
+            SubmitOnce::done($request, $message);
+        } else {
+            SubmitOnce::release($request); // refused, so the same form can be corrected and sent again
+        }
 
         return match ($result->outcome) {
             IntakeResult::ALREADY_EXPIRED => back()->withInput()->withErrors(['expires_at' => 'These bags would already be expired. Check the collection date or the expiry date on the label.']),
             IntakeResult::NOT_A_MEMBER => back()->withInput()->withErrors(['reference_id' => 'Only a BloodLink member can be recorded as the donor.']),
             IntakeResult::ONE_BAG_ONLY => back()->withInput()->withErrors(['units' => 'A member gives one bag per donation. Record each donation on its own.']),
-            IntakeResult::RECORDED => back()->with('success', "Added {$data['units']} bag(s) of {$data['blood_type']} to stock: ".StockLabels::bagRange($result->numbers).'.'),
+            IntakeResult::RECORDED => back()->with('success', $message),
         };
     }
 
@@ -229,6 +248,11 @@ class StockController extends OrganizationController
             ? 'Transfer to '.StockLabels::facilityName($data['transfer_to'])
             : $reasonLabel;
 
+        // The same form sent again must not take more bags.
+        if ($repeat = SubmitOnce::claim($request)) {
+            return $repeat->with('stock_tab', 'dispatch');
+        }
+
         try {
             DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
                 // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
@@ -276,14 +300,22 @@ class StockController extends OrganizationController
                 AuditLog::record('Stock '.ucfirst(strtolower($movementType)), "Removed {$units} unit(s) of {$data['blood_type']} from stock ({$reference}).");
             });
         } catch (\RuntimeException $e) {
+            SubmitOnce::release($request);
+
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage())
                 ->with('stock_tab', 'dispatch');
+        } catch (\Throwable $e) {
+            SubmitOnce::release($request);
+            throw $e;
         }
 
+        $message = "Logged {$movementType}: {$units} unit(s) of {$data['blood_type']} ({$reasonLabel}).";
+        SubmitOnce::done($request, $message);
+
         return back()
-            ->with('success', "Logged {$movementType}: {$units} unit(s) of {$data['blood_type']} ({$reasonLabel}).")
+            ->with('success', $message)
             ->with('stock_tab', 'dispatch');
     }
 

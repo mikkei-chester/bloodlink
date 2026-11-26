@@ -70,7 +70,14 @@ class RequestResponseController extends Controller
         // One person gives one bag of whole blood per donation.
         $data['units'] = (int) config('blood.bags_per_donation');
 
-        DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
+        $recorded = DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
+            // Checked again under a lock on the response: two sends at once both pass the check
+            // above, and only the first may add a bag.
+            Response::whereKey($response->id)->lockForUpdate()->first();
+            if ($this->donationExists($bloodRequest, $response)) {
+                return false;
+            }
+
             $donation = Donation::create([
                 'donor_id' => $response->donor_id,
                 'blood_request_id' => $bloodRequest->id,
@@ -123,7 +130,13 @@ class RequestResponseController extends Controller
 
             $donorName = $response->donor->name ?? 'a donor';
             AuditLog::record('Request Donation Recorded', "Recorded {$data['units']} bag of {$data['blood_type']} from {$donorName} for request #{$bloodRequest->id}.");
+
+            return true;
         });
+
+        if (! $recorded) {
+            return back()->with('error', 'A donation has already been recorded for this donor.');
+        }
 
         $response->donor?->notify(new DonorResponseUpdated($bloodRequest, 'donated'));
 

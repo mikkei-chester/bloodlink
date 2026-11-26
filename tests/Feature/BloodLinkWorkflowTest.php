@@ -56,6 +56,7 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemandHistoryDemoSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -63,6 +64,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -3770,5 +3772,108 @@ class BloodLinkWorkflowTest extends TestCase
         }
         $this->get('/privacy')->assertSee('has not published a support address yet');
         $this->get('/')->assertDontSee('BloodLink on Facebook', false);
+    }
+
+    // ---- A ledger form sent twice ----
+
+    public function test_a_stock_form_sent_twice_changes_the_ledger_once(): void
+    {
+        $org = $this->organization();
+        $staff = $org->user;
+
+        // Record intake, sent again (Back then submit, or a retry): one batch of bags, and the repeat says so.
+        $intake = ['blood_type' => 'O+', 'units' => 3, 'submit_once' => (string) Str::uuid()];
+        $this->actingAs($staff)->post('/organization/stock/intake', $intake)->assertSessionHasNoErrors();
+        $message = session('success');
+        $this->actingAs($staff)->post('/organization/stock/intake', $intake)->assertSessionHas('success', 'Already saved, so nothing was recorded twice. '.$message);
+        $this->assertSame(3, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(3, $this->counter($org, 'O+'));
+        $this->assertSame(1, StockMovement::where('organization_id', $org->id)->where('type', 'INTAKE')->count());
+
+        // A new form (new token) records again, as a deliberate second batch should.
+        $this->actingAs($staff)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 1, 'submit_once' => (string) Str::uuid()]);
+        $this->assertSame(4, $this->unitsAvailable($org, 'O+'));
+
+        // Log dispatch, sent twice: two bags leave, not four.
+        $dispatch = ['blood_type' => 'O+', 'units' => 2, 'reason' => 'hospital_order', 'submit_once' => (string) Str::uuid()];
+        $this->actingAs($staff)->post('/organization/stock/dispatch', $dispatch)->assertSessionHas('success');
+        $this->actingAs($staff)->post('/organization/stock/dispatch', $dispatch)->assertSessionHas('success')->assertSessionHas('stock_tab', 'dispatch');
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(2, $this->counter($org, 'O+'));
+
+        // The stock page gives every ledger form its own token: intake, one per quick-add type, and dispatch.
+        $page = $this->actingAs($staff)->get(route('organization.stock.index'))->assertOk()->getContent();
+        preg_match_all('/name="submit_once" value="([^"]+)"/', $page, $tokens);
+        $this->assertCount(10, array_unique($tokens[1]));
+    }
+
+    public function test_a_stock_form_that_was_refused_can_be_sent_again(): void
+    {
+        $org = $this->organization();
+        $this->stock($org, 'A+', 1);
+
+        // Not enough bags: refused, and the token is freed rather than spent.
+        $dispatch = ['blood_type' => 'A+', 'units' => 2, 'reason' => 'hospital_order', 'submit_once' => (string) Str::uuid()];
+        $this->actingAs($org->user)->post('/organization/stock/dispatch', $dispatch)->assertSessionHas('error');
+        $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
+
+        // Once the bags are there, the same form goes through.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'A+', 'units' => 2]);
+        $this->actingAs($org->user)->post('/organization/stock/dispatch', $dispatch)->assertSessionHas('success');
+        $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
+
+        // The same for an intake the rules refuse after the form is checked.
+        $intake = ['blood_type' => 'B+', 'units' => 1, 'collected_on' => now()->subDays(200)->toDateString(), 'submit_once' => (string) Str::uuid()];
+        $this->actingAs($org->user)->post('/organization/stock/intake', $intake)->assertSessionHasErrors('expires_at');
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['collected_on' => now()->toDateString()] + $intake)->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->unitsAvailable($org, 'B+'));
+    }
+
+    public function test_a_form_changed_after_going_back_is_recorded_as_new(): void
+    {
+        $org = $this->organization();
+        $token = (string) Str::uuid();
+
+        // Staff record two O+ bags, press Back (the page keeps its token), change the form and send it.
+        // It is a different batch, so dropping it as a repeat would lose stock without saying so.
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 2, 'submit_once' => $token]);
+        $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'A+', 'units' => 1, 'submit_once' => $token]);
+
+        $this->assertSame(2, $this->unitsAvailable($org, 'O+'));
+        $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
+    }
+
+    public function test_two_sends_at_once_record_one_donation_for_a_response(): void
+    {
+        $org = $this->organization();
+        $donor = $this->donor('O+');
+        $request = $this->bloodRequest($org);
+        $response = Response::create(['blood_request_id' => $request->id, 'donor_id' => $donor->id, 'status' => 'confirmed']);
+
+        // The other send saves its donation after this one passed the first check and before it writes.
+        $raced = false;
+        Event::listen(TransactionBeginning::class, function () use (&$raced, $org, $request, $donor) {
+            if ($raced) {
+                return;
+            }
+            $raced = true;
+            Donation::create([
+                'donor_id' => $donor->id,
+                'blood_request_id' => $request->id,
+                'organization_id' => $org->id,
+                'blood_type' => 'O+',
+                'units' => 1,
+                'donation_date' => now()->localDate()->toDateString(),
+                'location' => $org->org_name,
+            ]);
+        });
+
+        $this->actingAs($org->user)
+            ->post("/organization/requests/{$request->id}/responses/{$response->id}/donation", ['blood_type' => 'O+'])
+            ->assertSessionHas('error', 'A donation has already been recorded for this donor.');
+
+        $this->assertTrue($raced);
+        $this->assertSame(1, Donation::where('blood_request_id', $request->id)->count());
+        $this->assertSame(0, $this->unitsAvailable($org, 'O+'));
     }
 }

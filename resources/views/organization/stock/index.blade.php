@@ -339,6 +339,7 @@
                     <div class="modal-body">
                         <form method="POST" action="{{ route('organization.stock.intake') }}">
                             @csrf
+                            <x-submit-once />
                             <input type="hidden" name="_stock_tab" value="intake">
                             <div class="row g-3 mb-3">
                                 <div class="col-7">
@@ -425,6 +426,7 @@
                             @foreach ($bloodTypes as $type)
                                 <form method="POST" action="{{ route('organization.stock.intake') }}">
                                     @csrf
+                                    <x-submit-once />
                                     <input type="hidden" name="blood_type" value="{{ $type }}">
                                     <input type="hidden" name="units" value="1">
                                     <button type="submit">{{ $type }}</button>
@@ -460,6 +462,7 @@
                         <p class="ob-muted">A hospital order, a discard or a transfer. Units are taken from the batch that expires soonest.</p>
                         <form method="POST" action="{{ route('organization.stock.dispatch') }}">
                             @csrf
+                            <x-submit-once />
                             <input type="hidden" name="_stock_tab" value="dispatch">
                             <div class="row g-3 mb-3">
                                 <div class="col-7">
