@@ -37,6 +37,10 @@ Fill in the `[Group name]` and `[Member 1]`–`[Member 4]` placeholders on slide
 3. Open one browser window per portal, ideally separate profiles or private windows, so each person stays signed in.
 4. Have VS Code open on the project in case the panel asks to see code.
 5. Charge a phone and open the site on it for slide 12. Use the address `composer public` prints, or a phone on the same Wi‑Fi.
+6. Run `composer dev` at least 10 minutes early, so waiting background jobs finish. Without it the administrator's dashboard says "Background work has stopped".
+7. Put any PDF, JPG or PNG under 5 MB on the desktop. The blood request form needs a proof document.
+8. **Check the dates.** The demo data was made on 25 Nov 2026. Its 3 requests are needed by **29 Nov**, the 3 O− bags expire and the first drive is held on **30 Nov**, and the second drive is on **7 Dec**. If you present after 29 Nov, refresh the demo database first; the numbers below will not match otherwise.
+9. A rehearsal changes the demo data. Back it up first and restore it afterwards (XAMPP's `mysqldump` and `mysql`, database `bloodlink_demo` only).
 
 ## Demo accounts (demo database only)
 
@@ -56,26 +60,26 @@ Demo City Blood Bank (Davao City) starts with A+ 7, B+ 5, AB+ 2, O+ 9 and O− 3
 Keep each step short and say what is happening as you click.
 
 **Member 1: requester (3 min)**
-1. Show the public home page, then **Find a Drive** (list and map).
-2. Sign in as the requester and go to **Request Blood**. Ask Demo City Blood Bank for **2 bags of O+**, then send.
-3. Open **My Requests**: the request shows its steps, with "Sent" done.
+1. Show the public home page, then **Find Donation Drive** (list and map).
+2. Sign in as the requester and go to **Request Blood**. Press **File a request** on Demo City Blood Bank: **O+**, **2** bags, hospital **Davao Medical Center**, city Davao City, a needed-by date, a reason and the proof file. Press **Review request**, then **Send request**.
+3. On **My Requests**, click the new request: its progress shows "Sent to the blood bank".
 
 **Member 2: blood bank (4 min)**
-1. Sign in as `bloodbank@`. The dashboard's **Needs your attention** lists the new request.
+1. Sign in as `bloodbank@`. The dashboard's **Needs your attention** lists the new request. An older 2-bag O+ request is listed **above** it, so open the one marked "Sent … ago" in seconds or minutes.
 2. Open it and **confirm priority**. Then **dispatch**: two bags leave stock, oldest expiry first, and the page lists their bag numbers (`BL-…`).
 3. Click a bag number to open **Trace a bag**: where it came from and where it went.
 4. Open **Stock**: O+ went from 9 to 7. Show **Record intake** if time allows.
 5. Go back to the requester's window: **My Requests** shows it released, and the bell has the update.
 
 **Member 3: donor (2 min)**
-1. Sign in as `donor1@`. Show the **donor card** with blood type and next eligible date.
-2. Open **Drives** and sign up for the Demo University Blood Drive. The drive page shows the **check-in QR code** that staff scan on the day.
-3. Show **Donation History**.
+1. Sign in as `donor1@`. The dashboard shows when this donor can give again.
+2. Open **Find Donation Drive** and sign up for the Demo University Blood Drive. The drive page shows the **check-in QR code** that staff scan on the day.
+3. Show **Donation History**, then **View my donor card** (blood type and verification).
 
 **Member 4: administrator (3 min)**
 1. Sign in as `admin@`. Show the dashboard, **System health**, and the **Waiting for review** list.
 2. Open the **Audit log**: the priority confirmation and dispatch Member 2 just did are there, with who did them.
-3. Open **Insights**, then sign in as `sim.bank@` (Organization) to show the **demand forecast** built on 18 months of history. Point out that the panel labels it as not real demand.
+3. Open **Insights**, then sign in as `sim.bank@` (Organization). Press **Show** on **Trends and forecast** to open the **demand forecast** built on 18 months of history. Point out that the panel labels it as not real demand.
 4. Open the site on a phone: the drawer, the bottom tab bar, and the installable app.
 
 If something fails during the demo, say so calmly, show the error message the app gives, and move on. That is the error-handling criterion working.
@@ -173,7 +177,7 @@ bcrypt through Laravel's `Hash::make`. It is slow on purpose and salted per pass
 Dispatch runs in a database transaction and locks the request and stock rows (`lockForUpdate`), so a second dispatch waits for the first and then sees the new count.
 
 **What happens if the same form is submitted twice?**
-Three layers. The browser stops a second click on a busy button. The stock forms carry a one-time token (`app/Support/SubmitOnce.php`), so a resend after the Back button changes nothing. Where the database has a unique key, it refuses the second row and `bootstrap/app.php` shows "That was already recorded. Nothing was saved twice." instead of an error page.
+Three layers. The browser stops a second click on a busy button. The stock forms carry a one-time token (`app/Support/SubmitOnce.php`), so if the answer never arrives and staff send the same form again, nothing is added or taken twice. Where the database has a unique key, it refuses the second row and `bootstrap/app.php` shows "That was already recorded. Nothing was saved twice." instead of an error page.
 
 **How do you stop a donor from opening the admin pages?**
 Route middleware. `EnsureAdmin` answers 404 so the address does not even confirm it exists, and each admin action checks the role again. Organization pages check that the record belongs to the user's organization.
@@ -185,7 +189,10 @@ An organization has staff, a document, a verification status and a location. Tha
 28. The core ones are `users`, `organizations`, `donor_profiles`, `blood_requests`, `blood_units` (one row per bag), `blood_stock` (running totals), `stock_movements` (every change), `donation_drives`, `drive_signups`, `drive_donations` and `audit_logs`.
 
 **What does the forecast do, and is it real data?**
-It averages the last three complete months of requests per blood type, and compares two other simple models against that average. The history in the demo is simulated and labelled "not real demand". It only advises; it never changes the order of requests.
+By default it averages the last three complete months of requests per blood type. A trend model and a "same month last year" model are scored against that average on past months; one replaces it only if its error is at least 5% lower. With 18 months of history only the average and the trend can be tested. The panel prints its own error next to the guess "same as the month before". On 26 Nov that guess was closer (7.1 bags against 9.4), and the app says so openly. The history in the demo is simulated and labelled "not real demand", so it says nothing about real accuracy. The forecast only advises; it never changes the order of requests.
+
+**Why can a donor sign up for a drive before they may give again?**
+Sign-up is open to every member and tells the organizer who to expect. The dashboard shows the date they can give again, and donor alerts skip people who are still inside the three-month wait.
 
 **How did you test it?**
 369 automated feature and unit tests run against a separate test database (`php artisan test`). They cover access control, the request flow, the stock ledger, security attacks and more.
