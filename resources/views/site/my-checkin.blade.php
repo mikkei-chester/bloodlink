@@ -48,6 +48,7 @@
     </style>
 </head>
 <body>
+@include('partials.test-site-banner')
     <div class="bar"><x-brand-mark size="26" /> BLOODLINK</div>
     <main>
         <div class="card">

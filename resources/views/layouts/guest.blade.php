@@ -24,6 +24,7 @@
         </style>
     </head>
     <body>
+    @include('partials.test-site-banner')
         {{ $slot }}
         @stack('scripts')
     </body>

@@ -55,6 +55,7 @@
     </style>
 </head>
 <body>
+@include('partials.test-site-banner')
 
     <div class="app-shell">
 

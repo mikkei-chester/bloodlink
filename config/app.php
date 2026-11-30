@@ -15,6 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // A copy of BloodLink run for testing (deploy/laptop/start-test-site.ps1): every page shows a banner
+    // saying the data is made up. Never set on the real site.
+    'test_site' => (bool) env('APP_TEST_SITE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
