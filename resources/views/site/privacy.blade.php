@@ -74,7 +74,7 @@
           <thead><tr><th>Who</th><th>What they can see</th></tr></thead>
           <tbody>
             <tr><td>Other donors</td><td>On the open requests page they see only the need: blood type, number of bags, hospital, city, the priority the blood bank set and the needed-by date. They never see the requester's name or contact details.</td></tr>
-            <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document.</td></tr>
+            <tr><td>The blood bank you send a request to</td><td>Your name, your email or phone, the request details and the proof document. If you cancel the request, it is told. If you receive the same blood type on another of your requests while this one is still open, it is told that, so it can confirm you still need the bags; it is not told which blood bank released them.</td></tr>
             <tr><td>A blood bank you offer to help or whose drive you sign up for</td><td>Your name and the blood type on your donor card.</td></tr>
             <tr><td>Blood bank staff logging a donation</td><td>They can find a member by name, by the exact email the member gives them, or by scanning the member's check-in code, to attach the donation to the right account. They see your name, city, the blood type on your donor card and whether your last donation was long enough ago, never your email or phone. Messages to donors are sent by BloodLink, not by the blood bank.</td></tr>
             <tr><td>A blood bank, in its own downloads</td><td>A blood bank can download its records as a spreadsheet: the requests sent to it (with the requester's name), its stock movements, and who donated at its drives. Administrators can download organizations and requests, without the requester's name.</td></tr>
@@ -100,8 +100,9 @@
         <h2 id="keep">6. Storage and deletion</h2>
         <ul>
           <li>You can change your name, email, phone and city in your profile, and your password in Account Settings.</li>
-          <li>You can delete your account in Account Settings. This removes your account, your donor card and, for an organization account, the organization.</li>
-          <li>Blood requests and donation records are kept after an account is deleted, with the name removed. Blood banks need these records to trace where each unit of blood came from and where it went.</li>
+          <li>You can delete your account in Account Settings. This removes your account and your donor card, and cancels your open blood requests, telling the blood bank. An organization that has nothing recorded yet is removed with its owner's account. Once it has stock, drives, requests or staff, the owner's account cannot be deleted; an administrator can suspend the organization instead.</li>
+          <li>Blood requests and donation records are kept after an account is deleted, with the name removed from them. Blood banks need these records to trace where each unit of blood came from and where it went.</li>
+          <li>The record of actions on the platform keeps the wording of past entries, which can include a name or email address, also after the account is deleted.</li>
           <li>We keep information for as long as the account exists, or as long as a blood bank needs the related record.</li>
         </ul>
 

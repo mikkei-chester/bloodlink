@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\AccountDeletion;
 use App\Support\Appearance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -112,9 +115,24 @@ class ProfileController extends Controller
             );
         }
 
-        Auth::logout();
+        if ($organization = $user->organizationThatKeepsThisAccount()) {
+            return Redirect::route('profile.edit')->withErrors(
+                ['password' => "This account cannot be deleted, because {$organization->org_name} has records that must be kept. Ask an administrator to suspend the organization instead."],
+                'userDeletion'
+            );
+        }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            // Written while still signed in, so the entries belong to this account. No name or email:
+            // the account is being deleted.
+            AccountDeletion::closeOpenRequests($user);
+            AuditLog::record('Account Deleted', 'An account was deleted by its owner.');
+
+            // Signed out first: signing out afterwards would save the deleted account back.
+            Auth::logout();
+
+            $user->delete();
+        });
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

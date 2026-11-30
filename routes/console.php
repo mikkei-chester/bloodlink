@@ -15,17 +15,20 @@ use App\Notifications\DonorEligibleAgain;
 use App\Notifications\DriveReminder;
 use App\Notifications\RequestClosingSoon;
 use App\Notifications\UnitsExpiringSoon;
+use App\Support\CloseBloodRequest;
 use App\Support\DataChecks;
 use App\Support\Simulation\SimulatedWorld;
+use App\Support\Stock\StockTransaction;
 use App\Support\StockAlerts;
 use App\Support\SystemHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -53,11 +56,64 @@ Artisan::command('bloodlink:make-admin {email : Email of an existing account}', 
     }
 
     $user->update(['role' => 'admin']);
+    AuditLog::record('Role Changed', "{$user->name} ({$user->email}) was given administrator access from the server command line.");
 
     $this->info("{$user->name} ({$email}) is now an administrator.");
 
     return 0;
 })->purpose('Give an existing account the administrator role');
+
+// There is deliberately no default administrator account. Whoever has a terminal on the server makes
+// the first one here and chooses the password; it is never an option, so it stays out of shell history.
+Artisan::command('bloodlink:create-admin', function () {
+    if (! $this->input->isInteractive()) {
+        $this->error('This command needs a terminal, because it asks for the password.');
+
+        return 1;
+    }
+
+    $name = trim((string) $this->ask('Name'));
+    $email = strtolower(trim((string) $this->ask('Email')));
+
+    if (User::where('email', $email)->exists()) {
+        $this->error("{$email} already has an account. To make it an administrator, run: php artisan bloodlink:make-admin {$email}");
+
+        return 1;
+    }
+
+    $check = Validator::make(compact('name', 'email'), [
+        'name' => ['required', 'string', 'max:255'],
+        'email' => ['required', 'email', 'max:255'],
+    ]);
+
+    if ($check->passes()) {
+        $password = (string) $this->secret('Password (hidden as you type)');
+
+        $check = Validator::make([
+            'password' => $password,
+            'password_confirmation' => (string) $this->secret('Type the password again'),
+        ], ['password' => ['required', 'confirmed', Password::defaults()]]);
+    }
+
+    if ($check->fails()) {
+        foreach ($check->errors()->all() as $message) {
+            $this->error($message);
+        }
+
+        return 1;
+    }
+
+    $user = User::create(['name' => $name, 'email' => $email, 'password' => $password, 'role' => 'admin']);
+
+    // Confirmed from the start: no email goes to an unconfirmed address, including the security alerts.
+    $user->forceFill(['email_verified_at' => now()])->save();
+
+    AuditLog::record('Account Created', "{$user->name} ({$user->email}) was created as an administrator from the server command line.");
+
+    $this->info("{$user->name} ({$email}) is now an administrator. Sign in on the normal login page.");
+
+    return 0;
+})->purpose('Create the first (or another) administrator account');
 
 Artisan::command('bloodlink:expire-units {--simulated-only : Act only on the simulated bank and accounts of bloodlink:simulate}', function () {
     $today = now()->localDate()->toDateString();
@@ -70,7 +126,7 @@ Artisan::command('bloodlink:expire-units {--simulated-only : Act only on the sim
         ->get();
 
     foreach ($groups as $group) {
-        DB::transaction(function () use ($group, $today) {
+        StockTransaction::run($group->organization_id, function () use ($group, $today) {
             $ids = BloodUnit::where('organization_id', $group->organization_id)
                 ->where('blood_type', $group->blood_type)
                 ->where('status', 'available')
@@ -123,8 +179,13 @@ Artisan::command('bloodlink:expire-requests {--simulated-only : Act only on the 
         ->whereDate('expires_at', '<', $today)
         ->get();
 
+    $closed = 0;
     foreach ($requests as $bloodRequest) {
-        $bloodRequest->update(['status' => 'expired']);
+        // Released or cancelled since the list was read: leave it as it is.
+        if (! CloseBloodRequest::handle($bloodRequest, 'expired')) {
+            continue;
+        }
+        $closed++;
 
         $bloodRequest->requester?->notify(new BloodRequestStatusUpdated($bloodRequest, 'expired'));
 
@@ -148,7 +209,7 @@ Artisan::command('bloodlink:expire-requests {--simulated-only : Act only on the 
         $bloodRequest->update(['closing_warned_at' => now()]);
     }
 
-    $this->info($requests->count().' request(s) past their need-by date closed, '.$closing->count().' requester(s) warned of tomorrow\'s need-by date.');
+    $this->info($closed.' request(s) past their need-by date closed, '.$closing->count().' requester(s) warned of tomorrow\'s need-by date.');
 
     return 0;
 })->purpose('Close open and awaiting-stock requests whose need-by date has passed, and warn requesters the day before');
@@ -247,7 +308,7 @@ Artisan::command('bloodlink:reconcile-stock {--fix : Set each wrong counter to t
     }
 
     foreach ($rows as [$orgId, $type, $counter, $available, $difference]) {
-        DB::transaction(function () use ($orgId, $type, $counter, $available, $difference) {
+        StockTransaction::run($orgId, function () use ($orgId, $type, $counter, $available, $difference) {
             $stock = BloodStock::firstOrCreate(['organization_id' => $orgId, 'blood_type' => $type], ['units_available' => 0]);
             $stock->update(['units_available' => $available]);
 

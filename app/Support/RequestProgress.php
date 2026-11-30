@@ -74,6 +74,7 @@ class RequestProgress
         $steps[] = match ($status) {
             'fulfilled' => ['label' => 'Bags released', 'detail' => 'Arrange pickup with the blood bank.', 'state' => 'done', 'date' => $date($request->dispatched_at)],
             'expired' => ['label' => 'Closed', 'detail' => 'The need-by date passed before the bags were released.', 'state' => 'closed', 'date' => $date($events['expired'] ?? $request->updated_at)],
+            'cancelled' => ['label' => 'Cancelled', 'detail' => 'You cancelled this request.', 'state' => 'closed', 'date' => $date($request->updated_at)],
             default => ['label' => 'Bags released', 'detail' => 'You will be told here and by email when they are ready.', 'state' => 'todo', 'date' => null],
         };
 

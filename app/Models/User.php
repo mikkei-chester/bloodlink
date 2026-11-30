@@ -70,6 +70,18 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * The organization this account owns when that organization has records, which makes the account
+     * impossible to delete: deleting it would delete the organization and, with it, its stock, bag
+     * history, drives and staff list. An organization with nothing yet (an applicant) can still go.
+     */
+    public function organizationThatKeepsThisAccount(): ?Organization
+    {
+        $owned = $this->organization()->first();
+
+        return $owned?->hasRecords() ? $owned : null;
+    }
+
+    /**
      * The password reset email in BloodLink's words instead of Laravel's.
      */
     public function sendPasswordResetNotification($token): void

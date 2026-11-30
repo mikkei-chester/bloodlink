@@ -175,17 +175,23 @@
                     </div>
                 @endif
 
-                @unless ($isSelf)
+                @php $keptBy = $user->organizationThatKeepsThisAccount(); @endphp
+                @if (! $isSelf && $keptBy)
                     <div class="us-danger">
                         <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="ph-fill ph-warning"></i> Delete account</p>
-                        <p class="ob-muted mb-3">Removes the account{{ $user->donorProfile ? ' and its donor card' : '' }}{{ $user->organization ? ' and its organization' : '' }} for good. Requests and donations are kept without the name.</p>
+                        <p class="ob-muted mb-0">This account cannot be deleted, because {{ $keptBy->org_name }} has records (stock, drives, requests or staff) that must be kept. Suspend the organization on the <a href="{{ route('admin.organizations.index', ['status' => $keptBy->verification_status]) }}#org-{{ $keptBy->id }}" class="ob-link">Organizations page</a> instead.</p>
+                    </div>
+                @elseif (! $isSelf)
+                    <div class="us-danger">
+                        <p class="ob-panel-title mb-1" style="color:#A6322F;"><i class="ph-fill ph-warning"></i> Delete account</p>
+                        <p class="ob-muted mb-3">Removes the account{{ $user->donorProfile ? ' and its donor card' : '' }}{{ $user->organization ? ' and its organization' : '' }} for good. Open blood requests are cancelled and the blood bank is told. Past requests and donations are kept without the name on them.</p>
                         <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Delete {{ $user->name }} permanently? This cannot be undone.">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="us-danger-btn"><i class="ph ph-trash"></i> Delete this account</button>
                         </form>
                     </div>
-                @endunless
+                @endif
             </div>
         </div>
 

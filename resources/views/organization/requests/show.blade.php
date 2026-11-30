@@ -6,7 +6,12 @@
             'awaiting_stock' => ['class' => 'fdo-badge-awaiting', 'icon' => 'bi-box-seam', 'label' => 'Awaiting Stock'],
             'fulfilled'      => ['class' => 'fdo-badge-fulfilled', 'icon' => 'bi-check-circle-fill', 'label' => 'Fulfilled'],
             'expired'        => ['class' => 'fdo-badge-expired', 'icon' => 'bi-clock-history', 'label' => 'Expired'],
+            'cancelled'      => ['class' => 'fdo-badge-expired', 'icon' => 'bi-x-circle', 'label' => 'Cancelled'],
         ];
+
+        $dispatchConfirm = $receivedElsewhereAt
+            ? 'This requester has received '.$bloodRequest->blood_type_needed.' blood on another request. Release only if they confirmed they still need these bags. Continue?'
+            : null;
 
         $urgencyColors = ['low' => '#2F7B4C', 'medium' => '#E0A030', 'critical' => '#A6322F'];
         $status = $bloodRequest->status;
@@ -94,6 +99,13 @@
         <div class="fdo-alert fdo-alert-danger">
             <i class="ph-fill ph-warning"></i>
             {{ session('error') }}
+        </div>
+    @endif
+
+    @if ($receivedElsewhereAt)
+        <div class="fdo-alert fdo-alert-warning" role="note">
+            <i class="ph-fill ph-warning"></i>
+            <span>This requester has received {{ $bloodRequest->blood_type_needed }} blood on another request since sending this one ({{ $receivedElsewhereAt->toDisplay()->format('M j, Y') }}). Confirm they still need it before releasing.</span>
         </div>
     @endif
 
@@ -246,7 +258,7 @@
             @endif
 
             @if($status === 'open' && $bloodRequest->priority_confirmed)
-                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
+                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
                     @csrf
                     <button type="submit" class="fdo-btn-primary">
                         <i class="ph ph-tray-arrow-up"></i> Dispatch Units
@@ -255,7 +267,7 @@
             @endif
 
             @if($status === 'awaiting_stock')
-                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}">
+                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
                     @csrf
                     <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
                         <i class="ph ph-arrow-clockwise"></i> Retry Dispatch

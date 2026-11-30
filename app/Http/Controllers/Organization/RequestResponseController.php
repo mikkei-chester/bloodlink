@@ -12,8 +12,8 @@ use App\Models\DonorProfile;
 use App\Models\Response;
 use App\Models\StockMovement;
 use App\Notifications\DonorResponseUpdated;
+use App\Support\Stock\StockTransaction;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class RequestResponseController extends Controller
 {
@@ -70,7 +70,7 @@ class RequestResponseController extends Controller
         // One person gives one bag of whole blood per donation.
         $data['units'] = (int) config('blood.bags_per_donation');
 
-        $recorded = DB::transaction(function () use ($org, $bloodRequest, $response, $data) {
+        $recorded = StockTransaction::run($org->id, function () use ($org, $bloodRequest, $response, $data) {
             // Checked again under a lock on the response: two sends at once both pass the check
             // above, and only the first may add a bag.
             Response::whereKey($response->id)->lockForUpdate()->first();

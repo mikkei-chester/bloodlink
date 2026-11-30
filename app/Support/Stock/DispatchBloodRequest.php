@@ -10,8 +10,9 @@ use App\Models\Organization;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
+use App\Notifications\RequesterReceivedElsewhere;
 use App\Support\DonorAlerts;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Issues bags to a blood request. This is the only way bags are issued to a request: the stock page's
@@ -33,7 +34,7 @@ class DispatchBloodRequest
     {
         $actorId = ($actor ?? auth()->user())?->id;
 
-        return DB::transaction(function () use ($org, $bloodRequest, $actorId) {
+        return StockTransaction::run($org->id, function () use ($org, $bloodRequest, $actorId) {
             // Lock the request, then its stock row, so two dispatches cannot both pass the checks.
             $bloodRequest = BloodRequest::whereKey($bloodRequest->id)->lockForUpdate()->first();
 
@@ -47,6 +48,10 @@ class DispatchBloodRequest
 
             if ($bloodRequest->status === 'expired') {
                 return new DispatchResult(DispatchResult::EXPIRED, $bloodRequest);
+            }
+
+            if ($bloodRequest->status === 'cancelled') {
+                return new DispatchResult(DispatchResult::CANCELLED, $bloodRequest);
             }
 
             $stock = BloodStock::where('organization_id', $org->id)
@@ -98,9 +103,19 @@ class DispatchBloodRequest
 
             $bloodRequest->update(['status' => 'fulfilled', 'dispatched_at' => now(), 'dispatched_by' => $actorId]);
 
+            // The same need may be waiting at other blood banks too. Nothing is closed for them: the
+            // requester is asked, and each of those teams is told to confirm before releasing.
+            $others = $bloodRequest->otherOpenForSameNeed()->with('organization')->get();
+
             $bloodRequest->requester?->notify(new BloodRequestStatusUpdated(
-                $bloodRequest, 'dispatched'
+                $bloodRequest, 'dispatched', $others->isEmpty() ? null : (string) $others->count()
             ));
+
+            foreach ($others as $other) {
+                if ($other->organization) {
+                    Notification::send($other->organization->teamUsers(), new RequesterReceivedElsewhere($other));
+                }
+            }
 
             AuditLog::record('Request Dispatched', "Request #{$bloodRequest->id} fulfilled — {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} deducted.");
 

@@ -12,7 +12,6 @@ use App\Models\Organization;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\DriveDonationRecorded;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Logs one person's visit to a drive. When they attended, the bag goes into stock (bag, counter and
@@ -50,7 +49,7 @@ class LogDriveDonation
         // One person gives one bag of whole blood per donation; the number is not typed in.
         $data['units_donated'] = (int) config('blood.bags_per_donation');
 
-        $donation = DB::transaction(function () use ($org, $drive, $data, $actorId) {
+        $donation = StockTransaction::run($org->id, function () use ($org, $drive, $data, $actorId) {
             $donation = DriveDonation::create($data);
 
             $donorLabel = $donation->donor_id ? "donor #{$donation->donor_id}" : ($data['walk_in_name'] ?? 'a walk-in');

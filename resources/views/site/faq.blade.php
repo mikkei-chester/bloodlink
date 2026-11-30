@@ -27,13 +27,14 @@
       ['asking', 'Asking for blood', [
         ['request', 'How do I request blood for a patient?', 'Log in and open Request Blood.', 'Choose a blood bank, then enter the patient’s blood type, how many bags, the date you need them by and the hospital, and attach the doctor’s request. The blood bank reviews it and confirms its priority.'],
         ['after-request', 'What happens after I send a request?', 'You can follow every step in My Requests.', 'Each step shows its date: sent, priority confirmed, waiting for stock if the type is short, then released or closed. If the blood bank is short, BloodLink asks matching donors in its city and shows other facilities that have the type.'],
+        ['cancel-request', 'Can I cancel a request, or ask more than one blood bank?', 'Yes, cancel what you no longer need.', 'Each request goes to one blood bank. If you send the same need to more than one, cancel the others in My Requests once you have the blood. When one releases bags, the others are asked to confirm you still need theirs; nothing is cancelled for you.'],
         ['donors-see-name', 'Will donors see my name?', 'No.', 'Donors see the blood type needed, the blood bank and the priority it set, never who asked for the blood.'],
       ]],
       ['account', 'Your account and privacy', [
         ['create-account', 'How do I create an account?', 'Get Involved, then Donor / Requester.', 'Enter your name, email, city and a password, and accept the terms. A phone number is optional. Add your blood type later, on your donor card.'],
         ['forgot-password', 'I forgot my password. What now?', 'Use “Forgot your password?” on the login page.', 'Follow the link in the email we send you. Choosing a new password signs you out on every device.'],
         ['who-sees-contact', 'Do blood banks see my email or phone number?', 'No, never.', 'Organizations see what they need to match and schedule donors, such as your name, city and blood type. BloodLink sends every message for them.'],
-        ['delete-account', 'Can I delete my account?', 'Yes, at any time.', 'Open your profile and choose Delete account.'],
+        ['delete-account', 'Can I delete my account?', 'Yes, with one exception.', 'Open your profile and choose Delete account. Your open blood requests are cancelled. The owner of an organization that already has records cannot delete that account; an administrator can suspend the organization instead.'],
       ]],
       ['blood-banks', 'For blood banks', [
         ['join', 'How does a hospital or blood bank join?', 'Register, upload your documents, and wait for approval.', 'An administrator checks your documents. If something is missing you will see a note, and you can send a new document from the same page. Until you are approved, your organization does not appear on BloodLink.'],

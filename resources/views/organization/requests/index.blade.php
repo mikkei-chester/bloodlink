@@ -6,6 +6,7 @@
             'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
             'fulfilled' => ['Fulfilled', 'ob-badge-green'],
             'expired' => ['Expired', 'ob-badge-grey'],
+            'cancelled' => ['Cancelled', 'ob-badge-grey'],
         ];
 
         $filterStatus = request('status', 'all');
@@ -20,6 +21,7 @@
             'awaiting_stock' => 'Awaiting stock',
             'fulfilled' => 'Fulfilled',
             'expired' => 'Expired',
+            'cancelled' => 'Cancelled',
         ];
     @endphp
 
@@ -119,7 +121,9 @@
                                 $urgency = $req->effective_urgency;
                                 $daysLeft = $req->expires_at ? (int) floor(now()->localDate()->diffInDays($req->expires_at->copy()->startOfDay(), false)) : null;
                                 $suggested = $req->suggestedPriority();
-                                $isActive = in_array($req->status, ['open', 'awaiting_stock']);
+                                $isActive = $req->isOpen();
+                                // The requester got this type on another request since sending this one.
+                                $checkFirst = $req->receivedElsewhereAt() !== null;
                             @endphp
                             <tr>
                                 <td>
@@ -148,7 +152,12 @@
                                         <div class="ob-muted">suggested {{ ucfirst($suggested) }}</div>
                                     @endif
                                 </td>
-                                <td><span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
+                                <td>
+                                    <span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                                    @if ($checkFirst)
+                                        <div class="br-urgent mt-1" style="font-size:.8rem;" title="This requester received {{ $req->blood_type_needed }} blood on another request. Confirm they still need these bags.">Check before releasing</div>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($req->expires_at)
                                         <div>{{ $req->expires_at->format('M j, Y') }}</div>
@@ -162,8 +171,11 @@
                                     @endif
                                 </td>
                                 <td>
+                                    {{-- A closed request has nothing left to do. --}}
+                                    @if (! $isActive)
+                                        <span class="ob-muted">—</span>
                                     {{-- Step 1: set the priority (pre-filled with the suggestion) --}}
-                                    @unless ($req->priority_confirmed)
+                                    @elseif (! $req->priority_confirmed)
                                         <form method="POST" action="{{ route('organization.requests.priority', $req) }}" class="d-flex gap-2">
                                             @csrf
                                             <select name="confirmed_urgency" class="form-select br-action-select" aria-label="Priority to confirm">
@@ -174,13 +186,13 @@
                                             <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Confirm</button>
                                         </form>
                                     {{-- Step 2: dispatch (only after priority is confirmed) --}}
-                                    @elseif ($isActive)
+                                    @else
                                         @php
                                             $availableNow = (int) ($stockByType[$req->blood_type_needed] ?? 0);
                                             $enough = $availableNow >= $req->units_needed;
                                         @endphp
                                         <div class="d-flex gap-2 flex-wrap">
-                                            <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}">
+                                            <form method="POST" action="{{ route('organization.requests.dispatch', $req) }}" @if ($checkFirst) data-confirm="This requester has received {{ $req->blood_type_needed }} blood on another request. Release only if they confirmed they still need these bags. Continue?" @endif>
                                                 @csrf
                                                 <button type="submit" class="ob-btn ob-btn-sm {{ $enough ? 'ob-btn-primary' : '' }}" title="Release units, soonest expiry first">
                                                     <i class="{{ \App\Support\Icons::classes($req->status === 'awaiting_stock' ? 'arrow-repeat' : 'box-arrow-up') }}"></i>
@@ -195,9 +207,7 @@
                                             @endif
                                         </div>
                                         <div class="ob-muted mt-1">{{ $availableNow }} of {{ $req->units_needed }} {{ $req->blood_type_needed }} in stock</div>
-                                    @else
-                                        <span class="ob-muted">—</span>
-                                    @endunless
+                                    @endif
                                 </td>
                             </tr>
                         @empty

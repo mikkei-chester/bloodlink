@@ -13,10 +13,10 @@ use App\Support\DemandForecast;
 use App\Support\Stock\IntakeResult;
 use App\Support\Stock\RecordIntake;
 use App\Support\Stock\StockLabels;
+use App\Support\Stock\StockTransaction;
 use App\Support\SubmitOnce;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -254,7 +254,7 @@ class StockController extends OrganizationController
         }
 
         try {
-            DB::transaction(function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
+            StockTransaction::run($org->id, function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
                 // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
                 // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
@@ -299,6 +299,10 @@ class StockController extends OrganizationController
 
                 AuditLog::record('Stock '.ucfirst(strtolower($movementType)), "Removed {$units} unit(s) of {$data['blood_type']} from stock ({$reference}).");
             });
+        } catch (\PDOException $e) {
+            // A database failure is not a refusal, and its text is not for staff.
+            SubmitOnce::release($request);
+            throw $e;
         } catch (\RuntimeException $e) {
             SubmitOnce::release($request);
 
@@ -347,7 +351,7 @@ class StockController extends OrganizationController
         $reference = $isDiscard ? 'Expired/Discarded' : 'Priority Dispatch';
 
         try {
-            DB::transaction(function () use ($org, $unit, $movementType, $unitStatus, $reference) {
+            StockTransaction::run($org->id, function () use ($org, $unit, $movementType, $unitStatus, $reference) {
                 $locked = BloodUnit::whereKey($unit->id)
                     ->where('status', 'available')
                     ->lockForUpdate()
@@ -381,6 +385,8 @@ class StockController extends OrganizationController
 
                 AuditLog::record('Stock '.ucfirst(strtolower($movementType)), "Removed bag {$locked->unit_number} ({$locked->blood_type}) from stock ({$reference}).");
             });
+        } catch (\PDOException $e) {
+            throw $e;
         } catch (\RuntimeException $e) {
             return back()
                 ->with('error', $e->getMessage())
@@ -454,7 +460,7 @@ class StockController extends OrganizationController
         $reason = self::CORRECTION_REASONS[$data['reason']].($note !== '' ? ": {$note}" : '');
 
         try {
-            $numbers = DB::transaction(function () use ($org, $data, $ids, $reason) {
+            $numbers = StockTransaction::run($org->id, function () use ($org, $data, $ids, $reason) {
                 $batch = BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
                     ->where('status', 'available')
@@ -497,6 +503,8 @@ class StockController extends OrganizationController
 
                 return $numbers;
             });
+        } catch (\PDOException $e) {
+            throw $e;
         } catch (\RuntimeException $e) {
             return redirect()->route('organization.stock.count', ['blood_type' => $data['blood_type']])
                 ->withInput()
@@ -522,7 +530,7 @@ class StockController extends OrganizationController
         ]);
         $type = $data['blood_type'];
 
-        $result = DB::transaction(function () use ($org, $type) {
+        $result = StockTransaction::run($org->id, function () use ($org, $type) {
             $stock = BloodStock::where('organization_id', $org->id)->where('blood_type', $type)->lockForUpdate()->first()
                 ?? BloodStock::create(['organization_id' => $org->id, 'blood_type' => $type, 'units_available' => 0]);
 

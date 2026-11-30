@@ -20,6 +20,8 @@ final class DispatchResult
 
     public const EXPIRED = 'expired';
 
+    public const CANCELLED = 'cancelled';
+
     /**
      * @param  string  $outcome  One of the constants above.
      * @param  BloodRequest  $request  The request as read under the lock, after any change made to it.

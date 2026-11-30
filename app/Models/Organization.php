@@ -95,6 +95,24 @@ class Organization extends Model
     /**
      * Only orgs that have completed admin verification.
      */
+    /**
+     * Whether anything hangs off this organization that must outlive its owner's account: bags and their
+     * history, requests, drives, donations, staff or imported totals.
+     */
+    public function hasRecords(): bool
+    {
+        $records = [BloodUnit::class, StockMovement::class, BloodRequest::class, DonationDrive::class,
+            Donation::class, OrganizationStaff::class, DemandHistoryImport::class];
+
+        foreach ($records as $model) {
+            if ($model::where('organization_id', $this->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Everyone added to this organization's staff, including removed people (see removed_at). */
     public function staff(): HasMany
     {

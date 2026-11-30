@@ -6,6 +6,7 @@
             'Awaiting Stock' => ['class' => 'ob-badge-blue', 'icon' => 'bi-box-seam', 'hint' => 'Approved, waiting for enough units to arrive.'],
             'Fulfilled' => ['class' => 'ob-badge-green', 'icon' => 'bi-check-circle-fill', 'hint' => 'Units were released for this request.'],
             'Expired' => ['class' => 'ob-badge-grey', 'icon' => 'bi-clock-history', 'hint' => 'The needed-by date passed before it was filled.'],
+            'Cancelled' => ['class' => 'ob-badge-grey', 'icon' => 'bi-x-circle', 'hint' => 'You cancelled this request.'],
         ];
 
         $counts = collect(array_keys($statusMeta))->mapWithKeys(fn ($s) => [$s => $requests->where('status', $s)->count()]);
@@ -49,6 +50,25 @@
         </div>
 
         @include('member.partials.ui')
+
+        @if ($maybeDone->isNotEmpty())
+            {{-- One need often goes to several blood banks. Ask, never close: it may be another patient. --}}
+            <div class="ob-panel mb-3" id="mrMaybeDone" role="note">
+                <p class="ob-panel-title mb-1"><i class="ph ph-question"></i> Do you still need {{ $maybeDone->count() === 1 ? 'this request' : 'these requests' }}?</p>
+                <p class="ob-muted mb-2">You have received the same blood type on another request since sending {{ $maybeDone->count() === 1 ? 'it' : 'them' }}. Cancel what you no longer need, so those bags can go to someone else.</p>
+                @foreach ($maybeDone as $r)
+                    <div class="mr-alt-row">
+                        <div class="me-auto">
+                            <strong>Request {{ $r->id }}</strong>: {{ $r->units_needed }} bag{{ $r->units_needed === 1 ? '' : 's' }} of {{ $r->blood_type_needed }} at {{ $r->organization->org_name ?? 'Unknown' }}
+                        </div>
+                        <form method="POST" action="{{ route('requests.cancel', $r) }}" data-confirm="Cancel request {{ $r->id }}? The blood bank will be told, and this cannot be undone.">
+                            @csrf
+                            <button type="submit" class="ob-btn ob-btn-sm">Cancel request</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
 
         <div class="row g-3">
             <div class="col-lg-8">
@@ -114,7 +134,8 @@
                     <div class="ob-panel mb-3">
                         <div class="ob-panel-head">
                             <p class="ob-panel-title"><i class="ph ph-chart-pie-slice"></i> By status</p>
-                            <span class="ob-muted">{{ $total }} posted</span>
+                            {{-- Cancelled requests are not charted, so the figure says so. --}}
+                            <span class="ob-muted">{{ $total - $counts['Cancelled'] }} posted{{ $counts['Cancelled'] > 0 ? ', plus '.$counts['Cancelled'].' cancelled' : '' }}</span>
                         </div>
                         @include('partials.status-bar', ['segments' => $statusBar, 'what' => 'Requests by status'])
                     </div>
@@ -127,7 +148,7 @@
                         <li><span class="dot">2</span><div><strong>Awaiting stock</strong>Only if they do not have enough units yet. Donors can offer to help.</div></li>
                         <li><span class="dot">3</span><div><strong>Fulfilled</strong>The units are released. Arrange pickup with the blood bank.</div></li>
                     </ul>
-                    <p class="ob-muted mt-2 mb-0">The blood bank can close a request once its needed-by date has passed. You get a notification at every change.</p>
+                    <p class="ob-muted mt-2 mb-0">You can cancel a request you no longer need while it is still open. The blood bank can close a request once its needed-by date has passed. You get a notification when the blood bank changes one.</p>
                 </div>
             </div>
         </div>
@@ -187,6 +208,10 @@
                 </div>
 
                 <div class="modal-footer">
+                    <form method="POST" action="" class="me-auto" id="mrCancel" data-confirm="Cancel this request? The blood bank will be told, and this cannot be undone." hidden>
+                        @csrf
+                        <button type="submit" class="ob-btn"><i class="ph ph-x-circle"></i> Cancel request</button>
+                    </form>
                     <button type="button" class="ob-btn" data-bs-dismiss="modal">Close</button>
                     <a href="#" class="ob-btn ob-btn-primary" id="mrCall"><i class="ph ph-phone"></i> Call the blood bank</a>
                 </div>
@@ -299,6 +324,11 @@
                         altList.append(row);
                     });
                 }
+
+                // Only a request that is still open can be cancelled.
+                const cancel = document.getElementById('mrCancel');
+                cancel.hidden = !r.cancelUrl;
+                cancel.setAttribute('action', r.cancelUrl || '');
 
                 const call = document.getElementById('mrCall');
                 if (r.phone) {

@@ -12,7 +12,6 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Notifications\DonationRecorded;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Records bags received outside a drive: from a walk-in donor, a registered member, or another facility.
@@ -78,7 +77,7 @@ class RecordIntake
         }
 
         $donation = null;
-        $numbers = DB::transaction(function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn, $actorId, &$donation) {
+        $numbers = StockTransaction::run($org->id, function () use ($org, $data, $source, $expiresAt, $donorId, $reference, $units, $volume, $collectedOn, $actorId, &$donation) {
             // A registered member's bag is a donation of theirs: it goes into their Donation History,
             // dashboard count and certificates like a drive or request donation, and the bag links to it.
             if ($donorId) {

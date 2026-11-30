@@ -60,13 +60,16 @@ class DemandForecast
         $now ??= CarbonImmutable::now(config('app.display_timezone'));
         $since = self::startOf('year', $now)->subYears(self::PERIODS['year'] - 1)->utc();
 
+        // A request the requester cancelled was withdrawn, often a duplicate: it is not demand.
         $requests = BloodRequest::query()
             ->when($org, fn ($q) => $q->where('organization_id', $org->id))
+            ->where('status', '!=', 'cancelled')
             ->where('created_at', '>=', $since)
             ->get(['organization_id', 'created_at', 'status', 'units_needed', 'blood_type_needed']);
 
         $first = BloodRequest::query()
             ->when($org, fn ($q) => $q->where('organization_id', $org->id))
+            ->where('status', '!=', 'cancelled')
             ->min('created_at');
         $first = $first ? CarbonImmutable::parse($first)->tz(config('app.display_timezone')) : null;
         $firstOwn = $first;

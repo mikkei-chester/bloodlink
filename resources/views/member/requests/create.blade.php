@@ -218,6 +218,8 @@
                                 <div class="ob-hint">Tinted types are in stock at this facility right now.</div>
                             </div>
 
+                            @include('member.requests.duplicate-warning')
+
                             <div class="row g-3 mb-3">
                                 <div class="col-6">
                                     <label class="ob-label" for="rbUnits">Units (bags) <span class="rb-req">*</span></label>
@@ -268,6 +270,7 @@
                     <!-- Step 2: review -->
                     <div data-step="review" style="display:none;">
                         <p class="ob-muted">Check the details. After you send it, the blood bank reviews the document and sets the priority.</p>
+                        @include('member.requests.duplicate-warning')
                         <div id="rbSummary">
                             <div class="mb-kv"><span class="k">Requesting from</span><span class="v" data-field="bank"></span></div>
                             <div class="mb-kv"><span class="k">Blood type</span><span class="v" data-field="type"></span></div>
@@ -537,6 +540,29 @@
             const drop = document.getElementById('rbDrop');
             let current = null;
 
+            // The member's own requests that are still open, to warn about sending the same need twice.
+            const openRequests = @json($openRequests);
+
+            function showDuplicates() {
+                const type = form.querySelector('input[name="blood_type_needed"]:checked');
+                const same = type ? openRequests.filter((r) => r.type === type.value) : [];
+
+                modalEl.querySelectorAll('[data-duplicate]').forEach((box) => {
+                    box.hidden = same.length === 0;
+                    if (box.hidden) return;
+                    box.querySelector('[data-duplicate-type]').textContent = type.value;
+                    const list = box.querySelector('[data-duplicate-list]');
+                    list.textContent = '';
+                    same.forEach((r) => {
+                        const line = document.createElement('div');
+                        line.textContent = `Request ${r.id}: ${r.units} bag${r.units === 1 ? '' : 's'} at ${r.org}, sent ${r.filed}`;
+                        list.appendChild(line);
+                    });
+                });
+            }
+
+            form.addEventListener('change', showDuplicates);
+
             function showStep(name) {
                 modalEl.querySelectorAll('[data-step]').forEach((el) => {
                     el.style.display = el.dataset.step === name ? '' : 'none';
@@ -567,6 +593,7 @@
                 }
 
                 selectCard(i);
+                showDuplicates();
                 showStep('form');
                 if (!modalEl.classList.contains('show')) trigger.click();
             }

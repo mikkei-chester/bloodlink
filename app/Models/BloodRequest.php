@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\RequestStatuses;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'requester_id', 'organization_id', 'blood_type_needed', 'units_needed',
@@ -70,6 +73,51 @@ class BloodRequest extends Model
     public function getEffectiveUrgencyAttribute(): ?string
     {
         return $this->priority_confirmed ? $this->confirmed_urgency : null;
+    }
+
+    /** Still waiting for bags. */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, RequestStatuses::OPEN, true);
+    }
+
+    /**
+     * The same member's other requests for the same blood type that are still open, at any blood bank.
+     * Often one need sent to several places, though it can also be a second patient.
+     */
+    public function otherOpenForSameNeed(): Builder
+    {
+        return $this->sameNeed()->whereIn('status', RequestStatuses::OPEN);
+    }
+
+    /**
+     * When this open request's requester last received the same blood type on another request, if that
+     * happened after this one was posted. A release before it was posted is an earlier need.
+     */
+    public function receivedElsewhereAt(): ?Carbon
+    {
+        if (! $this->isOpen()) {
+            return null;
+        }
+
+        return $this->sameNeed()
+            ->where('status', 'fulfilled')
+            ->where('dispatched_at', '>=', $this->created_at)
+            ->latest('dispatched_at')
+            ->first()?->dispatched_at;
+    }
+
+    private function sameNeed(): Builder
+    {
+        return static::query()
+            ->whereKeyNot($this->id)
+            ->where('blood_type_needed', $this->blood_type_needed)
+            // A deleted account leaves requester_id empty: those requests are not one person's.
+            ->when(
+                $this->requester_id,
+                fn (Builder $q) => $q->where('requester_id', $this->requester_id),
+                fn (Builder $q) => $q->whereRaw('1 = 0'),
+            );
     }
 
     /**

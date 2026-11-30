@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\DriveDonation;
 use App\Models\User;
 use App\Notifications\AccountAccessChanged;
+use App\Support\AccountDeletion;
 use App\Support\SystemHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -177,9 +178,16 @@ class UserController extends Controller
             return back()->with('error', 'The last administrator cannot be deleted.');
         }
 
-        AuditLog::record('User Deleted', "{$user->name} ({$user->email}) was removed.");
+        if ($organization = $user->organizationThatKeepsThisAccount()) {
+            return back()->with('error', "{$organization->org_name} has records that must be kept, so its owner's account cannot be deleted. Suspend the organization instead.");
+        }
 
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            AccountDeletion::closeOpenRequests($user);
+            AuditLog::record('User Deleted', "{$user->name} ({$user->email}) was removed.");
+
+            $user->delete();
+        });
 
         return redirect()->route('admin.users.index')->with('success', 'User deleted.');
     }

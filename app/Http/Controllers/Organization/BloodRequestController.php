@@ -7,6 +7,7 @@ use App\Models\BloodRequest;
 use App\Models\BloodStock;
 use App\Models\BloodUnit;
 use App\Notifications\BloodRequestStatusUpdated;
+use App\Support\CloseBloodRequest;
 use App\Support\NearbyFacilities;
 use App\Support\Stock\DispatchBloodRequest;
 use App\Support\Stock\DispatchResult;
@@ -36,6 +37,7 @@ class BloodRequestController extends OrganizationController
             'awaiting_stock' => (clone $query)->where('status', 'awaiting_stock')->count(),
             'fulfilled' => (clone $query)->where('status', 'fulfilled')->count(),
             'expired' => (clone $query)->where('status', 'expired')->count(),
+            'cancelled' => (clone $query)->where('status', 'cancelled')->count(),
         ];
 
         if ($filterStatus !== 'all') {
@@ -98,12 +100,12 @@ class BloodRequestController extends OrganizationController
                 }
                 $query->orWhere('hospital_location', 'like', '%'.$q.'%');
             }))
-            ->orderByRaw("FIELD(status, 'open', 'awaiting_stock', 'fulfilled', 'expired')")
+            ->orderByRaw("FIELD(status, 'open', 'awaiting_stock', 'fulfilled', 'expired', 'cancelled')")
             ->latest()
             ->limit(10)
             ->get();
 
-        $labels = ['open' => 'Open', 'awaiting_stock' => 'Waiting for stock', 'fulfilled' => 'Fulfilled', 'expired' => 'Expired'];
+        $labels = ['open' => 'Open', 'awaiting_stock' => 'Waiting for stock', 'fulfilled' => 'Fulfilled', 'expired' => 'Expired', 'cancelled' => 'Cancelled'];
 
         return response()->json($results->map(fn (BloodRequest $r) => [
             'id' => $r->id,
@@ -112,7 +114,7 @@ class BloodRequestController extends OrganizationController
             'hospital' => $r->hospital_location,
             'status' => $r->status,
             'status_label' => $labels[$r->status] ?? ucfirst($r->status),
-            'closed' => in_array($r->status, ['fulfilled', 'expired'], true),
+            'closed' => ! $r->isOpen(),
             'priority_confirmed' => (bool) $r->priority_confirmed,
             'need_by' => $r->expires_at?->toDisplay()->format('M j, Y'),
             'url' => route('organization.requests.show', $r),
@@ -137,7 +139,10 @@ class BloodRequestController extends OrganizationController
         // Waiting for stock: other blood banks that have the type, to refer the requester or arrange a transfer.
         $nearby = $bloodRequest->status === 'awaiting_stock' ? NearbyFacilities::withStockFor($bloodRequest) : [];
 
-        return view('organization.requests.show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby'));
+        // The requester got this type on another request after posting this one: staff confirm the need first.
+        $receivedElsewhereAt = $bloodRequest->receivedElsewhereAt();
+
+        return view('organization.requests.show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby', 'receivedElsewhereAt'));
     }
 
     public function viewRequestDocument(BloodRequest $bloodRequest)
@@ -193,6 +198,7 @@ class BloodRequestController extends OrganizationController
             DispatchResult::PRIORITY_NOT_CONFIRMED => back()->with('error', 'You must confirm priority before dispatching.'),
             DispatchResult::ALREADY_FULFILLED => back()->with('error', 'This request has already been dispatched.'),
             DispatchResult::EXPIRED => back()->with('error', 'This request has expired and can no longer be dispatched.'),
+            DispatchResult::CANCELLED => back()->with('error', 'The requester cancelled this request, so no bags go to it.'),
             DispatchResult::AWAITING_STOCK => back()->with('error', "Not enough {$request->blood_type_needed} stock to dispatch (have {$result->available}, need {$request->units_needed}). The request is now awaiting stock."),
             DispatchResult::FULFILLED => back()->with('success', "Blood request dispatched — {$request->units_needed} unit(s) of {$request->blood_type_needed} deducted from stock."),
         };
@@ -207,11 +213,10 @@ class BloodRequestController extends OrganizationController
             return back()->with('error', 'This request is already marked as expired.');
         }
 
-        if (! in_array($bloodRequest->status, ['open', 'awaiting_stock'])) {
+        // Checked again under a lock: a dispatch or a cancellation may have closed it since this page read it.
+        if (! CloseBloodRequest::handle($bloodRequest, 'expired')) {
             return back()->with('error', 'Only open or awaiting stock requests can be manually expired.');
         }
-
-        $bloodRequest->update(['status' => 'expired']);
 
         $bloodRequest->requester?->notify(new BloodRequestStatusUpdated(
             $bloodRequest, 'expired'

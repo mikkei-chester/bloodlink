@@ -133,6 +133,8 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('/my-requests', [BloodRequestController::class, 'myRequests'])->name('ui.my-requests');
     // Limited so one account cannot flood blood banks with requests.
     Route::post('/my-requests', [BloodRequestController::class, 'store'])->middleware(['verified', 'throttle:10,1'])->name('requests.store');
+    // Withdrawing a request needs no confirmed email: it only takes something back.
+    Route::post('/my-requests/{bloodRequest}/cancel', [BloodRequestController::class, 'cancel'])->middleware('throttle:30,1')->name('requests.cancel');
 
     // --------------------
     // Member Pages (route names keep their historical `ui.` prefix)

@@ -6,6 +6,7 @@
             'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
             'fulfilled' => ['Fulfilled', 'ob-badge-green'],
             'expired' => ['Expired', 'ob-badge-grey'],
+            'cancelled' => ['Cancelled', 'ob-badge-grey'],
         ];
         [$statusLabel, $statusClass] = $statusBadges[$bloodRequest->status] ?? [ucfirst($bloodRequest->status), 'ob-badge-grey'];
         $when = fn ($at) => $at ? $at->toDisplay()->format('M j, Y · g:i A') : null;

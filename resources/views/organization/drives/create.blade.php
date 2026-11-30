@@ -238,10 +238,21 @@
                 const q = searchInput.value.trim();
                 if (q.length < 3) return;
 
+                const note = (text) => {
+                    const row = document.createElement('div');
+                    row.className = 'none';
+                    row.setAttribute('role', 'status');
+                    row.textContent = text;
+                    results.replaceChildren(row);
+                    results.style.display = 'block';
+                };
+                note('Searching…');
+
                 fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ph&q=${encodeURIComponent(q)}`)
-                    .then((res) => res.json())
-                    .then(showResults)
-                    .catch(() => showResults([]));
+                    .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
+                    // A late answer for older text is dropped.
+                    .then((places) => { if (searchInput.value.trim() === q) showResults(places); })
+                    .catch(() => { if (searchInput.value.trim() === q) note('Couldn\'t search right now. Try again.'); });
             });
 
             document.addEventListener('click', (e) => {

@@ -123,6 +123,18 @@ document.addEventListener('submit', (event) => {
     }
 }, true);
 
+// ===== Live search boxes =====
+// One line inside a search box's result list: "Searching…", "No member matches." or that the search failed, so
+// a slow connection or an empty answer never looks like a broken box. Page scripts call it before they fetch.
+window.blSearchNote = (list, text, failed = false) => {
+    const row = document.createElement('div');
+    row.className = 'list-group-item ' + (failed ? 'text-danger' : 'ob-muted');
+    row.setAttribute('role', 'status');
+    row.textContent = text;
+    list.replaceChildren(row);
+    list.style.display = 'block';
+};
+
 // ===== Optimistic forms: <form data-optimistic> =====
 // For small, reversible switches only (the donor "available" toggle, drive sign-up and cancel; never
 // stock, requests or anything another person is told about). The page shows the result straight away

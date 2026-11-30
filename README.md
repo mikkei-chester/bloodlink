@@ -80,7 +80,11 @@ php artisan serve
 
 ### Creating the first administrator
 
-Register a normal account in the browser, then promote it from the terminal:
+There is no default admin account, on purpose: a password that is the same on every install is not a secret. Create the first one from the terminal:
+
+    php artisan bloodlink:create-admin
+
+It asks for a name, email and password (8+ characters with upper and lower case and a number). To make an account that already exists an administrator instead (one without a donor card or organization):
 
     php artisan bloodlink:make-admin you@example.com
 
@@ -92,7 +96,7 @@ For a demonstration, this adds a sample blood bank, donors, a requester, stock, 
 
     php artisan db:seed --class=DemoSeeder
 
-Every demo account ends in `@bloodlink.demo` and uses the password `password` (for example `bloodbank@bloodlink.demo` on the Organization tab, or `donor1@bloodlink.demo`). It does not create an admin; use `bloodlink:make-admin` for that. Do not use it on a real deployment.
+Every demo account ends in `@bloodlink.demo` and uses the password `password` (for example `bloodbank@bloodlink.demo` on the Organization tab, or `donor1@bloodlink.demo`). It does not create an admin; use `bloodlink:create-admin` for that. Do not use it on a real deployment.
 
 ### Expired blood units
 

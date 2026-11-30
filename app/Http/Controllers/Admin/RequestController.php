@@ -28,7 +28,7 @@ class RequestController extends Controller
     {
         abort_unless(auth()->user()->role === 'admin', 403);
 
-        $status = in_array($request->query('status'), array_keys(RequestStatuses::ALL), true) ? $request->query('status') : null;
+        $status = in_array($request->query('status'), RequestStatuses::FILTERS, true) ? $request->query('status') : null;
         $type = in_array($request->query('type'), DriveBloodTypes::ALL, true) ? $request->query('type') : null;
         $organizationId = Organization::whereKey((int) $request->query('organization'))->value('id');
         $search = mb_substr(trim((string) $request->query('q', '')), 0, 100);

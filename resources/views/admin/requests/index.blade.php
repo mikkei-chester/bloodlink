@@ -6,10 +6,11 @@
             'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
             'fulfilled' => ['Fulfilled', 'ob-badge-green'],
             'expired' => ['Expired', 'ob-badge-grey'],
+            'cancelled' => ['Cancelled', 'ob-badge-grey'],
         ];
         $isFiltered = $status || $type || $organizationId || $search !== '';
         $tabs = ['' => ['All', $counts->sum()]];
-        foreach (\App\Support\RequestStatuses::ALL as $key => $meta) {
+        foreach (\App\Support\RequestStatuses::FILTERS as $key) {
             $tabs[$key] = [$statusBadges[$key][0], (int) ($counts[$key] ?? 0)];
         }
         // Tabs keep the other filters, so a count always matches what the tab then shows.

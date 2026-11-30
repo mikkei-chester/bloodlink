@@ -261,7 +261,10 @@ class SecurityTest extends TestCase
         DonorProfile::create(['user_id' => $member->id, 'blood_type' => 'O+', 'verification_status' => 'pending', 'is_available' => true, 'id_document_path' => 'donor-documents/card.jpg']);
         $request = $this->bloodRequest($org, ['requester_id' => $member->id, 'document_path' => 'request-documents/proof.pdf']);
 
-        foreach (['org-documents/license.pdf', 'avatars/me.jpg', 'donor-documents/card.jpg', 'request-documents/proof.pdf'] as $path) {
+        // An applicant with nothing recorded can still be deleted; an organization with records cannot.
+        $applicant = $this->organization('pending', ['org_name' => 'New Applicant', 'document_path' => 'org-documents/applicant.pdf']);
+
+        foreach (['org-documents/license.pdf', 'org-documents/applicant.pdf', 'avatars/me.jpg', 'donor-documents/card.jpg', 'request-documents/proof.pdf'] as $path) {
             Storage::disk('local')->put($path, 'x');
         }
 
@@ -271,8 +274,11 @@ class SecurityTest extends TestCase
         Storage::disk('local')->assertExists('request-documents/proof.pdf');
         $this->assertNotNull($request->fresh());
 
-        $this->actingAs($admin)->delete("/admin/users/{$org->user_id}");
-        Storage::disk('local')->assertMissing('org-documents/license.pdf');
+        $this->actingAs($admin)->delete("/admin/users/{$applicant->user_id}");
+        Storage::disk('local')->assertMissing('org-documents/applicant.pdf');
+
+        $this->actingAs($admin)->delete("/admin/users/{$org->user_id}")->assertSessionHas('error');
+        Storage::disk('local')->assertExists('org-documents/license.pdf');
     }
 
     public function test_a_donor_card_cannot_claim_a_future_donation_and_a_replaced_card_file_is_removed(): void

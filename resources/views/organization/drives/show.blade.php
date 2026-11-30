@@ -381,16 +381,19 @@
                     results.style.display = 'none';
                     return;
                 }
+                window.blSearchNote(results, 'Searching…');
 
                 debounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)
-                        .then((res) => res.json())
+                        .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                         .then((donors) => {
-                            results.innerHTML = '';
+                            // A late answer for older text is dropped.
+                            if (input.value.trim() !== q) return;
                             if (donors.length === 0) {
-                                results.style.display = 'none';
+                                window.blSearchNote(results, 'No member matches.');
                                 return;
                             }
+                            results.replaceChildren();
                             donors.forEach((donor) => {
                                 const item = document.createElement('button');
                                 item.type = 'button';
@@ -400,6 +403,9 @@
                                 results.appendChild(item);
                             });
                             results.style.display = 'block';
+                        })
+                        .catch(() => {
+                            if (input.value.trim() === q) window.blSearchNote(results, 'Couldn\'t search right now. Try again.', true);
                         });
                 }, 300);
             });

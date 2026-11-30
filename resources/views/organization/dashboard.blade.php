@@ -12,6 +12,7 @@
             'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
             'fulfilled' => ['Fulfilled', 'ob-badge-green'],
             'expired' => ['Expired', 'ob-badge-grey'],
+            'cancelled' => ['Cancelled', 'ob-badge-grey'],
         ];
 
         $morePriority = $stats['pendingRequests'] - $attention['priority']->count();

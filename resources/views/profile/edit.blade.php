@@ -259,14 +259,19 @@
         @endif
 
         <!-- Delete account -->
+        @php $keptBy = auth()->user()->organizationThatKeepsThisAccount(); @endphp
         <div class="fda-danger">
+            @if ($keptBy)
+                <h2><i class="ph-fill ph-warning"></i> Delete account</h2>
+                <p class="mb-0">This account cannot be deleted, because {{ $keptBy->org_name }} has records (stock, drives, requests or staff) that must be kept to trace each bag of blood. Ask an administrator to suspend the organization instead.</p>
+            @else
             <form method="POST" action="{{ route('profile.destroy') }}" class="row g-2 align-items-center" data-confirm="Delete your account permanently? This cannot be undone.">
                 @csrf
                 @method('DELETE')
 
                 <div class="col-lg-6">
                     <h2><i class="ph-fill ph-warning"></i> Delete account</h2>
-                    <p>Removes your account for good, with your donor card or organization if you have one. Requests and donations are kept without your name.</p>
+                    <p>Removes your account for good, with your donor card or organization if you have one. Your open blood requests are cancelled and the blood bank is told. Past requests and donations are kept without your name on them.</p>
                 </div>
                 <div class="col-sm-7 col-lg-4">
                     <input name="password" type="password" class="form-control @error('password', 'userDeletion') is-invalid @enderror" placeholder="Your password, to confirm" aria-label="Your password, to confirm" autocomplete="current-password">
@@ -276,6 +281,7 @@
                     <button type="submit" class="btn btn-outline-danger fw-bold"><i class="ph ph-trash"></i> Delete</button>
                 </div>
             </form>
+            @endif
         </div>
 
     </div>

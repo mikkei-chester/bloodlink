@@ -25,9 +25,18 @@ class BloodRequestStatusUpdated extends Notification implements ShouldQueue
             'expired' => 'Your request has expired and was closed.',
         ];
 
+        $subtitle = "{$this->bloodRequest->blood_type_needed} · {$this->bloodRequest->hospital_location}";
+
+        // On a release, "extra" is how many other requests for the same type the requester still has open.
+        if ($this->event === 'dispatched' && (int) $this->extra > 0) {
+            $one = (int) $this->extra === 1;
+            $subtitle .= ". You still have {$this->extra} other open {$this->bloodRequest->blood_type_needed} request".($one ? '' : 's')
+                .'. Cancel '.($one ? 'it' : 'any').' you no longer need.';
+        }
+
         return [
             'title' => $messages[$this->event] ?? 'Your blood request was updated.',
-            'subtitle' => "{$this->bloodRequest->blood_type_needed} · {$this->bloodRequest->hospital_location}",
+            'subtitle' => $subtitle,
             'request_id' => $this->bloodRequest->id,
             // Which step this was, so My Requests can date the step (App\Support\RequestProgress).
             'event' => $this->event,

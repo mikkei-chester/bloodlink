@@ -161,10 +161,13 @@
                 clearTimeout(debounce);
                 const q = input.value.trim();
                 if (q.length < 2) { results.style.display = 'none'; return; }
+                window.blSearchNote(results, 'Searching…');
                 debounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                         .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                         .then((records) => {
+                            // A late answer for older text is dropped.
+                            if (input.value.trim() !== q) return;
                             results.replaceChildren();
                             if (records.length === 0) {
                                 const none = document.createElement('div');
@@ -188,11 +191,7 @@
                             results.style.display = 'block';
                         })
                         .catch(() => {
-                            const failed = document.createElement('div');
-                            failed.className = 'list-group-item text-danger';
-                            failed.textContent = 'Couldn\'t search right now. Try again.';
-                            results.replaceChildren(failed);
-                            results.style.display = 'block';
+                            if (input.value.trim() === q) window.blSearchNote(results, 'Couldn\'t search right now. Try again.', true);
                         });
                 }, 300);
             });

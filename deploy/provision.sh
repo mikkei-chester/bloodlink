@@ -384,8 +384,8 @@ Next, as ${DEPLOY_USER} (ssh ${DEPLOY_USER}@your-server):
 
   1. Edit ${APP_DIR}/.env: MAIL_* settings and MAIL_FROM_ADDRESS.
   2. bash ${APP_DIR}/deploy/deploy.sh      (first run also generates APP_KEY)
-  3. Register your account in the browser, then:
-       cd ${APP_DIR} && php artisan bloodlink:make-admin you@example.com
+  3. Create the first administrator (there is no default one):
+       cd ${APP_DIR} && php artisan bloodlink:create-admin
 
 Deploy key for a private repository (GitHub > Settings > Deploy keys):
 $(cat "$DEPLOY_HOME/.ssh/id_ed25519.pub")

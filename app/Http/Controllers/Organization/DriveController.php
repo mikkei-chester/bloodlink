@@ -12,9 +12,9 @@ use App\Notifications\DriveCancelled;
 use App\Support\DonorAlerts;
 use App\Support\Stock\DriveDonationResult;
 use App\Support\Stock\LogDriveDonation;
+use App\Support\Stock\StockTransaction;
 use App\Support\SubmitOnce;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -255,7 +255,7 @@ class DriveController extends OrganizationController
         abort_unless($drive->organization_id === $org->id, 403);
         abort_unless($donation->drive_id === $drive->id, 404);
 
-        $stockAdjusted = DB::transaction(function () use ($org, $drive, $donation) {
+        $stockAdjusted = StockTransaction::run($org->id, function () use ($org, $drive, $donation) {
             $stockAdjusted = false;
 
             // If donation was marked attended, reverse the stock increment

@@ -604,16 +604,19 @@
                     donorResults.style.display = 'none';
                     return;
                 }
+                window.blSearchNote(donorResults, 'Searching…');
 
                 donorSearchDebounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)
-                        .then((res) => res.json())
+                        .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                         .then((records) => {
-                            donorResults.innerHTML = '';
+                            // A late answer for older text is dropped.
+                            if (donorSearchInput.value.trim() !== q) return;
                             if (records.length === 0) {
-                                donorResults.style.display = 'none';
+                                window.blSearchNote(donorResults, 'No member matches.');
                                 return;
                             }
+                            donorResults.replaceChildren();
 
                             records.forEach((record) => {
                                 const item = document.createElement('button');
@@ -631,6 +634,9 @@
                             });
 
                             donorResults.style.display = 'block';
+                        })
+                        .catch(() => {
+                            if (donorSearchInput.value.trim() === q) window.blSearchNote(donorResults, 'Couldn\'t search right now. Try again.', true);
                         });
                 }, 300);
             });
@@ -652,10 +658,13 @@
                         list.style.display = 'none';
                         return;
                     }
+                    window.blSearchNote(list, 'Searching…');
                     debounce = setTimeout(() => {
                         fetch(`{{ route('organization.facilities.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                             .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                             .then((records) => {
+                                // A late answer for older text is dropped.
+                                if (input.value.trim() !== q) return;
                                 list.replaceChildren();
                                 records.forEach((f) => {
                                     const item = document.createElement('button');
@@ -729,10 +738,13 @@
             // An empty box lists the open requests, so staff can pick one without knowing its number.
             function searchRequests(q, delay) {
                 clearTimeout(requestDebounce);
+                window.blSearchNote(requestResults, 'Searching…');
                 requestDebounce = setTimeout(() => {
                     fetch(`{{ route('organization.requests.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                         .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
                         .then((records) => {
+                            // A late answer for older text is dropped.
+                            if (requestInput.value.trim() !== q) return;
                             requestResults.replaceChildren();
                             if (records.length === 0) {
                                 requestResults.append(el('div', 'list-group-item ob-muted', q === '' ? 'No open requests right now.' : 'No request matches.'));
@@ -750,8 +762,7 @@
                             requestResults.style.display = 'block';
                         })
                         .catch(() => {
-                            requestResults.replaceChildren(el('div', 'list-group-item text-danger', 'Couldn\'t search right now. Try again.'));
-                            requestResults.style.display = 'block';
+                            if (requestInput.value.trim() === q) window.blSearchNote(requestResults, 'Couldn\'t search right now. Try again.', true);
                         });
                 }, delay);
             }

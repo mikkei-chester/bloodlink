@@ -169,17 +169,20 @@ Open `https://your-hostname` in a browser. You should see the BloodLink home pag
 
 ## 8. Create the administrator
 
-There is no admin account until you make one:
+There is no admin account until you make one. BloodLink ships without a default admin on purpose: a password that is the same on every install is not a secret.
 
-1. In the browser, **register a normal member account** with your email (do **not** add a donor card and do not register it as an organization; such accounts cannot become admin).
-2. On the server:
+1. On the server:
 
    ```
    cd /var/www/bloodlink
-   php artisan bloodlink:make-admin you@example.com
+   php artisan bloodlink:create-admin
    ```
 
-3. Sign in on the **Admin** tab of the login page.
+   It asks for your name, email and a new password (8+ characters with upper and lower case and a number). The password is not shown or saved in the shell history.
+
+2. Sign in on the normal login page. There is no public admin link; your account sends you to the admin side.
+
+If you already registered a member account (without a donor card or organization), `php artisan bloodlink:make-admin you@example.com` makes that one an administrator instead. If you move an existing installation by restoring its database, its admin accounts come with it.
 
 Organizations then register themselves and you approve them from the admin dashboard.
 
@@ -356,7 +359,7 @@ DOMAIN=203-0-113-10.sslip.io CERTBOT_EMAIL=you@example.com bash /root/bloodlink-
 # Deploy user, first time:
 nano /var/www/bloodlink/.env                     # MAIL_* settings
 bash /var/www/bloodlink/deploy/deploy.sh
-cd /var/www/bloodlink && php artisan bloodlink:make-admin you@example.com   # after registering
+cd /var/www/bloodlink && php artisan bloodlink:create-admin   # first administrator
 
 # Every update:
 bash /var/www/bloodlink/deploy/deploy.sh

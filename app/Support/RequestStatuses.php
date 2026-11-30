@@ -16,6 +16,15 @@ class RequestStatuses
         'expired' => ['Expired', '#8A5FA8'],
     ];
 
+    /** Statuses of a request still waiting for bags. */
+    public const OPEN = ['open', 'awaiting_stock'];
+
+    /**
+     * Statuses a request list can be filtered by: the charted ones above, plus requests the requester
+     * withdrew ("cancelled"), which no chart or demand figure counts.
+     */
+    public const FILTERS = ['open', 'awaiting_stock', 'fulfilled', 'expired', 'cancelled'];
+
     /**
      * Segments for partials.status-bar: [label, count, colour] per status, in order.
      *

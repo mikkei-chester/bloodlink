@@ -67,6 +67,41 @@ class NavigationFeelTest extends TestCase
         $this->assertStringContainsString('html.is-navigating::after', file_get_contents(resource_path('css/app.scss')));
     }
 
+    public function test_every_live_search_says_it_is_searching_and_ignores_late_answers(): void
+    {
+        $this->assertStringContainsString('window.blSearchNote', file_get_contents(resource_path('js/app.js')));
+
+        // view => how many search boxes it has
+        $boxes = [
+            'organization/stock/index' => 3,
+            'organization/stock/trace' => 1,
+            'organization/drives/show' => 1,
+            'organization/drives/create' => 1,
+        ];
+        foreach ($boxes as $view => $count) {
+            $source = file_get_contents(resource_path("views/{$view}.blade.php"));
+            $this->assertSame($count, substr_count($source, "'Searching…'"), "{$view}: searching note");
+            $this->assertGreaterThanOrEqual($count, substr_count($source, '// A late answer for older text is dropped.'), "{$view}: late answers");
+        }
+
+        // The two donor searches used to show nothing at all when no one matched or the request failed.
+        foreach (['organization/stock/index', 'organization/drives/show'] as $view) {
+            $source = file_get_contents(resource_path("views/{$view}.blade.php"));
+            $this->assertStringContainsString("'No member matches.'", $source, $view);
+            $this->assertStringContainsString("'Couldn\\'t search right now. Try again.'", $source, $view);
+        }
+    }
+
+    public function test_buttons_press_in_and_success_messages_arrive_gently_unless_motion_is_reduced(): void
+    {
+        $css = file_get_contents(resource_path('css/app.scss'));
+
+        $this->assertStringContainsString('scale: .97', $css);
+        $this->assertStringContainsString('@keyframes bl-arrive', $css);
+        $this->assertStringContainsString('html[data-motion="reduce"] { @include bl-no-feel; }', $css);
+        $this->assertStringContainsString('@media (prefers-reduced-motion: reduce) { html { @include bl-no-feel; } }', $css);
+    }
+
     public function test_all_three_layouts_include_the_preload_and_the_stylesheet_names_the_bars(): void
     {
         foreach (['member', 'admin', 'organization'] as $layout) {

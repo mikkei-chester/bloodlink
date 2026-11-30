@@ -8,11 +8,15 @@ use App\Models\BloodRequest;
 use App\Models\Donation;
 use App\Models\Organization;
 use App\Models\Response;
+use App\Notifications\RequestCancelled;
 use App\Support\BloodCompatibility;
+use App\Support\CloseBloodRequest;
 use App\Support\DonorAlerts;
 use App\Support\NearbyFacilities;
 use App\Support\RequestProgress;
+use App\Support\RequestStatuses;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
@@ -151,7 +155,42 @@ class BloodRequestController extends Controller
                 'types' => $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values(),
             ]);
 
-        return view('member.requests.create', compact('organizations'));
+        // So the form can say "you already have an open request for this type" before a second one is sent.
+        // It only warns: the second request may be for another patient.
+        $openRequests = auth()->user()->bloodRequests()
+            ->with('organization')
+            ->whereIn('status', RequestStatuses::OPEN)
+            ->latest()
+            ->get()
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'type' => $r->blood_type_needed,
+                'units' => $r->units_needed,
+                'org' => $r->organization->org_name ?? 'Unknown',
+                'filed' => $r->created_at->toDisplay()->format('M j, Y'),
+            ]);
+
+        return view('member.requests.create', compact('organizations', 'openRequests'));
+    }
+
+    /**
+     * The requester withdraws a request they no longer need. The blood bank is told.
+     */
+    public function cancel(BloodRequest $bloodRequest)
+    {
+        abort_unless($bloodRequest->requester_id === auth()->id(), 403);
+
+        if (! CloseBloodRequest::handle($bloodRequest, 'cancelled')) {
+            return back()->with('error', 'This request is already closed, so there is nothing to cancel.');
+        }
+
+        AuditLog::record('Request Cancelled', "Request #{$bloodRequest->id} was cancelled by the requester.");
+
+        if ($organization = $bloodRequest->organization) {
+            Notification::send($organization->teamUsers(), new RequestCancelled($bloodRequest));
+        }
+
+        return redirect()->route('ui.my-requests')->with('success', "Request #{$bloodRequest->id} was cancelled. The blood bank has been told.");
     }
 
     /**
@@ -192,17 +231,23 @@ class BloodRequestController extends Controller
     {
         $events = RequestProgress::eventsFor(auth()->user());
 
-        $requests = BloodRequest::with('organization')
+        $own = BloodRequest::with('organization')
             ->withCount('responses')
             ->where('requester_id', auth()->id())
             ->latest()
-            ->get()
+            ->get();
+
+        // Open requests whose blood type has since been received on another one: ask if they are still needed.
+        $maybeDone = $own->filter(fn ($r) => $r->receivedElsewhereAt() !== null)->values();
+
+        $requests = $own
             ->map(function ($r) use ($events) {
                 $statusMap = [
                     'open' => 'Pending',
                     'awaiting_stock' => 'Awaiting Stock',
                     'fulfilled' => 'Fulfilled',
                     'expired' => 'Expired',
+                    'cancelled' => 'Cancelled',
                 ];
 
                 return [
@@ -226,12 +271,13 @@ class BloodRequestController extends Controller
                     'progress' => RequestProgress::steps($r, $events[$r->id] ?? []),
                     // Waiting for stock: other blood banks that have this type now, nearest first.
                     'alternatives' => $r->status === 'awaiting_stock' ? NearbyFacilities::withStockFor($r) : [],
-                    'daysLeft' => $r->expires_at && in_array($r->status, ['open', 'awaiting_stock'])
+                    'daysLeft' => $r->expires_at && $r->isOpen()
                         ? (int) floor(now()->localDate()->diffInDays($r->expires_at->copy()->startOfDay(), false))
                         : null,
+                    'cancelUrl' => $r->isOpen() ? route('requests.cancel', $r) : null,
                 ];
             });
 
-        return view('member.requests.mine', compact('requests'));
+        return view('member.requests.mine', compact('requests', 'maybeDone'));
     }
 }
