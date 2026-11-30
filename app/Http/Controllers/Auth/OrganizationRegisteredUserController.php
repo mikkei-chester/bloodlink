@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Notifications\ReviewWaiting;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -118,6 +119,7 @@ class OrganizationRegisteredUserController extends Controller
         Auth::login($user);
 
         AuditLog::record('Organization Registered', "{$organization->org_name} registered and is awaiting verification.");
+        ReviewWaiting::toAdmins('organizations', "{$organization->org_name} applied to join BloodLink.", 'An organization cannot work until it is verified. Read its document and approve or reject it.');
 
         return redirect()->route('organizations.show', $organization)
             ->with('success', 'Your application was received.');

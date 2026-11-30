@@ -110,10 +110,11 @@ class DashboardController extends Controller
                                         + DonorProfile::where('verification_status', 'approved')
                                             ->where('verified_at', '>=', now()->subWeek())->count(),
             ],
+            // Longest waiting first, so nothing old hides behind newer arrivals.
             'pendingOrganizations' => Organization::where('verification_status', 'pending')
-                ->with('user')->latest()->take(4)->get(),
+                ->with('user')->oldest()->take(4)->get(),
             'pendingDonors' => DonorProfile::where('verification_status', 'pending')
-                ->with('user')->latest()->take(4)->get(),
+                ->with('user')->oldest()->take(4)->get(),
             'recentActions' => AuditLog::with('admin')->latest()->take(5)->get(),
             'charts' => [
                 'donorsByType' => collect($bloodTypes)->mapWithKeys(fn ($t) => [$t => (int) ($donorsByType[$t] ?? 0)]),

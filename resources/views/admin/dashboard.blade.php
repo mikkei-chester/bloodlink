@@ -113,7 +113,9 @@
                                         <span class="ad-initial sq">{{ strtoupper(substr($org->org_name, 0, 1)) }}</span>
                                         <div style="min-width:0;">
                                             <a href="{{ route('admin.organizations.index', ['status' => 'pending']) }}#org-{{ $org->id }}" class="ad-name d-block text-truncate">{{ $org->org_name }}</a>
-                                            <div class="ob-muted">{{ $org->user->name ?? 'Deleted account' }} &middot; <span title="{{ $org->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $org->created_at->diffForHumans() }}</span></div>
+                                            <div class="ob-muted">{{ $org->user->name ?? 'Deleted account' }} &middot; <span title="{{ $org->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $org->created_at->diffForHumans() }}</span>
+                                                @if ($org->created_at->lte(now()->subDays(2)))<span class="ob-badge ob-badge-amber ms-1">Waiting over 2 days</span>@endif
+                                            </div>
                                         </div>
                                     </div>
                                 @empty
@@ -132,7 +134,9 @@
                                         <span class="ob-bt">{{ $donor->blood_type }}</span>
                                         <div style="min-width:0;">
                                             <a href="{{ route('admin.donors.index', ['status' => 'pending']) }}#donor-{{ $donor->id }}" class="ad-name d-block text-truncate">{{ $donor->user->name ?? 'Deleted account' }}</a>
-                                            <div class="ob-muted">Submitted <span title="{{ $donor->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $donor->created_at->diffForHumans() }}</span></div>
+                                            <div class="ob-muted">Submitted <span title="{{ $donor->created_at->toDisplay()->format('M j, Y g:i A') }}">{{ $donor->created_at->diffForHumans() }}</span>
+                                                @if ($donor->created_at->lte(now()->subDays(2)))<span class="ob-badge ob-badge-amber ms-1">Waiting over 2 days</span>@endif
+                                            </div>
                                         </div>
                                     </div>
                                 @empty

@@ -31,6 +31,7 @@ use App\Notifications\NewDriveNearby;
 use App\Notifications\OrganizationVerificationUpdated;
 use App\Notifications\RequestClosingSoon;
 use App\Notifications\ResetPasswordNotification;
+use App\Notifications\ReviewWaiting;
 use App\Notifications\StaffInvitation;
 use App\Notifications\UnitsExpiringSoon;
 use App\Support\Appearance;
@@ -3946,5 +3947,74 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertTrue($raced);
         $this->assertSame(1, Donation::where('blood_request_id', $request->id)->count());
         $this->assertSame(0, $this->unitsAvailable($org, 'O+'));
+    }
+
+    public function test_administrators_are_told_when_an_organization_applies_and_when_it_resubmits(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $member = User::factory()->create();
+
+        $this->post('/register/organization', $this->orgRegistration());
+        $org = Organization::firstOrFail();
+
+        Notification::assertSentToTimes($admin, ReviewWaiting::class, 1);
+        Notification::assertNotSentTo($member, ReviewWaiting::class);
+
+        $org->update(['verification_status' => 'rejected', 'rejection_note' => 'Unreadable.']);
+        $this->actingAs($org->user)->post("/organizations/{$org->id}/resubmit", [
+            'verification_document' => UploadedFile::fake()->create('new.pdf', 100, 'application/pdf'),
+        ]);
+
+        Notification::assertSentToTimes($admin, ReviewWaiting::class, 2);
+    }
+
+    public function test_administrators_are_told_when_a_donor_card_is_submitted(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $member = User::factory()->create();
+
+        $this->actingAs($member)->post('/become-donor', [
+            'blood_type' => 'A+',
+            'id_document' => UploadedFile::fake()->create('card.pdf', 20, 'application/pdf'),
+        ]);
+
+        Notification::assertSentTo($admin, ReviewWaiting::class, function (ReviewWaiting $n) use ($admin) {
+            $data = $n->toArray($admin);
+
+            return str_contains($data['title'], 'donor card') && $data['review'] === 'donors';
+        });
+    }
+
+    public function test_the_review_queue_shows_the_longest_waiting_first_and_flags_two_days(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach ([9, 4, 3, 1, 0] as $i => $daysAgo) {
+            $org = $this->organization('pending');
+            $org->forceFill(['org_name' => "Applicant {$daysAgo} days", 'created_at' => now()->subDays($daysAgo)->subHour()])->save();
+        }
+
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Applicant 9 days')
+            ->assertDontSee('Applicant 0 days')
+            ->assertSeeInOrder(['Applicant 9 days', 'Applicant 4 days', 'Applicant 3 days', 'Applicant 1 days'])
+            ->assertSee('Waiting over 2 days');
+    }
+
+    public function test_a_donor_whose_card_waits_is_told_they_can_already_give(): void
+    {
+        $donor = $this->donor('O+', 'pending');
+        $page = $this->actingAs($donor)->get(route('donors.show', $donor->donorProfile));
+
+        $page->assertOk()->assertSee('You do not have to wait to give');
+
+        // Only the donor is told; staff looking at the same card are not.
+        $org = $this->organization();
+        $this->actingAs($org->user)->get(route('donors.show', $donor->donorProfile))
+            ->assertDontSee('You do not have to wait to give');
     }
 }

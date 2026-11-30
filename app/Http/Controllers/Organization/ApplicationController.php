@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Organization;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Organization;
+use App\Notifications\ReviewWaiting;
 use Illuminate\Http\Request;
 
 /**
@@ -54,6 +55,7 @@ class ApplicationController extends Controller
         ]);
 
         AuditLog::record('Organization Resubmitted', "{$organization->org_name} sent a new verification document for review.");
+        ReviewWaiting::toAdmins('organizations', "{$organization->org_name} sent a new document after a rejection.", 'Its application is waiting for review again.');
 
         return back()->with('success', 'Your new document was sent. The application is waiting for review again.');
     }

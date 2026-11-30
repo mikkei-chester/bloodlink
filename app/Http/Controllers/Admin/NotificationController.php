@@ -23,12 +23,19 @@ class NotificationController extends Controller
             'subtitle' => $n->data['subtitle'] ?? '',
             'at' => $n->created_at,
             'unread' => $n->read_at === null,
-            'url' => isset($n->data['stock_alert_id'])
-                ? route('admin.dashboard').'#stockAlertsPanel'
-                : (isset($n->data['sign_ins']) ? route('admin.sign-ins.index') : null),
-            'action' => isset($n->data['stock_alert_id'])
-                ? 'See open stock alerts'
-                : (isset($n->data['sign_ins']) ? 'See the sign-in history' : null),
+            'url' => match (true) {
+                isset($n->data['stock_alert_id']) => route('admin.dashboard').'#stockAlertsPanel',
+                isset($n->data['sign_ins']) => route('admin.sign-ins.index'),
+                in_array($n->data['review'] ?? null, ['organizations', 'donors'], true) => route("admin.{$n->data['review']}.index", ['status' => 'pending']),
+                default => null,
+            },
+            'action' => match (true) {
+                isset($n->data['stock_alert_id']) => 'See open stock alerts',
+                isset($n->data['sign_ins']) => 'See the sign-in history',
+                ($n->data['review'] ?? null) === 'organizations' => 'Review organizations',
+                ($n->data['review'] ?? null) === 'donors' => 'Review donor cards',
+                default => null,
+            },
         ]);
 
         $user->unreadNotifications()->update(['read_at' => now()]);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\DonorProfile;
+use App\Notifications\ReviewWaiting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -88,6 +89,7 @@ class DonorCardController extends Controller
         }
 
         AuditLog::record('Donor Card Submitted', auth()->user()->name.' submitted a donor card for verification.');
+        ReviewWaiting::toAdmins('donors', auth()->user()->name.' submitted a donor card ('.$donor->blood_type.').', 'They can already be alerted and give blood while it waits; the card is approved at their first recorded donation if you have not reviewed it by then.');
 
         return redirect()->route('donors.show', $donor)
             ->with('success', 'Your donor card has been submitted for verification.');

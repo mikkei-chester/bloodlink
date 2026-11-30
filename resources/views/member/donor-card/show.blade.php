@@ -82,6 +82,10 @@
                         <span class="fdc-badge">{{ $state['badge'] }}</span>
                         <div class="t">{{ $state['title'] }}</div>
                         <div class="s">{{ $state['text'] }}</div>
+                        @if ($isOwner && $donor->verification_status === 'pending')
+                            {{-- A card waiting for review holds nothing back (DonorAlerts leaves out only rejected cards). --}}
+                            <div class="s mt-2"><strong>You do not have to wait to give.</strong> You can already sign up for drives, offer to help with open requests and get alerts when your type is needed. Your card is verified automatically the first time a blood bank records your donation.</div>
+                        @endif
                         @if ($donor->verification_status === 'rejected' && $donor->rejection_note)
                             <div class="s"><strong>Reason:</strong> {{ $donor->rejection_note }}</div>
                         @endif
