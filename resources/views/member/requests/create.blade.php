@@ -571,10 +571,16 @@
                 modalEl.querySelector('.modal-body').scrollTop = 0;
             }
 
+            // The pop-up is opened through a hidden button, so Bootstrap would hand focus back to that hidden
+            // button on close. Remember what the person pressed and return focus there (WCAG 2.4.3).
+            let opener = null;
+            modalEl.addEventListener('hidden.bs.modal', () => { if (opener && opener.isConnected) opener.focus(); });
+
             function openRequest(i, keepValues) {
                 const f = facilities[i];
                 if (!f) return;
                 current = f;
+                if (!modalEl.contains(document.activeElement)) opener = document.activeElement;
 
                 document.getElementById('rbOrgId').value = f.id;
                 modalEl.querySelector('[data-fac="name"]').textContent = f.name;

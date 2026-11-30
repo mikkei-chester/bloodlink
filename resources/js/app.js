@@ -85,6 +85,16 @@ document.addEventListener('click', (event) => {
     const update = (box) => {
         const hidden = box.scrollWidth - box.clientWidth > 4;
         box.classList.toggle('is-scrollable', hidden);
+        // A box that scrolls must be reachable by keyboard, so arrow keys can scroll it (WCAG 2.1.1).
+        if (hidden) {
+            box.tabIndex = 0;
+            box.setAttribute('role', 'region');
+            box.setAttribute('aria-label', 'Table, scrolls sideways');
+        } else if (box.getAttribute('aria-label') === 'Table, scrolls sideways') {
+            box.removeAttribute('tabindex');
+            box.removeAttribute('role');
+            box.removeAttribute('aria-label');
+        }
         box.classList.toggle('at-end', box.scrollLeft + box.clientWidth >= box.scrollWidth - 4);
 
         let hint = box.previousElementSibling;

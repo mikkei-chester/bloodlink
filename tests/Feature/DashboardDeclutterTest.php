@@ -295,7 +295,8 @@ class DashboardDeclutterTest extends TestCase
         $this->dashboardAs($org)
             ->assertSee('<ul class="bag-row">', false)
             // The state is in the label and the words under the bag, never colour alone.
-            ->assertSee('aria-label="O-: 0 bags, out of stock"', false)
+            // Read out from hidden text inside the list item (a role on the li would break the list).
+            ->assertSee('<span class="visually-hidden">O-: 0 bags, out of stock</span>', false)
             ->assertSee('<span class="bag-state" aria-hidden="true">Out</span>', false);
     }
 

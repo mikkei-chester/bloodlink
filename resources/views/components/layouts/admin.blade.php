@@ -86,6 +86,7 @@
 </head>
 <body>
 @include('partials.test-site-banner')
+@include('partials.skip-link')
 
     <div class="app-shell">
 
@@ -174,7 +175,7 @@
         <div class="app-main">
             @include('partials.app-topbar', ['homeUrl' => route('admin.dashboard'), 'notificationsUrl' => route('admin.notifications.index')])
 
-            <main class="page-content">
+            <main id="main" class="page-content" tabindex="-1">
                 @include('partials.portal-notice')
                 @include('partials.verify-email-banner')
                 {{ $slot }}

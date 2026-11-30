@@ -40,8 +40,9 @@
             $tone = $bagTone[$st['status']] ?? 'ok';
             $fill = $units > 0 ? min(97, max(11, (int) round(10 + 87 * $units / $bagScale))) : 0;
         @endphp
-        <li class="bag bag-{{ $tone }}" style="--fill: {{ $fill }}%; --i: {{ $loop->index }};" role="img"
-            aria-label="{{ $type }}: {{ $units }} bag{{ $units === 1 ? '' : 's' }}{{ isset($bagWord[$st['status']]) ? ', ' . strtolower($st['label']) : '' }}">
+        {{-- A plain list item (a role on the li would stop it being one); the drawing is hidden and one sentence is read instead. --}}
+        <li class="bag bag-{{ $tone }}" style="--fill: {{ $fill }}%; --i: {{ $loop->index }};">
+            <span class="visually-hidden">{{ $type }}: {{ $units }} bag{{ $units === 1 ? '' : 's' }}{{ isset($bagWord[$st['status']]) ? ', ' . strtolower($st['label']) : '' }}</span>
             <span class="bag-art" aria-hidden="true">
                 <span class="bag-body"><span class="bag-fill"></span></span>
                 <svg class="bag-line" viewBox="0 0 100 140" preserveAspectRatio="none" focusable="false"><path d="M15 0 L85 0 Q95 0 95 11.2 L100 120.4 Q100 140 88 140 L12 140 Q0 140 0 120.4 L5 11.2 Q5 0 15 0 Z" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="15" rx="10" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>

@@ -5,7 +5,7 @@
     /* Page header */
     .ob-head { display: flex; align-items: center; gap: .85rem; flex-wrap: wrap; margin-bottom: 1rem; }
     .ob-head h1 { font-weight: 800; font-size: 1.45rem; margin: 0; letter-spacing: -0.01em; }
-    .ob-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-faint); }
+    .ob-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); }
     .ob-head-sub { color: var(--bl-muted); font-size: .84rem; margin: .1rem 0 0; }
     .ob-avatar { width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; background: var(--bl-crimson); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
     .ob-back { display: inline-flex; align-items: center; gap: .35rem; color: var(--bl-muted); font-size: .84rem; font-weight: 600; text-decoration: none; margin-bottom: .6rem; }

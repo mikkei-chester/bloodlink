@@ -16,7 +16,7 @@
 
   @include('site.partials.legal-style')
 
-  <main class="legal">
+  <main id="main" class="legal" tabindex="-1">
     <div class="legal-wrap">
       <div class="legal-eyebrow">BloodLink</div>
       <h1>Terms of Service</h1>

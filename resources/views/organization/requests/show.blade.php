@@ -46,7 +46,7 @@
         /* Badges */
         .fdo-badge-open { background: #FEF3D6; color: #92700F; border: 1px solid #FADB93; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
         .fdo-badge-awaiting { background: #E4F2FD; color: #2C5FA3; border: 1px solid #B3D8F7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-        .fdo-badge-fulfilled { background: #DFF3E6; color: #2F7B4C; border: 1px solid #A6D9B7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+        .fdo-badge-fulfilled { background: #DFF3E6; color: #276A40; border: 1px solid #A6D9B7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
         .fdo-badge-expired { background: var(--bl-neutral); color: var(--bl-muted); border: 1px solid #D9D3CC; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
 
         /* Info grid */
@@ -61,8 +61,8 @@
         .fdo-btn-primary:hover { background: #611B16; color: #fff; }
         .fdo-btn-outline { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
         .fdo-btn-outline:hover { background: #7A231D; color: #fff; }
-        .fdo-btn-secondary { background: #5B8DD9; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-secondary:hover { background: #4A7BC8; color: #fff; }
+        .fdo-btn-secondary { background: #2F6DB5; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+        .fdo-btn-secondary:hover { background: #255A96; color: #fff; }
         .fdo-actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--bl-border); }
 
         /* Section */

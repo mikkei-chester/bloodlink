@@ -35,6 +35,7 @@
 </head>
 <body class="marketing">
 @include('partials.test-site-banner')
+@include('partials.skip-link')
 
   <div class="bl-loader" id="blLoader" role="status" aria-live="polite" aria-label="Loading BloodLink">
     <div class="bl-loader-box">

@@ -98,6 +98,7 @@
 </head>
 <body>
 @include('partials.test-site-banner')
+@include('partials.skip-link')
 
     <div class="app-shell">
 
@@ -178,7 +179,7 @@
 
         <div class="app-main">
             @include('partials.app-topbar', ['homeUrl' => route('dashboard'), 'notificationsUrl' => route('ui.activity-log')])
-            <main class="page-content">
+            <main id="main" class="page-content" tabindex="-1">
                 @include('partials.saved-copy-bar')
                 @include('partials.portal-notice')
                 @include('partials.verify-email-banner')

@@ -36,7 +36,7 @@
         .md-bell-item { display: block; padding: .55rem .6rem; border-radius: 8px; text-decoration: none; color: inherit; }
         .md-bell-item:hover { background: var(--bl-hover); }
         .md-bell-title { font-weight: 700; font-size: .875rem; }
-        .md-bell-when { font-size: .8125rem; color: var(--bl-faint); }
+        .md-bell-when { font-size: .8125rem; color: var(--bl-muted); }
 
         /* Drive rows: the whole row opens the drive */
         .md-drive { display: flex; align-items: center; gap: .85rem; padding: .75rem .75rem; border-radius: 10px; color: inherit; text-decoration: none; transition: background-color 150ms ease; }

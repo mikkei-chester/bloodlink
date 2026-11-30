@@ -45,7 +45,7 @@
     [data-install-panel][data-install-state="other"] [data-for="other"] { display: flex; }
   </style>
 
-  <main class="ga">
+  <main id="main" class="ga" tabindex="-1">
     <div class="container">
       <div class="row g-4 align-items-center mb-4">
         <div class="col-lg-8">

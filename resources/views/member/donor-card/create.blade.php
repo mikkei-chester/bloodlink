@@ -39,8 +39,8 @@
                     @csrf
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Blood Type <span class="text-danger">*</span></label>
-                        <select name="blood_type" class="form-select" required>
+                        <label class="form-label small fw-semibold" for="dcBloodType">Blood Type <span class="text-danger">*</span></label>
+                        <select id="dcBloodType" name="blood_type" class="form-select" required>
                             <option value="">Select blood type</option>
                             @foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type)
                                 <option value="{{ $type }}" {{ old('blood_type') === $type ? 'selected' : '' }}>{{ $type }}</option>
@@ -49,13 +49,13 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Last Donation Date (optional)</label>
-                        <input type="date" name="last_donation_date" class="form-control" value="{{ old('last_donation_date') }}">
+                        <label class="form-label small fw-semibold" for="dcLastDonation">Last Donation Date (optional)</label>
+                        <input type="date" id="dcLastDonation" name="last_donation_date" class="form-control" value="{{ old('last_donation_date') }}">
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label small fw-semibold">Verification Document (ID / donor card) <span class="text-danger">*</span></label>
-                        <input type="file" name="id_document" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <label class="form-label small fw-semibold" for="dcDocument">Verification Document (ID / donor card) <span class="text-danger">*</span></label>
+                        <input type="file" id="dcDocument" name="id_document" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
                         <div class="form-text small">PDF, JPG, or PNG · Max 5MB</div>
                     </div>
 

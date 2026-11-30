@@ -34,7 +34,7 @@
         .oa-bar { background: #fff; border-bottom: 1px solid var(--bl-border); padding: .55rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
         .oa-brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .03em; color: var(--bl-text); text-decoration: none; }
         .oa-wrap { max-width: 82rem; margin: 0 auto; padding: 1.1rem 1.25rem 1.25rem; }
-        .oa-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-faint); }
+        .oa-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-muted); }
         .oa-wrap h1 { font-weight: 800; font-size: 1.45rem; letter-spacing: -0.01em; margin: .1rem 0 .2rem; }
         .oa-lead { color: var(--bl-text-2); font-size: .9rem; }
         .oa-panel { background: #fff; border: 1px solid var(--bl-border); border-radius: 14px; padding: 1rem 1.15rem; height: 100%; }

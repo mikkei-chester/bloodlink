@@ -341,7 +341,7 @@
             });
 
             const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            L.marker([lat, lng], { icon: driveIcon })
+            L.marker([lat, lng], { icon: driveIcon, title: @json($drive['name']), alt: @json($drive['name']) })
                 .addTo(map)
                 .bindPopup('<div class="popup-title">' + esc(@json($drive['name'])) + '</div>');
         })();
