@@ -90,11 +90,21 @@ class Simulator
         'bloodlink:eligibility-reminders' => 30,
     ];
 
-    /** Working assumptions: share of people by blood type (not sourced) ... */
-    private const POPULATION = ['O+' => 41, 'A+' => 20, 'B+' => 24, 'AB+' => 6, 'O-' => 2, 'A-' => 1.5, 'B-' => 1.5, 'AB-' => 0.5];
+    /**
+     * Share of people by blood type, in percent. Sourced: Cabo & Yap-Dejeto (2020), "Frequency Distribution
+     * of ABO and Rhesus (D) Blood Groups in Tacloban City, Philippines", Philippine Journal of Natural
+     * Sciences 25: 41-58 (5,953 blood records from three health facilities, March 2014 to March 2015):
+     * O 45.4, A 24.0, B 24.9, AB 5.7; Rh (D) positive 98.9, negative 1.1. The paper gives no ABO by Rh
+     * table, so the eight types assume Rh is independent of ABO (O+ = 45.4 x 0.989, and so on).
+     * One city, so a stand-in for the country, not a national figure.
+     */
+    private const POPULATION = ['O+' => 44.9, 'A+' => 23.7, 'B+' => 24.6, 'AB+' => 5.6, 'O-' => 0.5, 'A-' => 0.3, 'B-' => 0.3, 'AB-' => 0.1];
 
-    /** ... and share of requests by blood type (not sourced). */
-    private const DEMAND = ['O+' => 36, 'A+' => 22, 'B+' => 23, 'AB+' => 6, 'O-' => 4, 'A-' => 3, 'B-' => 4, 'AB-' => 2];
+    /**
+     * Share of requests by blood type. Working assumption: patients come from the same population as
+     * donors, so requests follow POPULATION (no Philippine figure for requests by type was found).
+     */
+    private const DEMAND = self::POPULATION;
 
     private const DONORS = 80;
 
