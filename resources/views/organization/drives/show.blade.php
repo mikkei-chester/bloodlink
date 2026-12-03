@@ -381,7 +381,7 @@
                     results.style.display = 'none';
                     return;
                 }
-                window.blSearchNote(results, 'Searching…');
+                window.blSearchWait(results, 'Searching…');
 
                 debounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)

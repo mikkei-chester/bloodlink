@@ -59,12 +59,55 @@ class NavigationFeelTest extends TestCase
         $this->assertStringContainsString('[data-chart-wait]:not(.is-drawn)', $css);
     }
 
-    public function test_a_menu_press_is_answered_at_once(): void
+    public function test_any_move_to_another_page_is_answered_at_once(): void
     {
         $js = file_get_contents(resource_path('js/app.js'));
         $this->assertStringContainsString("'is-navigating'", $js);
-        $this->assertStringContainsString('.sidebar a[href], .app-tabbar a[href], .app-topbar a[href]', $js);
-        $this->assertStringContainsString('html.is-navigating::after', file_get_contents(resource_path('css/app.scss')));
+        $this->assertStringContainsString("const SCOPE = '.app-shell'", $js);
+        $this->assertStringContainsString("closest('.sidebar-nav, .app-tabbar')", $js); // the pressed menu item turns active
+        $this->assertStringContainsString("document.addEventListener('submit'", $js);
+
+        // The line waits 100 ms (a quick page never flashes it) and moves with transform, never width (no layout per frame).
+        $css = file_get_contents(resource_path('css/app.scss'));
+        $this->assertStringContainsString('html.is-navigating::after', $css);
+        $this->assertStringContainsString('bl-nav-line 10s cubic-bezier(.1, .6, .2, 1) .1s both', $css);
+        $this->assertStringContainsString('@keyframes bl-nav-line { from { transform: scaleX(0); } to { transform: scaleX(.85); } }', $css);
+    }
+
+    public function test_every_file_download_is_kept_off_the_page_line(): void
+    {
+        // A download leaves the page in place, so starting the line would leave it running. app.js's isFile()
+        // must recognise every route that answers with a file; this mirrors its rule.
+        $isFile = fn (string $path) => preg_match('/\.(csv|ics|pdf|png|jpe?g|webp|zip)$/i', $path)
+            || preg_match('#/document$#', $path)
+            || str_starts_with($path, '/avatars/');
+
+        $this->assertStringContainsString('/\.(csv|ics|pdf|png|jpe?g|webp|zip)$/i', file_get_contents(resource_path('js/app.js')));
+
+        $files = collect(app('router')->getRoutes()->getRoutes())
+            ->filter(fn ($route) => in_array('GET', $route->methods()))
+            ->filter(fn ($route) => preg_match('/(^|\.)(exports\.|calendar$|document$|avatars\.show$)/', (string) $route->getName()));
+
+        $this->assertGreaterThanOrEqual(8, $files->count());
+        foreach ($files as $route) {
+            $path = '/'.preg_replace('/\{[^}]+\}/', '7', $route->uri());
+            $this->assertTrue((bool) $isFile($path), "{$route->getName()} ({$path}) would start the page line");
+        }
+    }
+
+    public function test_a_search_on_its_way_shows_still_rows_shaped_like_the_answer(): void
+    {
+        $js = file_get_contents(resource_path('js/app.js'));
+        $this->assertStringContainsString('window.blSearchWait', $js);
+        $this->assertStringContainsString("status.setAttribute('role', 'status')", $js); // screen readers still hear "Searching…"
+        $this->assertStringContainsString("row.setAttribute('aria-hidden', 'true')", $js);
+
+        // Still: the placeholder rules carry no animation (no shimmer, no pulsing).
+        $css = file_get_contents(resource_path('css/app.scss'));
+        $start = strpos($css, '// ===== Search results that are on their way =====');
+        $block = substr($css, $start, strpos($css, '// =====', $start + 10) - $start);
+        $this->assertStringContainsString('.bl-skel {', $block);
+        $this->assertStringNotContainsString('animation', $block);
     }
 
     public function test_every_live_search_says_it_is_searching_and_ignores_late_answers(): void
@@ -81,6 +124,7 @@ class NavigationFeelTest extends TestCase
         foreach ($boxes as $view => $count) {
             $source = file_get_contents(resource_path("views/{$view}.blade.php"));
             $this->assertSame($count, substr_count($source, "'Searching…'"), "{$view}: searching note");
+            $this->assertSame($count, substr_count($source, "window.blSearchWait("), "{$view}: still rows while searching");
             $this->assertGreaterThanOrEqual($count, substr_count($source, '// A late answer for older text is dropped.'), "{$view}: late answers");
         }
 

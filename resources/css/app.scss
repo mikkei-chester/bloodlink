@@ -575,16 +575,31 @@ html[data-motion="reduce"] { @include bl-no-feel; }
 [data-chart-wait]:not(.is-drawn)::after { content: "Loading chart…"; }
 [data-chart-wait]:not(.is-drawn) canvas { visibility: hidden; }
 
-// ===== A press on the menu is answered at once =====
-// app.js adds .is-navigating to <html> when a menu, tab bar or top bar link is pressed and removes it if the
-// move does not happen. The line only grows toward the right and never loops; with reduced motion it simply
-// appears. On phones the top of the screen is the dark top bar, so the line is white there.
+// ===== Search results that are on their way =====
+// window.blSearchWait (app.js) fills a live search's list with still grey rows shaped like the answer, so the box
+// keeps its size and the results drop into place. Never animated (no shimmer, no pulsing): it costs nothing to draw,
+// and a screen reader hears the "Searching…" kept in a hidden status line instead of the bars.
+.bl-skel-row { display: block; pointer-events: none; }
+.bl-skel-row:not(.list-group-item) { padding: .5rem .75rem; font-size: .82rem; border-bottom: 1px solid var(--bl-divider); }
+.bl-skel-row:last-child { border-bottom: 0; }
+.bl-skel { display: block; height: .8em; margin: .35em 0; border-radius: 4px; background: var(--bl-track); }
+.bl-skel-row:nth-of-type(3n + 1) .bl-skel { width: 72%; }
+.bl-skel-row:nth-of-type(3n + 2) .bl-skel { width: 54%; }
+.bl-skel-row:nth-of-type(3n) .bl-skel { width: 63%; }
+
+// ===== Moving to another page is answered at once =====
+// app.js adds .is-navigating to <html> when a link or form in the app is used, and removes it if the move does
+// not happen. The line waits 100 ms, so a quick page never flashes it, then only grows toward the right and never
+// loops; with reduced motion it simply appears. It is drawn with `transform`, so the browser moves it on the
+// graphics card without laying out the page again each frame. On phones the top of the screen is the dark top
+// bar, so the line is white there.
 html.is-navigating::after {
-    content: ""; position: fixed; top: 0; left: 0; z-index: 2000; height: 3px; width: 0; pointer-events: none;
+    content: ""; position: fixed; top: 0; left: 0; z-index: 2000; height: 3px; width: 100%; pointer-events: none;
     background: var(--bl-crimson-accent);
-    animation: bl-nav-line 10s cubic-bezier(.1, .6, .2, 1) forwards;
+    transform-origin: 0 50%;
+    animation: bl-nav-line 10s cubic-bezier(.1, .6, .2, 1) .1s both;
 }
-@keyframes bl-nav-line { to { width: 85%; } }
+@keyframes bl-nav-line { from { transform: scaleX(0); } to { transform: scaleX(.85); } }
 @media (max-width: 767.98px) { html.is-navigating::after { background: rgba(255, 255, 255, .92); } }
 
 // ===== Moving between pages without a flash =====

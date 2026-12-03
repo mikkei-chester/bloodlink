@@ -161,7 +161,7 @@
                 clearTimeout(debounce);
                 const q = input.value.trim();
                 if (q.length < 2) { results.style.display = 'none'; return; }
-                window.blSearchNote(results, 'Searching…');
+                window.blSearchWait(results, 'Searching…');
                 debounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                         .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })

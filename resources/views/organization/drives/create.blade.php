@@ -246,7 +246,7 @@
                     results.replaceChildren(row);
                     results.style.display = 'block';
                 };
-                note('Searching…');
+                window.blSearchWait(results, 'Searching…');
 
                 fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ph&q=${encodeURIComponent(q)}`)
                     .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })

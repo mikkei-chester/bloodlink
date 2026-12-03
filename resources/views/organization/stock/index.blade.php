@@ -604,7 +604,7 @@
                     donorResults.style.display = 'none';
                     return;
                 }
-                window.blSearchNote(donorResults, 'Searching…');
+                window.blSearchWait(donorResults, 'Searching…');
 
                 donorSearchDebounce = setTimeout(() => {
                     fetch(`{{ route('organization.donors.search') }}?q=${encodeURIComponent(q)}`)
@@ -658,7 +658,7 @@
                         list.style.display = 'none';
                         return;
                     }
-                    window.blSearchNote(list, 'Searching…');
+                    window.blSearchWait(list, 'Searching…');
                     debounce = setTimeout(() => {
                         fetch(`{{ route('organization.facilities.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                             .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })
@@ -738,7 +738,7 @@
             // An empty box lists the open requests, so staff can pick one without knowing its number.
             function searchRequests(q, delay) {
                 clearTimeout(requestDebounce);
-                window.blSearchNote(requestResults, 'Searching…');
+                window.blSearchWait(requestResults, 'Searching…');
                 requestDebounce = setTimeout(() => {
                     fetch(`{{ route('organization.requests.search') }}?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } })
                         .then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); })

@@ -145,6 +145,29 @@ window.blSearchNote = (list, text, failed = false) => {
     list.style.display = 'block';
 };
 
+// While a search is on its way: three still grey rows shaped like the answer (css: .bl-skel), with the words kept
+// for screen readers in a hidden status line. Typing on while it waits does not rebuild them.
+window.blSearchWait = (list, text = 'Searching…', rows = 3) => {
+    list.style.display = 'block';
+    if (list.firstElementChild?.classList.contains('bl-skel-status')) return;
+
+    const status = document.createElement('span');
+    status.className = 'bl-skel-status visually-hidden';
+    status.setAttribute('role', 'status');
+    status.textContent = text;
+
+    const rowClass = 'bl-skel-row' + (list.classList.contains('list-group') ? ' list-group-item' : '');
+    const bars = Array.from({ length: rows }, () => {
+        const row = document.createElement('div');
+        row.className = rowClass;
+        row.setAttribute('aria-hidden', 'true');
+        row.innerHTML = '<span class="bl-skel"></span>';
+        return row;
+    });
+
+    list.replaceChildren(status, ...bars);
+};
+
 // ===== Optimistic forms: <form data-optimistic> =====
 // For small, reversible switches only (the donor "available" toggle, drive sign-up and cancel; never
 // stock, requests or anything another person is told about). The page shows the result straight away
@@ -361,12 +384,16 @@ document.addEventListener('submit', (event) => {
 })();
 
 // ===== Instant feedback when moving between pages =====
-// A click on the menu used to show nothing until the next page was ready. Now the item you pressed turns active
-// at once and a thin line runs along the top (css: html.is-navigating, app.scss), so the app answers the moment
-// you press, however long the server takes. If the move does not happen (a download, a cancelled load, or coming
-// back from the browser's cache) everything is put back as it was.
+// A click used to show nothing until the next page was ready. Now a thin line runs along the top (css:
+// html.is-navigating, app.scss) for any link or form in the signed-in app, and a menu item you press turns active
+// at once, so the app answers the moment you press, however long the server takes. Pages are built on the server,
+// so this line, not a skeleton of the next page, is the honest "on its way". If the move does not happen (a
+// cancelled load, or coming back from the browser's cache) everything is put back as it was. Files (CSV exports,
+// calendar files, documents, pictures) are downloads that leave this page in place, so they never start it.
+// Two listeners on the document for the whole app; nothing runs until a press.
 (function () {
     const root = document.documentElement;
+    const SCOPE = '.app-shell';
     let undo = null;
     let timer = null;
 
@@ -376,17 +403,38 @@ document.addEventListener('submit', (event) => {
         if (undo) { undo(); undo = null; }
     };
 
-    document.addEventListener('click', (event) => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-        const link = event.target.closest('.sidebar a[href], .app-tabbar a[href], .app-topbar a[href]');
-        if (!link || link.hasAttribute('download') || link.hasAttribute('data-bs-toggle') || (link.target && link.target !== '_self')) return;
-        if (link.origin !== window.location.origin) return;
-        if (link.pathname === window.location.pathname && link.search === window.location.search) return; // same page or an in-page anchor
-
+    const start = () => {
         restore();
         root.classList.add('is-navigating');
         timer = setTimeout(restore, 15000);
+    };
+
+    const isFile = (url) => /\.(csv|ics|pdf|png|jpe?g|webp|zip)$/i.test(url.pathname)
+        || /\/document$/.test(url.pathname)
+        || url.pathname.startsWith('/avatars/');
+
+    // A form that goes to another page: a filter, a search, or a save that answers with the next page. Listens last
+    // (bubbling, after the confirm, optimistic and saved-copy listeners), so a cancelled or background send is skipped.
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.closest(SCOPE)) return;
+        if ((form.target && form.target !== '_self') || form.hasAttribute('data-no-progress')) return;
+        let action;
+        try { action = new URL(form.action, window.location.href); } catch (e) { return; }
+        if (action.origin !== window.location.origin || isFile(action)) return;
+        start();
+    });
+
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        const link = event.target.closest('a[href]');
+        if (!link || !link.closest(SCOPE)) return;
+        if (link.hasAttribute('download') || link.hasAttribute('data-bs-toggle') || link.hasAttribute('data-no-progress') || (link.target && link.target !== '_self')) return;
+        if (link.origin !== window.location.origin || isFile(link)) return;
+        if (link.pathname === window.location.pathname && link.search === window.location.search) return; // same page or an in-page anchor
+
+        start();
 
         const menuItem = link.closest('.sidebar-nav, .app-tabbar') ? link : null;
         if (menuItem) {
