@@ -72,6 +72,40 @@
       </div>
     </section>
 
+    {{-- Three ways in, one per kind of visitor; they match the three portals. Each row is one link (its action, stretched over the row);
+         the FAQ link sits above it. Pointing at a row sweeps it crimson. A signed-in member goes straight to Request Blood. --}}
+    @php
+      $requestUrl = auth()->user()?->isMember() ? route('ui.request-donation') : route('register');
+      $paths = [
+        ['I want to give blood', 'Find a drive near you, sign up, and check in on the day with your QR code.',
+          [route('find-drive'), 'Find a drive'], [route('faq').'#eligible', 'Can I donate?']],
+        ['I need blood for a patient', 'Ask a verified blood bank and follow each step until the blood is released. Have the doctor’s request ready.',
+          [$requestUrl, 'Request blood'], [route('faq').'#request', 'How requests work']],
+        ['We’re a hospital or blood bank', 'Record every bag, take requests and run drives. An administrator checks your documents first.',
+          [$orgRoute, 'Apply to join'], [route('faq').'#join', 'How joining works']],
+      ];
+    @endphp
+    <section class="paths" aria-labelledby="paths-title">
+      <div class="container-xl">
+        <h2 class="paths-title" id="paths-title">Where would you like to start?</h2>
+        <ul class="path-list">
+          @foreach ($paths as [$title, $text, [$href, $label], [$moreHref, $moreLabel]])
+            <li class="path">
+              <h3 class="path-name">{{ $title }}</h3>
+              <div class="path-copy">
+                <p>{{ $text }}</p>
+                <a class="path-more" href="{{ $moreHref }}">{{ $moreLabel }}</a>
+              </div>
+              <a class="path-go" href="{{ $href }}">
+                <span>{{ $label }}</span>
+                <span class="path-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </a>
+            </li>
+          @endforeach
+        </ul>
+      </div>
+    </section>
+
     <section class="content-section mission-section section-space" id="mission" aria-labelledby="mission-title">
       <div class="container-xl">
         <div class="row align-items-center gx-lg-5 gy-5 split-row">
@@ -137,40 +171,6 @@
           </figure>
         </div>
 
-      </div>
-    </section>
-
-    <section class="services-section section-space" id="services" aria-labelledby="services-title">
-      <div class="container-xl">
-        <div class="services-heading js-reveal">
-          <div>
-            <h2 class="section-title" id="services-title">Ways we can help</h2>
-            <p class="section-copy">Pick the one that fits you. Signing up is free.</p>
-          </div>
-          <div class="carousel-controls" aria-label="Scroll the options" hidden>
-            <button class="carousel-button" type="button" data-scroll="prev" aria-label="Previous options">←</button>
-            <button class="carousel-button" type="button" data-scroll="next" aria-label="More options">→</button>
-          </div>
-        </div>
-        <div class="service-rail" id="serviceRail" aria-label="Ways BloodLink can help">
-          {{-- Photo-led cards: the photo is the card. On wide screens the hovered or focused card opens up and shows its one-line description. The title link is stretched over the whole card. --}}
-          @foreach ([
-            ['donor', 'For donors', ['volunteers-campaign-blood-donation-three-volunteer-activists-poster-text-donate-137911012.webp', 'Volunteers holding a Donate Blood banner at a community drive'], 'Find a blood drive', 'See upcoming drives on a map and sign up for one near you.', route('find-drive')],
-            ['donor', 'For donors', ['section3.jpg', 'An arm connected to blood tubing shaped like a heart'], 'Become a donor', 'Get a donor card with your blood type and the date you can next give.', route('register')],
-            ['patient', 'For patients', ['bag-with-blood-and-hand-of-donor-donation-concept.webp', 'Illustration of hands holding a blood bag'], 'Request blood', 'Ask a verified blood bank for blood for a patient and follow each step.', route('register')],
-            ['bank', 'For blood banks', ['hero-img.webp', 'A bag of donated blood with its tubing'], 'Register a blood bank', 'Track stock bag by bag, run drives and call matching donors.', $orgRoute],
-          ] as [$tone, $tag, [$photo, $alt], $title, $text, $href])
-            <article class="service-card service-{{ $tone }} js-reveal">
-              <img class="service-photo" src="{{ asset('imgs/'.$photo) }}" alt="{{ $alt }}" loading="lazy" decoding="async">
-              <span class="service-go" aria-hidden="true">→</span>
-              <div class="service-caption">
-                <span class="service-eyebrow"><b>{{ sprintf('%02d', $loop->iteration) }}</b>{{ $tag }}</span>
-                <h3><a href="{{ $href }}" class="service-cta">{{ $title }}</a></h3>
-                <div class="service-desc"><div><p>{{ $text }}</p></div></div>
-              </div>
-            </article>
-          @endforeach
-        </div>
       </div>
     </section>
 
@@ -247,6 +247,5 @@
 
   @push('scripts')
     <script src="{{ asset('js/site.js') }}"></script>
-    <script src="{{ asset('js/home.js') }}"></script>
   @endpush
 </x-layouts.site>
