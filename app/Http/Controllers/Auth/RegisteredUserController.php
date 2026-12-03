@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use App\Models\User;
+use App\Notifications\ReviewWaiting;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -102,6 +103,11 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         AuditLog::record('Account Registered', "{$user->name} created an account".($wantsDonor ? ' and submitted a donor card.' : '.'));
+
+        // A donor card sent with the sign-up form waits for review like one sent later from the donor card page.
+        if ($wantsDonor) {
+            ReviewWaiting::toAdmins('donors', "{$user->name} submitted a donor card ({$request->blood_type}) when signing up.", 'They can already be alerted and give blood while it waits; the card is approved at their first recorded donation if you have not reviewed it by then.');
+        }
 
         return redirect(route('dashboard', absolute: false))
             ->with('success', $wantsDonor

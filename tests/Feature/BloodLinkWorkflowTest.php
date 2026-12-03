@@ -22,11 +22,13 @@ use App\Models\User;
 use App\Notifications\BloodRequestStatusUpdated;
 use App\Notifications\DonationRecorded;
 use App\Notifications\DonorEligibleAgain;
+use App\Notifications\DonorOfferedHelp;
 use App\Notifications\DonorsNeeded;
 use App\Notifications\DriveCancelled;
 use App\Notifications\DriveDonationRecorded;
 use App\Notifications\DriveReminder;
 use App\Notifications\LowStockAlert;
+use App\Notifications\NewBloodRequest;
 use App\Notifications\NewDriveNearby;
 use App\Notifications\OrganizationVerificationUpdated;
 use App\Notifications\RequestClosingSoon;
@@ -2064,6 +2066,66 @@ class BloodLinkWorkflowTest extends TestCase
             ->assertSee('Rivera Hospital')
             ->assertDontSee($request->requester->name)
             ->assertDontSee($request->requester->email);
+    }
+
+    public function test_the_blood_bank_team_is_told_when_a_request_arrives_without_the_requester_named(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $requester = User::factory()->create(['name' => 'Rosa Requester']);
+        $outsider = User::factory()->create();
+
+        $request = $this->postRequest($org, $requester, 'A+', 2);
+
+        Notification::assertSentTo($org->user, NewBloodRequest::class, function (NewBloodRequest $n) use ($org, $request) {
+            $data = $n->toArray($org->user);
+
+            return $data['request_id'] === $request->id && $data['link'] === 'request'
+                && str_contains($data['title'], '2 bags of A+')
+                && ! str_contains($data['title'].$data['subtitle'], 'Rosa Requester');
+        });
+        Notification::assertNotSentTo([$requester, $outsider], NewBloodRequest::class);
+    }
+
+    public function test_the_blood_bank_team_is_told_when_a_donor_offers_to_help(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+        $request = $this->bloodRequest($org);
+        $donor = $this->donor('O+');
+
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
+
+        Notification::assertSentTo($org->user, DonorOfferedHelp::class, function (DonorOfferedHelp $n) use ($org, $request, $donor) {
+            $data = $n->toArray($org->user);
+
+            return $data['request_id'] === $request->id && str_contains($data['title'], $donor->name)
+                && ! str_contains($data['title'].$data['subtitle'], $donor->email);
+        });
+
+        // A repeated offer is refused and does not notify again.
+        $this->actingAs($donor)->post("/open-requests/{$request->id}/respond");
+        Notification::assertSentToTimes($org->user, DonorOfferedHelp::class, 1);
+    }
+
+    public function test_a_donor_card_sent_with_the_sign_up_form_waits_for_review_like_any_other(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->post('/register', $this->registration([
+            'blood_type' => 'B-',
+            'id_document' => UploadedFile::fake()->create('card.pdf', 20, 'application/pdf'),
+        ]))->assertRedirect(route('dashboard', absolute: false));
+
+        Notification::assertSentTo($admin, ReviewWaiting::class, fn (ReviewWaiting $n) => $n->toArray($admin)['review'] === 'donors'
+            && str_contains($n->toArray($admin)['title'], '(B-) when signing up'));
+
+        // Signing up without a card sends nothing to administrators.
+        auth()->logout();
+        $this->post('/register', $this->registration(['email' => 'plain@example.test']));
+        Notification::assertSentToTimes($admin, ReviewWaiting::class, 1);
     }
 
     public function test_only_users_with_a_donor_card_can_offer_to_help(): void

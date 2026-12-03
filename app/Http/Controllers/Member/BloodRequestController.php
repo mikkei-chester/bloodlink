@@ -8,6 +8,8 @@ use App\Models\BloodRequest;
 use App\Models\Donation;
 use App\Models\Organization;
 use App\Models\Response;
+use App\Notifications\DonorOfferedHelp;
+use App\Notifications\NewBloodRequest;
 use App\Notifications\RequestCancelled;
 use App\Support\BloodCompatibility;
 use App\Support\CloseBloodRequest;
@@ -104,6 +106,11 @@ class BloodRequestController extends Controller
         }
 
         AuditLog::record('Donor Response Sent', "{$user->name} offered to donate for request #{$bloodRequest->id}.");
+
+        // The blood bank's team hears about the offer at once, instead of finding it on the request page later.
+        if ($bloodRequest->organization) {
+            Notification::send($bloodRequest->organization->teamUsers(), new DonorOfferedHelp($bloodRequest, $response->setRelation('donor', $user)));
+        }
 
         return back()->with('success', 'Thank you! The blood bank has been told you can help and will confirm with you.');
     }
@@ -220,6 +227,9 @@ class BloodRequestController extends Controller
         $bloodRequest = BloodRequest::create($validated);
 
         AuditLog::record('Request Posted', "Request #{$bloodRequest->id} for {$bloodRequest->units_needed} unit(s) of {$bloodRequest->blood_type_needed} was posted.");
+
+        // The blood bank's team is told a request has arrived (bell, and email unless they turned it off).
+        Notification::send($bloodRequest->organization->teamUsers(), new NewBloodRequest($bloodRequest));
 
         // If the blood bank does not have enough of this type, tell matching donors nearby now.
         DonorAlerts::forRequest($bloodRequest);
