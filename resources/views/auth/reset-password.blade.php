@@ -35,16 +35,28 @@
     <div class="fdd-auth">
         <div class="fdd-auth-card">
 
+            {{-- A staff invitation is the same link with welcome=1 (StaffInvitation): they never had a
+                 password, so the page says "choose", as the email does. It only changes the wording. --}}
+            @php $welcome = $request->boolean('welcome') || old('welcome'); @endphp
+
             <div class="fdd-auth-logo"><i class="ph ph-lock-key"></i></div>
             <p class="fdd-auth-eyebrow">Blood Donation</p>
-            <h1>Reset your password</h1>
-            <p class="fdd-auth-desc">Choose a new password for your account to get back to saving lives.</p>
+            @if ($welcome)
+                <h1>Choose your password</h1>
+                <p class="fdd-auth-desc">Choose a password for your new BloodLink account. You will sign in with this email and password.</p>
+            @else
+                <h1>Reset your password</h1>
+                <p class="fdd-auth-desc">Choose a new password for your account to get back to saving lives.</p>
+            @endif
 
             <form method="POST" action="{{ route('password.store') }}">
                 @csrf
 
                 <!-- Password Reset Token -->
                 <input type="hidden" name="token" value="{{ $request->route('token') }}">
+                @if ($welcome)
+                    <input type="hidden" name="welcome" value="1">
+                @endif
 
                 <!-- Email Address -->
                 <div class="fdd-auth-field">
@@ -62,10 +74,10 @@
 
                 <!-- New Password -->
                 <div class="fdd-auth-field">
-                    <label for="password">New password</label>
+                    <label for="password">{{ $welcome ? 'Password' : 'New password' }}</label>
                     <div class="input-wrap">
                         <i class="ph ph-lock"></i>
-                        <input id="password" type="password" name="password" placeholder="Create a new password"
+                        <input id="password" type="password" name="password" placeholder="{{ $welcome ? 'Create a password' : 'Create a new password' }}"
                                required autocomplete="new-password" aria-describedby="pwRules"
                                class="{{ $errors->has('password') ? 'is-invalid' : '' }}">
                         <button type="button" class="toggle-pass" data-toggle="password" aria-label="Show password"><i class="ph ph-eye"></i></button>
@@ -83,11 +95,11 @@
 
                 <!-- Confirm Password -->
                 <div class="fdd-auth-field">
-                    <label for="password_confirmation">Confirm new password</label>
+                    <label for="password_confirmation">{{ $welcome ? 'Confirm password' : 'Confirm new password' }}</label>
                     <div class="input-wrap">
                         <i class="ph ph-lock"></i>
                         <input id="password_confirmation" type="password" name="password_confirmation"
-                               placeholder="Repeat your new password" required autocomplete="new-password"
+                               placeholder="{{ $welcome ? 'Repeat your password' : 'Repeat your new password' }}" required autocomplete="new-password"
                                class="{{ $errors->has('password_confirmation') ? 'is-invalid' : '' }}">
                         <button type="button" class="toggle-pass" data-toggle="password_confirmation" aria-label="Show password"><i class="ph ph-eye"></i></button>
                     </div>
@@ -97,7 +109,7 @@
                 </div>
 
                 <button type="submit" class="fdd-auth-btn">
-                    <i class="ph ph-check"></i> Reset Password
+                    <i class="ph ph-check"></i> {{ $welcome ? 'Save password' : 'Reset Password' }}
                 </button>
             </form>
 

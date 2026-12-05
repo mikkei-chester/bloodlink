@@ -72,8 +72,11 @@ class NewPasswordController extends Controller
         // If the password was successfully reset, we will redirect the user back to
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
+        // From a staff invitation (welcome=1, StaffInvitation) nothing was "reset": they chose their first password.
+        $done = $request->boolean('welcome') ? 'Your password is set. You can sign in now.' : __($status);
+
         return $status == Password::PASSWORD_RESET
-                    ? redirect()->route('login')->with('status', __($status))
+                    ? redirect()->route('login')->with('status', $done)
                     : back()->withInput($request->only('email'))
                         ->withErrors(['email' => __($status)]);
     }
