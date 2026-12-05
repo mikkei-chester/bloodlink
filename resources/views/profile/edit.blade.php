@@ -2,18 +2,18 @@
 
     <style>
         .fda-head { display: flex; align-items: center; gap: .85rem; margin-bottom: 1.25rem; }
-        .fda-head .ic { width: 46px; height: 46px; border-radius: 12px; background: #7A231D; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+        .fda-head .ic { width: 46px; height: 46px; border-radius: 12px; background: var(--bl-crimson); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
         .fda-head h1 { font-weight: 800; font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; color: var(--bl-text); }
         .fda-head p { color: var(--bl-muted); font-size: .88rem; margin: .1rem 0 0; }
         .fda-panel { background: #fff; border: 1px solid var(--bl-border); border-radius: 16px; padding: 1.25rem 1.35rem; height: 100%; }
         .fda-panel h2 { font-size: 1rem; font-weight: 800; margin-bottom: .15rem; display: flex; align-items: center; gap: .45rem; color: var(--bl-text); }
-        .fda-panel h2 i { color: #A6322F; }
+        .fda-panel h2 i { color: var(--bl-crimson-accent); }
         .fda-panel .hint { color: var(--bl-muted); font-size: .82rem; margin-bottom: .9rem; }
         .fda-panel .form-label { font-size: .78rem; font-weight: 700; color: var(--bl-text-2); margin-bottom: .25rem; }
-        .fda-btn { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .55rem 1.1rem; font-weight: 700; font-size: .86rem; }
-        .fda-btn:hover { background: #611B16; color: #fff; }
-        .fda-danger { background: #FFF8F7; border: 1px solid #F3C9C5; border-radius: 16px; padding: 1rem 1.35rem; }
-        .fda-danger h2 { font-size: .95rem; font-weight: 800; margin: 0; color: #A6322F; display: flex; align-items: center; gap: .45rem; }
+        .fda-btn { background: var(--bl-crimson); border: 0; color: #fff; border-radius: 10px; padding: .55rem 1.1rem; font-weight: 700; font-size: .86rem; }
+        .fda-btn:hover { background: var(--bl-crimson-hover); color: #fff; }
+        .fda-danger { background: var(--bl-inset); border: 1px solid var(--bl-crimson-tint); border-radius: 16px; padding: 1rem 1.35rem; }
+        .fda-danger h2 { font-size: .95rem; font-weight: 800; margin: 0; color: var(--bl-crimson); display: flex; align-items: center; gap: .45rem; }
         .fda-danger p { color: var(--bl-muted); font-size: .8rem; margin: .2rem 0 0; }
         /* Appearance */
         .ap-group { border: 0; padding: 0; margin: 0 0 1rem; }
@@ -28,7 +28,7 @@
         .ap-choice input:checked + .face .tick { visibility: visible; }
         .ap-aa { font-weight: 800; color: var(--bl-crimson); line-height: 1; }
         .ap-swatch { width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
-        .ap-swatch::after { content: ""; position: absolute; left: 5px; right: 5px; top: 10px; height: 6px; border-radius: 3px; background: #FAF3F1; }
+        .ap-swatch::after { content: ""; position: absolute; left: 5px; right: 5px; top: 10px; height: 6px; border-radius: 3px; background: var(--bl-page); }
         .ap-toggle { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--bl-border); }
         .ap-toggle .t { font-weight: 700; font-size: .88rem; color: var(--bl-text); }
         .ap-toggle .d { color: var(--bl-muted); font-size: .8rem; }

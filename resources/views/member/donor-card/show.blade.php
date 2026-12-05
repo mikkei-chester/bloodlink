@@ -25,46 +25,40 @@
     <style>
         .fdc-wrap { max-width: 46rem; margin: 0 auto; }
         .fdc-card { background: #fff; border: 1px solid var(--bl-border); border-radius: 20px; overflow: hidden; }
-        .fdc-top { background: #7A231D; color: #fff; padding: 1.6rem 1.75rem; display: flex; align-items: center; gap: 1.1rem; position: relative; overflow: hidden; }
+        .fdc-top { background: var(--bl-crimson); color: #fff; padding: 1.6rem 1.75rem; display: flex; align-items: center; gap: 1.1rem; position: relative; overflow: hidden; }
         .fdc-top::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.07); }
-        .fdc-avatar { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, #E9D8CF 0%, #D9C3B6 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
-        .fdc-top .eyebrow { color: #F0B8AE; font-weight: 700; font-size: .76rem; letter-spacing: .05em; }
+        .fdc-avatar { width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0; background: rgba(255,255,255,.18); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; border: 3px solid rgba(255,255,255,.35); position: relative; z-index: 1; }
+        .fdc-top .eyebrow { color: rgba(255,255,255,.78); font-weight: 700; font-size: .76rem; letter-spacing: .05em; }
         .fdc-top h1 { font-weight: 800; font-size: 1.5rem; margin: .15rem 0 0; letter-spacing: -0.01em; }
         .fdc-type { margin-left: auto; background: #fff; border-radius: 14px; padding: .55rem 1rem; text-align: center; position: relative; z-index: 1; }
         .fdc-type .t { color: var(--bl-muted); font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-        .fdc-type .v { color: #A6322F; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+        .fdc-type .v { color: var(--bl-crimson); font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
         .fdc-body { padding: 1.5rem 1.75rem; }
         .fdc-state { display: flex; align-items: flex-start; gap: .9rem; border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem; }
         .fdc-state .ic { font-size: 1.5rem; line-height: 1; }
         .fdc-state .t { font-weight: 800; }
         .fdc-state .s { font-size: .86rem; margin-top: .15rem; }
-        .fdc-state.pending { background: #FEF3D6; color: #92700F; }
-        .fdc-state.approved { background: #DFF3E6; color: #2F7B4C; }
-        .fdc-state.rejected { background: #FBE3E1; color: #A6322F; }
+        .fdc-state.pending { background: #FCF3D9; color: #7A5200; }
+        .fdc-state.approved { background: #DCEEE0; color: #1F5C36; }
+        .fdc-state.rejected { background: var(--bl-crimson-tint); color: var(--bl-crimson); }
         .fdc-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .2rem .65rem; border-radius: 999px; background: rgba(255,255,255,.6); margin-bottom: .3rem; }
         .fdc-row { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--bl-divider); font-size: .9rem; }
         .fdc-row:last-child { border-bottom: 0; }
         .fdc-row .k { color: var(--bl-muted); }
         .fdc-row .v { font-weight: 600; color: var(--bl-text); text-align: right; }
-        .fdc-btn { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdc-btn:hover { background: #611B16; color: #fff; }
-        .fdc-btn-outline { background: #fff; border: 1px solid var(--bl-border-strong); color: var(--bl-text-2); border-radius: 10px; padding: .6rem 1.2rem; font-weight: 600; font-size: .88rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
-        .fdc-btn-outline:hover { background: var(--bl-hover); color: var(--bl-text-2); }
         .fdc-avail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid var(--bl-border); border-radius: 14px; padding: .9rem 1rem; background: var(--bl-inset); }
         .fdc-avail-s { font-size: .84rem; color: var(--bl-muted); margin-top: .15rem; max-width: 32rem; }
         .fdc-avail-note { font-size: .84rem; margin: -.4rem 0 1rem; color: var(--bl-muted); }
-        .fdc-avail-note.is-error { color: #A12B24; font-weight: 600; }
+        .fdc-avail-note.is-error { color: var(--bl-crimson); font-weight: 600; }
     </style>
 
     <div class="fdc-wrap">
 
-        @if (session('success'))
-            <div class="alert alert-success"><i class="ph-fill ph-check-circle"></i> {{ session('success') }}</div>
-        @endif
+        @include('member.partials.ui')
 
         <div class="fdc-card">
             <div class="fdc-top">
-                <div class="fdc-avatar">{{ strtoupper(substr($donor->user->name ?? 'D', 0, 1)) }}</div>
+                <x-avatar :user="$donor->user" :fallback="$donor->user->name ?? 'D'" class="fdc-avatar" />
                 <div style="position:relative;z-index:1;">
                     <div class="eyebrow"><i class="ph ph-identification-card"></i> DONOR CARD</div>
                     <h1>{{ $donor->user->name ?? 'Donor' }}</h1>
@@ -110,13 +104,13 @@
                                 'title' => 'Available to donate',
                                 'text' => 'BloodLink tells you when a blood bank in your city needs your type, and when you can give again after a donation.',
                                 'button' => 'Pause for now',
-                                'class' => 'fdc-btn-outline',
+                                'class' => 'ob-btn',
                             ],
                             'off' => [
                                 'title' => 'Not available to donate',
                                 'text' => 'BloodLink will not ask you to donate. Turn this back on whenever you are ready.',
                                 'button' => 'I can donate again',
-                                'class' => 'fdc-btn',
+                                'class' => 'ob-btn ob-btn-primary',
                             ],
                         ];
                         $availNow = $availWords[$donor->is_available ? 'on' : 'off'];
@@ -141,13 +135,13 @@
                 <div class="d-flex flex-wrap gap-2">
                     @if ($isOwner)
                         @if ($donor->verification_status === 'rejected')
-                            <a href="{{ route('donors.create') }}" class="fdc-btn"><i class="ph ph-arrows-clockwise"></i> Submit a new donor card</a>
+                            <a href="{{ route('donors.create') }}" class="ob-btn ob-btn-primary"><i class="ph ph-arrows-clockwise"></i> Submit a new donor card</a>
                         @elseif ($donor->verification_status === 'approved')
-                            <a href="{{ route('requests.index') }}" class="fdc-btn"><i class="ph ph-heartbeat"></i> Help a request</a>
+                            <a href="{{ route('requests.index') }}" class="ob-btn ob-btn-primary"><i class="ph ph-heartbeat"></i> Help a request</a>
                         @endif
-                        <a href="{{ route('dashboard') }}" class="fdc-btn-outline"><i class="ph ph-arrow-left"></i> Back to dashboard</a>
+                        <a href="{{ route('dashboard') }}" class="ob-btn"><i class="ph ph-arrow-left"></i> Back to dashboard</a>
                     @else
-                        <a href="{{ route('admin.donors.index') }}" class="fdc-btn-outline"><i class="ph ph-arrow-left"></i> Back to donors</a>
+                        <a href="{{ route('admin.donors.index') }}" class="ob-btn"><i class="ph ph-arrow-left"></i> Back to donors</a>
                     @endif
                 </div>
             </div>
