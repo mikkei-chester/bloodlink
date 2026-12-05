@@ -4,10 +4,14 @@
     page's own chart script (the `@push('scripts')` that calls `new Chart`); `@once` keeps it to one copy when a
     page includes it from two places (the demand panel and the admin dashboard both do).
 
+    It is a @prepend, not a @push: Laravel files each push under how deeply the view is nested, so a chart script
+    pushed from a deeper include could come out before the library and find no Chart (the demand panel on the admin
+    dashboard stayed blank that way). Everything prepended comes out before every push.
+
     @include('partials.chartjs')
 --}}
 @once
-    @push('scripts')
+    @prepend('scripts')
         <script src="{{ asset('vendor/chart.js-4.4.4/chart.umd.min.js') }}"></script>
-    @endpush
+    @endprepend
 @endonce

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,6 +43,37 @@ class NavigationFeelTest extends TestCase
 
         // A page with no chart does not load it.
         $this->assertStringNotContainsString($chart, $this->actingAs($admin)->get(route('admin.organizations.index'))->getContent());
+    }
+
+    public function test_chartjs_comes_before_every_script_that_draws_a_chart(): void
+    {
+        // Laravel files each @push under how deeply the view is nested, so a chart script pushed from a deeper
+        // include could come out before the library and find no Chart (the demand panel stayed blank, 2026-12-03).
+        $chart = 'vendor/chart.js-4.4.4/chart.umd.min.js';
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $org = Organization::create([
+            'user_id' => User::factory()->create()->id,
+            'org_name' => 'Test Blood Bank',
+            'org_type' => 'blood_bank',
+            'verification_status' => 'approved',
+            'city' => 'Panabo City',
+        ]);
+
+        foreach ([
+            'admin' => [$admin, 'admin.dashboard', ['demandChart', 'trendChart']],
+            'organization' => [$org->user, 'organization.dashboard', ['demandChart']],
+        ] as $portal => [$user, $route, $canvases]) {
+            $html = $this->actingAs($user)->get(route($route))->assertOk()->getContent();
+            $library = strpos($html, $chart);
+            $this->assertNotFalse($library, "{$portal}: Chart.js missing");
+
+            foreach ($canvases as $id) {
+                $script = strpos($html, "getElementById('{$id}')");
+                $this->assertNotFalse($script, "{$portal}: {$id} script missing");
+                $this->assertLessThan($script, $library, "{$portal}: Chart.js loads after the {$id} script");
+            }
+        }
     }
 
     public function test_every_map_box_shows_a_placeholder_until_leaflet_draws_it(): void
