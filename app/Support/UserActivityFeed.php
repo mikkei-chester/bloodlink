@@ -6,6 +6,7 @@ use App\Models\DriveDonation;
 use App\Models\DriveSignup;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class UserActivityFeed
 {
@@ -59,7 +60,7 @@ class UserActivityFeed
                 'icon' => 'file-earmark-plus',
                 'color' => 'primary',
                 'label' => 'Blood request posted',
-                'desc' => "{$request->units_needed} unit(s) of {$request->blood_type_needed} · {$request->hospital_location}",
+                'desc' => "{$request->units_needed} ".Str::plural('bag', $request->units_needed)." of {$request->blood_type_needed} · {$request->hospital_location}",
                 'at' => $request->created_at,
             ]);
         }
@@ -76,7 +77,7 @@ class UserActivityFeed
                 'icon' => 'droplet-fill',
                 'color' => 'success',
                 'label' => 'Donation recorded',
-                'desc' => "{$donation->units_donated} unit(s) of {$donation->blood_type}".($donation->drive ? " at {$donation->drive->title}" : ''),
+                'desc' => "{$donation->units_donated} ".Str::plural('bag', $donation->units_donated)." of {$donation->blood_type}".($donation->drive ? " at {$donation->drive->title}" : ''),
                 'at' => $donation->created_at,
                 'drive_id' => $donation->drive_id,
             ]);
@@ -107,7 +108,7 @@ class UserActivityFeed
                 'icon' => 'droplet-fill',
                 'color' => 'success',
                 'label' => 'Donation recorded',
-                'desc' => ($donation->blood_type ? "{$donation->units} unit(s) of {$donation->blood_type} at " : 'At ').$donation->location,
+                'desc' => ($donation->blood_type ? "{$donation->units} ".Str::plural('bag', $donation->units)." of {$donation->blood_type} at " : 'At ').$donation->location,
                 'at' => $donation->created_at,
             ]);
         }

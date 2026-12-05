@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\DriveDonation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Thanks a member after staff log their donation at a drive; it links to their donation history.
@@ -23,7 +24,7 @@ class DriveDonationRecorded extends Notification implements ShouldQueue
 
         return [
             'title' => 'Thank you! Your donation was recorded.',
-            'subtitle' => "{$this->donation->units_donated} unit(s) of {$this->donation->blood_type}".($drive ? " · {$drive->title}" : ''),
+            'subtitle' => "{$this->donation->units_donated} ".Str::plural('bag', $this->donation->units_donated)." of {$this->donation->blood_type}".($drive ? " · {$drive->title}" : ''),
             'drive_id' => $this->donation->drive_id,
             'icon' => 'check',
         ];

@@ -58,7 +58,7 @@
         <div class="ob-head">
             <x-avatar :user="auth()->user()" class="md-avatar" />
             <div class="me-auto">
-                <h1>Welcome back, {{ strtok(auth()->user()->name, ' ') }}</h1>
+                <h1>{{ $welcomeBack ? 'Welcome back' : 'Welcome' }}, {{ strtok(auth()->user()->name, ' ') }}</h1>
                 <p class="ob-head-sub">{{ now()->toDisplay()->format('l, F j') }}</p>
             </div>
 

@@ -152,7 +152,7 @@
                         <a href="{{ route('organization.dashboard') }}" class="oa-btn oa-btn-primary mt-3"><i class="ph ph-squares-four"></i> Go to your dashboard</a>
                     @elseif ($status === 'pending' && $isOwner)
                         <a href="{{ route('organizations.show', $organization) }}" class="oa-btn mt-3"><i class="ph ph-arrow-clockwise"></i> Check again</a>
-                        <p class="oa-muted mt-2 mb-0">BloodLink does not send email yet. Sign in on the Organization tab at any time to see the result here.</p>
+                        <p class="oa-muted mt-2 mb-0">We will email you when it is reviewed. You can also sign in on the Organization tab at any time to see the result here.</p>
                     @endif
                 </div>
             </div>

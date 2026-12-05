@@ -175,7 +175,7 @@ class StockController extends OrganizationController
 
         $message = null;
         if ($result->outcome === IntakeResult::RECORDED) {
-            $message = "Added {$data['units']} bag(s) of {$data['blood_type']} to stock: ".StockLabels::bagRange($result->numbers).'.';
+            $message = "Added {$data['units']} ".Str::plural('bag', $data['units'])." of {$data['blood_type']} to stock: ".StockLabels::bagRange($result->numbers).'.';
             SubmitOnce::done($request, $message);
         } else {
             SubmitOnce::release($request); // refused, so the same form can be corrected and sent again
@@ -315,7 +315,7 @@ class StockController extends OrganizationController
             throw $e;
         }
 
-        $message = "Logged {$movementType}: {$units} unit(s) of {$data['blood_type']} ({$reasonLabel}).";
+        $message = "Logged {$movementType}: {$units} ".Str::plural('bag', $units)." of {$data['blood_type']} ({$reasonLabel}).";
         SubmitOnce::done($request, $message);
 
         return back()

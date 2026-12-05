@@ -170,7 +170,7 @@
                     <div class="d-flex align-items-center gap-3 mb-3">
                         <span class="mb-bt-lg" data-r="type"></span>
                         <div class="me-auto">
-                            <div style="font-weight:700;"><span data-r="units"></span> bag(s) needed by <span data-r="needBy"></span></div>
+                            <div style="font-weight:700;"><span data-r="bags"></span> needed by <span data-r="needBy"></span></div>
                             <div class="ob-muted">Filed on <span data-r="filed"></span></div>
                         </div>
                         <span class="ob-badge" id="mrStatus"></span>

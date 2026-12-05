@@ -21,6 +21,7 @@ use App\Support\RequestProgress;
 use App\Support\RequestStatuses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class BloodRequestController extends Controller
@@ -272,6 +273,7 @@ class BloodRequestController extends Controller
                     'phone' => $r->organization->phone ?? null,
                     'type' => $r->blood_type_needed,
                     'units' => $r->units_needed,
+                    'bags' => $r->units_needed.' '.Str::plural('bag', $r->units_needed),
                     'hospital' => $r->hospital_location,
                     'reason' => $r->notes ?? '—',
                     'file' => $r->document_path ? basename($r->document_path) : 'No file attached',

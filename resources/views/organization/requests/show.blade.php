@@ -126,7 +126,7 @@
 
             <div class="fdo-info-item">
                 <span class="fdo-info-label">Units Needed</span>
-                <span class="fdo-info-value">{{ $bloodRequest->units_needed }} units</span>
+                <span class="fdo-info-value">{{ $bloodRequest->units_needed }} {{ Str::plural('unit', $bloodRequest->units_needed) }}</span>
             </div>
 
             <div class="fdo-info-item">

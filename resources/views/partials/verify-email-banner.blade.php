@@ -17,9 +17,12 @@
                 @else
                     Please confirm your email: open the link we sent to <strong>{{ auth()->user()->email }}</strong>.
                 @endif
+                {{-- A donor card sent with the sign-up form is already in, so the banner stops asking for one. --}}
                 {{ auth()->user()->isOrganizationAccount()
                     ? 'Your organization can be approved once you do.'
-                    : 'Until then you cannot post a request, offer to help, sign up for a drive or submit a donor card.' }}
+                    : (auth()->user()->donorProfile
+                        ? 'Until then you cannot post a request, offer to help or sign up for a drive.'
+                        : 'Until then you cannot post a request, offer to help, sign up for a drive or submit a donor card.') }}
             </span>
             <form method="POST" action="{{ route('verification.send') }}" class="m-0">
                 @csrf

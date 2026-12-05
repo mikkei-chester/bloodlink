@@ -1951,7 +1951,7 @@ class BloodLinkWorkflowTest extends TestCase
         $year = now()->toDisplay()->format('Y');
 
         $this->actingAs($org->user)->post('/organization/stock/intake', ['blood_type' => 'O+', 'units' => 3, 'volume_ml' => 500])
-            ->assertSessionHas('success', "Added 3 bag(s) of O+ to stock: BL-{$org->id}-{$year}-000001 to BL-{$org->id}-{$year}-000003.");
+            ->assertSessionHas('success', "Added 3 bags of O+ to stock: BL-{$org->id}-{$year}-000001 to BL-{$org->id}-{$year}-000003.");
         $this->stock($org, 'A+', 1);
         $this->stock($other, 'A+', 1);
 

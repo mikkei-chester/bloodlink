@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\DonationDrive;
+use App\Models\LoginEvent;
 use App\Support\RequestProgress;
 use App\Support\UserActivityFeed;
 use App\Support\UserDonationHistory;
@@ -112,6 +113,10 @@ class DashboardController extends Controller
         // Recent activity: the user's own actions plus notifications sent to them
         $recentActivity = UserActivityFeed::forUser($user, 4, onePerDrive: true);
 
+        // "Welcome back" only to someone who has signed in before; a new account arrives from sign-up, which
+        // writes no sign-in row.
+        $welcomeBack = LoginEvent::where('user_id', $user->id)->where('result', LoginEvent::SUCCESS)->exists();
+
         // Bell: latest notifications, with a badge for the unread ones
         $notifications = $user->notifications()->latest()->take(5)->get();
         $unreadCount = $user->unreadNotifications()->count();
@@ -132,6 +137,7 @@ class DashboardController extends Controller
             'nextEligible',
             'donorProfile',
             'requestsInProgress',
+            'welcomeBack',
             'activeRequest',
             'activeStep'
         ));

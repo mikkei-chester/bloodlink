@@ -13,6 +13,7 @@ use App\Support\Stock\DispatchBloodRequest;
 use App\Support\Stock\DispatchResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Blood requests sent to the organization: the list, one request and its document, confirming priority, dispatching and expiring.
@@ -200,7 +201,7 @@ class BloodRequestController extends OrganizationController
             DispatchResult::EXPIRED => back()->with('error', 'This request has expired and can no longer be dispatched.'),
             DispatchResult::CANCELLED => back()->with('error', 'The requester cancelled this request, so no bags go to it.'),
             DispatchResult::AWAITING_STOCK => back()->with('error', "Not enough {$request->blood_type_needed} stock to dispatch (have {$result->available}, need {$request->units_needed}). The request is now awaiting stock."),
-            DispatchResult::FULFILLED => back()->with('success', "Blood request dispatched — {$request->units_needed} unit(s) of {$request->blood_type_needed} deducted from stock."),
+            DispatchResult::FULFILLED => back()->with('success', "Blood request dispatched: {$request->units_needed} ".Str::plural('unit', $request->units_needed)." of {$request->blood_type_needed} taken from stock."),
         };
     }
 

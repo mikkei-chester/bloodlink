@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Donation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Tells a member that an organization recorded the blood they gave at its facility (Record intake),
@@ -22,7 +23,7 @@ class DonationRecorded extends Notification implements ShouldQueue
 
         return [
             'title' => 'Thank you! Your donation was recorded.',
-            'subtitle' => "{$this->donation->units} unit(s) of {$this->donation->blood_type}".($org ? " · {$org->org_name}" : ''),
+            'subtitle' => "{$this->donation->units} ".Str::plural('bag', $this->donation->units)." of {$this->donation->blood_type}".($org ? " · {$org->org_name}" : ''),
             'donation_id' => $this->donation->id,
             'icon' => 'check',
         ];
