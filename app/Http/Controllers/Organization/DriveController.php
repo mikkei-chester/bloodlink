@@ -17,6 +17,7 @@ use App\Support\Stock\LogDriveDonation;
 use App\Support\Stock\StockTransaction;
 use App\Support\SubmitOnce;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -239,8 +240,14 @@ class DriveController extends OrganizationController
             throw $e;
         }
 
+        // Name the bag the donation added, so staff can write its number on the label straight away.
+        $logged = 'Donation logged.';
         if ($result->logged()) {
-            SubmitOnce::done($request, 'Donation logged.');
+            $bags = BloodUnit::where('drive_donation_id', $result->donation->id)->orderBy('id')->pluck('unit_number');
+            if ($bags->isNotEmpty()) {
+                $logged .= ' '.Str::plural('Bag', $bags->count()).' '.$bags->implode(', ').($bags->count() === 1 ? ' is' : ' are').' now in stock.';
+            }
+            SubmitOnce::done($request, $logged);
         } else {
             SubmitOnce::release($request);
         }
@@ -248,7 +255,7 @@ class DriveController extends OrganizationController
         return match ($result->outcome) {
             DriveDonationResult::NOT_A_MEMBER => back()->withInput()->withErrors(['donor_id' => 'Admin and organization accounts cannot be logged as donors.']),
             DriveDonationResult::DRIVE_CANCELLED => back()->with('error', 'Donations cannot be logged for a cancelled drive.'),
-            DriveDonationResult::LOGGED => back()->with('success', 'Donation logged.'),
+            DriveDonationResult::LOGGED => back()->with('success', $logged),
         };
     }
 

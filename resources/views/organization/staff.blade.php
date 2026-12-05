@@ -42,6 +42,11 @@
                                 <div class="ob-muted" style="font-size:.78rem;">
                                     @if ($active)
                                         Added {{ $member->created_at->toDisplay()->format('M j, Y') }}{{ $member->addedBy ? ' by '.$member->addedBy->name : '' }}
+                                        {{-- Choosing a password from the invitation (or "Forgot password") confirms the email,
+                                             so an unconfirmed address means they have not signed in yet. --}}
+                                        @unless ($member->user->hasVerifiedEmail())
+                                            <span class="ob-badge ob-badge-amber ms-1">Invited, has not chosen a password yet</span>
+                                        @endunless
                                     @else
                                         Removed {{ $member->removed_at->toDisplay()->format('M j, Y') }}. Cannot sign in.
                                     @endif

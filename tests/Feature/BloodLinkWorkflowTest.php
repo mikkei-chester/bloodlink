@@ -1235,6 +1235,22 @@ class BloodLinkWorkflowTest extends TestCase
         $this->actingAs($owner)->post(route('organization.staff.store'), ['name' => 'M', 'email' => $member->email, 'role' => 'staff'])->assertSessionHasErrors('email');
     }
 
+    public function test_the_staff_list_marks_someone_who_has_not_chosen_a_password_yet(): void
+    {
+        Notification::fake();
+        $org = $this->organization();
+
+        $this->actingAs($org->user)->post(route('organization.staff.store'), ['name' => 'Rosa Reyes', 'email' => 'rosa@clinic.test', 'role' => 'staff']);
+        $this->actingAs($org->user)->get(route('organization.staff.index'))
+            ->assertSee('Rosa Reyes')
+            ->assertSee('Invited, has not chosen a password yet');
+
+        // Choosing a password from the emailed link confirms the address, which is what the label reads.
+        User::where('email', 'rosa@clinic.test')->firstOrFail()->markEmailAsVerified();
+        $this->actingAs($org->user)->get(route('organization.staff.index'))
+            ->assertDontSee('Invited, has not chosen a password yet');
+    }
+
     public function test_staff_get_stock_alerts_and_removed_staff_are_signed_out_and_blocked(): void
     {
         Notification::fake();
@@ -3937,6 +3953,24 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
     }
 
+    public function test_logging_a_donation_names_the_bag_it_added(): void
+    {
+        $org = $this->organization();
+        $drive = DonationDrive::create([
+            'organization_id' => $org->id, 'title' => 'Plaza Drive', 'city' => 'Panabo City',
+            'date' => now()->localDate()->toDateString(), 'start_time' => '08:00', 'end_time' => '15:00', 'status' => 'ongoing',
+        ]);
+        $year = now()->toDisplay()->format('Y');
+
+        // The check-in page and the drive page show this message, so staff can label the bag at once.
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), ['blood_type' => 'O+', 'attended' => 1, 'walk_in_name' => 'Maria Santos'])
+            ->assertSessionHas('success', "Donation logged. Bag BL-{$org->id}-{$year}-000001 is now in stock.");
+
+        // A no-show adds no bag, so there is none to name.
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), ['blood_type' => 'A+', 'attended' => 0, 'walk_in_name' => 'Jose Cruz'])
+            ->assertSessionHas('success', 'Donation logged.');
+    }
+
     public function test_a_walk_in_donation_sent_twice_is_logged_once(): void
     {
         $org = $this->organization();
@@ -3947,8 +3981,9 @@ class BloodLinkWorkflowTest extends TestCase
         $url = route('organization.drives.log', $drive);
         $walkIn = ['blood_type' => 'O+', 'attended' => 1, 'walk_in_name' => 'Maria Santos', 'submit_once' => (string) Str::uuid()];
 
-        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', 'Donation logged.');
-        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', 'Already saved, so nothing was recorded twice. Donation logged.');
+        $logged = 'Donation logged. Bag BL-'.$org->id.'-'.now()->toDisplay()->format('Y').'-000001 is now in stock.';
+        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', $logged);
+        $this->actingAs($org->user)->post($url, $walkIn)->assertSessionHas('success', 'Already saved, so nothing was recorded twice. '.$logged);
         $this->assertSame(1, DriveDonation::where('drive_id', $drive->id)->count());
         $this->assertSame(1, $this->unitsAvailable($org, 'O+'));
         $this->assertSame(1, $this->counter($org, 'O+'));
@@ -3973,7 +4008,8 @@ class BloodLinkWorkflowTest extends TestCase
         // Refused while the account is not a member, and the token is freed rather than spent.
         $this->actingAs($org->user)->post(route('organization.drives.log', $drive), $form)->assertSessionHasErrors('donor_id');
         $other->delete();
-        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), $form)->assertSessionHas('success', 'Donation logged.');
+        $this->actingAs($org->user)->post(route('organization.drives.log', $drive), $form)
+            ->assertSessionHas('success', 'Donation logged. Bag BL-'.$org->id.'-'.now()->toDisplay()->format('Y').'-000001 is now in stock.');
         $this->assertSame(1, $this->unitsAvailable($org, 'A+'));
     }
 
