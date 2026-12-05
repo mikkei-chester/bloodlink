@@ -59,7 +59,7 @@ class DispatchBloodRequest
                 ->lockForUpdate()
                 ->first();
 
-            // FIFO: oldest non-expired available units first (soonest expiry, then earliest intake).
+            // FEFO (first expired, first out): non-expired available units, soonest expiry first, then earliest intake.
             $batch = BloodUnit::where('organization_id', $org->id)
                 ->where('blood_type', $bloodRequest->blood_type_needed)
                 ->where('status', 'available')

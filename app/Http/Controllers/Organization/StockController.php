@@ -255,7 +255,7 @@ class StockController extends OrganizationController
 
         try {
             StockTransaction::run($org->id, function () use ($org, $data, $units, $movementType, $unitStatus, $reference) {
-                // FIFO: soonest expiry first, then earliest intake. Orders and transfers only take
+                // FEFO (first expired, first out): soonest expiry first, then earliest intake. Orders and transfers only take
                 // unexpired units; a discard takes expired units too, and takes those first.
                 $batch = BloodUnit::where('organization_id', $org->id)
                     ->where('blood_type', $data['blood_type'])
