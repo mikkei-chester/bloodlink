@@ -1,21 +1,30 @@
 <x-layouts.organization heading="Blood Request Details" subheading="View complete information about this blood request">
 
     @php
-        $statusBadges = [
-            'open'           => ['class' => 'fdo-badge-open', 'icon' => 'bi-inbox', 'label' => 'Open'],
-            'awaiting_stock' => ['class' => 'fdo-badge-awaiting', 'icon' => 'bi-box-seam', 'label' => 'Awaiting Stock'],
-            'fulfilled'      => ['class' => 'fdo-badge-fulfilled', 'icon' => 'bi-check-circle-fill', 'label' => 'Fulfilled'],
-            'expired'        => ['class' => 'fdo-badge-expired', 'icon' => 'bi-clock-history', 'label' => 'Expired'],
-            'cancelled'      => ['class' => 'fdo-badge-expired', 'icon' => 'bi-x-circle', 'label' => 'Cancelled'],
+        // Same labels and colours as the request list, so a request reads the same on both pages.
+        $statusMeta = [
+            'open'           => ['Pending', 'ob-badge-amber'],
+            'awaiting_stock' => ['Awaiting stock', 'ob-badge-blue'],
+            'fulfilled'      => ['Fulfilled', 'ob-badge-green'],
+            'expired'        => ['Expired', 'ob-badge-grey'],
+            'cancelled'      => ['Cancelled', 'ob-badge-grey'],
+        ];
+        $priorityMeta = [
+            'low'      => ['Low', 'ob-badge-green'],
+            'medium'   => ['Medium', 'ob-badge-amber'],
+            'critical' => ['Critical', 'ob-badge-red'],
         ];
 
-        $dispatchConfirm = $receivedElsewhereAt
-            ? 'This requester has received '.$bloodRequest->blood_type_needed.' blood on another request. Release only if they confirmed they still need these bags. Continue?'
-            : null;
-
-        $urgencyColors = ['low' => '#2F7B4C', 'medium' => '#E0A030', 'critical' => '#A6322F'];
         $status = $bloodRequest->status;
-        $badge = $statusBadges[$status] ?? ['class' => '', 'icon' => '', 'label' => ucfirst($status)];
+        [$statusLabel, $statusClass] = $statusMeta[$status] ?? [ucfirst($status), 'ob-badge-grey'];
+        $isActive = in_array($status, ['open', 'awaiting_stock'], true);
+
+        $type = $bloodRequest->blood_type_needed;
+        $needed = (int) $bloodRequest->units_needed;
+        $onHand = (int) ($currentStock->units_available ?? 0);
+        $short = max(0, $needed - $onHand);
+        $fillPct = $needed > 0 ? min(100, (int) round($onHand / $needed * 100)) : 0;
+        $bags = fn (int $n) => $n.' '.Str::plural('bag', $n);
 
         $effectiveUrgency = $bloodRequest->effective_urgency;
         $suggestedPriority = $bloodRequest->suggestedPriority();
@@ -23,395 +32,406 @@
         $daysLeft = $bloodRequest->expires_at
             ? (int) floor(now()->localDate()->diffInDays($bloodRequest->expires_at->copy()->startOfDay(), false))
             : null;
-    @endphp
+        $deadlineText = match (true) {
+            $daysLeft === null => null,
+            $daysLeft < 0 => abs($daysLeft).' '.Str::plural('day', abs($daysLeft)).' overdue',
+            $daysLeft === 0 => 'due today',
+            default => $daysLeft.' '.Str::plural('day', $daysLeft).' left',
+        };
+        $deadlineClass = $daysLeft === null ? '' : ($daysLeft < 0 ? 'ob-badge-red' : ($daysLeft <= 2 ? 'ob-badge-amber' : 'ob-badge-grey'));
 
-    <style>
-        .fdo { color: var(--bl-text); }
+        $dispatchConfirm = $receivedElsewhereAt
+            ? 'This requester has received '.$type.' blood on another request. Release only if they confirmed they still need these bags. Continue?'
+            : null;
 
-        /* Back link */
-        .fdo-back { display: inline-flex; align-items: center; gap: .4rem; color: #7A231D; font-weight: 600; font-size: .88rem; margin-bottom: 1.25rem; text-decoration: none; }
-        .fdo-back:hover { color: #611B16; }
-
-        /* Alerts */
-        .fdo-alert { border-radius: 12px; padding: .85rem 1.1rem; font-size: .88rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .55rem; }
-        .fdo-alert-success { background: #DFF3E6; color: #2F7B4C; }
-        .fdo-alert-danger { background: #FBE3E1; color: #A6322F; }
-        .fdo-alert-warning { background: #FEF3D6; color: #92700F; }
-
-        /* Main panel */
-        .fdo-panel { background: #fff; border: 1px solid var(--bl-border); border-radius: 16px; padding: 1.75rem 2rem; margin-bottom: 1.5rem; }
-        .fdo-panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--bl-border); }
-        .fdo-panel-title { font-size: 1.5rem; font-weight: 800; color: var(--bl-text); margin: 0; }
-
-        /* Badges */
-        .fdo-badge-open { background: #FEF3D6; color: #92700F; border: 1px solid #FADB93; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-        .fdo-badge-awaiting { background: #E4F2FD; color: #2C5FA3; border: 1px solid #B3D8F7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-        .fdo-badge-fulfilled { background: #DFF3E6; color: #276A40; border: 1px solid #A6D9B7; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-        .fdo-badge-expired { background: var(--bl-neutral); color: var(--bl-muted); border: 1px solid #D9D3CC; padding: .35rem .75rem; border-radius: 8px; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
-
-        /* Info grid */
-        .fdo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
-        .fdo-info-item { display: flex; flex-direction: column; gap: .4rem; }
-        .fdo-info-label { font-size: .74rem; font-weight: 700; color: var(--bl-muted); text-transform: uppercase; letter-spacing: .05em; }
-        .fdo-info-value { font-size: 1rem; font-weight: 700; color: var(--bl-text); }
-        .fdo-urgency-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; }
-
-        /* Buttons */
-        .fdo-btn-primary { background: #7A231D; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-primary:hover { background: #611B16; color: #fff; }
-        .fdo-btn-outline { border: 1px solid #7A231D; color: #7A231D; background: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-outline:hover { background: #7A231D; color: #fff; }
-        .fdo-btn-secondary { background: #2F6DB5; border: 0; color: #fff; border-radius: 10px; padding: .65rem 1.3rem; font-weight: 700; font-size: .85rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
-        .fdo-btn-secondary:hover { background: #255A96; color: #fff; }
-        .fdo-actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--bl-border); }
-
-        /* Section */
-        .fdo-section { margin-top: 1.5rem; }
-        .fdo-section-title { font-size: 1rem; font-weight: 800; color: var(--bl-text); margin-bottom: 1rem; }
-        .fdo-bag { display: inline-block; background: var(--bl-neutral); color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; text-decoration: none; }
-        a.fdo-bag:hover { background: var(--bl-hover); color: var(--bl-text); text-decoration: underline; }
-        .fdo-text { font-size: .88rem; color: var(--bl-text-2); line-height: 1.6; }
-        .fdo-stock-compare { background: #F9F7F5; border: 1px solid var(--bl-border); border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
-        .fdo-stock-item { display: flex; flex-direction: column; }
-        .fdo-stock-label { font-size: .72rem; font-weight: 700; color: var(--bl-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .3rem; }
-        .fdo-stock-value { font-size: 1.35rem; font-weight: 800; color: var(--bl-text); }
-        .fdo-stock-arrow { font-size: 1.5rem; color: #B8B3AC; }
-
-        /* Donations table */
-        .fdo-table { width: 100%; border-collapse: collapse; margin-top: .75rem; }
-        .fdo-table thead th { text-align: left; font-size: .74rem; font-weight: 700; color: var(--bl-muted); text-transform: uppercase; letter-spacing: .05em; padding: .65rem .85rem; border-bottom: 2px solid var(--bl-border); }
-        .fdo-table tbody td { font-size: .88rem; color: var(--bl-text-2); padding: .85rem .85rem; border-bottom: 1px solid var(--bl-neutral); }
-        .fdo-empty { text-align: center; padding: 2rem; color: #B8B3AC; font-size: .88rem; }
-    </style>
-
-    <a href="{{ route('organization.requests.index') }}" class="fdo-back">
-        <i class="ph ph-arrow-left"></i> Back to Requests List
-    </a>
-
-    @if (session('success'))
-        <div class="fdo-alert fdo-alert-success">
-            <i class="ph-fill ph-check-circle"></i>
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="fdo-alert fdo-alert-danger">
-            <i class="ph-fill ph-warning"></i>
-            {{ session('error') }}
-        </div>
-    @endif
-
-    @if ($receivedElsewhereAt)
-        <div class="fdo-alert fdo-alert-warning" role="note">
-            <i class="ph-fill ph-warning"></i>
-            <span>This requester has received {{ $bloodRequest->blood_type_needed }} blood on another request since sending this one ({{ $receivedElsewhereAt->toDisplay()->format('M j, Y') }}). Confirm they still need it before releasing.</span>
-        </div>
-    @endif
-
-    <div class="fdo-panel">
-        <div class="fdo-panel-header">
-            <h2 class="fdo-panel-title">Request #{{ $bloodRequest->id }}</h2>
-            <span class="{{ $badge['class'] }}">
-                <i class="{{ \App\Support\Icons::classes($badge['icon']) }}"></i>
-                {{ $badge['label'] }}
-            </span>
-        </div>
-
-        <div class="fdo-info-grid">
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Blood Type Needed</span>
-                <span class="fdo-info-value">{{ $bloodRequest->blood_type_needed }}</span>
-            </div>
-
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Units Needed</span>
-                <span class="fdo-info-value">{{ $bloodRequest->units_needed }} {{ Str::plural('unit', $bloodRequest->units_needed) }}</span>
-            </div>
-
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Priority</span>
-                <span class="fdo-info-value">
-                    <span class="fdo-urgency-dot" style="background: {{ $urgencyColors[$effectiveUrgency] ?? '#B8B3AC' }};"></span>
-                    @if($effectiveUrgency)
-                        {{ ucfirst($effectiveUrgency) }}
-                        <i class="ph-fill ph-check-circle" style="color: #2F7B4C; font-size: .82rem;" title="Priority set by your staff"></i>
-                    @else
-                        Not set <span style="font-weight:400; color:var(--bl-muted);">(suggested {{ ucfirst($suggestedPriority) }})</span>
-                    @endif
-                </span>
-            </div>
-
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Requester</span>
-                <span class="fdo-info-value">{{ $bloodRequest->requester->name ?? 'Deleted account' }}</span>
-            </div>
-
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Contact</span>
-                <span class="fdo-info-value">{{ $bloodRequest->requester->email ?? '—' }}</span>
-            </div>
-
-            <div class="fdo-info-item">
-                <span class="fdo-info-label">Requested On</span>
-                <span class="fdo-info-value">{{ $bloodRequest->created_at->toDisplay()->format('M d, Y') }}</span>
-            </div>
-
-            @if($bloodRequest->expires_at)
-                <div class="fdo-info-item">
-                    <span class="fdo-info-label">Expires On</span>
-                    <span class="fdo-info-value" style="color: {{ $daysLeft < 0 ? '#A6322F' : ($daysLeft <= 2 ? '#E0A030' : '#2F7B4C') }};">
-                        {{ $bloodRequest->expires_at->format('M d, Y') }}
-                        @if($daysLeft !== null)
-                            ({{ $daysLeft >= 0 ? $daysLeft . ' days left' : abs($daysLeft) . ' days overdue' }})
-                        @endif
-                    </span>
-                </div>
-            @endif
-        </div>
-
-        @if($bloodRequest->notes)
-            <div class="fdo-section">
-                <h3 class="fdo-section-title">Reason for Request</h3>
-                <p class="fdo-text">{{ $bloodRequest->notes }}</p>
-            </div>
-        @endif
-
-        @if($status === 'open' || $status === 'awaiting_stock')
-            <div class="fdo-section">
-                <h3 class="fdo-section-title">Current Stock Availability</h3>
-                <div class="fdo-stock-compare">
-                    <div class="fdo-stock-item">
-                        <span class="fdo-stock-label">Requested</span>
-                        <span class="fdo-stock-value">{{ $bloodRequest->units_needed }}</span>
-                    </div>
-                    <span class="fdo-stock-arrow"><i class="ph ph-arrow-right"></i></span>
-                    <div class="fdo-stock-item">
-                        <span class="fdo-stock-label">Available in Stock</span>
-                        <span class="fdo-stock-value" style="color: {{ ($currentStock->units_available ?? 0) >= $bloodRequest->units_needed ? '#2F7B4C' : '#A6322F' }};">
-                            {{ $currentStock->units_available ?? 0 }}
-                        </span>
-                    </div>
-                </div>
-                @if(($currentStock->units_available ?? 0) < $bloodRequest->units_needed)
-                    <div class="fdo-alert fdo-alert-warning" style="margin-top: 1rem; margin-bottom: 0;">
-                        <i class="ph-fill ph-warning"></i>
-                        Insufficient stock to fulfill this request. Need {{ $bloodRequest->units_needed - ($currentStock->units_available ?? 0) }} more units.
-                    </div>
-                @endif
-            </div>
-        @endif
-
-        @if(! empty($nearby))
-            <div class="fdo-section">
-                <h3 class="fdo-section-title">Nearby Facilities With {{ $bloodRequest->blood_type_needed }} In Stock</h3>
-                <p style="color:var(--bl-muted); font-size:.85rem; margin-top:-.5rem;">You are waiting for stock. These verified facilities have the type now, so you can refer the requester or arrange a transfer. Drive times are estimates.</p>
-                @foreach($nearby as $f)
-                    <div class="d-flex align-items-center gap-3 py-2" style="border-top:1px solid var(--bl-border);">
-                        <div class="me-auto">
-                            <div style="font-weight:700;">{{ $f['name'] }}</div>
-                            <div style="color:var(--bl-muted); font-size:.82rem;">
-                                {{ collect([$f['city'], $f['bags'] . ' bag' . ($f['bags'] === 1 ? '' : 's') . ' in stock', $f['distance'] ? $f['distance'] . ' · about ' . $f['drive'] . ' by car' : null])->filter()->join(' · ') }}
-                            </div>
-                        </div>
-                        @if($f['phone'])
-                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="fdo-btn-secondary"><i class="ph ph-phone"></i> {{ $f['phone'] }}</a>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-        @endif
-
-        @if($issuedBags->isNotEmpty())
-            <div class="fdo-section">
-                <h3 class="fdo-section-title">Bags Issued ({{ $issuedBags->count() }})</h3>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach($issuedBags as $bag)
-                        <a href="{{ route('organization.stock.trace', ['unit' => $bag->id]) }}" class="fdo-bag" title="Trace this bag: {{ $bag->volume_ml }} mL, {{ str_replace('_', ' ', $bag->source) }}">{{ $bag->unit_number }} &middot; {{ $bag->blood_type }}</a>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-
-        @if($bloodRequest->document_path)
-            <div class="fdo-section">
-                <h3 class="fdo-section-title">Supporting Document</h3>
-                <a href="{{ route('organization.requests.document', $bloodRequest) }}" class="fdo-btn-secondary" target="_blank">
-                    <i class="ph ph-file-pdf"></i> View Document
-                </a>
-            </div>
-        @endif
-
-        <div class="fdo-actions">
-            @if($status === 'open' && !$bloodRequest->priority_confirmed)
-                <form method="POST" action="{{ route('organization.requests.priority', $bloodRequest) }}" class="d-flex gap-2 align-items-center">
-                    @csrf
-                    <select name="confirmed_urgency" class="form-select" style="width:auto;" aria-label="Priority to set">
-                        @foreach (['low', 'medium', 'critical'] as $level)
-                            <option value="{{ $level }}" @selected($suggestedPriority === $level)>{{ ucfirst($level) }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="fdo-btn-primary">
-                        <i class="ph ph-check-circle"></i> Set Priority
-                    </button>
-                </form>
-            @endif
-
-            @if($status === 'open' && $bloodRequest->priority_confirmed)
-                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
-                    @csrf
-                    <button type="submit" class="fdo-btn-primary">
-                        <i class="ph ph-tray-arrow-up"></i> Dispatch Units
-                    </button>
-                </form>
-            @endif
-
-            @if($status === 'awaiting_stock')
-                <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
-                    @csrf
-                    <button type="submit" class="fdo-btn-primary" {{ ($currentStock->units_available ?? 0) < $bloodRequest->units_needed ? 'disabled' : '' }}>
-                        <i class="ph ph-arrow-clockwise"></i> Retry Dispatch
-                    </button>
-                </form>
-            @endif
-
-            @if(($status === 'open' || $status === 'awaiting_stock') && $daysLeft !== null && $daysLeft < 0)
-                <form method="POST" action="{{ route('organization.requests.expire', $bloodRequest) }}">
-                    @csrf
-                    <button type="submit" class="fdo-btn-outline">
-                        <i class="ph ph-x-circle"></i> Mark as Expired
-                    </button>
-                </form>
-            @endif
-        </div>
-    </div>
-
-    @php
         $donorsWhoDonated = $bloodRequest->donations->pluck('donor_id')->all();
-        $responseBadges = [
-            'interested' => ['class' => 'fdo-badge-open', 'label' => 'Offered to help'],
-            'confirmed' => ['class' => 'fdo-badge-fulfilled', 'label' => 'Confirmed'],
-            'declined' => ['class' => 'fdo-badge-expired', 'label' => 'Declined'],
+        $responseMeta = [
+            'interested' => ['Offered to help', 'ob-badge-amber'],
+            'confirmed'  => ['Confirmed', 'ob-badge-blue'],
+            'declined'   => ['Declined', 'ob-badge-grey'],
         ];
     @endphp
 
-    <div class="fdo-panel">
-        <h3 class="fdo-section-title">Donors Who Offered to Help ({{ $bloodRequest->responses->count() }})</h3>
+    <style>
+        .rq-hero { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .rq-type { width: 64px; height: 64px; border-radius: 16px; flex-shrink: 0; background: var(--bl-crimson); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+        .rq-type b { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; }
+        .rq-type small { font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin-top: .2rem; }
+        .rq-title { font-weight: 800; font-size: 1.45rem; margin: .1rem 0 .2rem; letter-spacing: -.01em; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+        .rq-meta { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; color: var(--bl-muted); font-size: .84rem; }
+        .rq-meta i { margin-right: .2rem; }
 
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                @foreach ($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
+        /* The one thing to do next leads, in the tinted band (same idea as the dashboards' attention band). */
+        .rq-next { background: var(--bl-crimson-tint); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
+        .rq-next-head { display: flex; align-items: center; gap: .5rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bl-crimson); margin-bottom: .6rem; }
+        .rq-next-card { background: #fff; border-radius: 12px; padding: 1rem 1.1rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+        .rq-next-card + .rq-next-card { margin-top: .6rem; }
+        .rq-next-body { flex: 1 1 260px; min-width: 0; }
+        .rq-next-title { font-weight: 700; font-size: 1rem; margin: 0 0 .2rem; }
+        .rq-next-text { color: var(--bl-text-2); font-size: .86rem; margin: 0; }
+        .rq-next-form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+        .rq-next-form .form-select { width: auto; }
+
+        .rq-steps { display: flex; gap: .4rem; flex-wrap: wrap; margin-left: auto; }
+        .rq-step { font-size: .72rem; font-weight: 700; color: var(--bl-muted); display: inline-flex; align-items: center; gap: .3rem; text-transform: none; letter-spacing: 0; }
+        .rq-step .n { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid var(--bl-border-strong); display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; }
+        .rq-step.is-now { color: var(--bl-crimson); }
+        .rq-step.is-now .n { background: var(--bl-crimson); border-color: var(--bl-crimson); color: #fff; }
+        .rq-step.is-done { color: var(--bl-text-2); }
+        .rq-step.is-done .n { background: var(--bl-text-2); border-color: var(--bl-text-2); color: #fff; }
+
+        /* Stock on hand against the request */
+        .rq-stock { margin-top: .75rem; max-width: 420px; }
+        .rq-stock-row { display: flex; justify-content: space-between; align-items: baseline; font-size: .82rem; margin-bottom: .3rem; }
+        .rq-stock-row b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+        .rq-stock .ob-bar-track { height: 8px; }
+        .rq-stock .ob-bar-fill.is-ok { background: #2F7B4C; }
+
+        .rq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; align-items: start; }
+        .rq-layout > div { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+        @media (max-width: 991.98px) { .rq-layout { grid-template-columns: minmax(0, 1fr); } .rq-side { order: -1; } }
+
+        .rq-dl { margin: 0; }
+        .rq-dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--bl-divider); font-size: .86rem; }
+        .rq-dl > div:last-child { border-bottom: 0; padding-bottom: 0; }
+        .rq-dl > div:first-child { padding-top: 0; }
+        .rq-dl dt { color: var(--bl-muted); font-weight: 600; }
+        .rq-dl dd { margin: 0; font-weight: 700; text-align: right; min-width: 0; }
+
+        .rq-person { display: flex; align-items: center; gap: .75rem; }
+        .rq-person-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--bl-track); color: var(--bl-text-2); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0; }
+        .rq-email { color: var(--bl-crimson); font-size: .84rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+        .rq-email:hover { text-decoration: underline; color: var(--bl-crimson-hover); }
+
+        .rq-note { font-size: .92rem; color: var(--bl-text); line-height: 1.6; margin: 0; white-space: pre-line; }
+
+        .rq-bag { display: inline-block; background: var(--bl-neutral); color: var(--bl-text-2); font-size: .78rem; font-weight: 600; padding: .25rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; text-decoration: none; }
+        a.rq-bag:hover { background: var(--bl-hover); color: var(--bl-text); text-decoration: underline; }
+
+        .rq-response { flex-wrap: wrap; }
+        .rq-response-who { flex: 1 1 200px; min-width: 0; }
+        .rq-response-actions { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+        .rq-response-actions .form-select { width: auto; }
+        .rq-plain-btn { border: 0; background: none; padding: 0; color: var(--bl-muted); font-size: .8rem; font-weight: 600; }
+        .rq-plain-btn:hover { color: var(--bl-crimson); text-decoration: underline; }
+    </style>
+
+    <div class="ob">
+        <a href="{{ route('organization.requests.index') }}" class="ob-back"><i class="ph ph-caret-left"></i> Back to blood requests</a>
+
+        @include('organization.partials.ui')
+
+        @if ($receivedElsewhereAt)
+            <div class="ob-alert ob-alert-warning" role="note">
+                <i class="ph-fill ph-warning"></i>
+                <span>This requester has received {{ $type }} blood on another request since sending this one ({{ $receivedElsewhereAt->toDisplay()->format('M j, Y') }}). Confirm they still need it before releasing.</span>
             </div>
         @endif
 
-        @if ($bloodRequest->responses->isEmpty())
-            <p class="fdo-text mb-0">No donor has responded to this request yet.</p>
-        @else
-            <table class="fdo-table">
-                <thead>
-                    <tr>
-                        <th>Donor</th>
-                        <th>Blood Type</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($bloodRequest->responses as $response)
-                        @php
-                            $profile = $response->donor?->donorProfile;
-                            $hasDonated = $response->donor_id !== null && in_array($response->donor_id, $donorsWhoDonated);
-                            $badge = $responseBadges[$response->status];
-                        @endphp
-                        <tr>
-                            <td>
-                                {{ $response->donor->name ?? 'Deleted account' }}
-                                @if ($profile?->verification_status === 'approved')
-                                    <i class="ph-fill ph-seal-check text-success" title="Verified donor"></i>
-                                @endif
-                                <div class="small text-secondary">{{ $response->donor->city ?? '' }}</div>
-                            </td>
-                            <td>{{ $profile->blood_type ?? 'Unknown' }}</td>
-                            <td>
-                                @if ($hasDonated)
-                                    <span class="fdo-badge-fulfilled"><i class="ph ph-drop"></i> Donated</span>
+        {{-- What is being asked for, in one line --}}
+        <div class="rq-hero">
+            <div class="rq-type" aria-hidden="true"><b>{{ $type }}</b><small>Type</small></div>
+            <div style="min-width:0;">
+                <div class="ob-eyebrow">{{ $org->org_name }} &middot; Request #{{ $bloodRequest->id }}</div>
+                <h1 class="rq-title">
+                    {{ $bags($needed) }} of {{ $type }}
+                    <span class="ob-badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                </h1>
+                <div class="rq-meta">
+                    @if ($bloodRequest->expires_at)
+                        <span><i class="ph ph-calendar-blank"></i>Needed by {{ $bloodRequest->expires_at->format('M j, Y') }}
+                            @if ($isActive && $deadlineText)
+                                <span class="ob-badge {{ $deadlineClass }} ms-1">{{ $deadlineText }}</span>
+                            @endif
+                        </span>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Next step: only while the request still needs something from staff --}}
+        @if ($isActive)
+            @php
+                $step = $status === 'awaiting_stock' ? 2 : ($bloodRequest->priority_confirmed ? 2 : 1);
+            @endphp
+            <section class="rq-next" aria-labelledby="rq-next-title">
+                <div class="rq-next-head">
+                    <i class="ph-fill ph-arrow-circle-right"></i> <span id="rq-next-title">Next step</span>
+                    <div class="rq-steps" aria-hidden="true">
+                        <span class="rq-step {{ $step === 1 ? 'is-now' : 'is-done' }}"><span class="n">{!! $step > 1 ? '<i class="ph ph-check"></i>' : '1' !!}</span> Set priority</span>
+                        <span class="rq-step {{ $step === 2 ? 'is-now' : '' }}"><span class="n">2</span> Release bags</span>
+                    </div>
+                </div>
+
+                <div class="rq-next-card">
+                    <div class="rq-next-body">
+                        @if ($status === 'open' && ! $bloodRequest->priority_confirmed)
+                            <p class="rq-next-title">Set this request's priority</p>
+                            <p class="rq-next-text">Bags can be released once a priority is set. Suggested: <strong>{{ ucfirst($suggestedPriority) }}</strong>, from how soon it is needed and how many bags.</p>
+                        @elseif ($status === 'open')
+                            <p class="rq-next-title">{{ $short === 0 ? 'Release '.$bags($needed).' of '.$type : 'Not enough '.$type.' to release yet' }}</p>
+                            <p class="rq-next-text">
+                                @if ($short === 0)
+                                    Oldest-expiring bags go first. The requester is told as soon as they are released.
                                 @else
-                                    <span class="{{ $badge['class'] }}">{{ $badge['label'] }}</span>
+                                    Dispatching now holds the request as awaiting stock and alerts matching donors nearby.
                                 @endif
-                            </td>
-                            <td>
-                                @if ($hasDonated)
-                                    <span class="small text-secondary">Donation recorded</span>
-                                @elseif ($response->donor_id === null)
-                                    <span class="small text-secondary">Account deleted</span>
-                                @elseif ($response->status === 'confirmed')
-                                    <form method="POST" action="{{ route('organization.requests.responses.donation', [$bloodRequest, $response]) }}" class="d-flex flex-wrap gap-2 align-items-center">
-                                        @csrf
-                                        <select name="blood_type" class="form-select form-select-sm" style="width:auto;" aria-label="Blood type donated">
-                                            @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type)
-                                                <option value="{{ $type }}" @selected($type === ($profile->blood_type ?? $bloodRequest->blood_type_needed))>{{ $type }}</option>
-                                            @endforeach
-                                        </select>
-                                        <span class="small text-secondary">1 bag</span>
-                                        <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="ph ph-drop-half"></i> Record donation</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}" class="mt-2">
-                                        @csrf
-                                        <input type="hidden" name="status" value="declined">
-                                        <button type="submit" class="btn btn-sm btn-link text-secondary p-0">Decline instead</button>
-                                    </form>
-                                @else
-                                    <div class="d-flex gap-2">
+                            </p>
+                        @else
+                            <p class="rq-next-title">{{ $short === 0 ? 'Enough '.$type.' has come in' : 'Waiting for '.$bags($short).' of '.$type }}</p>
+                            <p class="rq-next-text">
+                                {{ $short === 0 ? 'Retry the dispatch to release the bags now.' : 'Retry the dispatch once intake brings stock up.' }}
+                                @if (! empty($nearby)) The facilities below have {{ $type }} now. @endif
+                            </p>
+                        @endif
+
+                        <div class="rq-stock">
+                            <div class="rq-stock-row">
+                                <span class="ob-muted">{{ $type }} on hand</span>
+                                <span><b>{{ $onHand }}</b> <span class="ob-muted">of {{ $needed }} needed</span></span>
+                            </div>
+                            <div class="ob-bar-track" role="img" aria-label="{{ $onHand }} of {{ $bags($needed) }} on hand">
+                                <div class="ob-bar-fill {{ $short === 0 ? 'is-ok' : '' }}" style="width: {{ $fillPct }}%;"></div>
+                            </div>
+                            @if ($short > 0)
+                                <div class="ob-hint" style="color: var(--bl-crimson); font-weight: 600;">Insufficient stock: short by {{ $bags($short) }}.</div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div>
+                        @if ($status === 'open' && ! $bloodRequest->priority_confirmed)
+                            <form method="POST" action="{{ route('organization.requests.priority', $bloodRequest) }}" class="rq-next-form">
+                                @csrf
+                                <select name="confirmed_urgency" class="form-select ob-input" aria-label="Priority to set">
+                                    @foreach (['low', 'medium', 'critical'] as $level)
+                                        <option value="{{ $level }}" @selected($suggestedPriority === $level)>{{ ucfirst($level) }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="ob-btn ob-btn-primary"><i class="ph ph-check-circle"></i> Set Priority</button>
+                            </form>
+                        @elseif ($status === 'open')
+                            <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
+                                @csrf
+                                <button type="submit" class="ob-btn {{ $short === 0 ? 'ob-btn-primary' : '' }}">
+                                    <i class="ph ph-tray-arrow-up"></i> {{ $short === 0 ? 'Dispatch Units' : 'Dispatch and wait for stock' }}
+                                </button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('organization.requests.dispatch', $bloodRequest) }}" @if ($dispatchConfirm) data-confirm="{{ $dispatchConfirm }}" @endif>
+                                @csrf
+                                <button type="submit" class="ob-btn ob-btn-primary" @disabled($short > 0)>
+                                    <i class="ph ph-arrow-clockwise"></i> Retry Dispatch
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                @if ($daysLeft !== null && $daysLeft < 0)
+                    <div class="rq-next-card">
+                        <div class="rq-next-body">
+                            <p class="rq-next-title">The need-by date has passed</p>
+                            <p class="rq-next-text">It closes by itself, or close it now. The requester is told either way.</p>
+                        </div>
+                        <form method="POST" action="{{ route('organization.requests.expire', $bloodRequest) }}">
+                            @csrf
+                            <button type="submit" class="ob-btn"><i class="ph ph-x-circle"></i> Mark as Expired</button>
+                        </form>
+                    </div>
+                @endif
+            </section>
+        @endif
+
+        <div class="rq-layout">
+            <div>
+                @if ($bloodRequest->notes)
+                    <section class="ob-panel">
+                        <div class="ob-panel-head"><h2 class="ob-panel-title"><i class="ph ph-note"></i> Reason for request</h2></div>
+                        <p class="rq-note">{{ $bloodRequest->notes }}</p>
+                    </section>
+                @endif
+
+                @if (! empty($nearby))
+                    <section class="ob-panel">
+                        <div class="ob-panel-head"><h2 class="ob-panel-title"><i class="ph ph-buildings"></i> Nearby Facilities With {{ $type }} In Stock</h2></div>
+                        <p class="ob-muted" style="margin-top:-.3rem;">Verified facilities that have the type now, so you can refer the requester or arrange a transfer. Drive times are estimates.</p>
+                        @foreach ($nearby as $f)
+                            <div class="ob-item">
+                                <div class="me-auto" style="min-width:0;">
+                                    <div style="font-weight:700;">{{ $f['name'] }}</div>
+                                    <div class="ob-muted">
+                                        {{ collect([$f['city'], $bags($f['bags']).' in stock', $f['distance'] ? $f['distance'].' · about '.$f['drive'].' by car' : null])->filter()->join(' · ') }}
+                                    </div>
+                                </div>
+                                @if ($f['phone'])
+                                    <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="ob-btn ob-btn-sm"><i class="ph ph-phone"></i> {{ $f['phone'] }}</a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </section>
+                @endif
+
+                @if ($issuedBags->isNotEmpty())
+                    <section class="ob-panel">
+                        <div class="ob-panel-head">
+                            <h2 class="ob-panel-title"><i class="ph ph-drop"></i> Bags Issued ({{ $issuedBags->count() }})</h2>
+                            <span class="ob-muted">Select a bag to trace it</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach ($issuedBags as $bag)
+                                <a href="{{ route('organization.stock.trace', ['unit' => $bag->id]) }}" class="rq-bag" title="Trace this bag: {{ $bag->volume_ml }} mL, {{ str_replace('_', ' ', $bag->source) }}">{{ $bag->unit_number }} &middot; {{ $bag->blood_type }}</a>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                <section class="ob-panel">
+                    <div class="ob-panel-head">
+                        <h2 class="ob-panel-title"><i class="ph ph-hand-heart"></i> Donors who offered to help</h2>
+                        <span class="ob-muted">{{ $bloodRequest->responses->count() }}</span>
+                    </div>
+
+                    @if ($bloodRequest->responses->isEmpty())
+                        @include('partials.empty-state', ['icon' => 'heart', 'title' => 'No offers yet', 'text' => 'Donors who offer to help with this request will appear here.'])
+                    @else
+                        @foreach ($bloodRequest->responses as $response)
+                            @php
+                                $profile = $response->donor?->donorProfile;
+                                $hasDonated = $response->donor_id !== null && in_array($response->donor_id, $donorsWhoDonated);
+                                [$respLabel, $respClass] = $responseMeta[$response->status] ?? [ucfirst($response->status), 'ob-badge-grey'];
+                            @endphp
+                            <div class="ob-item rq-response">
+                                <span class="ob-bt">{{ $profile->blood_type ?? '?' }}</span>
+                                <div class="rq-response-who">
+                                    <div style="font-weight:700;">
+                                        {{ $response->donor->name ?? 'Deleted account' }}
+                                        @if ($profile?->verification_status === 'approved')
+                                            <i class="ph-fill ph-seal-check" style="color:#2F7B4C;" title="Verified donor"></i>
+                                        @endif
+                                    </div>
+                                    <div class="ob-muted">
+                                        {{ $response->donor->city ?? '' }}
+                                        @if ($hasDonated)
+                                            <span class="ob-badge ob-badge-green ms-1"><i class="ph ph-drop"></i> Donated</span>
+                                        @else
+                                            <span class="ob-badge {{ $respClass }} ms-1">{{ $respLabel }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="rq-response-actions">
+                                    @if ($hasDonated)
+                                        <span class="ob-muted">Donation recorded</span>
+                                    @elseif ($response->donor_id === null)
+                                        <span class="ob-muted">Account deleted</span>
+                                    @elseif ($response->status === 'confirmed')
+                                        <form method="POST" action="{{ route('organization.requests.responses.donation', [$bloodRequest, $response]) }}" class="rq-response-actions">
+                                            @csrf
+                                            <select name="blood_type" class="form-select form-select-sm ob-input" aria-label="Blood type donated">
+                                                @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bt)
+                                                    <option value="{{ $bt }}" @selected($bt === ($profile->blood_type ?? $type))>{{ $bt }}</option>
+                                                @endforeach
+                                            </select>
+                                            <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-drop-half"></i> Record 1 bag</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
+                                            @csrf
+                                            <input type="hidden" name="status" value="declined">
+                                            <button type="submit" class="rq-plain-btn">Decline instead</button>
+                                        </form>
+                                    @else
                                         @if ($response->status !== 'confirmed')
                                             <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="confirmed">
-                                                <button type="submit" class="fdo-btn-primary" style="padding:.4rem .8rem;"><i class="ph ph-check"></i> Confirm</button>
+                                                <button type="submit" class="ob-btn ob-btn-primary ob-btn-sm"><i class="ph ph-check"></i> Confirm</button>
                                             </form>
                                         @endif
                                         @if ($response->status !== 'declined')
                                             <form method="POST" action="{{ route('organization.requests.responses.update', [$bloodRequest, $response]) }}">
                                                 @csrf
                                                 <input type="hidden" name="status" value="declined">
-                                                <button type="submit" class="fdo-btn-outline" style="padding:.4rem .8rem;"><i class="ph ph-x"></i> Decline</button>
+                                                <button type="submit" class="ob-btn ob-btn-sm"><i class="ph ph-x"></i> Decline</button>
                                             </form>
                                         @endif
-                                    </div>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+                </section>
 
-    @if($bloodRequest->donations->count() > 0)
-        <div class="fdo-panel">
-            <h3 class="fdo-section-title">Donations Made for This Request ({{ $bloodRequest->donations->count() }})</h3>
-            <table class="fdo-table">
-                <thead>
-                    <tr>
-                        <th>Donor</th>
-                        <th>Blood Type</th>
-                        <th>Units</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($bloodRequest->donations as $donation)
-                        <tr>
-                            <td>{{ $donation->donor->name ?? 'Deleted account' }}</td>
-                            <td>{{ $donation->blood_type ?? '—' }}</td>
-                            <td>{{ $donation->units }} unit{{ $donation->units === 1 ? '' : 's' }}</td>
-                            <td>{{ $donation->donation_date->format('M d, Y') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                @if ($bloodRequest->donations->isNotEmpty())
+                    <section class="ob-panel">
+                        <div class="ob-panel-head">
+                            <h2 class="ob-panel-title"><i class="ph ph-heartbeat"></i> Donations made for this request</h2>
+                            <span class="ob-muted">{{ $bloodRequest->donations->count() }}</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="ob-table">
+                                <thead>
+                                    <tr><th>Donor</th><th>Blood type</th><th>Bags</th><th>Date</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($bloodRequest->donations as $donation)
+                                        <tr>
+                                            <td>{{ $donation->donor->name ?? 'Deleted account' }}</td>
+                                            <td><span class="ob-bt">{{ $donation->blood_type ?? '?' }}</span></td>
+                                            <td>{{ $bags((int) $donation->units) }}</td>
+                                            <td>{{ $donation->donation_date->format('M j, Y') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                @endif
+            </div>
+
+            {{-- Who asked, and the facts staff look up --}}
+            <aside class="rq-side">
+                <section class="ob-panel">
+                    <div class="ob-panel-head"><h2 class="ob-panel-title"><i class="ph ph-user"></i> Requester</h2></div>
+                    <div class="rq-person">
+                        <span class="rq-person-icon"><i class="ph ph-user"></i></span>
+                        <div style="min-width:0;">
+                            <div style="font-weight:700;">{{ $bloodRequest->requester->name ?? 'Deleted account' }}</div>
+                            @if ($bloodRequest->requester?->email)
+                                <a href="mailto:{{ $bloodRequest->requester->email }}" class="rq-email">{{ $bloodRequest->requester->email }}</a>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+
+                <section class="ob-panel">
+                    <div class="ob-panel-head"><h2 class="ob-panel-title"><i class="ph ph-info"></i> Details</h2></div>
+                    <dl class="rq-dl">
+                        <div>
+                            <dt>Priority</dt>
+                            <dd>
+                                @if ($effectiveUrgency)
+                                    @php [$pLabel, $pClass] = $priorityMeta[$effectiveUrgency] ?? [ucfirst($effectiveUrgency), 'ob-badge-grey']; @endphp
+                                    <span class="ob-badge {{ $pClass }}" title="Set by your staff">{{ $pLabel }}</span>
+                                @else
+                                    <span class="ob-badge ob-badge-grey">Not set</span>
+                                @endif
+                            </dd>
+                        </div>
+                        <div><dt>Sent</dt><dd>{{ $bloodRequest->created_at->toDisplay()->format('M j, Y') }}</dd></div>
+                    </dl>
+                </section>
+
+                @if ($bloodRequest->document_path)
+                    <section class="ob-panel">
+                        <div class="ob-panel-head"><h2 class="ob-panel-title"><i class="ph ph-file-text"></i> Supporting document</h2></div>
+                        <a href="{{ route('organization.requests.document', $bloodRequest) }}" class="ob-btn w-100" target="_blank" rel="noopener">
+                            <i class="ph ph-file-pdf"></i> View Document
+                        </a>
+                    </section>
+                @endif
+            </aside>
         </div>
-    @endif
+    </div>
 
 </x-layouts.organization>

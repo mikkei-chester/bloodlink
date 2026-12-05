@@ -37,8 +37,8 @@ class DemoWordingTest extends TestCase
 
         $this->actingAs($org->user)->get(route('organization.requests.show', $request))
             ->assertOk()
-            ->assertDontSee('1 units')
-            ->assertSee('1 unit');
+            ->assertDontSee('1 bags')
+            ->assertSee('1 bag of O+');
 
         $this->actingAs($org->user)->post(route('organization.requests.dispatch', $request))
             ->assertSessionHas('success', 'Blood request dispatched: 1 unit of O+ taken from stock.');

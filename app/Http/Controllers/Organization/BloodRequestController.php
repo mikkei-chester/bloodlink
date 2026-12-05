@@ -143,7 +143,7 @@ class BloodRequestController extends OrganizationController
         // The requester got this type on another request after posting this one: staff confirm the need first.
         $receivedElsewhereAt = $bloodRequest->receivedElsewhereAt();
 
-        return view('organization.requests.show', compact('bloodRequest', 'currentStock', 'issuedBags', 'nearby', 'receivedElsewhereAt'));
+        return view('organization.requests.show', compact('org', 'bloodRequest', 'currentStock', 'issuedBags', 'nearby', 'receivedElsewhereAt'));
     }
 
     public function viewRequestDocument(BloodRequest $bloodRequest)
