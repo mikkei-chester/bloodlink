@@ -270,7 +270,14 @@
                     <div class="fddd-map-wrap"><div id="fdddMap" class="bl-map-wait"></div></div>
                     <div class="fddd-loc-row"><i class="ph ph-map-trifold"></i> <span>{{ $drive['address'] }}</span></div>
                     <div class="fddd-loc-row"><i class="ph ph-phone"></i> <span>{{ $drive['contact_name'] ? $drive['contact_name'].' · ' : '' }}{{ $drive['contact_phone'] }}</span></div>
-                    
+                    @if ($drive['map_links'])
+                        {{-- Opens Google Maps in a new tab; nothing goes to Google unless clicked (see /privacy). --}}
+                        <div class="d-flex flex-wrap gap-2 mt-3" id="driveMapLinks">
+                            <a href="{{ $drive['map_links']['street_view'] }}" class="fddd-cal-btn" target="_blank" rel="noopener" aria-label="See the street around {{ $drive['name'] }} in Google Street View (opens in a new tab)"><i class="ph ph-person-simple-walk me-1"></i> Street View</a>
+                            <a href="{{ $drive['map_links']['map'] }}" class="fddd-cal-btn" target="_blank" rel="noopener" aria-label="Open {{ $drive['name'] }} in Google Maps for directions (opens in a new tab)"><i class="ph ph-navigation-arrow me-1"></i> Google Maps</a>
+                        </div>
+                    @endif
+
                 </div>
 
                 <!-- Eligibility / What to bring -->

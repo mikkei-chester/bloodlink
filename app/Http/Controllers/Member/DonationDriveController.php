@@ -7,6 +7,7 @@ use App\Models\DonationDrive;
 use App\Models\DriveSignup;
 use App\Support\DriveBloodTypes;
 use App\Support\DriveCalendar;
+use App\Support\MapLinks;
 
 class DonationDriveController extends Controller
 {
@@ -139,6 +140,13 @@ class DonationDriveController extends Controller
             'signups_open' => $drive->signupsOpen(),
             'is_full' => $isFull,
             'calendar_google' => DriveCalendar::googleUrl($drive),
+            // Only for a real place: the drive's own pin, else its organization's (never the map's fallback centre).
+            'map_links' => $drive->latitude !== null && $drive->longitude !== null
+                ? MapLinks::for((float) $drive->latitude, (float) $drive->longitude)
+                : MapLinks::for(
+                    $org?->latitude !== null ? (float) $org->latitude : null,
+                    $org?->longitude !== null ? (float) $org->longitude : null,
+                ),
         ];
 
         return view('member.drives.show', ['drive' => $driveData]);
