@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAccountNotSuspended;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureMemberAccount;
 use App\Http\Middleware\EnsureOrganizationApproved;
+use App\Http\Middleware\RefuseSignUpWhileSignedIn;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'org.approved' => EnsureOrganizationApproved::class,
             'member' => EnsureMemberAccount::class,
             'admin' => EnsureAdmin::class,
+            'signup.guest' => RefuseSignUpWhileSignedIn::class,
         ]);
 
         $middleware->web(append: [

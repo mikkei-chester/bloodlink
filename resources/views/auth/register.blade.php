@@ -107,6 +107,8 @@
                                 <a href="{{ route('login') }}" class="auth-link">log in</a> or
                                 <a href="{{ route('password.request') }}" class="auth-link">reset your password</a>.
                             </div>
+                            {{-- Filled from the email check when this browser is already signed in. --}}
+                            <div id="emailSignedIn" class="text-danger mt-2 d-none" role="alert"></div>
                         </div>
 
                         <div class="mb-3 auth-field">
@@ -374,6 +376,7 @@
             // ---------- Step 1: is the email free? ----------
             const emailInput = document.getElementById('email');
             const emailTaken = document.getElementById('emailTaken');
+            const emailSignedIn = document.getElementById('emailSignedIn');
             emailInput.addEventListener('input', () => emailTaken.classList.add('d-none'));
 
             async function emailIsFree() {
@@ -387,6 +390,12 @@
                         },
                         body: JSON.stringify({ email: emailInput.value }),
                     });
+                    // This browser signed in after the page was opened (another tab, say): the
+                    // sign-up would be refused, so say so now (RefuseSignUpWhileSignedIn).
+                    if (res.status === 409) {
+                        const body = await res.json().catch(() => ({}));
+                        if (body.signed_in) return { signedIn: body.message };
+                    }
                     if (!res.ok) return true; // could not ask; the final submit still checks
                     return (await res.json()).available;
                 } catch (e) {
@@ -485,6 +494,11 @@
                     busy(btn, 'Checking email…');
                     const free = await emailIsFree();
                     busy(btn, null);
+                    if (free && free.signedIn) {
+                        emailSignedIn.textContent = free.signedIn;
+                        emailSignedIn.classList.remove('d-none');
+                        return;
+                    }
                     if (!free) {
                         emailTaken.classList.remove('d-none');
                         flag(emailInput, true);

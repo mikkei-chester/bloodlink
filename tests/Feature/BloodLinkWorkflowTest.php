@@ -223,6 +223,51 @@ class BloodLinkWorkflowTest extends TestCase
         $this->assertDatabaseCount('donor_profiles', 0);
     }
 
+    public function test_a_sign_up_from_a_signed_in_browser_is_refused_with_a_notice_and_makes_no_account(): void
+    {
+        // Found 2026-12-05: a sign-up form left open in a tab, sent after signing in as another
+        // account, landed silently on that account's dashboard, as if the sign-up had worked.
+        $member = User::factory()->create(['email' => 'signed.in@example.com']);
+        $org = $this->organization();
+        $before = User::count();
+
+        $this->actingAs($member)->post('/register', [
+            'name' => 'Someone New',
+            'email' => 'someone.new@example.com',
+            'city' => 'Davao City',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+            'terms' => '1',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHas('portal_notice', fn ($n) => str_contains($n, 'signed.in@example.com') && str_contains($n, 'sign out first'));
+        $this->assertAuthenticatedAs($member);
+        $this->get(route('dashboard'))->assertSee('no new account was made');
+
+        // Step 1's email check answers so the form can say it, instead of treating it as "free".
+        $this->actingAs($member)->postJson(route('register.check-email'), ['email' => 'someone.new@example.com'])
+            ->assertStatus(409)
+            ->assertJson(['signed_in' => true]);
+
+        // Opening either sign-up page explains too; an organization account goes to its own portal.
+        $this->actingAs($member)->get(route('register'))->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $this->actingAs($org->user)->get(route('auth.registerOrganization'))->assertRedirect(route('organization.dashboard'))->assertSessionHas('portal_notice');
+
+        // The organization form used to make the new account and switch the browser to it.
+        $this->actingAs($member)->post(route('auth.registerOrganization'), [
+            'name' => 'New Hospital',
+            'account_email' => 'new.hospital@example.com',
+        ])->assertRedirect(route('dashboard'))->assertSessionHas('portal_notice');
+        $this->assertAuthenticatedAs($member);
+
+        $this->assertSame($before, User::count());
+
+        // Signed out, both sign-up pages still open.
+        auth()->logout();
+        $this->get(route('register'))->assertOk();
+        $this->get(route('auth.registerOrganization'))->assertOk();
+        $this->postJson(route('register.check-email'), ['email' => 'someone.new@example.com'])->assertOk()->assertJson(['available' => true]);
+    }
+
     public function test_signing_in_on_the_wrong_tab_opens_the_accounts_own_portal_with_a_note(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

@@ -224,8 +224,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 // PUBLIC ORGANIZATION REGISTRATION
 // ============================================================
 
-Route::get('/register/organization', [OrganizationRegisteredUserController::class, 'create'])->name('auth.registerOrganization');
-Route::post('/register/organization', [OrganizationRegisteredUserController::class, 'store'])->middleware('throttle:10,1');
+// Signed out only (RefuseSignUpWhileSignedIn): a signed-in browser was silently switched to the new account.
+Route::get('/register/organization', [OrganizationRegisteredUserController::class, 'create'])->middleware('signup.guest')->name('auth.registerOrganization');
+Route::post('/register/organization', [OrganizationRegisteredUserController::class, 'store'])->middleware(['signup.guest', 'throttle:10,1']);
 
 // ============================================================
 // ORGANIZATION ROUTES
