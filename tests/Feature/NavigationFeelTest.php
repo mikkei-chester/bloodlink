@@ -156,7 +156,7 @@ class NavigationFeelTest extends TestCase
         foreach ($boxes as $view => $count) {
             $source = file_get_contents(resource_path("views/{$view}.blade.php"));
             $this->assertSame($count, substr_count($source, "'Searching…'"), "{$view}: searching note");
-            $this->assertSame($count, substr_count($source, "window.blSearchWait("), "{$view}: still rows while searching");
+            $this->assertSame($count, substr_count($source, 'window.blSearchWait('), "{$view}: still rows while searching");
             $this->assertGreaterThanOrEqual($count, substr_count($source, '// A late answer for older text is dropped.'), "{$view}: late answers");
         }
 
