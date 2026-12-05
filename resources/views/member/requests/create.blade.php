@@ -245,7 +245,8 @@
                                 </div>
                                 <div class="col-md-5">
                                     <label class="ob-label" for="rbCity">City <span class="rb-req">*</span></label>
-                                    <input type="text" class="ob-input form-control" id="rbCity" name="city" placeholder="e.g. Panabo City" required>
+                                    <input type="text" class="ob-input form-control" id="rbCity" name="city" placeholder="e.g. Panabo City" required list="ph-places" autocomplete="off">
+                                    @include('partials.place-options')
                                 </div>
                             </div>
 

@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\DonorProfile;
 use App\Models\User;
 use App\Notifications\ReviewWaiting;
+use App\Rules\PhilippinePlace;
+use App\Support\PhilippinePlaces;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +57,7 @@ class RegisteredUserController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             // A Philippine mobile or landline number: 09171234567, +639171234567, 0821234567.
             'phone' => ['nullable', 'string', 'regex:/^(\+63|0)\d{9,10}$/'],
-            'city' => ['required', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:255', new PhilippinePlace],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms' => ['accepted'],
 
@@ -77,7 +79,7 @@ class RegisteredUserController extends Controller
                 'name' => $request->name,
                 'email' => $request->email,
                 'phone' => $request->phone,
-                'city' => trim($request->city),
+                'city' => PhilippinePlaces::find($request->city),
                 'password' => Hash::make($request->password),
                 'role' => 'requester',
                 'terms_accepted_at' => now(),

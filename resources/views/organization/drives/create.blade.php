@@ -49,7 +49,8 @@
 
                         <div class="mb-3">
                             <label class="ob-label" for="driveCity">City</label>
-                            <input type="text" id="driveCity" name="city" value="{{ old('city', $org->city) }}" class="ob-input form-control" required>
+                            <input type="text" id="driveCity" name="city" value="{{ old('city', $org->city) }}" class="ob-input form-control" required list="ph-places" autocomplete="off">
+                            @include('partials.place-options')
                         </div>
 
                         <div class="row g-3 mb-3">

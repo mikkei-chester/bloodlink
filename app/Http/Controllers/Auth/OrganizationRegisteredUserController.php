@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\ReviewWaiting;
+use App\Rules\PhilippinePlace;
+use App\Support\PhilippinePlaces;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,7 +46,7 @@ class OrganizationRegisteredUserController extends Controller
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
-            'city' => 'required|string|max:255',
+            'city' => ['required', 'string', 'max:255', new PhilippinePlace],
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
 
@@ -67,6 +69,8 @@ class OrganizationRegisteredUserController extends Controller
             'phone.regex' => 'Enter a Philippine phone number, like 0917 123 4567 or (082) 123 4567.',
             'facility_contact.regex' => 'Enter a Philippine phone number for the facility, like 0917 123 4567 or (082) 123 4567.',
         ]);
+
+        $validated['city'] = PhilippinePlaces::find($validated['city']);
 
         // The same organization is not registered twice. A rejected application does not block a new one.
         $alreadyRegistered = Organization::where('org_name', $validated['name'])

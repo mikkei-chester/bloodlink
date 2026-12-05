@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\AccountDeletion;
 use App\Support\Appearance;
+use App\Support\PhilippinePlaces;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +41,11 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $details = $request->validated();
+        if (array_key_exists('city', $details)) {
+            $details['city'] = PhilippinePlaces::find($details['city']);   // the listed name, not what was typed
+        }
+        $request->user()->fill($details);
 
         $emailChanged = $request->user()->isDirty('email');
 

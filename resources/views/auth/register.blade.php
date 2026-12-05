@@ -124,9 +124,10 @@
                             <label for="city" class="form-label">City or municipality <span class="reg-req" aria-hidden="true">*</span></label>
                             <div class="input-icon-group">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>
-                                <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Panabo City" required autocomplete="address-level2">
+                                <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Panabo City" required autocomplete="address-level2" list="ph-places" aria-describedby="cityHint">
                             </div>
-                            <div class="reg-hint">Used to show drives near you and to tell you when your blood type is needed nearby.</div>
+                            @include('partials.place-options')
+                            <div class="reg-hint" id="cityHint">Type a few letters, then pick your city or town from the list. Used to show drives near you and to tell you when your blood type is needed nearby.</div>
                             <x-input-error :messages="$errors->get('city')" class="mt-2" role="alert" />
                         </div>
 

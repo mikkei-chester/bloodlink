@@ -208,7 +208,8 @@
                         </div>
                         <div class="col-6">
                             <label class="ob-label" for="pfCity">City</label>
-                            <input type="text" class="ob-input form-control" id="pfCity" name="city" value="{{ old('city', $user->city) }}">
+                            <input type="text" class="ob-input form-control" id="pfCity" name="city" value="{{ old('city', $user->city) }}" list="ph-places" autocomplete="address-level2">
+                            @include('partials.place-options')
                         </div>
                     </div>
                     <p class="ob-muted mb-0">Your blood type comes from your donor card and is confirmed by the blood bank, so it cannot be changed here.</p>

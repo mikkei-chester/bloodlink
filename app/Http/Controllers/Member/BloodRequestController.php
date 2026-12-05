@@ -11,10 +11,12 @@ use App\Models\Response;
 use App\Notifications\DonorOfferedHelp;
 use App\Notifications\NewBloodRequest;
 use App\Notifications\RequestCancelled;
+use App\Rules\PhilippinePlace;
 use App\Support\BloodCompatibility;
 use App\Support\CloseBloodRequest;
 use App\Support\DonorAlerts;
 use App\Support\NearbyFacilities;
+use App\Support\PhilippinePlaces;
 use App\Support\RequestProgress;
 use App\Support\RequestStatuses;
 use Illuminate\Http\Request;
@@ -210,7 +212,7 @@ class BloodRequestController extends Controller
             'blood_type_needed' => 'required|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
             'units_needed' => 'required|integer|min:1|max:100',
             'hospital_location' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => ['required', 'string', 'max:255', new PhilippinePlace],
             'province' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'expires_at' => 'nullable|date|after_or_equal:'.now()->localDate()->toDateString(),
@@ -221,6 +223,7 @@ class BloodRequestController extends Controller
         unset($validated['document']);
 
         $validated['requester_id'] = auth()->id();
+        $validated['city'] = PhilippinePlaces::find($validated['city']);
         $validated['status'] = 'open';
         $validated['priority_confirmed'] = false;
 

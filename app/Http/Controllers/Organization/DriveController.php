@@ -9,7 +9,9 @@ use App\Models\DonationDrive;
 use App\Models\DriveDonation;
 use App\Models\StockMovement;
 use App\Notifications\DriveCancelled;
+use App\Rules\PhilippinePlace;
 use App\Support\DonorAlerts;
+use App\Support\PhilippinePlaces;
 use App\Support\Stock\DriveDonationResult;
 use App\Support\Stock\LogDriveDonation;
 use App\Support\Stock\StockTransaction;
@@ -51,7 +53,7 @@ class DriveController extends OrganizationController
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
-            'city' => 'required|string|max:255',
+            'city' => ['required', 'string', 'max:255', new PhilippinePlace],
             'date' => 'required|date|after_or_equal:'.now()->localDate()->toDateString(),
             'start_time' => 'nullable|date_format:H:i',
             'end_time' => 'nullable|date_format:H:i|after:start_time',
@@ -61,6 +63,7 @@ class DriveController extends OrganizationController
         ] + self::detailRules());
 
         $data['organization_id'] = $org->id;
+        $data['city'] = PhilippinePlaces::find($data['city']);
         $drive = DonationDrive::create(collect($data)->except('blood_types')->all());
         $drive->setBloodTypes($data['blood_types'] ?? []);
 

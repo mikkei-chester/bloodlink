@@ -186,8 +186,10 @@
                             <label for="city" class="form-label">City or municipality <span class="reg-req" aria-hidden="true">*</span></label>
                             <div class="input-icon-group">
                                 <i class="ph ph-buildings input-ph" aria-hidden="true"></i>
-                                <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Tagum City" required autocomplete="address-level2">
+                                <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city') }}" placeholder="e.g. Tagum City" required autocomplete="address-level2" list="ph-places" aria-describedby="cityHint">
                             </div>
+                            @include('partials.place-options')
+                            <div class="reg-hint" id="cityHint">Type a few letters, then pick the city or town from the list.</div>
                             <x-input-error :messages="$errors->get('city')" class="mt-2" role="alert" />
                         </div>
 

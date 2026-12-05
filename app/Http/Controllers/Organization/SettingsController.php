@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Organization;
 
 use App\Models\AuditLog;
+use App\Rules\PhilippinePlace;
+use App\Support\PhilippinePlaces;
 use Illuminate\Http\Request;
 
 /**
@@ -29,13 +31,14 @@ class SettingsController extends OrganizationController
             'representative' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
-            'city' => 'required|string|max:255',
+            'city' => ['required', 'string', 'max:255', new PhilippinePlace],
             'facility_name' => 'nullable|string|max:255',
             'facility_address' => 'nullable|string|max:255',
             'facility_type' => 'nullable|string|max:255',
             'facility_contact' => 'nullable|string|max:255',
             'facility_person' => 'nullable|string|max:255',
         ]);
+        $data['city'] = PhilippinePlaces::find($data['city']);
 
         $org->update($data);
 

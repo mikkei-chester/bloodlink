@@ -52,7 +52,8 @@
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
                                 <label class="ob-label" for="orgCity">City</label>
-                                <input type="text" id="orgCity" name="city" class="ob-input form-control" value="{{ old('city', $org->city) }}" required>
+                                <input type="text" id="orgCity" name="city" class="ob-input form-control" value="{{ old('city', $org->city) }}" required list="ph-places" autocomplete="off">
+                                @include('partials.place-options')
                             </div>
                             <div class="col-sm-6">
                                 <label class="ob-label" for="orgPhone">Contact number</label>

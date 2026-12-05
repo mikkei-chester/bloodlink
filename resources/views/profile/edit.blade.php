@@ -103,7 +103,8 @@
                             </div>
                             <div class="col-sm-6">
                                 <label for="city" class="form-label">City</label>
-                                <input id="city" name="city" type="text" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $user->city) }}">
+                                <input id="city" name="city" type="text" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $user->city) }}" list="ph-places" autocomplete="address-level2">
+                                @include('partials.place-options')
                                 @error('city') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>

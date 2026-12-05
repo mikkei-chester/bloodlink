@@ -13,6 +13,7 @@ use App\Notifications\DonorsNeeded;
 use App\Notifications\NewDriveNearby;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -36,8 +37,9 @@ class DonorAlerts
      */
     public static function matchingDonors(array $donorTypes, ?string $city, array $exceptIds = [], ?string $eligibleOn = null, bool $driveAnnouncement = false): Collection
     {
-        $city = mb_strtolower(trim((string) $city));
-        if ($donorTypes === [] || $city === '') {
+        // Every way the city may have been written ("Davao", "City of Davao" before the city list), see PhilippinePlaces.
+        $spellings = PhilippinePlaces::spellings($city);
+        if ($donorTypes === [] || $spellings === []) {
             return collect();
         }
 
@@ -48,7 +50,7 @@ class DonorAlerts
             ->where('role', '!=', 'admin')
             ->whereNull('suspended_at')   // a suspended member is not called
             ->whereDoesntHave('organization')
-            ->whereRaw('LOWER(TRIM(city)) = ?', [$city])
+            ->whereIn(DB::raw('LOWER(TRIM(city))'), $spellings)
             ->whereNotIn('id', $exceptIds)
             ->when($driveAnnouncement, fn ($q) => $q->where('drive_announcements', true))
             ->whereHas('donorProfile', fn ($q) => $q
