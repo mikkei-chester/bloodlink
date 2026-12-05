@@ -13,7 +13,14 @@ class DonorCardController extends Controller
 {
     public function create()
     {
-        return view('member.donor-card.create');
+        // A pending or approved card stands (as in store); a rejected one is replaced from here, showing why.
+        $existing = auth()->user()->donorProfile;
+
+        if ($existing && $existing->verification_status !== 'rejected') {
+            return redirect()->route('donors.show', $existing);
+        }
+
+        return view('member.donor-card.create', ['rejected' => $existing]);
     }
 
     public function show(DonorProfile $donor)

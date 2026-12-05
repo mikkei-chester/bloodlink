@@ -39,12 +39,14 @@ class DriveMapLinksTest extends TestCase
         // which must never be offered as the drive's street.
         $this->actingAs($member)->get(route('ui.donationDriveDetails', $drive))->assertOk()
             ->assertDontSee('id="driveMapLinks"', false)
-            ->assertDontSee('map_action=pano', false);
+            ->assertDontSee('map_action=pano', false)
+            ->assertDontSee('id="fdddMap"', false);
 
         // The organization's pin stands in for a drive without its own.
         $org->update(['latitude' => 7.3, 'longitude' => 125.68]);
         $this->actingAs($member)->get(route('ui.donationDriveDetails', $drive))->assertOk()
-            ->assertSee('viewpoint=7.3%2C125.68', false);
+            ->assertSee('viewpoint=7.3%2C125.68', false)
+            ->assertSee('id="fdddMap"', false);
 
         // The drive's own pin wins, and the links open in a new tab.
         $drive->update(['latitude' => 7.3015, 'longitude' => 125.6831]);

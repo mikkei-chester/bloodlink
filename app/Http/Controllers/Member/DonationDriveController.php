@@ -149,6 +149,9 @@ class DonationDriveController extends Controller
                 ),
         ];
 
+        // Without a real pin the map would show its made-up centre, so the page leaves the map out.
+        $driveData['has_pin'] = $driveData['map_links'] !== null;
+
         return view('member.drives.show', ['drive' => $driveData]);
     }
 
