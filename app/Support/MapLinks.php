@@ -12,9 +12,9 @@ namespace App\Support;
 class MapLinks
 {
     /**
-     * Both links for a point, or null when there is no real point to show (never for a made-up default).
+     * The links for a point, or null when there is no real point to show (never for a made-up default).
      *
-     * @return array{map: string, street_view: string}|null
+     * @return array{street_view: string, directions: string}|null
      */
     public static function for(?float $lat, ?float $lng): ?array
     {
@@ -25,11 +25,17 @@ class MapLinks
         $point = self::point($lat, $lng);
 
         return [
-            // A pin at the point.
-            'map' => 'https://www.google.com/maps/search/?'.http_build_query(['api' => 1, 'query' => $point]),
             // Google opens the street-level photo taken closest to the point, where it has any.
             'street_view' => 'https://www.google.com/maps/@?'.http_build_query(['api' => 1, 'map_action' => 'pano', 'viewpoint' => $point]),
+            // The route there. No origin on purpose: Google starts from the device's own location, which it
+            // asks the person for, so where they are never passes through BloodLink.
+            'directions' => self::directions($lat, $lng),
         ];
+    }
+
+    public static function directions(float $lat, float $lng): string
+    {
+        return 'https://www.google.com/maps/dir/?'.http_build_query(['api' => 1, 'destination' => self::point($lat, $lng)]);
     }
 
     private static function point(float $lat, float $lng): string

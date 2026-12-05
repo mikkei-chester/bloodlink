@@ -14,7 +14,7 @@ use App\Models\StockAlert;
 class NearbyFacilities
 {
     /**
-     * @return array<int, array{id: int, name: string, city: ?string, address: ?string, phone: ?string, bags: int, km: ?float, distance: ?string, drive: ?string}>
+     * @return array<int, array{id: int, name: string, city: ?string, address: ?string, phone: ?string, bags: int, km: ?float, distance: ?string, drive: ?string, directions: ?string}>
      */
     public static function withStockFor(BloodRequest $request, int $limit = 3): array
     {
@@ -28,7 +28,7 @@ class NearbyFacilities
      * $onlyWithoutAlert, a facility that has its own open stock alert for the type is left out, so a
      * blood bank that is short itself is never suggested (used next to stock alerts on the admin dashboard).
      *
-     * @return array<int, array{id: int, name: string, city: ?string, address: ?string, phone: ?string, bags: int, km: ?float, distance: ?string, drive: ?string}>
+     * @return array<int, array{id: int, name: string, city: ?string, address: ?string, phone: ?string, bags: int, km: ?float, distance: ?string, drive: ?string, directions: ?string}>
      */
     public static function nearest(Organization $origin, string $bloodType, int $limit = 3, bool $onlyWithoutAlert = false): array
     {
@@ -53,6 +53,9 @@ class NearbyFacilities
                     'km' => $km !== null ? round($km, 1) : null,
                     'distance' => $km !== null ? self::formatKm($km) : null,
                     'drive' => $km !== null ? self::driveTime($km) : null,
+                    'directions' => $org->latitude !== null && $org->longitude !== null
+                        ? MapLinks::directions((float) $org->latitude, (float) $org->longitude)
+                        : null,
                 ];
             })
             ->sortBy(fn ($f) => $f['km'] ?? PHP_FLOAT_MAX)
@@ -74,13 +77,35 @@ class NearbyFacilities
     }
 
     /**
-     * Estimated driving time, the same estimate the maps show (config/blood.php travel_estimate).
+     * Estimated driving minutes for a straight-line distance, the same estimate the maps show
+     * (config/blood.php travel_estimate): city speed for the first stretch of road, open-road speed after
+     * it. Null past `max_km`, where a time would mislead (the trip may cross the sea).
      */
-    public static function driveTime(float $km): string
+    public static function driveMinutes(float $km): ?int
     {
         $t = config('blood.travel_estimate');
-        $mins = (int) round($km * $t['road_factor'] / $t['speed_kmh'] * 60);
 
+        if ($km > ($t['max_km'] ?? INF)) {
+            return null;
+        }
+
+        $road = $km * $t['road_factor'];
+        $city = min($road, $t['city_km'] ?? INF);
+        $open = $road - $city;
+
+        return (int) round($city / $t['speed_kmh'] * 60 + $open / ($t['open_road_speed_kmh'] ?? $t['speed_kmh']) * 60);
+    }
+
+    /**
+     * The estimate as words ("12 min", "1 h 35 min"), or null when the place is too far for one.
+     */
+    public static function driveTime(float $km): ?string
+    {
+        $mins = self::driveMinutes($km);
+
+        if ($mins === null) {
+            return null;
+        }
         if ($mins < 2) {
             return 'under 2 min';
         }

@@ -62,11 +62,18 @@ return [
 
     // Travel time shown next to a distance ("about 12 min by car"). It is an estimate made in the
     // browser, so the member's location is never sent anywhere: straight-line distance times a road
-    // detour factor, at an average city driving speed with traffic. Both are working assumptions
-    // (road networks are usually 1.2-1.4 times the straight line); adjust them to local conditions.
+    // detour factor, at an average city driving speed with traffic for the first `city_km` of road and
+    // an open-road speed after that (one city speed for every distance gave "387 km, about 20 h").
+    // Beyond `max_km` in a straight line no time is given at all: such a trip may cross the sea, and the
+    // member is pointed to the Directions link instead. All are working assumptions, not Philippine
+    // data (road networks are usually 1.2-1.4 times the straight line); adjust them to local conditions.
+    // The same estimate is worked out in NearbyFacilities::driveMinutes, Request Blood and find-drive.js.
     'travel_estimate' => [
         'road_factor' => 1.3,
         'speed_kmh' => 25,
+        'city_km' => 15,
+        'open_road_speed_kmh' => 50,
+        'max_km' => 100,
     ],
 
     // Units expiring within this many days are listed under "Expiring soon".

@@ -25,12 +25,13 @@
         .rb-name { font-weight: 700; font-size: .98rem; }
         .rb-stock { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; margin-top: .5rem; font-size: .78rem; color: var(--bl-muted); }
         .rb-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--bl-divider); }
-        .rb-foot > [data-file-request] { margin-left: auto; flex-shrink: 0; }
+        .rb-actions { display: flex; gap: .4rem; margin-left: auto; flex-shrink: 0; }
         .rb-card, .rb-list { min-width: 0; }
         @media (max-width: 575.98px) {
-            /* A long "386 km away, about 20 h 5 min by car" used to push the button off the screen. */
+            /* A long "86 km away · about 2 h 25 min by car" used to push the button off the screen. */
             .rb-dist { white-space: normal; flex: 1 1 100%; }
-            .rb-foot > [data-file-request] { width: 100%; justify-content: center; }
+            .rb-actions { width: 100%; }
+            .rb-actions > * { flex: 1; justify-content: center; }
         }
 
         /* Map */
@@ -41,6 +42,7 @@
         .rb-popup .meta { color: var(--bl-muted); font-size: .76rem; }
         .rb-popup-btn { display: inline-flex; align-items: center; gap: .3rem; margin-top: .5rem; border: 0; background: #7A231D; color: #fff; border-radius: 7px; padding: .3rem .7rem; font-size: .76rem; font-weight: 700; }
         .rb-popup-btn:hover { background: #611B16; }
+        .rb-popup-link { display: block; margin-top: .45rem; font-size: .76rem; font-weight: 600; color: #7A231D; }
         .rb-map-btn { border: 1px solid var(--bl-border-strong); background: #fff; color: var(--bl-text); border-radius: 8px; padding: .4rem .7rem; font-size: .8rem; font-weight: 700; box-shadow: 0 2px 8px rgba(28,28,30,.15); display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
         .rb-map-btn:hover { background: var(--bl-hover); }
         .rb-dist { font-weight: 700; color: var(--bl-text); white-space: nowrap; }
@@ -137,7 +139,10 @@
                             <div class="rb-foot">
                                 <span class="ob-muted" data-hint><i class="ph ph-cursor"></i> Select the card to zoom to it on the map</span>
                                 <span class="rb-dist" data-dist title="Straight-line distance from your location" hidden></span>
-                                <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
+                                <span class="rb-actions">
+                                    <a href="{{ $f['directions'] }}" class="ob-btn ob-btn-sm" target="_blank" rel="noopener" data-directions aria-label="Directions to {{ $f['name'] }} in Google Maps (opens in a new tab)"><i class="ph ph-navigation-arrow"></i> Directions</a>
+                                    <button type="button" class="ob-btn ob-btn-sm ob-btn-primary" data-file-request data-index="{{ $i }}"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
+                                </span>
                             </div>
                         </div>
                     @endforeach
@@ -338,6 +343,7 @@
                     <div class="meta">${esc(where(f))}</div>
                     <div class="meta" data-dist hidden></div>
                     <button type="button" class="rb-popup-btn"><i class="ph ph-paper-plane-tilt"></i> File a request</button>
+                    <a class="rb-popup-link" href="${esc(f.directions)}" target="_blank" rel="noopener"><i class="ph ph-navigation-arrow"></i> Directions in Google Maps</a>
                 `;
                 bubble.querySelector('.rb-popup-btn').addEventListener('click', () => {
                     map.closePopup();
@@ -405,11 +411,24 @@
                 return `${Math.round(km).toLocaleString()} km`;
             }
 
-            // Rough driving time: straight-line distance stretched to road length, at an average
-            // city speed with traffic (config/blood.php travel_estimate). An estimate, not a route.
+            // Rough driving time: straight-line distance stretched to road length, at a city speed with
+            // traffic for the first stretch and an open-road speed after it (config/blood.php
+            // travel_estimate, the same sums as NearbyFacilities::driveMinutes). An estimate, not a route.
             const travel = @json(config('blood.travel_estimate'));
-            function formatMinutes(km) {
-                const mins = Math.round(km * travel.road_factor / travel.speed_kmh * 60);
+            function driveMinutes(km) {
+                if (km > (travel.max_km ?? Infinity)) return null; // may cross the sea: no time is better than a wrong one
+                const road = km * travel.road_factor;
+                const city = Math.min(road, travel.city_km ?? Infinity);
+                return Math.round(city / travel.speed_kmh * 60 + (road - city) / (travel.open_road_speed_kmh ?? travel.speed_kmh) * 60);
+            }
+            // "2.4 km away · about 9 min by car", or for a far place "387 km away · use Directions for the route"
+            function travelText(km) {
+                const mins = driveMinutes(km);
+                return mins === null
+                    ? `${formatDistance(km)} away · use Directions for the route`
+                    : `${formatDistance(km)} away · about ${formatMinutes(mins)} by car`;
+            }
+            function formatMinutes(mins) {
                 if (mins < 2) return 'under 2 min';
                 if (mins < 60) return `${mins} min`;
                 const total = Math.round(mins / 5) * 5, h = Math.floor(total / 60), m = total % 60;
@@ -424,7 +443,7 @@
             function applyLocation(lat, lng) {
                 facilities.forEach((f, i) => {
                     f.km = haversineKm(lat, lng, f.lat, f.lng);
-                    const text = `${formatDistance(f.km)} away · about ${formatMinutes(f.km)} by car`;
+                    const text = travelText(f.km);
 
                     const card = cards.find((c) => parseInt(c.dataset.index, 10) === i);
                     const dist = card.querySelector('[data-dist]');
@@ -456,7 +475,7 @@
 
                 const nearest = facilities.slice().sort((a, b) => a.km - b.km)[0];
                 locStatus.textContent = nearest
-                    ? `Nearest first. The closest is ${nearest.name}, ${formatDistance(nearest.km)} away, about ${formatMinutes(nearest.km)} by car. Times are estimates from the straight-line distance; traffic and the route you take will change them.`
+                    ? `Nearest first. The closest is ${nearest.name}, ${travelText(nearest.km).replace(' · ', ', ')}. Times are estimates from the straight-line distance; traffic and the route you take will change them. Directions opens the real route in Google Maps.`
                     : 'Your location is on the map.';
                 locateBtn.querySelector('span').textContent = 'Update my location';
                 showAllPins();
@@ -501,7 +520,7 @@
             // Clicking a card shows that facility on the map.
             cards.forEach((card) => {
                 card.addEventListener('click', (e) => {
-                    if (e.target.closest('[data-file-request]')) return;
+                    if (e.target.closest('[data-file-request], [data-directions]')) return;
                     const i = parseInt(card.dataset.index, 10);
                     map.flyTo(markers[i].getLatLng(), 15, { duration: 0.6 });
                     markers[i].openPopup();

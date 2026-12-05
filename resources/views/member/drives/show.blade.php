@@ -273,8 +273,8 @@
                     @if ($drive['map_links'])
                         {{-- Opens Google Maps in a new tab; nothing goes to Google unless clicked (see /privacy). --}}
                         <div class="d-flex flex-wrap gap-2 mt-3" id="driveMapLinks">
+                            <a href="{{ $drive['map_links']['directions'] }}" class="fddd-cal-btn" target="_blank" rel="noopener" aria-label="Directions to {{ $drive['name'] }} in Google Maps (opens in a new tab)"><i class="ph ph-navigation-arrow me-1"></i> Directions</a>
                             <a href="{{ $drive['map_links']['street_view'] }}" class="fddd-cal-btn" target="_blank" rel="noopener" aria-label="See the street around {{ $drive['name'] }} in Google Street View (opens in a new tab)"><i class="ph ph-person-simple-walk me-1"></i> Street View</a>
-                            <a href="{{ $drive['map_links']['map'] }}" class="fddd-cal-btn" target="_blank" rel="noopener" aria-label="Open {{ $drive['name'] }} in Google Maps for directions (opens in a new tab)"><i class="ph ph-navigation-arrow me-1"></i> Google Maps</a>
                         </div>
                     @endif
 

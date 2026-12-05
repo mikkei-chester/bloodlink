@@ -34,8 +34,13 @@
     return 12742 * Math.asin(Math.sqrt(h));
   };
   // Rough driving time from the straight-line distance (config/blood.php travel_estimate). An estimate, not a route.
+  // City speed for the first stretch of road, open-road speed after it, and no time at all past max_km
+  // (the trip may cross the sea). The same sums as NearbyFacilities::driveMinutes.
   const mins = (k) => {
-    const m = Math.round(k * data.travel.road_factor / data.travel.speed_kmh * 60);
+    const t = data.travel;
+    if (k > (t.max_km ?? Infinity)) return null;
+    const road = k * t.road_factor, city = Math.min(road, t.city_km ?? Infinity);
+    const m = Math.round(city / t.speed_kmh * 60 + (road - city) / (t.open_road_speed_kmh ?? t.speed_kmh) * 60);
     if (m < 2) return 'under 2 min';
     if (m < 60) return `${m} min`;
     const t = Math.round(m / 5) * 5, h = Math.floor(t / 60), r = t % 60;
@@ -218,7 +223,8 @@
       : '<span>Every blood type welcome</span>';
     const spots = d.spots === null ? '' : d.spots === 0 ? '<span class="finder-spots is-full">Full</span>'
       : d.spots <= 10 ? `<span class="finder-spots">${plural(d.spots, 'place', 'places')} left</span>` : '';
-    const where = d.dist !== null ? `${d.dist.toFixed(1)} km away, about ${mins(d.dist)} by car` : (d.lat === null ? 'Not on the map yet' : '');
+    const time = d.dist !== null ? mins(d.dist) : null;
+    const where = d.dist !== null ? `${d.dist.toFixed(1)} km away${time ? `, about ${time} by car` : ', far from here'}` : (d.lat === null ? 'Not on the map yet' : '');
     return `<article class="finder-row${state.selected === d.id ? ' is-active' : ''}" data-id="${d.id}">
         <button type="button" class="finder-row-main" aria-label="${esc(d.name)}, show on the map">
           <span class="finder-date" aria-hidden="true"><small>${esc(fmt(d.date, { weekday: 'short' }))}</small><b>${dt.getDate()}</b><small>${esc(fmt(d.date, { month: 'short' }))}</small></span>

@@ -261,9 +261,12 @@
                                 <div class="me-auto" style="min-width:0;">
                                     <div style="font-weight:700;">{{ $f['name'] }}</div>
                                     <div class="ob-muted">
-                                        {{ collect([$f['city'], $bags($f['bags']).' in stock', $f['distance'] ? $f['distance'].' · about '.$f['drive'].' by car' : null])->filter()->join(' · ') }}
+                                        {{ collect([$f['city'], $bags($f['bags']).' in stock', $f['distance'] ? $f['distance'].($f['drive'] ? ' · about '.$f['drive'].' by car' : '') : null])->filter()->join(' · ') }}
                                     </div>
                                 </div>
+                                @if ($f['directions'])
+                                    <a href="{{ $f['directions'] }}" class="ob-btn ob-btn-sm" target="_blank" rel="noopener" aria-label="Directions to {{ $f['name'] }} in Google Maps (opens in a new tab)"><i class="ph ph-navigation-arrow"></i> Directions</a>
+                                @endif
                                 @if ($f['phone'])
                                     <a href="tel:{{ preg_replace('/[^\d+]/', '', $f['phone']) }}" class="ob-btn ob-btn-sm"><i class="ph ph-phone"></i> {{ $f['phone'] }}</a>
                                 @endif

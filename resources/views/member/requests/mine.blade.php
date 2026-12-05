@@ -311,9 +311,20 @@
                         name.textContent = f.name;
                         const meta = document.createElement('div');
                         meta.className = 'ob-muted';
-                        meta.textContent = [f.city, f.bags + ' bag' + (f.bags === 1 ? '' : 's') + ' in stock', f.distance ? f.distance + ' · about ' + f.drive + ' by car' : null].filter(Boolean).join(' · ');
+                        meta.textContent = [f.city, f.bags + ' bag' + (f.bags === 1 ? '' : 's') + ' in stock', f.distance ? f.distance + (f.drive ? ' · about ' + f.drive + ' by car' : '') : null].filter(Boolean).join(' · ');
                         info.append(name, meta);
                         row.append(info);
+                        if (f.directions) {
+                            // Google starts the route from this device; the member's location never comes to BloodLink.
+                            const go = document.createElement('a');
+                            go.className = 'ob-btn ob-btn-sm';
+                            go.href = f.directions;
+                            go.target = '_blank';
+                            go.rel = 'noopener';
+                            go.setAttribute('aria-label', 'Directions to ' + f.name + ' in Google Maps (opens in a new tab)');
+                            go.innerHTML = '<i class="ph ph-navigation-arrow"></i> Directions';
+                            row.append(go);
+                        }
                         if (f.phone) {
                             const tel = document.createElement('a');
                             tel.className = 'ob-btn ob-btn-sm';

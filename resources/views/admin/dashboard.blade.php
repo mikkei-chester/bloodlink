@@ -213,7 +213,7 @@
                                                 <strong>{{ $f['name'] }}</strong>
                                                 <span class="ob-badge ob-badge-grey">{{ $f['bags'] }} bag{{ $f['bags'] === 1 ? '' : 's' }}</span>
                                                 @if ($f['distance'])
-                                                    <span>{{ $f['distance'] }} &middot; about {{ $f['drive'] }} by car</span>
+                                                    <span>{{ $f['distance'] }}@if ($f['drive']) &middot; about {{ $f['drive'] }} by car @endif</span>
                                                 @elseif ($f['city'])
                                                     <span>{{ $f['city'] }}</span>
                                                 @endif

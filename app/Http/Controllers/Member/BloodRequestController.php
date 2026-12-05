@@ -15,6 +15,7 @@ use App\Rules\PhilippinePlace;
 use App\Support\BloodCompatibility;
 use App\Support\CloseBloodRequest;
 use App\Support\DonorAlerts;
+use App\Support\MapLinks;
 use App\Support\NearbyFacilities;
 use App\Support\PhilippinePlaces;
 use App\Support\RequestProgress;
@@ -160,6 +161,8 @@ class BloodRequestController extends Controller
                 'city' => $org->city ?? 'Unknown',
                 'lat' => (float) $org->latitude,
                 'lng' => (float) $org->longitude,
+                // Google starts the route from the member's own device; their location never comes here.
+                'directions' => MapLinks::directions((float) $org->latitude, (float) $org->longitude),
                 'phone' => $org->phone,
                 'status' => 'Verified',
                 'types' => $org->bloodStock->where('units_available', '>', 0)->pluck('blood_type')->values(),
